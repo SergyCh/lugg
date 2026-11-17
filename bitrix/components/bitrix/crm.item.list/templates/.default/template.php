@@ -12,7 +12,6 @@ use Bitrix\Crm\Tour\AutomatedSolution\LeftMenu;
 use Bitrix\Crm\Tour\ClientFields\AbstractClientFieldsEntityList;
 use Bitrix\Crm\Tour\Grid\GridImprovements;
 use Bitrix\Crm\Tour\MobilePromoter\MobilePromoterCustomSection;
-use Bitrix\Crm\Tour\Permissions\AutomatedSolution;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Page\Asset;
 use Bitrix\Main\UI\Extension;
@@ -73,7 +72,7 @@ echo GridImprovements::getInstance()->build();
 
 $assets = Asset::getInstance();
 $assets->addJs('/bitrix/js/crm/progress_control.js');
-$assets->addJs('/bitrix/js/crm/dialog.js');
+\Bitrix\Main\UI\Extension::load('crm.dialog');
 $assets->addCss('/bitrix/themes/.default/crm-entity-show.css');
 $assets->addJs('/bitrix/js/crm/interface_grid.js');
 
@@ -105,11 +104,6 @@ $this->getComponent()->addToolbar($this);
 
 if (!$isRecurring)
 {
-	echo AutomatedSolution::getInstance()
-		->setEntityTypeId($arParams['entityTypeId'])
-		->build()
-	;
-
 	$clientFieldsTour = AbstractClientFieldsEntityList::getInstanceByEntityTypeId($arParams['entityTypeId']);
 	if ($clientFieldsTour !== null)
 	{
@@ -229,5 +223,14 @@ if (!empty($arResult['restrictedFieldsEngine']))
 				'<?= CUtil::JSEscape($arResult['jsParams']['gridId']) ?>'
 			);
 		<?php endif; ?>
+
+		const urlParams = new URLSearchParams(window.location.search);
+		if (urlParams.get('modeNotAvailable') === 'Y')
+		{
+			BX.UI.Notification.Center.notify({
+				content: BX.Loc.getMessage('CRM_KANBAN_MODE_ACTIVITIES_DISABLED'),
+				autoHideDelay: 5000,
+			});
+		}
 	});
 </script>

@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, im_v2_lib_logger, im_v2_const, im_v2_lib_rest, im_v2_lib_notifier, im_v2_application_core, main_core, call_lib_callTokenManager, im_public, im_v2_lib_copilot, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_user, im_v2_lib_utils, im_v2_provider_service_message, im_v2_lib_analytics, im_v2_lib_roleManager, ui_uploader_core, im_v2_lib_uuid, im_v2_lib_counter) {
+(function (exports, im_v2_lib_logger, im_v2_const, im_v2_lib_rest, im_v2_lib_notifier, im_v2_application_core, main_core, call_lib_callTokenManager, im_public, im_v2_lib_copilot, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_user, im_v2_lib_utils, im_v2_provider_service_message, im_v2_lib_analytics, im_v2_lib_roleManager, ui_uploader_core, im_v2_lib_uuid, im_v2_lib_counter, im_v2_lib_unreadMode) {
 	'use strict';
 
 	class DeleteService {
@@ -77,6 +77,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		isCollabChat() {
 			return this.#restResult.chat.type === im_v2_const.ChatType.collab;
 		}
+		getParentChat() {
+			return this.#restResult.parentChat;
+		}
 		getChats() {
 			const mainChat = {
 				...this.#restResult.chat,
@@ -97,6 +100,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					chats[user.id] = im_v2_lib_user.UserManager.getDialogForUser(user);
 				}
 			});
+			const parentChat = this.getParentChat();
+			if (parentChat) {
+				chats[parentChat.dialogId] = parentChat;
+			}
 			return Object.values(chats);
 		}
 		getFiles() {
@@ -188,6 +195,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const method = this.getLoadRestMethodName();
 			return this.#requestChat(method, params);
 		}
+		loadCopilotDraftChat() {
+			return this.#requestChat(im_v2_const.RestMethod.imV2CopilotDraftChatGet, {
+				messageLimit: im_v2_provider_service_message.MessageService.getMessageRequestLimit()
+			});
+		}
 		loadChatWithContext(dialogId, messageId) {
 			const params = {
 				dialogId,
@@ -266,13 +278,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				dialogId,
 				messageId
 			} = params;
-			this.#markDialogAsLoading(dialogId);
+			if (this.#affectsDialogLoadingState(actionName)) {
+				this.#markDialogAsLoading(dialogId);
+			}
 			const actionResult = await im_v2_lib_rest.runAction(actionName, {
 				data: params
 			}).catch(([error]) => {
 				console.error('ChatService: Load: error loading chat', error);
-				im_v2_lib_notifier.Notifier.chat.handleLoadError(error);
+				if (this.#isTariffError(error)) {
+					return error;
+				}
 				this.#markDialogAsNotLoaded(dialogId);
+				im_v2_lib_notifier.Notifier.chat.handleLoadError(error);
 				throw error;
 			});
 			if (this.#checkFeatureDisabled(actionResult)) {
@@ -293,7 +310,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (callInstalled) {
 				call_lib_callTokenManager.CallTokenManager.setToken(callInfo.chatId, callInfo.token);
 			}
-			if (this.#isDialogLoadedMarkNeeded(actionName)) {
+			if (this.#affectsDialogLoadingState(actionName)) {
 				await this.#markDialogAsLoaded(loadedDialogId);
 			}
 			return {
@@ -326,7 +343,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			});
 		}
-		#isDialogLoadedMarkNeeded(actionName) {
+		#affectsDialogLoadingState(actionName) {
 			return actionName !== im_v2_const.RestMethod.imV2ChatShallowLoad;
 		}
 		async #updateModels(restResult) {
@@ -377,17 +394,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const extractor = new ChatDataExtractor(actionResult);
 			return extractor.isOpenlinesChat() && main_core.Type.isStringFilled(extractor.getDialogId());
 		}
-		#checkFeatureDisabled(actionResult) {
-			return this.#checkCollabFeatureDisabled(actionResult);
+		#isTariffError(actionResult) {
+			const errors = new Set([im_v2_const.ErrorCode.collabV2.tariffRestricted]);
+			return errors.has(actionResult.code);
 		}
 		#checkCollabFeatureDisabled(actionResult) {
 			const extractor = new ChatDataExtractor(actionResult);
-			return extractor.isCollabChat() && !im_v2_lib_feature.FeatureManager.collab.isAvailable();
+			return extractor.isCollabChat() && !im_v2_lib_feature.TariffManager.collab.isAvailable();
+		}
+		#checkFeatureDisabled(actionResult) {
+			return this.#isTariffError(actionResult) || this.#checkCollabFeatureDisabled(actionResult);
 		}
 		#openFeatureSlider(actionResult) {
-			if (this.#checkCollabFeatureDisabled(actionResult)) {
-				im_v2_lib_feature.FeatureManager.collab.openFeatureSlider();
+			if (actionResult.code === im_v2_const.ErrorCode.collabV2.tariffRestricted) {
+				im_v2_lib_feature.TariffManager.collabV2.openFeatureSlider();
+				return;
 			}
+			im_v2_lib_feature.TariffManager.collab.openFeatureSlider();
 		}
 	}
 
@@ -492,7 +515,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					manageSettings: chatConfig.manageSettings,
 					manageUsersAdd: chatConfig.manageUsersAdd,
 					manageUsersDelete: chatConfig.manageUsersDelete,
-					manageMessages: chatConfig.manageMessages
+					manageMessages: chatConfig.manageMessages,
+					manageGuestInvites: chatConfig.manageGuestInvites
 				}
 			});
 		}
@@ -502,6 +526,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}
 
 	class UpdateService {
+		detachToParent(dialogId) {
+			return im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatDetachToParent, {
+				data: {
+					dialogId
+				}
+			}).then(() => {
+				this.#updateParentChatInModels(dialogId, im_v2_const.ParentChatScope.topLevel);
+			}).catch(([error]) => {
+				console.error('ChatService: detachToParent error:', error);
+			});
+		}
+		attachToParent(dialogId, parentChatId) {
+			return im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatAttachToParent, {
+				data: {
+					dialogId,
+					parentChatId
+				}
+			}).then(() => {
+				this.#updateParentChatInModels(dialogId, parentChatId);
+			}).catch(([error]) => {
+				console.error('ChatService: attachToParent error:', error);
+			});
+		}
 		async prepareAvatar(avatarFile) {
 			if (!ui_uploader_core.isResizableImage(avatarFile)) {
 				return Promise.reject(new Error('UpdateService: prepareAvatar: incorrect image'));
@@ -595,6 +642,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return preparedConfig;
 		}
 		#updateChatInModel(dialogId, chatConfig) {
+			const permissions = {
+				manageUi: chatConfig.manageUi,
+				manageSettings: chatConfig.manageSettings,
+				manageUsersAdd: chatConfig.manageUsersAdd,
+				manageUsersDelete: chatConfig.manageUsersDelete,
+				manageMessages: chatConfig.manageMessages,
+				manageGuestInvites: chatConfig.manageGuestInvites
+			};
+			// do not pass keys the form did not set: during the deep merge in the model
+			// undefined would overwrite previously stored values (manageGuestInvites/manageSettings)
+			Object.keys(permissions).forEach(key => {
+				if (permissions[key] === undefined) {
+					delete permissions[key];
+				}
+			});
 			return im_v2_application_core.Core.getStore().dispatch('chats/update', {
 				dialogId,
 				fields: {
@@ -602,13 +664,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					description: chatConfig.description,
 					ownerId: chatConfig.ownerId,
 					role: im_v2_lib_roleManager.getChatRoleForUser(chatConfig),
-					permissions: {
-						manageUi: chatConfig.manageUi,
-						manageUsersAdd: chatConfig.manageUsersAdd,
-						manageUsersDelete: chatConfig.manageUsersDelete,
-						manageMessages: chatConfig.manageMessages
-					}
+					permissions
 				}
+			});
+		}
+		#updateParentChatInModels(dialogId, parentChatId) {
+			void im_v2_application_core.Core.getStore().dispatch('chats/update', {
+				dialogId,
+				fields: {
+					parentChatId
+				}
+			});
+			void im_v2_application_core.Core.getStore().dispatch('recent/hide', {
+				dialogId
 			});
 		}
 	}
@@ -749,26 +817,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.#store = im_v2_application_core.Core.getStore();
 			this.#restClient = im_v2_application_core.Core.getRestClient();
 		}
-		readAllByType(type) {
-			const counterClearHandlers = im_v2_lib_counter.CounterClearHandlersByChatType[type];
-			if (counterClearHandlers) {
-				counterClearHandlers.forEach(handler => {
-					handler(type);
-				});
-			}
-			im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatReadAllByType, {
+		readAllByRecentType(recentType, parentChatId) {
+			im_v2_lib_counter.CounterManager.clearCountersByRecentType(recentType, parentChatId);
+			im_v2_lib_unreadMode.UnreadModeManager.removeClosedChats(recentType, parentChatId);
+			im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatReadByRecentType, {
 				data: {
-					type
+					recentSection: recentType,
+					parentId: parentChatId
 				}
 			}).catch(([error]) => {
-				console.error('ReadService: readAllByType error', error);
+				console.error('ReadService: readAllByRecentType error', error);
 			});
 		}
 		readAll() {
 			im_v2_lib_logger.Logger.warn('ReadService: readAll');
-			im_v2_lib_counter.CounterClearActions.forEach(actionHandler => {
-				void actionHandler();
-			});
+			im_v2_lib_counter.CounterManager.clearAllCounters();
 			im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatReadAll).catch(([error]) => {
 				console.error('ReadService: readAll error', error);
 			});
@@ -959,7 +1022,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.#onChatLeave(dialogId);
 			} catch (errors) {
 				console.error('UserService: leave collab error', errors[0]);
-				im_v2_lib_notifier.Notifier.collab.onLeaveError();
+				im_v2_lib_notifier.Notifier.collab.onLeaveError(errors[0]);
 			}
 		}
 		async kickUserFromChat(dialogId, userId) {
@@ -982,7 +1045,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 			await im_v2_lib_rest.runAction(im_v2_const.RestMethod.socialnetworkMemberDelete, payload).catch(([error]) => {
 				console.error('UserService: error kicking from collab', error);
-				im_v2_lib_notifier.Notifier.collab.onKickUserError();
+				im_v2_lib_notifier.Notifier.collab.onKickUserError(error);
 			});
 		}
 		addToChat(addConfig) {
@@ -1134,7 +1197,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const [config] = response.messagesAutoDeleteConfigs;
 			// if we set some delay and server returns 0 delay, then auto delete is disabled by admin
 			if (delay !== config.delay && config.delay === im_v2_const.AutoDeleteDelay.Off) {
-				im_v2_lib_feature.FeatureManager.messagesAutoDelete.openFeatureSlider();
+				im_v2_lib_feature.TariffManager.messagesAutoDelete.openFeatureSlider();
 			}
 			void this.#store.dispatch('chats/autoDelete/set', {
 				chatId: config.chatId,
@@ -1177,6 +1240,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		loadChatWithContext(dialogId, messageId) {
 			return this.#loadService.loadChatWithContext(dialogId, messageId);
 		}
+		loadCopilotDraftChat() {
+			return this.#loadService.loadCopilotDraftChat();
+		}
 		loadComments(postId) {
 			return this.#loadService.loadComments(postId);
 		}
@@ -1215,14 +1281,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		changeAvatar(chatId, avatarFile) {
 			return this.#updateService.changeAvatar(chatId, avatarFile);
 		}
-		updateChat(chatId, chatConfig) {
-			return this.#updateService.updateChat(chatId, chatConfig);
-		}
 		updateCollab(dialogId, collabConfig) {
 			return this.#updateService.updateCollab(dialogId, collabConfig);
 		}
+		updateChat(chatId, chatConfig) {
+			return this.#updateService.updateChat(chatId, chatConfig);
+		}
 		getMemberEntities(chatId) {
 			return this.#updateService.getMemberEntities(chatId);
+		}
+		detachToParent(dialogId) {
+			return this.#updateService.detachToParent(dialogId);
+		}
+		attachToParent(dialogId, parentChatId) {
+			return this.#updateService.attachToParent(dialogId, parentChatId);
 		}
 		// endregion 'update'
 
@@ -1263,8 +1335,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		readAll() {
 			this.#readService.readAll();
 		}
-		readAllByType(type) {
-			this.#readService.readAllByType(type);
+		readAllByRecentType(recentType, parentChatId) {
+			this.#readService.readAllByRecentType(recentType, parentChatId);
 		}
 		readDialog(dialogId) {
 			this.#readService.readDialog(dialogId);
@@ -1333,6 +1405,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.ChatDataExtractor = ChatDataExtractor;
 	exports.ChatService = ChatService;
 	exports.LoadService = LoadService;
-
-})(this.BX.Messenger.v2.Service = this.BX.Messenger.v2.Service || {}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX??{}, BX?.Call?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.Uploader??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{});
+})(this.BX.Messenger.v2.Service = this.BX.Messenger.v2.Service || {}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX??{}, BX?.Call?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.Uploader??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{});;
 //# sourceMappingURL=registry.bundle.js.map

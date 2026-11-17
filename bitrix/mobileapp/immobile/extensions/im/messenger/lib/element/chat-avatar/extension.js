@@ -23,6 +23,11 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 	const ASSET_PATH = '/bitrix/mobileapp/immobile/extensions/im/messenger/assets/common/';
 
+	const SUBTITLE_AVATAR_INITIALS_FONT_SIZE = 8;
+	const SIDEBAR_TAB_ITEM_AVATAR_INITIALS_FONT_SIZE = 8;
+	const SIDEBAR_TITLE_AVATAR_INITIALS_FONT_SIZE = 30;
+	const DEFAULT_AVATAR_INITIALS_FONT_SIZE = 20;
+
 	const AvatarDetailFields = Object.freeze({
 		accentType: {
 			orange: 'orange',
@@ -41,6 +46,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 	const themeId = AppTheme.id;
 	const DefaultUserNamedIcon = {
 		[UserType.collaber]: `collab_user_${themeId}`,
+		[UserType.guest]: `collab_user_${themeId}`,
 		[UserType.extranet]: `extranet_user_${themeId}`,
 		[UserType.user]: `default_user_${themeId}`,
 	};
@@ -100,7 +106,9 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			this.type = null;
 			this.dialogId = dialogId;
 			this.extranet = false;
+			this.containsCollaber = false;
 			this.isCurrentUser = UserHelper.isCurrentUser(dialogId);
+			this.useCopilotRadialGradient = false;
 
 			if (DialogHelper.isDialogId(dialogId))
 			{
@@ -152,7 +160,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			defaultFields.title = title;
 
 			defaultFields.radius = Theme.corner.S.toNumber();
-			defaultFields.placeholder.letters.fontSize = 12;
+			defaultFields.placeholder.letters.fontSize = Typography.text6.getValue().fontSize;
 
 			if (Feature.isChatAvatarAccentTypePurpleAvailable && !Feature.isBitrixGptV2Available)
 			{
@@ -196,12 +204,17 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			this.type = dialogModel.type;
 			this.extranet = dialogModel.extranet;
 
+			if (Feature.isNestedChatAvailable)
+			{
+				this.containsCollaber = dialogModel.containsCollaber === true;
+			}
+
 			if (this.extranet)
 			{
 				this.color = Theme.colors.accentExtraOrange;
 			}
 
-			if (this.type === DialogType.collab)
+			if (this.type === DialogType.collab && (!Feature.isNestedChatAvailable || this.containsCollaber))
 			{
 				this.color = Theme.colors.collabAccentPrimary;
 			}
@@ -234,8 +247,27 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			if (this.type === DialogType.copilot)
 			{
+				const mainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](dialogModel.dialogId);
 				const avatarPng = Feature.isBitrixGptV2Available ? 'avatar_copilot_v2.png' : 'avatar_copilot_assistant.png';
-				this.avatar = this.getCopilotMainRoleAvatar(dialogModel.dialogId) || `${ChatAvatar.getImagePath()}${avatarPng}`;
+				const defaultAvatar = `${ChatAvatar.getImagePath()}${avatarPng}`;
+
+				const isNotUniversalRole = mainRole?.code !== CopilotRoleType.copilotUniversalRole;
+				if (isNotUniversalRole)
+				{
+					this.avatar = this.getCopilotMainRoleAvatar(dialogModel.dialogId) || defaultAvatar;
+
+					return;
+				}
+
+				if (this.#isCopilotChatTitleCustom() && Feature.isAvatarRadialGradientEnabled)
+				{
+					this.avatar = null;
+					this.useCopilotRadialGradient = true;
+
+					return;
+				}
+
+				this.avatar = defaultAvatar;
 			}
 		}
 
@@ -244,6 +276,14 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			const user = this.getUserById(userId);
 			if (!user)
 			{
+				return;
+			}
+
+			if (Feature.isChatWithGuestsAvailable && user.type === UserType.guest)
+			{
+				this.avatar = `${ChatAvatar.getImagePath()}guest.png`;
+				this.color = user.color;
+
 				return;
 			}
 
@@ -257,7 +297,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			this.avatar = Type.isStringFilled(user.avatar) ? user.avatar : null;
 			this.color = user.color;
-			if (user.type === UserType.collaber)
+			if (user.type === UserType.collaber || user.type === UserType.guest)
 			{
 				this.color = Theme.colors.collabAccentPrimary;
 			}
@@ -316,7 +356,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		{
 			const avatarProps = this.#getAvatarProps();
 			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = 13;
+			avatarProps.placeholder.letters.fontSize = Typography.text5.getValue().fontSize;
 
 			return avatarProps;
 		}
@@ -355,7 +395,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		getMessageAvatarProps()
 		{
 			const avatarProps = this.#getAvatarProps();
-			avatarProps.placeholder.letters.fontSize = 15;
+			avatarProps.placeholder.letters.fontSize = Typography.h5.getValue().fontSize;
 
 			return avatarProps;
 		}
@@ -389,11 +429,23 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		/**
 		 * @return {AvatarDetail}
 		 */
+		getRecentItemSubtitleAvatarProps()
+		{
+			const avatarProps = this.#getAvatarProps();
+			avatarProps.radius = Theme.corner.S.toNumber();
+			avatarProps.placeholder.letters.fontSize = SUBTITLE_AVATAR_INITIALS_FONT_SIZE;
+
+			return avatarProps;
+		}
+
+		/**
+		 * @return {AvatarDetail}
+		 */
 		getNavigationHeaderAvatarProps()
 		{
 			const avatarProps = this.#getAvatarProps();
 			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = 12;
+			avatarProps.placeholder.letters.fontSize = Typography.text6.getValue().fontSize;
 
 			return avatarProps;
 		}
@@ -410,7 +462,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			const avatarProps = this.#getAvatarProps();
 			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = 12;
+			avatarProps.placeholder.letters.fontSize = Typography.text6.getValue().fontSize;
 
 			return avatarProps;
 		}
@@ -431,7 +483,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			{
 				avatarProps = this.#getAvatarProps();
 				avatarProps.radius = Theme.corner.L.toNumber();
-				avatarProps.placeholder.letters.fontSize = 30;
+				avatarProps.placeholder.letters.fontSize = SIDEBAR_TITLE_AVATAR_INITIALS_FONT_SIZE;
 			}
 
 			avatarProps.style = this.#getSizeStyle(72);
@@ -449,7 +501,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 				backBorderWidth: 1,
 				placeholder: {
 					letters: {
-						fontSize: 8,
+						fontSize: SIDEBAR_TAB_ITEM_AVATAR_INITIALS_FONT_SIZE,
 					},
 				},
 				style: this.#getSizeStyle(18),
@@ -476,7 +528,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			const avatarProps = this.#getAvatarProps();
 			avatarProps.radius = Theme.corner.S.toNumber();
-			avatarProps.placeholder.letters.fontSize = 15;
+			avatarProps.placeholder.letters.fontSize = Typography.h5.getValue().fontSize;
 
 			return avatarProps;
 		}
@@ -583,7 +635,13 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		getUserAvatarProps()
 		{
 			const user = this.getUserById(this.dialogId);
-			const userHelper = UserHelper.createByUserId(user?.id);
+
+			if (!user || !(user.id > 0))
+			{
+				return this.#getAvatarUserFields();
+			}
+
+			const userHelper = UserHelper.createByUserId(user.id);
 
 			if (!userHelper)
 			{
@@ -592,7 +650,12 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 
 			if (userHelper.isCollaber)
 			{
-				return this.#getAvatarCollaberFields();
+				return this.#getAvatarCollaberOrGuestFields();
+			}
+
+			if (Feature.isChatWithGuestsAvailable && userHelper.isGuest)
+			{
+				return this.#getAvatarCollaberOrGuestFields();
 			}
 
 			if (userHelper.isExtranet)
@@ -674,6 +737,11 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		 */
 		#getAvatarMainRoleCopilotFields()
 		{
+			if (this.useCopilotRadialGradient)
+			{
+				return this.#getAvatarRadialGradientCopilotFields();
+			}
+
 			const defaultFields = this.#getAvatarDefaultFields();
 
 			return {
@@ -686,9 +754,31 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		 * @private
 		 * @return {AvatarDetail}
 		 */
+		#getAvatarRadialGradientCopilotFields()
+		{
+			const defaultFields = this.#getAvatarDefaultFields();
+			const radialGradient = this.#copilotRadialGradient;
+
+			return {
+				...defaultFields,
+				uri: null,
+				hideOutline: false,
+				backBorderWidth: 2,
+				accentColorRadialGradient: radialGradient,
+				placeholder: {
+					...defaultFields.placeholder,
+					backgroundColorRadialGradient: radialGradient,
+				},
+			};
+		}
+
+		/**
+		 * @private
+		 * @return {AvatarDetail}
+		 */
 		#getAvatarCopilotFields()
 		{
-			const copilotRoleData = this.#getCopilotRoleData();
+			const copilotRoleData = this.#getCopilotRoleData() ?? this.#getCopilotMainRoleData();
 			const smallRoleAvatar = copilotRoleData?.avatar?.small;
 			if (smallRoleAvatar)
 			{
@@ -696,6 +786,16 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			}
 
 			const defaultFields = this.#getAvatarDefaultFields();
+
+			// For a bot avatar the outline is driven by the role of a specific message (messageId)
+			// when available, otherwise it falls back to the chat's main role.
+			// The universal-role check lives here (not in #getCopilotFields) because that branch
+			// always uses the chat's main role and doesn't consider per-message roles.
+			const isUniversalRole = copilotRoleData?.code === CopilotRoleType.copilotUniversalRole;
+			if (Feature.isBitrixGptV2Available && isUniversalRole)
+			{
+				return defaultFields;
+			}
 
 			return {
 				...defaultFields,
@@ -711,18 +811,30 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		{
 			const defaultFields = this.#getAvatarDefaultFields();
 
-			return {
+			const result = {
 				...defaultFields,
 				...this.#getCollabFields(),
 				type: AvatarShape.HEXAGON.value,
 			};
+
+			if (Feature.isNestedChatAvailable)
+			{
+				delete result.accentType;
+
+				result.accentColor = this.containsCollaber
+					? Color.collabAccentPrimary.toHex()
+					: Color.accentMainPrimaryalt.toHex()
+				;
+			}
+
+			return result;
 		}
 
 		/**
 		 * @private
 		 * @return {AvatarDetail}
 		 */
-		#getAvatarCollaberFields()
+		#getAvatarCollaberOrGuestFields()
 		{
 			const defaultFields = this.#getAvatarDefaultFields();
 
@@ -784,8 +896,8 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 				return {};
 			}
 
-			const copilotMainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](this.dialogId);
-			const isUniversalRole = copilotMainRole?.code === CopilotRoleType.copilotUniversalRole;
+			const copilotMainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](this.#getCopilotChatDialogId());
+			const isUniversalRole = !copilotMainRole || copilotMainRole?.code === CopilotRoleType.copilotUniversalRole;
 			if (Feature.isBitrixGptV2Available && isUniversalRole)
 			{
 				return {};
@@ -946,6 +1058,18 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		/**
 		 * @return {object}
 		 */
+		get #copilotRadialGradient()
+		{
+			return {
+				colors: ['#0098EA', '#3F68FF', '#9D48FF', '#F046B7', '#F96269', '#FFB61A', '#0098EA'],
+				angularColorPositions: [7.2, 54, 126, 180, 234, 288, 352.8],
+				rotationAngle: 42,
+			};
+		}
+
+		/**
+		 * @return {object}
+		 */
 		static get #defaultAvatarFields()
 		{
 			const { accentType, placeholderType } = AvatarDetailFields;
@@ -964,7 +1088,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 					type: placeholderType.auto,
 					backgroundColor: '#ffffff',
 					letters: {
-						fontSize: 20,
+						fontSize: DEFAULT_AVATAR_INITIALS_FONT_SIZE,
 					},
 				},
 			};
@@ -1024,6 +1148,49 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 				.getStore().getters['dialoguesModel/copilotModel/getRoleByMessageId'](`chat${this.options?.chatId}`, this.options?.messageId);
 		}
 
+		/**
+		 * @private
+		 * @return {object|null}
+		 */
+		#getCopilotMainRoleData()
+		{
+			const chatId = this.options?.chatId;
+			if (!chatId)
+			{
+				return null;
+			}
+
+			return serviceLocator.get('core')
+				.getStore().getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](`chat${chatId}`);
+		}
+
+		/**
+		 * @private
+		 * @return {boolean}
+		 */
+		#isCopilotChatTitleCustom()
+		{
+			const copilotData = this.store.getters['dialoguesModel/copilotModel/getByDialogId'](this.dialogId);
+
+			return copilotData?.chats?.[0]?.titleIsCustom === true;
+		}
+
+		/**
+		 * @private
+		 * @return {?DialogId}
+		 */
+		#getCopilotChatDialogId()
+		{
+			if (!this.options?.chatId)
+			{
+				return this.dialogId;
+			}
+
+			const dialogModel = this.store.getters['dialoguesModel/getByChatId'](this.options.chatId);
+
+			return dialogModel?.dialogId || this.dialogId;
+		}
+
 		#getDefaultUserNamedIcon()
 		{
 			const user = this.store.getters['usersModel/getById'](this.dialogId);
@@ -1032,6 +1199,7 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 			{
 				case UserType.extranet:
 				case UserType.collaber:
+				case UserType.guest:
 				{
 					return DefaultUserNamedIcon[user.type];
 				}

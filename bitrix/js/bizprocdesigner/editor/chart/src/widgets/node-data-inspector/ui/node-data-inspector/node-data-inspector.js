@@ -7,6 +7,7 @@ import {
 	InspectorViewModeButton,
 	NodeDataInspectorLayout,
 	InspectorSchemeView,
+	InspectorSchemeLoadingView,
 	InspectorGridView,
 	InspectorCloseButton,
 	InspectorEmptyState,
@@ -15,30 +16,17 @@ import {
 import { NavigateGridView, FilterGridView } from '../../../../features/node-data-inspector';
 import { useNodeSettingsStore } from '../../../../entities/node-settings';
 import { useAppStore } from '../../../../entities/app';
-import { diagramStore } from '../../../../entities/blocks/stores';
 
 import { useNodeDataInspectorStore } from '../../../../shared/stores/node-data-inspector-store';
+import { documentFieldsCache } from '../../../../shared/utils';
 import { getTemplateDataProvider } from '../../../../shared/utils/template-data-provider';
-import {
-	type ActivityData,
-	type Block,
-	type TemplateDataGeneralGroup,
-} from '../../../../shared/types';
+import { type TemplateDataGeneralGroup } from '../../../../shared/types';
 
 import { mapTemplateGroupsToView } from '../../utils/map-provider-data-to-view';
 import {
 	ViewMode,
 	ViewModeConfigs,
-	SchemeViewGroupKey,
 } from './const';
-import {
-	createPreparedItemsRequestState,
-	createPreparedItemsRequestVersion,
-	destroyPreparedItemsRequestState,
-	filterWorkflowData,
-	prepareCurrentItems,
-	type PreparedItemsRequestState,
-} from './node-data-inspector-utils';
 
 // @vue/component
 export const NodeDataInspector = {
@@ -50,26 +38,27 @@ export const NodeDataInspector = {
 		InspectorViewModeButton,
 		InspectorSchemeView,
 		InspectorGridView,
+		InspectorSchemeLoadingView,
 		InspectorCloseButton,
 		InspectorEmptyState,
 		NavigateGridView,
 		FilterGridView,
 	},
+	provide(): Object
+	{
+		return {
+			loadDocumentFields: (documentType: string | Array<string>) => this.loadDocumentFields(documentType),
+		};
+	},
 	data(): {
 		searchValue: string,
 		viewMode: $Keys<typeof ViewModeConfigs>,
 		providedItems: ?Object,
-		providedItemsBlockId: ?string,
-		preparedItemsRequestState: PreparedItemsRequestState,
-		updateRafId: ?number,
 		} {
 		return {
 			searchValue: '',
 			viewMode: ViewMode.SCHEME,
 			providedItems: null,
-			providedItemsBlockId: null,
-			preparedItemsRequestState: createPreparedItemsRequestState(),
-			updateRafId: null,
 		};
 	},
 	computed: {
@@ -79,10 +68,8 @@ export const NodeDataInspector = {
 			'countRowsOnPage',
 			'currentPageNumber',
 			'selectedGridViewGroup',
-			'lastValues',
 		]),
 		...mapState(useNodeSettingsStore, ['ports']),
-		...mapState(diagramStore, ['templateId']),
 		templateData(): { groups: Array<TemplateDataGeneralGroup> }
 		{
 			const items = this.providedItems;
@@ -95,7 +82,7 @@ export const NodeDataInspector = {
 			}
 
 			const mappedData = {
-				groups: mapTemplateGroupsToView(items, this.ports ?? [], this.lastValues),
+				groups: mapTemplateGroupsToView(items, this.ports ?? []),
 			};
 
 			const normalizedSearchValue = Type.isStringFilled(this.searchValue)
@@ -118,17 +105,12 @@ export const NodeDataInspector = {
 		{
 			return !this.templateData?.groups?.length;
 		},
-		gridTemplateData(): { groups: Array<TemplateDataGeneralGroup> }
-		{
-			return {
-				groups: (this.templateData?.groups ?? []).filter((g) => g.id !== SchemeViewGroupKey.FILTER),
-			};
-		},
 		Outline: (): typeof Outline => Outline,
 		ViewMode: (): typeof ViewMode => ViewMode,
 		isGridVisible(): boolean
 		{
-			return this.viewMode === ViewMode.GRID;
+			return this.viewMode === ViewMode.GRID
+				&& this.templateData.groups.length > 0;
 		},
 	},
 	watch: {
@@ -146,79 +128,112 @@ export const NodeDataInspector = {
 	},
 	created()
 	{
-		// The panel is mounted anew on every open, so one request per mount is
-		// exactly one request per open of the data panel.
-		this.loadLastValues(this.templateId);
+		const provider = getTemplateDataProvider();
+		this.onDocumentFieldsLoadedHandler = () => {
+			this.scheduleProvidedItemsUpdate();
+		};
+		provider.subscribe('onDocumentFieldsLoaded', this.onDocumentFieldsLoadedHandler);
 	},
 	beforeUnmount()
 	{
-		destroyPreparedItemsRequestState(this.preparedItemsRequestState);
-		if (this.updateRafId !== null)
-		{
-			cancelAnimationFrame(this.updateRafId);
-		}
+		cancelAnimationFrame(this.updateRafId);
+
+		const provider = getTemplateDataProvider();
+		provider.unsubscribe('onDocumentFieldsLoaded', this.onDocumentFieldsLoadedHandler);
 	},
 	methods: {
 		...mapActions(useAppStore, ['toggleDataInspectorPanel']),
-		...mapActions(useNodeDataInspectorStore, ['resetGridView', 'loadLastValues']),
-		scheduleProvidedItemsUpdate(): void
+		...mapActions(useNodeDataInspectorStore, ['resetGridView']),
+		async loadDocumentFields(documentType: string | Array<string>): Promise<Array<Object>>
 		{
-			const requestVersion = createPreparedItemsRequestVersion(this.preparedItemsRequestState);
-			if (this.updateRafId !== null)
+			const fields = await documentFieldsCache.fetchFields(documentType);
+			if (fields.length > 0)
 			{
-				cancelAnimationFrame(this.updateRafId);
+				this.scheduleProvidedItemsUpdate();
 			}
 
+			return fields;
+		},
+		scheduleProvidedItemsUpdate(): void
+		{
+			cancelAnimationFrame(this.updateRafId);
+			this.updateRafId = requestAnimationFrame(() => {
+				this.updateProvidedItems();
+			});
+		},
+		updateProvidedItems(): void
+		{
 			if (!this.block)
 			{
 				this.providedItems = null;
-				this.providedItemsBlockId = null;
-				this.updateRafId = null;
 
 				return;
 			}
 
-			const block = this.block;
-			const activityData = this.activityData;
-			if (this.providedItemsBlockId !== block.id)
-			{
-				this.providedItems = null;
-				this.providedItemsBlockId = null;
-			}
-
-			this.updateRafId = requestAnimationFrame(() => {
-				this.updateRafId = null;
-				void this.updateProvidedItems(requestVersion, block, activityData);
-			});
-		},
-		async updateProvidedItems(
-			requestVersion: number,
-			block: Block,
-			activityData: ?ActivityData,
-		): Promise<void>
-		{
 			const provider = getTemplateDataProvider();
-			const preparedItems = await prepareCurrentItems(
-				provider,
-				this.preparedItemsRequestState,
-				requestVersion,
-				block,
-				activityData,
-			);
-			if (!preparedItems)
-			{
-				return;
-			}
-
-			this.providedItems = preparedItems;
-			this.providedItemsBlockId = block.id;
+			this.providedItems = {
+				templateItems: provider.getTemplateItems(),
+				incomingItems: provider.getIncomingProperties(this.block),
+				outgoingItems: provider.getOutgoingProperties(this.block, { activityData: this.activityData }),
+			};
 		},
 		filterWorkflowData(
-			data: { groups: Array<InspectorViewItemBase> },
+			data: { groups: InspectorViewItemBase },
 			searchValue: string,
-		): { groups: Array<InspectorViewItemBase> }
+		): { groups: InspectorViewItemBase }
 		{
-			return filterWorkflowData(data, searchValue);
+			const filteredGroups = (Array.isArray(data?.groups) ? data.groups : [])
+				.map((group) => this.filterGroup(group, searchValue))
+				.filter(Boolean)
+			;
+
+			return {
+				...data,
+				groups: filteredGroups,
+			};
+		},
+		filterGroup(group: InspectorViewItemBase, searchValue: string): InspectorViewItemBase | null
+		{
+			const filteredItems = this.filterItems(group?.items, searchValue);
+
+			if (filteredItems.length === 0)
+			{
+				return null;
+			}
+
+			return {
+				...group,
+				items: filteredItems,
+			};
+		},
+		filterItems(items: ?InspectorViewItemBase, searchValue: string): InspectorViewItemBase['items']
+		{
+			const normalizedItems = Array.isArray(items) ? items : [];
+
+			return normalizedItems
+				.map((item) => {
+					const itemText = Type.isStringFilled(item?.text) ? item.text.toLowerCase() : '';
+					const isTextMatch = itemText.includes(searchValue);
+
+					if (isTextMatch)
+					{
+						return item;
+					}
+
+					const childItems = this.filterItems(item?.items, searchValue);
+
+					if (childItems.length > 0)
+					{
+						return {
+							...item,
+							items: childItems,
+						};
+					}
+
+					return null;
+				})
+				.filter(Boolean)
+			;
 		},
 		onClose(): void
 		{
@@ -243,7 +258,7 @@ export const NodeDataInspector = {
 			<template #filter>
 				<FilterGridView
 					v-if="viewMode === ViewMode.GRID"
-					:templateData="gridTemplateData"
+					:templateData="templateData"
 				/>
 			</template>
 			<template #search>
@@ -266,11 +281,16 @@ export const NodeDataInspector = {
 				<InspectorSchemeView
 					v-else-if="viewMode === ViewMode.SCHEME"
 					:data="templateData"
-				/>
+				>
+					<template #loading>
+						<InspectorSchemeLoadingView/>
+					</template>
+				</InspectorSchemeView>
 				<InspectorGridView
 					v-else-if="isGridVisible"
 					:countRowsOnPage="countRowsOnPage"
 					:currentPageNumber="currentPageNumber"
+					:searchValue="searchValue"
 					:selectedGridViewGroup="selectedGridViewGroup"
 				>
 					<template #navigate-grid-view="{ totalRowsCount }">

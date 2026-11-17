@@ -97,6 +97,7 @@ $MESS["CRM_LEAD_FIELD_WEBFORM_ID"] = "Erstellt via Online-Formular";
 $MESS["CRM_LEAD_NOT_RESPONSIBLE_IM_NOTIFY"] = "Sie sind nicht mehr verantwortlich für den Lead \"#title#\"";
 $MESS["CRM_LEAD_NO_PERMISSIONS_TO_DELETE"] = "Sie haben nicht genügend Rechte, um den Lead \"#LEAD_NAME#\" zu löschen.";
 $MESS["CRM_LEAD_PROGRESS_IM_NOTIFY_MSGVER_1"] = "Phase des Leads \"#title#\" von \"#start_status_title#\" auf \"#final_status_title#\" geändert.";
+$MESS["CRM_LEAD_PROGRESS_IM_NOTIFY_SUBJECT"] = "#AUTHOR# hat die Lead-Phase geändert.";
 $MESS["CRM_LEAD_RESPONSIBLE_IM_NOTIFY"] = "Sie sind jetzt für den Lead \"#title#\" verantwortlich";
 $MESS["CRM_LEAD_UPDATE_CANCELED"] = "Lead wurde nicht aktualisiert, weil der Vorgang durch den Event-Handler \"#NAME#\" abgebrochen wurde";
 $MESS["CRM_PERMISSION_DENIED"] = "Zugriff verweigert";

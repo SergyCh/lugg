@@ -37,5 +37,7 @@ return [
 		'./src/service',
 		'./src/update',
 		'./src/user',
+		'./src/member',
+		'./src/attach',
 	],
 ];

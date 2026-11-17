@@ -123,8 +123,34 @@ export class SimpleVAD
 		this.currentVolume = Math.max(rms, this.currentVolume * AVERAGING_COEFFICIENT);
 	};
 
+	pause()
+	{
+		clearInterval(this.measureInterval);
+	}
+
+	resume()
+	{
+		if (this.audioContext)
+		{
+			clearInterval(this.measureInterval);
+			this.measureInterval = setInterval(this.analyzeAudioStream.bind(this), 100);
+		}
+	}
+
 	destroy()
 	{
+		if (this.inactivityTimeout)
+		{
+			clearTimeout(this.inactivityTimeout);
+			this.inactivityTimeout = 0;
+		}
+
+		if (this.voiceState)
+		{
+			this.voiceState = false;
+			this.callbacks.voiceStopped();
+		}
+
 		if (this.analyserNode)
 		{
 			this.analyserNode.disconnect();

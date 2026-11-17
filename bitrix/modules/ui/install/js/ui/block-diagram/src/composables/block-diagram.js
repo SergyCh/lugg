@@ -27,8 +27,8 @@ export function useBlockDiagram(options): UseBlockDiagran
 	const reactiveState = reactive(state);
 	const getters = useGetters(reactiveState);
 	const hooks = useHooks();
-	const actions = useActions({ state: reactiveState, getters, hooks });
 	const instances = useInstances({ state: reactiveState, getters });
+	const actions = useActions({ state: reactiveState, getters, hooks, instances });
 
 	if (options)
 	{

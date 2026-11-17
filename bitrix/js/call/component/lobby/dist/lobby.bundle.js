@@ -526,12 +526,13 @@ this.BX.Call = this.BX.Call || {};
 		},
 		emits: ['toggleMic', 'toggleCamera', 'decline', 'micSelected', 'cameraSelected'],
 		setup() {
-			// non-reactive state of showDeviceSelector(): the selector instance it owns
-			// and the unmount flag that stops it from building one for a dead component
+			// non-reactive DeviceSelector instance, assigned in showDeviceSelector()
 			return {
-				deviceSelector: null,
-				isUnmounted: false
+				deviceSelector: null
 			};
+		},
+		beforeUnmount() {
+			this.destroyDeviceSelector();
 		},
 		computed: {
 			micContainerClasses() {
@@ -563,10 +564,6 @@ this.BX.Call = this.BX.Call || {};
 				};
 			}
 		},
-		beforeUnmount() {
-			this.isUnmounted = true;
-			this.destroyDeviceSelector();
-		},
 		methods: {
 			onToggleMic() {
 				if (this.micBlocked) {
@@ -592,17 +589,7 @@ this.BX.Call = this.BX.Call || {};
 				const {
 					DeviceSelector
 				} = await main_core.Runtime.loadExtension('call.view');
-
-				// The lobby could have been left while the extension was loading: a popup built now
-				// would belong to a dead component, and nobody would be left to release it
-				if (this.isUnmounted) {
-					return;
-				}
-
-				// A click on the other arrow could have opened its own selector while the extension
-				// was loading, so the field is re-checked after the wait, not only before it
-				this.destroyDeviceSelector();
-				const selector = new DeviceSelector({
+				this.deviceSelector = new DeviceSelector({
 					parentElement: arrowElement,
 					viewElement,
 					microphoneEnabled: this.micEnabled,
@@ -611,45 +598,37 @@ this.BX.Call = this.BX.Call || {};
 					cameraId: BX.Call.Hardware.defaultCamera,
 					switchMicrophoneBlocked: this.micBlocked,
 					switchCameraBlocked: this.cameraBlocked,
-					callbacks: {
-						onMicrophoneSelect: deviceId => {
-							this.$emit('micSelected', deviceId);
+					events: {
+						[DeviceSelector.Events.onMicrophoneSelect]: event => {
+							this.$emit('micSelected', event.data.deviceId);
 						},
-						onCameraSelect: deviceId => {
-							this.$emit('cameraSelected', deviceId);
+						[DeviceSelector.Events.onCameraSelect]: event => {
+							this.$emit('cameraSelected', event.data.deviceId);
 						},
-						onMicrophoneSwitch: () => {
+						[DeviceSelector.Events.onMicrophoneSwitch]: () => {
 							this.$emit('toggleMic');
 						},
-						onCameraSwitch: () => {
+						[DeviceSelector.Events.onCameraSwitch]: () => {
 							this.$emit('toggleCamera');
 						},
-						onDestroy: () => {
-							// Only the instance that still owns the field may clear it
-							if (this.deviceSelector === selector) {
-								this.deviceSelector = null;
-							}
+						[DeviceSelector.Events.onDestroy]: () => {
+							this.deviceSelector = null;
 						}
 					}
 				});
-				this.deviceSelector = selector;
-				selector.show();
+				this.deviceSelector.show();
 			},
 			onMicArrowClick(event) {
 				if (this.micBlocked) {
 					return;
 				}
-
-				// Nobody awaits the selector, so a failed extension load is reported here
-				this.showDeviceSelector(event.currentTarget).catch(error => console.error(error));
+				this.showDeviceSelector(event.currentTarget);
 			},
 			onCameraArrowClick(event) {
 				if (this.cameraBlocked) {
 					return;
 				}
-
-				// Nobody awaits the selector, so a failed extension load is reported here
-				this.showDeviceSelector(event.currentTarget).catch(error => console.error(error));
+				this.showDeviceSelector(event.currentTarget);
 			},
 			onDecline() {
 				this.$emit('decline');

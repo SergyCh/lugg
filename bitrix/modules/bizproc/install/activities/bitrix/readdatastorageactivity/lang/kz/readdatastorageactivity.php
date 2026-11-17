@@ -1,4 +1,5 @@
 <?php
+$MESS["BIZPROC_SRA_EMPTY_FILTER_FIELDS"] = "Міндетті \"Өрістер бойынша сүзгі\" өрісі толтырылмаған";
 $MESS["BIZPROC_SRA_EMPTY_RETURN_FIELDS"] = "Міндетті \"Қайтарылатын өрістер\" өрісі толтырылмаған";
 $MESS["BIZPROC_SRA_EMPTY_STORAGE_ID_OR_CODE"] = "Міндетті \"Қойма\" өрісі немесе оның символдық коды толтырылмаған";
 $MESS["BIZPROC_SRA_FIELD_RECORD_CODE"] = "Символдық код";

@@ -1,4 +1,5 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Бұл процес үшін сұраныс шегі асып кетті. Кейінірек көріңіз";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "AI моделі таңдалмаған";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "AI-өңдеу үшін промпт берілмеген";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_RETURN_TYPE"] = "Жауап пішімі көрсетілмеген";
@@ -14,8 +15,8 @@ $MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_PREVIEW_TITLE"] = "Алдын ала �
 $MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_REQUIRED"] = "Таңдалған жауап пішімі үшін JSON-схемасы көрсетілмеген";
 $MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_STATUS_INVALID"] = "Қате: жарамсыз JSON";
 $MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_STATUS_VALID"] = "Схема жарамды";
-$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Қалыпты қолдану";
-$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_CONFIRM_OVERWRITE"] = "Ағымдағы схеманы қалыпқа ауыстырасыз ба?";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Үлгіні қолдану";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_CONFIRM_OVERWRITE"] = "Ағымдағы схеманы үлгіге ауыстырасыз ба?";
 $MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "AI модулі орнатылмаған";
 $MESS["AI_PROCESSING_ACTIVITY_QUEUE_ERROR"] = "Міндетті кезекке жіберу мүмкін болмады: #ERROR#";
 $MESS["AI_PROCESSING_ACTIVITY_QUEUE_FAIL"] = "Кезектегі міндетті өңдеу мүмкін болмады: #MESSAGE# (#CODE#)";

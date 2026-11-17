@@ -2,19 +2,18 @@ import { defineStore } from 'ui.vue3.pinia';
 import { Runtime, Type } from 'main.core';
 
 import { PORT_TYPES, COMPLEX_NODE_PORT_LABELS } from '../../../shared/constants';
-import type { Block, PortId, Port, ActivityData } from '../../../shared/types';
+import { type Block, type PortId, type Port, type ActivityData } from '../../../shared/types';
 
 import { createUniqueId, parsePortTitle } from '../../../shared/utils';
 import { complexNodeApi } from '../api';
 import { CONSTRUCTION_TYPES } from '../constants';
 
-import type { Construction, TRuleCard, NodeSettings, OrderPayload, OutputConstruction, Rule } from '../types';
+import { type Construction, type TRuleCard, type NodeSettings, type OrderPayload, type OutputConstruction, type Rule } from '../types';
 import { generateNextInputPortId } from '../utils';
 
 type NodesSettingsState = {
 	isLoading: boolean;
 	isShown: boolean;
-	isRuleSettingsShown: boolean;
 	currentRule: Port;
 	nodeSettings: NodeSettings | null;
 	block: Block | null,
@@ -53,7 +52,6 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 		isLoading: false,
 		isSaving: false,
 		isShown: false,
-		isRuleSettingsShown: false,
 		currentRule: null,
 		prevSavedNodeSettings: null,
 		ports: null,
@@ -161,10 +159,6 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 		{
 			this.isShown = isShown;
 		},
-		toggleRuleSettingsVisibility(isShown: boolean): void
-		{
-			this.isRuleSettingsShown = isShown;
-		},
 		setCurrentRule(port: Port): void
 		{
 			this.currentRule = port;
@@ -235,9 +229,13 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 		},
 		deleteRuleSettings(ruleId: string): SyncOutputPorts | null
 		{
-			this.currentSettingsItems.delete(ruleId);
+			const isRule = this.nodeSettings.rules.has(ruleId);
+			const settingsItems = isRule ? this.nodeSettings.rules : this.nodeSettings.relations;
+			settingsItems.delete(ruleId);
 
-			return this.syncOutputPortsWithRules();
+			const portType = isRule ? PORT_TYPES.input : PORT_TYPES.inputRelation;
+
+			return this.syncOutputPortsWithRules(portType);
 		},
 		selectBooleanType(construction: Construction, type: string): void
 		{
@@ -299,20 +297,26 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 
 			return this.syncOutputPortsWithRules();
 		},
-		syncOutputPortsWithRules(): SyncOutputPorts | null
+		syncOutputPortsWithRules(portType?: string): SyncOutputPorts | null
 		{
 			if (!this.block)
 			{
 				return null;
 			}
 
-			const outputConstructions = [...this.currentSettingsItems.values()].flatMap((r) => {
+			const type = portType ?? this.currentRule?.type;
+			const settingsItems = type === PORT_TYPES.input
+				? this.nodeSettings.rules
+				: this.nodeSettings.relations
+			;
+
+			const outputConstructions = [...settingsItems.values()].flatMap((r) => {
 				return r.ruleCards.flatMap((ruleCard) => {
 					return ruleCard.constructions.filter((construction) => construction.type === CONSTRUCTION_TYPES.OUTPUT);
 				});
 			});
 
-			const outputType = this.currentRule.type === PORT_TYPES.input
+			const outputType = type === PORT_TYPES.input
 				? PORT_TYPES.output
 				: PORT_TYPES.outputRelation
 			;
@@ -349,16 +353,9 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 		},
 		async saveRule(documentType: Array<string>): Promise<void>
 		{
-			const {
-				outputPortsToAdd,
-				outputPortsToDelete,
-			} = await this.savePortRule(this.currentRule.id, documentType);
-			this.toggleRuleSettingsVisibility(false);
+			const { outputPortsToAdd } = await this.savePortRule(this.currentRule.id, documentType);
 			outputPortsToAdd.forEach(({ portId, title }) => {
 				this.addRulePort(portId, PORT_TYPES.output, title);
-			});
-			outputPortsToDelete.forEach((portId) => {
-				this.deletePort(portId);
 			});
 
 			const auxSync = this.syncAuxPortsWithActions();
@@ -376,13 +373,9 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 			});
 			const rule = this.nodeSettings.relations.get(this.currentRule.id);
 			rule.isFilled = true;
-			this.toggleRuleSettingsVisibility(false);
-			const { outputPortsToAdd, outputPortsToDelete } = this.syncOutputPortsWithRules();
+			const { outputPortsToAdd } = this.syncOutputPortsWithRules();
 			outputPortsToAdd.forEach(({ portId, title }) => {
 				this.addRelationPort(portId, PORT_TYPES.outputRelation, title);
-			});
-			outputPortsToDelete.forEach((portId) => {
-				this.deletePort(portId);
 			});
 		},
 		async saveForm(documentType: string): Promise<ActivityData>

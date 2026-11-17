@@ -1,7 +1,6 @@
 import { type JsonObject } from 'main.core';
-import { EventEmitter, type BaseEvent } from 'main.core.events';
+import { type BaseEvent, EventEmitter } from 'main.core.events';
 
-import { Messenger } from 'im.public';
 import { Core } from 'im.v2.application.core';
 import { TitleInput, ChatAvatar, CreateChatHeading, TextareaInput, ButtonPanel, AutoDelete } from 'im.v2.component.content.chat-forms.elements';
 import { EmptyAvatarType } from 'im.v2.component.elements.avatar';
@@ -13,6 +12,7 @@ import { ChatService } from 'im.v2.provider.service.chat';
 import { DescriptionBanner } from './components/description-banner/description-banner';
 import { RightsSection, type AccessRightsFormResult } from './components/rights-section';
 
+// @vue/component
 export const CollabCreation = {
 	name: 'CollabCreation',
 	components: {
@@ -41,15 +41,13 @@ export const CollabCreation = {
 			autoDeleteDelay: 0,
 		};
 	},
-	watch:
-	{
+	watch: {
 		chatTitle(newValue: string): void
 		{
 			CreateChatManager.getInstance().setChatTitle(newValue);
 		},
 	},
-	computed:
-	{
+	computed: {
 		EmptyAvatarType: () => EmptyAvatarType,
 		createButtonColorScheme(): CustomColorScheme
 		{
@@ -81,8 +79,7 @@ export const CollabCreation = {
 		}
 		this.saveFields();
 	},
-	methods:
-	{
+	methods: {
 		restoreFields(): void
 		{
 			const savedFields = CreateChatManager.getInstance().getFields();
@@ -133,8 +130,7 @@ export const CollabCreation = {
 
 				this.isCreating = false;
 				this.exitByCreation = true;
-				CreateChatManager.getInstance().setCreationStatus(false);
-				await Messenger.openChat(newDialogId);
+				await CreateChatManager.getInstance().completeChatCreation(newDialogId);
 				this.getEmitter().emit(EventType.header.openAddToChatPopup);
 			}
 			catch
@@ -145,8 +141,7 @@ export const CollabCreation = {
 		onCancelClick()
 		{
 			this.exitByCancel = true;
-			CreateChatManager.getInstance().setCreationStatus(false);
-			Messenger.openChat();
+			void CreateChatManager.getInstance().cancelChatCreation();
 		},
 		onAvatarChange(newAvatarFile: File)
 		{

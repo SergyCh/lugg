@@ -14,6 +14,7 @@ import { useFeature } from './shared/composables';
 import { SHARED_TOAST_TYPES } from './shared/constants';
 import { ToastWarning } from './entities/toast';
 import { NodeSettings as ComplexNodeSettings, NodeSettingsRules, NodeSettingsRelations } from './widgets/node-settings';
+import { NodeDataInspector, ToggleInspectorControl, NodeSettingsRulesInspectorToggleButton } from './widgets/node-data-inspector';
 import {
 	diagramStore,
 	BLOCK_SLOT_NAMES,
@@ -46,6 +47,7 @@ import {
 } from './widgets/blocks';
 import {
 	CommonNodeSettings,
+	CommonNodeSettingsRules,
 } from './widgets/common-node-settings';
 import { Catalog } from './widgets/catalog';
 import { ToastWidget } from './widgets/toast';
@@ -87,6 +89,10 @@ export const Chart = {
 		ToastWidget,
 		ToastWarning,
 		ToastErrorBlockNavigationButton,
+		NodeDataInspector,
+		ToggleInspectorControl,
+		CommonNodeSettingsRules,
+		NodeSettingsRulesInspectorToggleButton,
 	},
 	provide(): {onBlockClick: (event: Event) => void}
 	{
@@ -217,7 +223,7 @@ export const Chart = {
 			const { isFeatureAvailable } = useFeature();
 
 			return isFeatureAvailable('debugBar');
-		}
+		},
 	},
 	watch: {
 		templateId(value)
@@ -366,12 +372,35 @@ export const Chart = {
 			</template>
 
 			<template #settings>
-				<CommonNodeSettings/>
+				<CommonNodeSettings>
+					<template #data-inspector-toggle>
+						<ToggleInspectorControl />
+					</template>
+				</CommonNodeSettings>
 
 				<ComplexNodeSettings>
-					<NodeSettingsRules />
-					<NodeSettingsRelations />
+					<template #data-inspector-toggle>
+						<ToggleInspectorControl />
+					</template>
 				</ComplexNodeSettings>
+			</template>
+
+			<template #settings-rules>
+				<CommonNodeSettingsRules>
+					<template #header-right>
+						<NodeSettingsRulesInspectorToggleButton />
+					</template>
+				</CommonNodeSettingsRules>
+				<NodeSettingsRules>
+					<template #header-right>
+						<NodeSettingsRulesInspectorToggleButton />
+					</template>
+				</NodeSettingsRules>
+				<NodeSettingsRelations />
+			</template>
+
+			<template #settings-data-inspector>
+				<NodeDataInspector />
 			</template>
 		</AppLayout>
 	`,

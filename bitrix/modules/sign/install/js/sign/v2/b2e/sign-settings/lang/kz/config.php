@@ -1,6 +1,7 @@
 <?php
 $MESS["SIGN_SETTINGS_B2E_BEFORE_PREVIEW"] = "Файлдар бар буманы қосу";
 $MESS["SIGN_V2_B2E_SIGN_SETTINGS_ADD_FILE"] = "Файлды қосу";
+$MESS["SIGN_V2_B2E_SIGN_SETTINGS_ADD_FILES_FOLDER_TITLE"] = "Файлы бар бумаларды қосу";
 $MESS["SIGN_V2_B2E_SIGN_SETTINGS_INVALID_FILE_SIZE"] = "Файлдың максималды өлшемінен асып кетті";
 $MESS["SIGN_V2_B2E_SIGN_SETTINGS_INVALID_FILE_TYPE"] = "Файлдардың түрі қате";
 $MESS["SIGN_V2_B2E_SIGN_SETTINGS_INVALID_IMAGE_FILE_SIZE"] = "Кескіннің максималды өлшемі асып кетті";

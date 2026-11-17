@@ -7,6 +7,7 @@ namespace Bitrix\Im\V2\Promotion\Service;
 use Bitrix\Im\Common;
 use Bitrix\Im\V2\Application\Features;
 use Bitrix\Im\V2\Common\SingletonTrait;
+use Bitrix\Im\V2\Integration\AiAssistant\AiAssistantService;
 use Bitrix\Im\V2\Promotion\Entity\Promotion;
 use Bitrix\Im\V2\Promotion\Entity\PromotionList;
 use Bitrix\Im\V2\Promotion\Internals\DeviceType;
@@ -14,6 +15,7 @@ use Bitrix\Im\V2\Promotion\Internals\PromotionType;
 use Bitrix\Im\V2\Promotion\Internals\UserType;
 use Bitrix\Im\V2\Service\Locator;
 use Bitrix\Main\Config\Configuration;
+use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Result;
@@ -166,6 +168,25 @@ class UIPromotionService implements PromotionServiceInterface
 			"DEVICE_TYPE" => DeviceType::ALL->value,
 		];
 
+		if (
+			Features::isBitrixGptV2Available()
+			&& ServiceLocator::getInstance()->get(AiAssistantService::class)->isBitrixGptAgentPromoAllowedByPortalAge()
+		)
+		{
+			$result[] = [
+				"ID" => 'im:bitrix-gpt-agent:20052026:all',
+				"USER_TYPE" => UserType::ALL->value,
+				"DEVICE_TYPE" => DeviceType::WEB->value,
+				"LIFETIME" => self::ENDLESS_LIFETIME,
+			];
+		}
+
+		$result[] = [
+			"ID" => 'call:sync-promo-popup:05052026:all',
+			"USER_TYPE" => UserType::ALL->value,
+			"DEVICE_TYPE" => DeviceType::WEB->value,
+		];
+
 		if (Locator::getMessenger()->getApplication()->isAirDesignEnabled())
 		{
 			$result[] = [
@@ -186,62 +207,28 @@ class UIPromotionService implements PromotionServiceInterface
 			];
 		}
 
-		if (Features::isCopilotSelectModelAvailable())
-		{
-			$result[] = [
-				"ID" => 'im:chat-header-change-copilot-engine-and-role:20052025:all',
-				"USER_TYPE" =>  UserType::ALL->value,
-				"DEVICE_TYPE" => DeviceType::ALL->value,
-				"LIFETIME" => self::ENDLESS_LIFETIME,
-				"END_DATE" => (new DateTime('30.04.2027', 'd.m.Y'))->getTimestamp(),
-			];
+		$result[] = [
+			"ID" => 'im:chat-header-change-copilot-engine-and-role:20052025:all',
+			"USER_TYPE" =>  UserType::ALL->value,
+			"DEVICE_TYPE" => DeviceType::ALL->value,
+			"LIFETIME" => self::ENDLESS_LIFETIME,
+			"END_DATE" => (new DateTime('30.04.2027', 'd.m.Y'))->getTimestamp(),
+		];
 
-			$result[] = [
-				"ID" => 'im:chat-sidebar-change-copilot-engine-and-role:20052025:all',
-				"USER_TYPE" =>  UserType::ALL->value,
-				"DEVICE_TYPE" => DeviceType::ALL->value,
-				"LIFETIME" => self::ENDLESS_LIFETIME,
-				"END_DATE" => (new DateTime('30.04.2027', 'd.m.Y'))->getTimestamp(),
-			];
-		}
-		else
-		{
-			$result[] = [
-				"ID" => 'im:add-users-to-copilot-chat:09042024:all',
-				"USER_TYPE" =>  UserType::ALL->value,
-				"DEVICE_TYPE" => DeviceType::ALL->value,
-				"LIFETIME" => self::ENDLESS_LIFETIME,
-				"END_DATE" => (new DateTime('01.11.2025', 'd.m.Y'))->getTimestamp()
-			];
+		$result[] = [
+			"ID" => 'im:chat-sidebar-change-copilot-engine-and-role:20052025:all',
+			"USER_TYPE" =>  UserType::ALL->value,
+			"DEVICE_TYPE" => DeviceType::ALL->value,
+			"LIFETIME" => self::ENDLESS_LIFETIME,
+			"END_DATE" => (new DateTime('30.04.2027', 'd.m.Y'))->getTimestamp(),
+		];
 
-			$result[] = [
-				"ID" => 'im:change-role-copilot-chat:09042024:all',
-				"USER_TYPE" =>  UserType::ALL->value,
-				"DEVICE_TYPE" => DeviceType::ALL->value,
-				"LIFETIME" => self::ENDLESS_LIFETIME,
-				"END_DATE" => (new DateTime('01.11.2025', 'd.m.Y'))->getTimestamp()
-			];
-		}
-
-		if (Features::get()->videoNoteAvailable)
-		{
-			$result[] = [
-				"ID" => 'immobile:video-note:24102025:mobile',
-				"USER_TYPE" => UserType::ALL->value,
-				"DEVICE_TYPE" => DeviceType::MOBILE->value,
-				"LIFETIME" => self::ENDLESS_LIFETIME,
-			];
-		}
-
-		if (Features::get()->unreadRecentModeAvailable)
-		{
-			$result[] = [
-				"ID" => 'im:unread-recent-mode:10112025:all',
-				"USER_TYPE" => UserType::ALL->value,
-				"DEVICE_TYPE" => DeviceType::ALL->value,
-				"LIFETIME" => self::ENDLESS_LIFETIME,
-			];
-		}
+		$result[] = [
+			"ID" => 'im:unread-recent-mode:10112025:all',
+			"USER_TYPE" => UserType::ALL->value,
+			"DEVICE_TYPE" => DeviceType::ALL->value,
+			"LIFETIME" => self::ENDLESS_LIFETIME,
+		];
 
 		if (Features::get()->isTasksRecentListAvailable)
 		{
@@ -253,22 +240,36 @@ class UIPromotionService implements PromotionServiceInterface
 			];
 		}
 
-		if (Features::get()->stickersAvailable)
-		{
-			$result[] = [
-				"ID" => 'im:stickers-available:27112025:all',
-				"USER_TYPE" => UserType::ALL->value,
-				"DEVICE_TYPE" => DeviceType::ALL->value,
-				"LIFETIME" => self::ENDLESS_LIFETIME,
-			];
-		}
-
 		$result[] = [
 			"ID" => 'im:create-collab-nested-chat-description:20032026:all',
 			"USER_TYPE" =>  UserType::ALL->value,
 			"DEVICE_TYPE" => DeviceType::WEB->value,
 			"LIFETIME" => self::ENDLESS_LIFETIME,
 		];
+
+		$result[] = [
+			"ID" => 'im:collab-card-navigation:28042026:all',
+			"USER_TYPE" =>  UserType::ALL->value,
+			"DEVICE_TYPE" => DeviceType::WEB->value,
+			"LIFETIME" => self::ENDLESS_LIFETIME,
+		];
+
+		$result[] = [
+			"ID" => 'im:collab-create-chat:28042026:all',
+			"USER_TYPE" =>  UserType::ALL->value,
+			"DEVICE_TYPE" => DeviceType::WEB->value,
+			"LIFETIME" => self::ENDLESS_LIFETIME,
+		];
+
+		if (Features::isMountedTasksCardAvailable())
+		{
+			$result[] = [
+				"ID" => 'im:task-chat-side-card:24062026:all',
+				"USER_TYPE" => UserType::ALL->value,
+				"DEVICE_TYPE" => DeviceType::WEB->value,
+				"LIFETIME" => self::ENDLESS_LIFETIME,
+			];
+		}
 
 		$settings = Configuration::getValue('im');
 		if (isset($settings['promotion']) && is_array($settings['promotion']))

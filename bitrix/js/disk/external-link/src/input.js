@@ -23,6 +23,7 @@ type exportLinkType = {
 	hasDeathTime: ?boolean,
 	availableEdit: ?boolean,
 	canEditDocument: ?boolean,
+	canEditSettings: ?boolean,
 	deathTime: ?string,
 	deathTimeTimestamp ?: number,
 	isBoard: boolean,
@@ -66,6 +67,7 @@ export default class Input
 				hasDeathTime: null,
 				availableEdit: null,
 				canEditDocument: null,
+				canEditSettings: null,
 				deathTime: null,
 				deathTimeTimestamp: null,
 			};
@@ -148,6 +150,21 @@ export default class Input
 		return Backend;
 	}
 
+	openSettingsPopup(): mixed
+	{
+		if (!this.canEditSettings())
+		{
+			return null;
+		}
+
+		return this.constructor.showPopup(this.objectId, this.data);
+	}
+
+	canEditSettings(): boolean
+	{
+		return this.data.canEditSettings !== false;
+	}
+
 	getContainer(): HTMLElement
 	{
 		return this.cache.remember('main', () => {
@@ -159,7 +176,7 @@ export default class Input
 			});
 
 			const tune = () => {
-				return this.constructor.showPopup(this.objectId, this.data);
+				return this.openSettingsPopup();
 			};
 
 			return Tag.render`

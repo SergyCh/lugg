@@ -33,6 +33,7 @@ export const EventType = {
 		sendMessage: 'IM:Textarea:sendMessage',
 		openUploadPreview: 'IM:Textarea:openUploadPreview',
 		getText: 'IM:Textarea:getText',
+		closePanel: 'IM:Textarea:closePanel',
 	},
 	sidebar:
 	{
@@ -51,7 +52,7 @@ export const EventType = {
 	{
 		openSearch: 'IM.Recent:openSearch',
 		openNestedList: 'IM.Recent:openNestedList',
-		closeListSlider: 'IM.Recent:closeListSlider',
+		closeNestedList: 'IM.Recent:closeNestedList',
 	},
 	mention:
 	{
@@ -63,25 +64,21 @@ export const EventType = {
 	{
 		onReactionSelected: 'IM:Reaction:onReactionSelected',
 	},
-	slider:
-	{
-		onClose: 'onChatSliderClose',
-	},
 	request:
 	{
 		onAuthError: 'IM:request:onAuthError',
 	},
 	audioPlayer:
 	{
-		play: 'IM:AudioPlayer:play',
-		stop: 'IM:AudioPlayer:stop',
 		pause: 'IM:AudioPlayer:pause',
-		preload: 'IM:AudioPlayer:preload',
 	},
 	roundVideoPlayer:
 	{
-		playNext: 'IM:RoundVideoPlayer:playNext',
 		onClickPlay: 'IM:RoundVideoPlayer:onClickPlay',
+	},
+	player:
+	{
+		playNext: 'IM:Player:playNext',
 	},
 	key:
 	{
@@ -104,6 +101,10 @@ export const EventType = {
 		onLayoutChange: 'IM.Layout:onLayoutChange',
 		onOpenNotifications: 'IM.Layout:onOpenNotifications',
 	},
+	slider:
+	{
+		onClose: 'onChatSliderClose',
+	},
 	counter:
 	{
 		onNotificationCounterChange: 'onImUpdateCounterNotify',
@@ -115,6 +116,10 @@ export const EventType = {
 	{
 		onMembersCountChange: 'tasks:card:onMembersCountChange',
 		openCardFromMessage: 'tasks:chat-action:before-execute',
+	},
+	collab:
+	{
+		onFirstOpen: 'IM:Collab:onFirstOpen',
 	},
 	call:
 	{
@@ -142,5 +147,16 @@ export const EventType = {
 	sending:
 	{
 		onBeforeAddMessageToModel: 'IM:Textarea:onBeforeAddMessageToModel',
+	},
+	guest:
+	{
+		onAfterGuestNamePopupClose: 'IM:Guest:onAfterGuestNamePopupClose',
+		/**
+		 * Emitted when an already identified guest (the guest-name popup will NOT be shown)
+		 * opens a chat. On the first visit — when the popup will be shown — this event is
+		 * NOT emitted: identification is signalled by the popup via `onAfterGuestNamePopupClose`.
+		 * Payload: { dialogId: string }.
+		 */
+		onInitialChatOpen: 'IM:Guest:onInitialChatOpen',
 	},
 };

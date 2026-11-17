@@ -22,6 +22,7 @@ use Bitrix\Crm\Component\EntityList\FieldRestrictionManager;
 use Bitrix\Crm\Component\EntityList\FieldRestrictionManagerTypes;
 use Bitrix\Crm\Component\EntityList\RepeatSaleDataProvider\Segments;
 use Bitrix\Crm\Component\EntityList\UserField\GridHeaders;
+use Bitrix\Crm\Filter\RelatedEntity;
 use Bitrix\Crm\ItemIdentifier;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Service\Display\Field;
@@ -1520,6 +1521,10 @@ if (!$arResult['IS_EXTERNAL_FILTER'])
 	$arFilter += $filterOptions->getFilter($arResult['FILTER']);
 }
 
+$relatedEntitiesParameters = ['filter' => $arFilter];
+RelatedEntity\GridFilterApplier::getDefault()->apply($relatedEntitiesParameters, CCrmOwnerType::Deal);
+$arFilter = $relatedEntitiesParameters['filter'];
+
 if (isset($arFilter['CLOSEDATE_datesel']) && $arFilter['CLOSEDATE_datesel'] === 'days' && isset($arFilter['CLOSEDATE_from']))
 {
 	//Issue #58007 - limit max CLOSEDATE
@@ -1659,6 +1664,7 @@ foreach ($arFilter as $k => $v)
 		&& $k !== '__JOINS'
 		&& $k !== '__CONDITIONS'
 		&& !str_starts_with($k, 'UF_')
+		&& !str_contains($k, '_UF_')
 		&& preg_match('/^[^\=\%\?\>\<]{1}/', $k) === 1
 		&& $v !== false
 		&& str_ends_with($k, '_numsel') === false
@@ -3119,24 +3125,43 @@ if (!$restriction->hasPermission())
 	}
 }
 
-if (isset($arResult['DEAL_ID']) && !empty($arResult['DEAL_ID']))
+if (!empty($arResult['DEAL_ID']))
 {
-	// try to load product rows
-	$arProductRows = CCrmDeal::LoadProductRows(array_keys($arResult['DEAL_ID']));
-	foreach($arProductRows as $arProductRow)
-	{
-		$ownerID = $arProductRow['OWNER_ID'];
-		if (!isset($arResult['DEAL'][$ownerID]))
-		{
-			continue;
-		}
+	$needProductRows =
+		$isInCalendarMode
+		|| in_array('PRODUCT_ID', $arSelect, true)
+		|| ($isInExportMode && in_array('PRODUCT_ID', $arSelectedHeaders, true))
+	;
 
-		$arEntity = &$arResult['DEAL'][$ownerID];
-		if (!isset($arEntity['PRODUCT_ROWS']))
+	if ($needProductRows)
+	{
+		$productRowsQuery = Crm\ProductRowTable::query()
+			->setSelect(['OWNER_ID', 'PRODUCT_ID', 'PRODUCT_NAME', 'CP_PRODUCT_NAME', 'PRICE', 'QUANTITY'])
+			->where('OWNER_TYPE', \CCrmOwnerTypeAbbr::Deal)
+			->whereIn('OWNER_ID', array_keys($arResult['DEAL_ID']))
+			->setOrder(['SORT' => 'ASC', 'ID' => 'ASC'])
+			->exec()
+		;
+		while ($arProductRow = $productRowsQuery->fetch())
 		{
-			$arEntity['PRODUCT_ROWS'] = [];
+			if (!$arProductRow['PRODUCT_NAME'] && $arProductRow['CP_PRODUCT_NAME'])
+			{
+				$arProductRow['PRODUCT_NAME'] = $arProductRow['CP_PRODUCT_NAME'];
+			}
+
+			$ownerID = $arProductRow['OWNER_ID'];
+			if (!isset($arResult['DEAL'][$ownerID]))
+			{
+				continue;
+			}
+
+			$arEntity = &$arResult['DEAL'][$ownerID];
+			if (!isset($arEntity['PRODUCT_ROWS']))
+			{
+				$arEntity['PRODUCT_ROWS'] = [];
+			}
+			$arEntity['PRODUCT_ROWS'][] = $arProductRow;
 		}
-		$arEntity['PRODUCT_ROWS'][] = $arProductRow;
 	}
 
 	// fetch delivery and payment stage from latest related shipment/payment

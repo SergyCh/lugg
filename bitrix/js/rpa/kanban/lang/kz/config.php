@@ -2,7 +2,7 @@
 $MESS["RPA_KANBAN_COLUMN_ADD_TASK_BTN"] = "Тапсырманы қосу";
 $MESS["RPA_KANBAN_COLUMN_DELETE_TASK_BTN"] = "Жою";
 $MESS["RPA_KANBAN_COLUMN_DELETE_TASK_CONFIRM"] = "Сіз шынымен тапсырманы жойғыңыз келе ме?";
-$MESS["RPA_KANBAN_FIELDS_MODIFY_SETTINGS"] = "Жылдам нысан құру үшін өрістерді баптау";
+$MESS["RPA_KANBAN_FIELDS_MODIFY_SETTINGS"] = "Жылдам нысан жасау үшін өрістерді баптау";
 $MESS["RPA_KANBAN_FIELDS_VIEW_SETTINGS"] = "Картаны қарау үшін өрістерді баптау";
 $MESS["RPA_KANBAN_MOVE_EMPTY_MANDATORY_FIELDS_ERROR"] = "Элементте толтырылмаған міндетті өрістер бар, бірақ элементті өзгертуге құқығыңыз жоқ";
 $MESS["RPA_KANBAN_MOVE_ITEM_HAS_TASKS_ERROR"] = "Сіз орындалмаған тапсырмалары бар элементті жылжыта алмайсыз";

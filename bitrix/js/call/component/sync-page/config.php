@@ -16,11 +16,11 @@ return [
 		'call.core',
 		'call.lib.analytics',
 		'call.lib.call-manager',
-		'call.lib.sync-tab-banner-launcher',
 		'im.public',
 		'main.core',
-		'main.core.events',
 		'rest.client',
+		'ui.banner-dispatcher',
+		'ui.vue3.components.button',
 	],
 	'skip_core' => false,
 ];

@@ -51,3 +51,4 @@ $MESS["CALL_SPEAKER_EVALUATION_COMMUNICATION_TIME_MSGVER_1"] = "Anrufzeit";
 $MESS["CALL_SPEAKER_EVALUATION_DETAILED_ANALYSIS_MSGVER_1"] = "Mitarbeiterengagement";
 $MESS["CALL_SPEAKER_EVALUATION_EFFICIENCY_DESCRIPTION"] = "Zeigt den Beitrag an, den ein Teilnehmer während der Teilnahme an der Besprechung geleistet hat. Berechnet anhand der folgenden sechs Metriken: ergebnisorientierte Denkweise, Bereitschaft, Höflichkeit, positive Einstellung, Fokus und Klarheit des Ausdrucks.";
 $MESS["CALL_SPEAKER_EVALUATION_EMPLOYEES"] = "Teilnehmer";
+

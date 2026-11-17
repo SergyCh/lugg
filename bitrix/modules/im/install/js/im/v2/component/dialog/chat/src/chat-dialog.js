@@ -4,6 +4,8 @@ import { PopupManager } from 'main.popup';
 
 import { PullStatus } from 'pull.vue3.status';
 
+import { Core } from 'im.v2.application.core';
+import { GuestNamePopup } from 'im.v2.component.elements.guest-name-popup';
 import { ForwardPopup } from 'im.v2.component.entity-selector';
 import { MessageList } from 'im.v2.component.message-list';
 import {
@@ -14,12 +16,14 @@ import {
 	UserRole,
 	ActionByRole,
 	ErrorCode,
-	AnchorType, type ScrollToBottomEvent
+	AnchorType,
+	type ScrollToBottomEvent,
 } from 'im.v2.const';
-import { AccessManager } from 'im.v2.lib.access';
+import { GuestManager } from 'im.v2.lib.guest';
+import { MessageAccessManager } from 'im.v2.lib.access';
 import { Analytics } from 'im.v2.lib.analytics';
 import { CallManager } from 'im.v2.lib.call';
-import { FeatureManager } from 'im.v2.lib.feature';
+import { TariffManager } from 'im.v2.lib.feature';
 import { LayoutManager } from 'im.v2.lib.layout';
 import { Logger } from 'im.v2.lib.logger';
 import { PermissionManager } from 'im.v2.lib.permission';
@@ -54,6 +58,7 @@ export const ChatDialog = {
 		FloatButtons,
 		PullStatus,
 		ForwardPopup,
+		GuestNamePopup,
 	},
 	props: {
 		dialogId: {
@@ -91,6 +96,7 @@ export const ChatDialog = {
 			messagesToRead: new Set(),
 			containerHeight: 0,
 			quoteButtonPosition: {},
+			shouldShowGuestNamePopup: false,
 		};
 	},
 	computed:
@@ -102,6 +108,10 @@ export const ChatDialog = {
 		dialog(): ImModelChat
 		{
 			return this.$store.getters['chats/get'](this.dialogId, true);
+		},
+		isChatOpenedInWidget(): boolean
+		{
+			return this.$store.getters['copilot/isChatOpenedInWidget'](this.dialogId);
 		},
 		dialogInited(): boolean
 		{
@@ -128,6 +138,10 @@ export const ChatDialog = {
 		isGuest(): boolean
 		{
 			return this.dialog.role === UserRole.guest;
+		},
+		isCurrentUserGuest(): boolean
+		{
+			return this.$store.getters['users/isGuest'](Core.getUserId());
 		},
 		debouncedScrollHandler(): Function
 		{
@@ -206,6 +220,7 @@ export const ChatDialog = {
 		await this.$nextTick();
 		this.containerHeight = this.$refs.container.clientHeight;
 
+		this.shouldShowGuestNamePopup = GuestManager.getInstance().getGuestNamePopupState();
 		this.getScrollManager().setContainer(this.getContainer());
 		if (this.dialogInited)
 		{
@@ -329,11 +344,11 @@ export const ChatDialog = {
 				return;
 			}
 
-			const { hasAccess, errorCode } = await AccessManager.checkMessageAccess(messageId);
+			const { hasAccess, errorCode } = await MessageAccessManager.checkMessageAccess(messageId);
 			if (!hasAccess && errorCode === ErrorCode.message.accessDeniedByTariff)
 			{
 				Analytics.getInstance().historyLimit.onGoToContextLimitExceeded({ dialogId: this.dialogId });
-				FeatureManager.chatHistory.openFeatureSlider();
+				TariffManager.chatHistory.openFeatureSlider();
 
 				return;
 			}
@@ -457,7 +472,8 @@ export const ChatDialog = {
 				this.getChatService().clearDialogMark(this.dialogId);
 			});
 
-			EventEmitter.emit(EventType.dialog.onDialogInited, { dialogId: this.dialogId });
+			this.sendInitEvents();
+			this.sendGuestIdentifiedEvent();
 		},
 		async onScrollTriggerUp()
 		{
@@ -879,6 +895,25 @@ export const ChatDialog = {
 			PopupManager.getPopupById(PopupType.dialogReadUsers)?.close();
 			PopupManager.getPopupById(PopupType.messageBaseFileMenu)?.close();
 		},
+		sendInitEvents()
+		{
+			const payload = { dialogId: this.dialogId, chat: this.dialog };
+
+			EventEmitter.emit(EventType.dialog.onDialogInited, payload);
+			this.getEmitter().emit(EventType.dialog.onDialogInited, payload);
+		},
+		sendGuestIdentifiedEvent()
+		{
+			// The first-visit case is signalled by the guest-name popup itself
+			// via EventType.guest.onAfterGuestNamePopupClose; here we only handle
+			// an already identified guest, for whom the popup will not be shown.
+			if (!this.isCurrentUserGuest || GuestManager.getInstance().getGuestNamePopupState())
+			{
+				return;
+			}
+
+			EventEmitter.emit(EventType.guest.onInitialChatOpen, { dialogId: this.dialogId });
+		},
 		subscribeToEvents()
 		{
 			EventEmitter.subscribe(EventType.dialog.scrollToBottom, this.onScrollToBottom);
@@ -915,6 +950,11 @@ export const ChatDialog = {
 		{
 			return this.$Bitrix.eventEmitter;
 		},
+		closeGuestNamePopup(): void
+		{
+			this.shouldShowGuestNamePopup = false;
+			GuestManager.getInstance().setGuestNamePopupState(false);
+		},
 	},
 	template: `
 		<div class="bx-im-dialog-chat__block bx-im-dialog-chat__scope">
@@ -949,7 +989,13 @@ export const ChatDialog = {
 				v-if="forwardPopup.show"
 				:messagesIds="forwardPopup.messagesIds"
 				:dialogId="dialogId"
+				:directForward="isChatOpenedInWidget"
 				@close="onCloseForwardPopup"
+			/>
+			<GuestNamePopup 
+				v-if="dialogInited && shouldShowGuestNamePopup" 
+				:dialogId="dialogId" 
+				@close="closeGuestNamePopup" 
 			/>
 			<QuoteButton
 				v-if="showQuoteButton"

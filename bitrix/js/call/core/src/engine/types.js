@@ -78,13 +78,6 @@ export const DisconnectReason = {
 	SignalingReconnectCooldown: 'SIGNALING_RECONNECT_COOLDOWN',
 };
 
-// Server-side business outcomes. Not connection failures.
-// Source of truth: call/lib/Controller/Call.php, call/lib/Controller/CallManager.php
-export const BusinessLeaveReason = {
-	AllUsersBusy: 'all_users_busy',
-	UserIsBusy: 'user_is_busy',
-};
-
 export const UserMnemonic = {
 	all: 'all',
 	none: 'none'

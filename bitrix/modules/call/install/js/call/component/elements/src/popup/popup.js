@@ -1,5 +1,6 @@
-import { Popup, PopupManager, PopupOptions } from 'main.popup';
+import { Popup, PopupManager } from 'main.popup';
 import { Type } from 'main.core';
+import { markRaw } from 'ui.vue3';
 
 import type { JsonObject } from 'main.core';
 
@@ -26,9 +27,7 @@ export const CallPopupContainer = {
 	emits: ['close', 'popup-instance-created'],
 	data(): JsonObject
 	{
-		return {
-			instance: null,
-		};
+		return {};
 	},
 	computed:
 	{
@@ -39,11 +38,7 @@ export const CallPopupContainer = {
 	},
 	created()
 	{
-		if (this.instance)
-		{
-			this.closePopup();
-		}
-
+		this.instance = null;
 		this.instance = this.getPopupInstance();
 		this.instance.show();
 	},
@@ -73,12 +68,15 @@ export const CallPopupContainer = {
 			{
 				PopupManager.getPopupById(this.id)?.destroy();
 
-				this.instance = new Popup(this.getPopupConfig());
+				// markRaw prevents Vue from wrapping the Popup instance in a reactive Proxy.
+				// The Popup class relies on private fields (#focusTrap, etc.) that are not
+				// accessible through a Proxy and throw "Private element is not present on this object".
+				this.instance = markRaw(new Popup(this.getPopupConfig()));
 			}
 
 			return this.instance;
 		},
-		getDefaultConfig(): PopupOptions
+		getDefaultConfig()
 		{
 			return {
 				id: this.id,
@@ -119,9 +117,15 @@ export const CallPopupContainer = {
 		},
 		closePopup()
 		{
-			this.$emit('close');
-			this.instance.destroy();
+			if (!this.instance)
+			{
+				return;
+			}
+
+			const instance = this.instance;
 			this.instance = null;
+			this.$emit('close');
+			instance.destroy();
 		},
 		enableAutoHide()
 		{

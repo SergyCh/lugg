@@ -5,7 +5,6 @@ import { ChatType } from 'im.v2.const';
 import { getCollabId, getUserType } from 'im.v2.lib.analytics';
 
 import { Sync } from './classes/sync';
-import { SyncTabBanner } from './classes/sync-tab-banner';
 import { CallTypes } from 'call.const';
 import { getCallTool } from './utils';
 
@@ -22,10 +21,7 @@ import {
 	AnalyticsSubSection,
 	AnalyticsAIStatus,
 	AnalyticsVpnStatus,
-	AnalyticsStorageType,
 } from './const';
-
-const CALL_ALREADY_FINISHED_STATUS = 'call_already_finished';
 
 type MediaParams = {
 	video: boolean;
@@ -77,15 +73,11 @@ type StartCallParams = BaseCallTypeParams & {
 	isVpnActive: boolean;
 };
 
-type CallIdentifier = string | number;
-
 type StartCallErrorParams = {
 	callType: string;
-	callId?: CallIdentifier;
 	errorCode: string;
 	errorMessage?: string;
 	isVpnActive: boolean;
-	isOffline?: boolean;
 };
 
 type JoinCallParams = BaseCallTypeParams & {
@@ -101,12 +93,6 @@ type CallErrorParams = BaseCallTypeParams & {
 	errorCode: string;
 	errorMessage?: string;
 	isVpnActive: boolean;
-};
-
-type JoinCallErrorParams = Omit<CallErrorParams, 'callId'> & {
-	callId?: CallIdentifier;
-	isRoomClosed?: boolean;
-	isOffline?: boolean;
 };
 
 type ReconnectParams = BaseCallTypeParams & {
@@ -130,18 +116,12 @@ type FinishCallParams = BaseCallTypeParams & {
 	chatId: string;
 };
 
-type AnalyticsStorageTypeValue = typeof AnalyticsStorageType[keyof typeof AnalyticsStorageType];
 type RecordWithErrorParams = BaseCallTypeParams & { errorCode?: string };
-type RecordStateParams = RecordWithErrorParams & { storageType?: AnalyticsStorageTypeValue };
-type RecordStartParams = RecordWithErrorParams & {
-	recordType: string;
-	storageType?: AnalyticsStorageTypeValue;
-};
+type RecordStartParams = RecordWithErrorParams & { recordType: string };
 type RecordStopParams = BaseCallTypeParams & {
 	subSection?: string;
 	element?: string;
 	recordTime?: number;
-	storageType?: AnalyticsStorageTypeValue;
 };
 
 type ToggleCameraParams = BaseCallTypeParams & { video: boolean };
@@ -158,19 +138,6 @@ type RecentStartCallClickParams = { chatId: string; isGroupChat: boolean };
 type StreamTypeParams = BaseCallTypeParams & { typeOfStream: 'mic' | 'cam' | 'screenshare' };
 type SettingTypeParams = BaseCallTypeParams & { typeOfSetting: 'mic' | 'cam' | 'screenshare' };
 
-/**
- * An entry that failed before the call existed has no identifier, and a placeholder one
- * (`callId_0`, `callId_null`) links the event to nothing. Omit the key instead of passing
- * undefined: ui.analytics puts every own key of the object into the query string.
- */
-function buildCallIdParam(callId?: CallIdentifier | null): { p5?: string }
-{
-	// `0` and `''` are the shapes a missing identifier takes on its way here, not calls of their own.
-	const hasIdentifier = !Type.isNil(callId) && callId !== '' && callId !== 0;
-
-	return hasIdentifier ? { p5: `callId_${callId}` } : {};
-}
-
 export class Analytics
 {
 	static #instance: Analytics;
@@ -179,11 +146,9 @@ export class Analytics
 	static AnalyticsSection = AnalyticsSection;
 	static AnalyticsElement = AnalyticsElement;
 	static AnalyticsSubSection = AnalyticsSubSection;
-	static AnalyticsStorageType = AnalyticsStorageType;
 
 	copilot: Copilot = new Copilot();
 	sync: Sync = new Sync();
-	syncTabBanner: SyncTabBanner = new SyncTabBanner();
 
 	#screenShareStarted: boolean = false;
 
@@ -224,28 +189,6 @@ export class Analytics
 		{
 			return str;
 		}
-	}
-
-	// The whitespace of a server code is normalized at the source (Util.getCallConnectionErrorCode), but a
-	// code that arrives percent-encoded ('internal%20error') passes that step untouched and safeDecode turns
-	// it back into a space. Normalizing here, after decoding, keeps one code to one status on the dashboard.
-	#buildErrorStatus(errorCode: string): string
-	{
-		return this.safeDecode(`error_${errorCode}`).replaceAll(/\s+/g, '_');
-	}
-
-	// Outcome of a failed connect. A closed room is a normal result (`call_already_finished`), sent as
-	// an outcome and not an `error_*` code so it stays off the connection-errors dashboard. Everything
-	// else keeps `error_${errorCode}`. An offline failure is not reported at all — see onJoinCallError.
-	// Agreed with analytics; do not "unify" this with the CamelCase server codes.
-	#buildJoinErrorStatus(params: JoinCallErrorParams): string
-	{
-		if (params.isRoomClosed)
-		{
-			return CALL_ALREADY_FINISHED_STATUS;
-		}
-
-		return this.#buildErrorStatus(params.errorCode);
 	}
 
 	onScreenShareBtnClick({ callId, callType }: BaseCallTypeParams)
@@ -402,22 +345,15 @@ export class Analytics
 
 	onStartCallError(params: StartCallErrorParams)
 	{
-		// A network failure while the client is confirmed offline is the user's own connectivity, not a
-		// server/infra error: it is not reported to analytics at all, so it never reaches the dashboard.
-		if (params.isOffline)
-		{
-			return;
-		}
-
 		const resultData = {
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
 			event: AnalyticsEvent.startCall,
 			type: params.callType,
-			status: this.#buildErrorStatus(params.errorCode),
+			status: this.safeDecode(`error_${params.errorCode}`),
 			p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
 			p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
-			...buildCallIdParam(params.callId),
+			p5: 'callId_0',
 		};
 
 		// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
@@ -484,25 +420,17 @@ export class Analytics
 		sendData(sendParams);
 	}
 
-	onJoinCallError(params: JoinCallErrorParams)
+	onJoinCallError(params: CallErrorParams)
 	{
-		// A network failure while the client is confirmed offline is the user's own connectivity, not a
-		// server/infra error: it is not reported to analytics at all, so it never reaches the dashboard.
-		// A closed room is a real server response (not an offline failure) and is still reported below.
-		if (params.isOffline && !params.isRoomClosed)
-		{
-			return;
-		}
-
 		const resultData = {
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
 			event: AnalyticsEvent.connect,
 			type: params.callType,
-			status: this.#buildJoinErrorStatus(params),
+			status: this.safeDecode(`error_${params.errorCode}`),
 			p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
 			p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
-			...buildCallIdParam(params.callId),
+			p5: `callId_${params.callId}`,
 		};
 
 		// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
@@ -539,7 +467,7 @@ export class Analytics
 			event: AnalyticsEvent.reconnect,
 			type: params.callType,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: this.#buildErrorStatus(params.errorCode),
+			status: this.safeDecode(`error_${params.errorCode}`),
 			p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
 			p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
 			p5: `callId_${params.callId}`,
@@ -616,14 +544,13 @@ export class Analytics
 			type: params.callType,
 			c_section: AnalyticsSection.callWindow,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
+			status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
 			p1: `recordType_${params.recordType}`,
-			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 			p5: `callId_${params.callId}`,
 		});
 	}
 
-	onRecordPaused(params: RecordStateParams)
+	onRecordPaused(params: RecordWithErrorParams)
 	{
 		sendData({
 			tool: getCallTool(),
@@ -632,13 +559,12 @@ export class Analytics
 			type: params.callType,
 			c_section: AnalyticsSection.callWindow,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
-			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
+			status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
 			p5: `callId_${params.callId}`,
 		});
 	}
 
-	onRecordResumed(params: RecordStateParams)
+	onRecordResumed(params: RecordWithErrorParams)
 	{
 		sendData({
 			tool: getCallTool(),
@@ -647,13 +573,12 @@ export class Analytics
 			type: params.callType,
 			c_section: AnalyticsSection.callWindow,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
-			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
+			status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
 			p5: `callId_${params.callId}`,
 		});
 	}
 
-	onRecordDelete(params: RecordStateParams)
+	onRecordDelete(params: RecordWithErrorParams)
 	{
 		sendData({
 			tool: getCallTool(),
@@ -661,8 +586,7 @@ export class Analytics
 			event: AnalyticsEvent.recordDelete,
 			type: params.callType,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
-			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
+			status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
 			p5: `callId_${params.callId}`,
 		});
 	}
@@ -678,7 +602,6 @@ export class Analytics
 			c_sub_section: params.subSection,
 			c_element: params.element,
 			p1: `recordLength_${params?.recordTime}`,
-			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 			p5: `callId_${params.callId}`,
 		});
 	}

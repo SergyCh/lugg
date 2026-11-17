@@ -1585,7 +1585,6 @@ this.BX.Disk = this.BX.Disk || {};
 		#deps;
 		#bus = null;
 		#handler = null;
-		#unsubscribeSession = null;
 		#debounceTimer = null;
 		#suppressing = false;
 		#previous;
@@ -1596,19 +1595,6 @@ this.BX.Disk = this.BX.Disk || {};
 			this.#previous = cloneValues(initial);
 		}
 		subscribe() {
-			if (!this.#unsubscribeSession) {
-				const session = useSessionStore(this.#pinia);
-				let previousSearchOpen = session.searchOpen;
-				this.#unsubscribeSession = session.$subscribe((_mutation, state) => {
-					const searchCollapsed = previousSearchOpen && !state.searchOpen;
-					previousSearchOpen = state.searchOpen;
-					if (searchCollapsed) {
-						this.#closePopup();
-					}
-				}, {
-					flush: 'sync'
-				});
-			}
 			const bus = getCustomEventBus();
 			if (!bus || this.#handler) {
 				return;
@@ -1632,8 +1618,6 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 			this.#handler = null;
 			this.#bus = null;
-			this.#unsubscribeSession?.();
-			this.#unsubscribeSession = null;
 		}
 		clearFindSuppressed() {
 			const filter = getFilterById(this.#filterId);
@@ -1676,18 +1660,6 @@ this.BX.Disk = this.BX.Disk || {};
 				this.#debounceTimer = null;
 				this.#process();
 			}, SEARCH_DEBOUNCE_MS);
-		}
-		#closePopup() {
-			const filter = getFilterById(this.#filterId);
-			const popup = filter?.popup;
-			if (!popup || !main_core.Type.isFunction(popup.isShown) || !popup.isShown() || !main_core.Type.isFunction(filter.closePopup)) {
-				return;
-			}
-			try {
-				filter.closePopup();
-			} catch (error) {
-				console.error('DiskPicker: failed to close the standard filter popup', error);
-			}
 		}
 		#process() {
 			const filter = getFilterById(this.#filterId);
@@ -3471,22 +3443,6 @@ this.BX.Disk = this.BX.Disk || {};
 	});
 
 	const FAN_LIMIT = 5;
-	const MULTI_SELECT_HINT_PLACEHOLDER_PATTERN = /(#SHORTCUT#|#CLICK#)/g;
-	function parseMultiSelectHint(message) {
-		return message.split(MULTI_SELECT_HINT_PLACEHOLDER_PATTERN).filter(part => part !== '').map((part, index) => {
-			let type = 'text';
-			if (part === '#SHORTCUT#') {
-				type = 'shortcut';
-			} else if (part === '#CLICK#') {
-				type = 'click';
-			}
-			return {
-				key: `${index}:${type}`,
-				type,
-				text: type === 'text' ? part : ''
-			};
-		});
-	}
 	const PreviewPanel = ui_vue3.defineComponent({
 		name: 'DiskPickerPreviewPanel',
 		components: {
@@ -3510,9 +3466,6 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			multiSelectShortcut() {
 				return main_core.Browser.isMac() ? 'Cmd' : 'Ctrl';
-			},
-			multiSelectHintParts() {
-				return parseMultiSelectHint(this.loc('DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI'));
 			},
 			selectedItems() {
 				const item = useItemStore();
@@ -3587,18 +3540,17 @@ this.BX.Disk = this.BX.Disk || {};
 						class="disk-picker-preview-panel__multi-hint"
 						data-testid="universal-disk-picker-preview-empty-shortcut"
 					>
+						<span>{{ loc('DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI') }}</span>
 						<span class="disk-picker-preview-panel__multi-hint-action">
-							<template v-for="part in multiSelectHintParts" :key="part.key">
-								<span v-if="part.type === 'text'">{{ part.text }}</span>
-								<kbd v-else-if="part.type === 'shortcut'">{{ multiSelectShortcut }}</kbd>
-								<span
-									v-else
-									class="disk-picker-preview-panel__click"
-									data-testid="universal-disk-picker-preview-empty-click"
-									role="img"
-									:aria-label="loc('DISK_PICKER_PREVIEW_MOUSE_CLICK_ARIA')"
-								></span>
-							</template>
+							<span>{{ loc('DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI_ACTION') }}</span>
+							<kbd>{{ multiSelectShortcut }}</kbd>
+							<span aria-hidden="true">+</span>
+							<span
+								class="disk-picker-preview-panel__click"
+								data-testid="universal-disk-picker-preview-empty-click"
+								role="img"
+								:aria-label="loc('DISK_PICKER_PREVIEW_MOUSE_CLICK_ARIA')"
+							></span>
 						</span>
 					</TextXs>
 				</div>
@@ -3821,26 +3773,10 @@ this.BX.Disk = this.BX.Disk || {};
 	}
 
 	const FOCUSABLE_SELECTOR = ['a[href]', 'button:not([disabled])', 'input:not([disabled])', 'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])'].join(',');
-	const RELATED_POPUP_SELECTOR = '.menu-popup.popup-window-show, .main-ui-select-inner.--open';
+	const RELATED_POPUP_SELECTOR = '.main-ui-filter-popup, .menu-popup.popup-window-show, .main-ui-select-inner.--open';
 	const FILTER_PRESET_SELECTOR = '.main-ui-filter-sidebar-item';
 	const OPEN_POPUP_SELECTOR = '.popup-window.--open';
-	const FILTER_SEARCH_CONTAINER_SUFFIX = '_search_container';
 	const FILTER_FIND_SELECTOR = ['.main-ui-filter-field-search input', 'input.main-ui-filter-search-filter', 'input[name="FIND"]'].join(',');
-	function getFilterSettingsPopup(filterHost) {
-		if (!filterHost) {
-			return null;
-		}
-		const searchContainer = filterHost.querySelector(`[id$="${FILTER_SEARCH_CONTAINER_SUFFIX}"]`);
-		if (!searchContainer?.id) {
-			return null;
-		}
-		return [...document.querySelectorAll(OPEN_POPUP_SELECTOR)].find(popup => popup.id === searchContainer.id && !filterHost.contains(popup)) ?? null;
-	}
-	function isRelatedFilterTarget(target, filterHost) {
-		const settingsPopup = getFilterSettingsPopup(filterHost);
-		const preset = target.closest(FILTER_PRESET_SELECTOR);
-		return settingsPopup?.contains(target) === true || target.closest(RELATED_POPUP_SELECTOR) !== null || preset !== null && preset.closest(OPEN_POPUP_SELECTOR) !== null;
-	}
 	const App = ui_vue3.defineComponent({
 		name: 'DiskPickerApp',
 		components: {
@@ -3856,8 +3792,8 @@ this.BX.Disk = this.BX.Disk || {};
 			return {
 				trapHandler: null,
 				escapeHandler: null,
-				filterPointerdownHandler: null,
-				filterPointerdownActive: false,
+				filterPresetPointerdownHandler: null,
+				filterPresetPointerdownActive: false,
 				filterFocusoutHandler: null,
 				filterInputHandler: null,
 				resizeObserver: null,
@@ -3899,10 +3835,10 @@ this.BX.Disk = this.BX.Disk || {};
 			main_core.Event.bind(this.$el, 'keydown', this.trapHandler);
 			this.escapeHandler = event => this.handleDocumentEscape(event);
 			main_core.Event.bind(document, 'keyup', this.escapeHandler, true);
-			this.filterPointerdownHandler = event => {
+			this.filterPresetPointerdownHandler = event => {
 				this.handleDocumentPointerdown(event);
 			};
-			main_core.Event.bind(document, 'pointerdown', this.filterPointerdownHandler, true);
+			main_core.Event.bind(document, 'pointerdown', this.filterPresetPointerdownHandler, true);
 			const host = this.getFilterHost();
 			if (host) {
 				this.filterFocusoutHandler = event => this.handleFilterFocusout(event);
@@ -3924,9 +3860,9 @@ this.BX.Disk = this.BX.Disk || {};
 				main_core.Event.unbind(document, 'keyup', this.escapeHandler, true);
 				this.escapeHandler = null;
 			}
-			if (this.filterPointerdownHandler) {
-				main_core.Event.unbind(document, 'pointerdown', this.filterPointerdownHandler, true);
-				this.filterPointerdownHandler = null;
+			if (this.filterPresetPointerdownHandler) {
+				main_core.Event.unbind(document, 'pointerdown', this.filterPresetPointerdownHandler, true);
+				this.filterPresetPointerdownHandler = null;
 			}
 			const host = this.getFilterHost();
 			if (host && this.filterFocusoutHandler) {
@@ -4023,24 +3959,24 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			handleDocumentPointerdown(event) {
 				const target = event.target;
-				this.filterPointerdownActive = target instanceof Element && isRelatedFilterTarget(target, this.getFilterHost());
+				const preset = target instanceof Element ? target.closest(FILTER_PRESET_SELECTOR) : null;
+				this.filterPresetPointerdownActive = preset !== null && preset.closest(OPEN_POPUP_SELECTOR) !== null;
 				setTimeout(() => {
-					this.filterPointerdownActive = false;
+					this.filterPresetPointerdownActive = false;
 				}, 0);
 			},
 			handleFilterFocusout(event) {
-				const host = this.getFilterHost();
 				const relatedTarget = event.relatedTarget;
-				const movedToRelatedPopup = relatedTarget instanceof Element && isRelatedFilterTarget(relatedTarget, host);
-				const filterPointerdownActive = this.filterPointerdownActive;
-				this.filterPointerdownActive = false;
+				const movedToRelatedPopup = relatedTarget instanceof Element && relatedTarget.closest(RELATED_POPUP_SELECTOR) !== null;
+				const presetPointerdownActive = this.filterPresetPointerdownActive;
+				this.filterPresetPointerdownActive = false;
 				setTimeout(() => {
 					if (!useSessionStore().searchOpen) {
 						return;
 					}
+					const host = this.getFilterHost();
 					const active = document.activeElement;
-					const activeInRelatedPopup = active instanceof Element && isRelatedFilterTarget(active, host);
-					const stillInside = filterPointerdownActive || movedToRelatedPopup || host !== null && active !== null && (host.contains(active) || activeInRelatedPopup);
+					const stillInside = presetPointerdownActive || movedToRelatedPopup || host !== null && active !== null && (host.contains(active) || active.closest(RELATED_POPUP_SELECTOR) !== null);
 					if (!stillInside && this.isSearchMeaningless()) {
 						useSessionStore().setSearchOpen(false);
 					}
@@ -4050,7 +3986,7 @@ this.BX.Disk = this.BX.Disk || {};
 				if (event.key !== 'Tab') {
 					return;
 				}
-				if (getFilterSettingsPopup(this.getFilterHost()) || document.querySelector(RELATED_POPUP_SELECTOR)) {
+				if (document.querySelector(RELATED_POPUP_SELECTOR)) {
 					return;
 				}
 				const root = this.$el;

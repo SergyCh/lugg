@@ -1,13 +1,13 @@
 // @ts-ignore
 // eslint-disable-next-line @bitrix24/bitrix24-rules/need-alias
 import 'im_call_compatible';
-import { type JsonObject, Loc, Text, ajax } from 'main.core';
+import { type JsonObject, ajax } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { Center as NotificationCenter } from 'ui.notification';
 
 import { Messenger } from 'im.public';
 import { Core } from 'im.v2.application.core';
 import { ChatType, RecentCallStatus, Layout, EventType, UserType } from 'im.v2.const';
+import { DesktopApi } from 'im.v2.lib.desktop-api';
 import { Logger } from 'im.v2.lib.logger';
 import { PromoManager } from 'im.v2.lib.promo';
 import { MessengerSlider } from 'im.v2.lib.slider';
@@ -15,9 +15,8 @@ import { SoundNotificationManager } from 'im.v2.lib.sound-notification';
 import { type Call, type CallAssociatedEntity, type ImModelChat, type ImModelUser } from 'im.v2.model';
 import { ChatService } from 'im.v2.provider.service.chat';
 
-import { ConferenceChannel } from 'call.application.conference-channel';
 import { EventType as CallEventType } from 'call.const';
-import { Controller, State as CallState, EngineLegacy, Engine as CallEngine, Util, CALL_PHONE_SVG, Provider, Type as CallType } from 'call.core';
+import { Controller, State as CallState, EngineLegacy, Engine as CallEngine, Util, Provider, Type as CallType } from 'call.core';
 import { CallSliderManager } from 'call.lib.call-slider-manager';
 
 import { openCallUserSelector } from './functions/open-call-user-selector';
@@ -71,204 +70,20 @@ export class CallManager
 		this.#onCallDestroyHandler = this.#onCallDestroy.bind(this);
 	}
 
-	async sendBroadcastRequest(callUuid: string): Promise<boolean>
+	async sendBroadcastRequest(callId: string): Promise<boolean[]>
 	{
+		if (!DesktopApi.isDesktop())
+		{
+			return [];
+		}
+
+		if (!this.#controller.callMultiBroadcastClient)
+		{
+			return [];
+		}
+
 		// @ts-ignore [call-ts] wait call.core to ts
-		const activeCalls: boolean[] = await this.#controller
-			.sendBroadcastRequest(callUuid, { silent: false, timeout: 100 });
-
-		if (activeCalls.some((call) => call))
-		{
-			const icon = `<img src="${CALL_PHONE_SVG}" width="14" height="14" style="vertical-align: middle; margin-right: 6px;" alt="">`;
-			NotificationCenter.notify({
-				content: `${icon} ${Text.encode(Loc.getMessage('CALL_MULTI_TAB_BALLOON_TEXT') ?? '')}`,
-				position: 'top-right',
-				autoHideDelay: 10000,
-				closeButton: true,
-			});
-
-			return true;
-		}
-
-		return false;
-	}
-
-	async syncActiveCallState(dialogId: string, callUuid: string): Promise<void>
-	{
-		// @ts-ignore [call-ts] wait call.core to ts
-		const activeCalls: boolean[] = await this.#controller
-			.sendBroadcastRequest(callUuid, { silent: true, timeout: 100 });
-
-		if (activeCalls.some((call) => call))
-		{
-			this.#applyJoinedCallState(dialogId);
-
-			return;
-		}
-
-		await this.#syncActiveStateAcrossTabs(dialogId, callUuid, 'im-call-check');
-	}
-
-	async syncActiveConferenceState(dialogId: string, callUuid: string, conferenceCode: string): Promise<void>
-	{
-		const activeConferences: boolean[] = await ConferenceChannel.getInstance()
-			.sendRequest(conferenceCode);
-
-		if (activeConferences.some((conference) => conference))
-		{
-			this.#applyJoinedCallState(dialogId);
-
-			return;
-		}
-
-		await this.#syncActiveStateAcrossTabs(dialogId, callUuid, 'im-conf-check');
-	}
-
-	async #syncActiveStateAcrossTabs(dialogId: string, callUuid: string, lockPrefix: string): Promise<void>
-	{
-		const channelName = `${lockPrefix}:${callUuid}`;
-		const resultChannel = new BroadcastChannel(channelName);
-
-		try
-		{
-			await navigator.locks.request(
-				channelName,
-				{ ifAvailable: true },
-				async (lock) => {
-					if (!lock)
-					{
-						await new Promise<void>((resolve) => {
-							resultChannel.onmessage = ({ data }) => {
-								if (data.isActive)
-								{
-									this.#applyJoinedCallState(dialogId);
-								}
-								resolve();
-							};
-							setTimeout(resolve, 3000);
-						});
-
-						return;
-					}
-
-					const isActive = await this.#fetchIsCallActive(callUuid);
-					resultChannel.postMessage({ isActive });
-					if (isActive)
-					{
-						this.#applyJoinedCallState(dialogId);
-					}
-				},
-			);
-		}
-		finally
-		{
-			resultChannel.close();
-		}
-	}
-
-	#applyJoinedCallState(dialogId: string): void
-	{
-		// @ts-ignore [call-ts] wait im to ts.
-		void Core.getStore().dispatch('recent/calls/updateActiveCall', {
-			dialogId,
-			fields: { state: RecentCallStatus.joined },
-		});
-	}
-
-	async takeOverCall(dialogId: string, callUuid: string): Promise<void>
-	{
-		const waitForFinish = new Promise<void>((resolve) => {
-			const timeout = setTimeout(() => {
-				// @ts-ignore [call-ts] wait BX to ts
-				// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
-				BX.removeCustomEvent(window, 'onPullEvent-call', onPullFinish);
-				resolve();
-			}, 5000);
-
-			const onPullFinish = (data: any) => {
-				if (data.command === 'Call::finish' && data.params?.call?.UUID === callUuid)
-				{
-					clearTimeout(timeout);
-
-					// @ts-ignore [call-ts] wait BX to ts
-					// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
-					BX.removeCustomEvent(window, 'onPullEvent-call', onPullFinish);
-					resolve();
-				}
-			};
-
-			// @ts-ignore [call-ts] wait BX to ts
-			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
-			BX.addCustomEvent(window, 'onPullEvent-call', onPullFinish);
-		});
-
-		// @ts-ignore [call-ts] wait BX to ts
-		await BX.ajax.runAction('call.CallManager.finish', { data: { callUuid } });
-		await waitForFinish;
-		await this.#startCallWithRetry(dialogId);
-	}
-
-	async #startCallWithRetry(dialogId: string): Promise<void>
-	{
-		const maxAttempts = 3;
-		const delayMs = 100;
-
-		await new Promise((resolve) => {
-			setTimeout(resolve, delayMs);
-		});
-
-		for (let attempt = 0; attempt < maxAttempts; attempt++)
-		{
-			// eslint-disable-next-line no-await-in-loop
-			const succeeded = await new Promise<boolean>((resolve) => {
-				const onFail = () => {
-					cleanup();
-					resolve(false);
-				};
-
-				const onSuccess = () => {
-					cleanup();
-					resolve(true);
-				};
-
-				const cleanup = () => {
-					// @ts-ignore [call-ts] wait BX to ts
-					EventEmitter.unsubscribe('CallEvents::callStartFailed', onFail);
-					// @ts-ignore [call-ts] wait BX to ts
-					EventEmitter.unsubscribe('CallEvents::callCreated', onSuccess);
-				};
-
-				// @ts-ignore [call-ts] wait BX to ts
-				EventEmitter.subscribe('CallEvents::callStartFailed', onFail);
-				// @ts-ignore [call-ts] wait BX to ts
-				EventEmitter.subscribe('CallEvents::callCreated', onSuccess);
-				this.startCall(dialogId);
-			});
-
-			if (succeeded)
-			{
-				return;
-			}
-
-			if (attempt < maxAttempts - 1)
-			{
-				// eslint-disable-next-line no-await-in-loop
-				await new Promise((resolve) => {
-					setTimeout(resolve, delayMs);
-				});
-			}
-		}
-	}
-
-	async #fetchIsCallActive(callUuid: string): Promise<boolean>
-	{
-		// @ts-ignore [call-ts] wait BX to ts
-		const response = await BX.ajax.runAction('call.Recent.getActive', {});
-		const calls: Record<string, any> = response?.data?.calls ?? {};
-
-		return Object.values(calls).some(
-			(call) => call.UUID === callUuid && call.USER_STATE === 'ready',
-		);
+		return this.#controller.callMultiBroadcastClient.broadcastRequest(callId, { timeout: 100 });
 	}
 
 	setNextCallOptions(options: Object): void
@@ -320,19 +135,6 @@ export class CallManager
 		this.#controller.closeCallNotification();
 	}
 
-	/**
-	 * Releases the call slot if it is taken by a ringing incoming call: the invitation is declined and the slot
-	 * is freed. Does nothing when the slot is empty or holds an answered call.
-	 *
-	 * Needed by consumers that enter a call bypassing the controller — a conference is opened by the messenger
-	 * itself, so without this call the ringing invitation would stay in the slot and keep ringing on the server.
-	 */
-	releaseRingingCallSlot()
-	{
-		Logger.warn('CallManager: releaseRingingCallSlot');
-		this.#controller.releaseRingingCallSlot();
-	}
-
 	deleteRecentCall(dialogId: string)
 	{
 		// @ts-ignore [call-ts] wait im to ts.
@@ -358,8 +160,7 @@ export class CallManager
 			return;
 		}
 
-		// The only caller is the "return to call" button, so the window may take the focus outright.
-		this.#controller.unfold({ isReturnGesture: true });
+		this.#controller.unfold();
 	}
 
 	getCurrentCallDialogId(): string
@@ -523,7 +324,7 @@ export class CallManager
 
 					// @ts-expect-error [call-ts] wait BX?.SidePanel to ts
 					const sidePanel = BX?.SidePanel?.Instance;
-					const hasChatUnderSlider = sidePanel?.getOpenSlidersCount?.() > 0 && sidePanel?.getPageUrl?.()?.includes('/online/');
+					const hasChatUnderSlider =						sidePanel?.getOpenSlidersCount?.() > 0 && sidePanel?.getPageUrl?.()?.includes('/online/');
 
 					if (hasChatUnderSlider)
 					{
@@ -551,14 +352,6 @@ export class CallManager
 				openHelpArticle: () => {}, // TODO
 				// @ts-ignore [call-ts] wait im to ts.
 				getMessageCount: () => Core.getStore().getters['counters/getTotalChatCounter'],
-				isCallJoinedOnDevice: (callUuid: string): boolean => {
-					// @ts-ignore [call-ts] wait im to ts.
-					const activeCalls: ImModelCallItem[] = Core.getStore().getters['recent/calls/get'] ?? [];
-
-					return activeCalls.some(
-						(item) => item.call?.uuid === callUuid && item.state === RecentCallStatus.joined,
-					);
-				},
 				getCurrentDialogId: () => this.#getCurrentDialogId(),
 				isPromoRequired: (promoCode: string) => {
 					return PromoManager.getInstance().needToShow(promoCode);

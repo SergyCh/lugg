@@ -1,21 +1,3 @@
-export const CallWindowNameType = Object.freeze({
-	Private: 'private',
-	Group: 'group',
-	Conference: 'conference',
-});
-
-export type CallWindowNameTypeValue = typeof CallWindowNameType[keyof typeof CallWindowNameType];
-
-/**
- * Carried by the blocking calls of the panel down to the picture-in-picture window, the only part
- * of the view that speaks a blocking out loud. A hold that reports the state of the transport
- * rather than a change of what the user may do - a button held while a track is being published -
- * passes `announce: false`: the user pressed it themselves and has nothing to be told.
- */
-export type BlockButtonsOptions = {
-	announce?: boolean;
-};
-
 export interface CallView
 {
 	// region Properties
@@ -86,14 +68,14 @@ export interface CallView
 
 	setButtonActive(buttonName: string, isActive: boolean): void;
 	setButtonCounter(buttonName: string, counter: number): void;
-	blockButtons(buttons: string[], options?: BlockButtonsOptions): void;
-	unblockButtons(buttons: string[], options?: BlockButtonsOptions): void;
+	blockButtons(buttons: string[]): void;
+	unblockButtons(buttons: string[]): void;
 	blockAddUser(): void;
 	unblockAddUser(): void;
-	blockSwitchCamera(options?: BlockButtonsOptions): void;
-	unblockSwitchCamera(options?: BlockButtonsOptions): void;
-	blockSwitchMicrophone(options?: BlockButtonsOptions): void;
-	unblockSwitchMicrophone(options?: BlockButtonsOptions): void;
+	blockSwitchCamera(): void;
+	unblockSwitchCamera(): void;
+	blockSwitchMicrophone(): void;
+	unblockSwitchMicrophone(): void;
 	blockScreenSharing(): void;
 	blockHistoryButton(): void;
 	disableMediaSelection(): void;
@@ -113,12 +95,6 @@ export interface CallView
 	setLayout(newLayout: string): void;
 	setSize(size: string): void;
 	setTitle(title: string): void;
-	setAccessibleName(name: string, type: CallWindowNameTypeValue): void;
-	focusWindow(options?: { force?: boolean }): void;
-	// An ordered pair for a window that is hidden without being closed. The release must be asked
-	// while the window is still rendered, the restore only after it is hidden.
-	releaseFocusBeforeHide(): boolean;
-	restoreFocusAfterHide(): void;
 	setMaxWidth(maxWidth: number | null): void;
 	removeMaxWidth(): void;
 	setWindowFocusState(isActive: boolean): void;
@@ -166,7 +142,7 @@ export interface CallView
 	showCommonRecordStartModal(): void;
 	showCommonRecordStartNotify(userId: number, state?: string): void;
 	showCopilotErrorNotify(errorType: string): void;
-	showCopilotNotify(callId?: number, errorCode?: string, notifyText?: string | null): void;
+	showCopilotNotify(callId?: number, errorCode?: string): void;
 	showCopilotResultNotify(): void;
 	closeCopilotNotify(): void;
 	updateCopilotState(isActive: boolean): void;

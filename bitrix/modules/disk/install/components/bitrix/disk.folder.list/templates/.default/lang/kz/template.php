@@ -1,5 +1,6 @@
 <?php
 $MESS["DISK_FOLDER_BTN_CREATE_FOLDER"] = "Жасау";
+$MESS["DISK_FOLDER_ERROR_EMPTY_NAME_CREATE_FOLDER"] = "Бума атауын енгізіңіз";
 $MESS["DISK_FOLDER_LABEL_NAME_CREATE_FOLDER"] = "Атауы";
 $MESS["DISK_FOLDER_LIST_BIZPROC_LABEL"] = "Бизнес-процесстерді іске қосу";
 $MESS["DISK_FOLDER_LIST_BIZPROC_TITLE_MODAL"] = "Бизнес-процесстерді баптау ";

@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Disk = this.BX.Disk || {};
-(function (exports, main_core, main_core_events, pull_client, ui_a11y, disk_documentHeader) {
+(function (exports, main_core, main_core_events, ui_buttons, pull_client, disk_users) {
 	'use strict';
 
 	var helper_umd$1 = {exports: {}};
@@ -14,7 +14,7 @@ this.BX.Disk = this.BX.Disk || {};
 		if (hasRequiredHelper_umd) return helper_umd$1.exports;
 		hasRequiredHelper_umd = 1;
 		(function (module, exports) {
-			(function(_,j){j(exports);})(helper_umd,function(_){class j{constructor(){this.listeners=new Map;}on(e,t){let r=this.listeners.get(e);return r||(r=new Set,this.listeners.set(e,r)),r.add(t),()=>{var s;(s=this.listeners.get(e))==null||s.delete(t);}}emit(e,...t){const r=this.listeners.get(e);if(r)for(const s of [...r])try{s(...t);}catch{}}clear(){this.listeners.clear();}}const k={fetchTimeoutMs:1e4,fetchRetries:3,refreshFileTimeoutMs:15e3,recreateTimeoutMs:3e4,createReadyTimeoutMs:6e4,firstLoadRetries:2,firstLoadBudgetMs:9e4};class d extends Error{constructor(e,t,r){super(t??e,r!==void 0?{cause:r}:void 0),this.name="VibeOfficeError",this.code=e,Object.setPrototypeOf(this,d.prototype);}}function C(i,e){const t=new d("refresh-fetch-failed",i);return t.retryable=e,t}class I extends d{constructor(e,t){super("session-dead",e,t),this.name="SessionDeadError",Object.setPrototypeOf(this,I.prototype);}}function K(i){var t;if(!i||typeof i!="object")throw new d("invalid-open-config","openConfig is not an object");const e=i.urls;if(!e||!e.api_js||!e.events||!e.refresh)throw new d("invalid-open-config","openConfig.urls incomplete");if(!i.vo_sess)throw new d("invalid-open-config","openConfig.vo_sess missing");if(!i.session_id||!i.doc_id||!i.editor_key)throw new d("invalid-open-config","openConfig identity fields missing");if(!i.config||typeof i.config!="object")throw new d("invalid-open-config","openConfig.config missing");if(((t=i.config.document)==null?void 0:t.key)!==i.editor_key)throw new d("invalid-open-config","config.document.key != editor_key");return {docId:i.doc_id,sessionId:i.session_id,editorKey:i.editor_key,rev:i.rev,voSess:i.vo_sess,apiJsUrl:e.api_js,eventsUrl:e.events,refreshUrl:e.refresh,config:i.config}}function J(i,e,t){const r={...i,vo_sess:e},s=K(r);return t?s.refreshUrl=t:s.refreshUrl=r.urls.refresh,s}function N(i){return i.replace(/\/s\/[^/]+\//,"/s/***/")}function D(i){try{return new URL(i,typeof location<"u"?location.href:void 0)}catch{return}}function $(i,e){if(e.docId!==i.docId||e.sessionId!==i.sessionId)throw new d("invalid-open-config","refresh config belongs to another document or session")}function B(i,e){const t=D(i),r=D(e),s=typeof location<"u"?location.origin:"",n=t!==void 0&&r!==void 0&&(r.protocol==="https:"||r.protocol==="http:"&&(t.protocol==="http:"||r.origin===s));if(t===void 0||r===void 0||!n||r.origin!==t.origin)throw new d("api-js-load-failed",`refused api.js url ${N(e)}`)}function q(i){const e=new URLSearchParams(i.search);return e.sort(),e.toString()}function L(i,e){if(i===e)return  true;const t=D(i),r=D(e);return t===void 0||r===void 0?false:t.origin===r.origin&&t.pathname===r.pathname&&q(t)===q(r)}function V(i,e){const t=i.includes("?");return /[?&]vo_sess=/.test(i)?i:`${i}${t?"&":"?"}vo_sess=${encodeURIComponent(e)}`}function X(i,e){return new Promise((t,r)=>{const s=()=>{clearTimeout(n),e==null||e.removeEventListener("abort",s),r(C("refresh_url request cancelled",false));},n=setTimeout(()=>{e==null||e.removeEventListener("abort",s),t();},i);e==null||e.addEventListener("abort",s,{once:true}),e!=null&&e.aborted&&s();})}const Z=3e4;function O(i){return i===void 0?Number.POSITIVE_INFINITY:i-performance.now()}function F(i,e){if(i.aborted||performance.now()>=e)throw C("refresh_url request cancelled or timed out",true)}function H(i){var t,r;const e=(r=(t=i.headers)==null?void 0:t.get)==null?void 0:r.call(t,"Retry-After");if(!(e==null||!/^\d+$/.test(e.trim())))return Math.min(Number.parseInt(e,10)*1e3,Z)}async function Q(i,e,t){var c,h,l,y,f;const r=V(i,e);let s,n,o=false;for(let m=0;m<=t.retries;m++){if((c=t.signal)!=null&&c.aborted)throw C("refresh_url request cancelled",false);if(O(t.deadlineAt)<=0){o=true;break}if(m>0){const u=1e3*2**(m-1)+Math.floor(Math.random()*500),a=Math.max(n??0,u);if(n=void 0,a>=O(t.deadlineAt)){o=true;break}await X(a,t.signal);}if(O(t.deadlineAt)<=0){o=true;break}const w=new AbortController,p=Math.min(performance.now()+t.timeoutMs,t.deadlineAt??1/0);let S;const v=new Promise((u,a)=>{S=a;});v.catch(()=>{});const g=()=>{S(C("refresh_url request cancelled or timed out",true)),w.abort();};(h=t.signal)==null||h.addEventListener("abort",g,{once:true}),(l=t.signal)!=null&&l.aborted&&g();const E=setTimeout(g,Math.max(0,p-performance.now()));try{F(w.signal,p);const u=await Promise.race([fetch(r,{method:"GET",signal:w.signal,credentials:"omit",headers:{accept:"application/json"}}),v]);if(F(w.signal,p),u.status===401||u.status===403)throw new I(`refresh_url returned ${u.status}`);if(u.status===409){const T=H(u);if(T===void 0)throw C(`refresh_url returned ${u.status}`,!1);s=C(`refresh_url returned ${u.status}`,!0),n=T;continue}if(u.status>=500){s=C(`refresh_url returned ${u.status}`,!0),n=H(u);continue}if(!u.ok)throw C(`refresh_url returned ${u.status}`,!1);const a=await Promise.race([u.json(),v]);return F(w.signal,p),a}catch(u){if((y=t.signal)!=null&&y.aborted)throw C("refresh_url request cancelled",false);if(u instanceof I||u instanceof d&&u.code==="refresh-fetch-failed"&&u.retryable===false)throw u;s=u;}finally{clearTimeout(E),(f=t.signal)==null||f.removeEventListener("abort",g);}}throw new d("refresh-fetch-failed",o?"refresh_url retry budget exhausted":"refresh_url exhausted retries",s)}const P="vibeoffice-ds-api-js",x=6e4;function M(){return window}function b(i,e){return new d("api-js-load-failed",i,e)}class ee{constructor(e,t){this.url=e,this.script=t,this.pending=true,this.consumers=0,this.isCurrent=()=>M().__vibeofficeApiJsResource===this,this.onLoad=()=>{!this.pending||!this.isCurrent()||(window.DocsAPI?this.accept(window.DocsAPI):this.fail(b("api.js loaded but window.DocsAPI is undefined")));},this.onError=r=>{this.fail(b(`failed to load ${N(this.url)}`,r));},this.promise=new Promise((r,s)=>{this.resolve=r,this.reject=s;}),this.promise.catch(()=>{});}start(e,t){if(e){this.accept(e);return}this.script.addEventListener("load",this.onLoad),this.script.addEventListener("error",this.onError),this.timer=setTimeout(()=>{this.fail(b("api.js load timed out"));},Math.max(0,t-performance.now()));}wait(e){return this.consumers++,new Promise((t,r)=>{var l,y;let s=false,n;const o=(f,m)=>{var R;s||(s=true,clearTimeout(n),(R=e.signal)==null||R.removeEventListener("abort",c),this.consumers--,m?t(m):r(f),this.pending&&this.consumers===0&&this.fail(b("api.js load has no active consumers")));},c=()=>{var f;return o(b("api.js wait cancelled",(f=e.signal)==null?void 0:f.reason))},h=()=>e.deadlineAt!==void 0&&performance.now()>=e.deadlineAt;this.promise.then(f=>{var m;(m=e.signal)!=null&&m.aborted?c():h()?o(b("api.js wait timed out")):f.isCurrent()?o(void 0,f):o(b("api.js generation was replaced"));},f=>o(f)),(l=e.signal)==null||l.addEventListener("abort",c,{once:true}),(y=e.signal)!=null&&y.aborted?c():h()?o(b("api.js wait timed out")):e.deadlineAt!==void 0&&(n=setTimeout(()=>o(b("api.js wait timed out")),e.deadlineAt-performance.now()));})}retire(){var e;this.cleanup(),this.pending&&(this.pending=false,this.reject(b("api.js generation was reset"))),this.isCurrent()&&delete M().__vibeofficeApiJsResource,(e=this.script)==null||e.remove();}cleanup(){var e,t;clearTimeout(this.timer),(e=this.script)==null||e.removeEventListener("load",this.onLoad),(t=this.script)==null||t.removeEventListener("error",this.onError);}accept(e){!this.pending||!this.isCurrent()||(this.pending=false,this.cleanup(),this.accepted={api:e,isCurrent:()=>{var t;return this.isCurrent()&&((t=this.accepted)==null?void 0:t.api)===e}},this.resolve(this.accepted));}fail(e){!this.pending||!this.isCurrent()||(this.pending=false,this.reject(e),Y()?this.retire():this.cleanup());}}function te(i,e={}){var h;if(typeof window>"u"||typeof document>"u")return Promise.reject(b("no DOM environment"));if((h=e.signal)!=null&&h.aborted)return Promise.reject(b("api.js wait cancelled",e.signal.reason));if(e.deadlineAt!==void 0&&performance.now()>=e.deadlineAt)return Promise.reject(b("api.js wait timed out"));const t=M().__vibeofficeApiJsResource;if(t)return L(t.url,i)?t.wait(e):Promise.reject(b("api.js generation must be reset before changing its URL"));const r=document.getElementById(P);if(r&&!L(r.src,i))return Promise.reject(b("existing api.js script has a different URL"));const s=window.DocsAPI,n=r??(s?null:document.createElement("script"));n&&!r&&(n.id=P,n.type="text/javascript",n.async=true,n.src=i);const o=new ee(i,n);M().__vibeofficeApiJsResource=o,o.start(s,Math.max(performance.now()+x,e.deadlineAt??0));const c=o.wait(e);if(n&&!r)try{document.head.appendChild(n);}catch(l){return U(),c.catch(()=>{}),Promise.reject(b("failed to append api.js script",l))}return c}function U(){var e;if(typeof window>"u")return  true;if(!Y())return  false;const i=M().__vibeofficeApiJsResource;return i?i.retire():typeof document<"u"&&((e=document.getElementById(P))==null||e.remove()),true}function Y(){const i=Object.getOwnPropertyDescriptor(window,"DocsAPI");if(i&&!i.configurable)return  false;try{delete window.DocsAPI;}catch{return  false}return window.DocsAPI===void 0}const re=new Set(["onAppReady","onDocumentReady","onError","onRequestRefreshFile"]);class ie{constructor(e,t,r){this.element=e,this.documentServerEvents=t,this.hooks=r,this.instanceRef=null,this.lifetime=null,this.waiter=null,this.closed=false,typeof this.documentServerEvents.onOutdatedVersion=="function"&&console.warn("[vibeoffice] onOutdatedVersion is deprecated and not supported; recovery is driven via onRequestRefreshFile. Handler ignored.");}get instance(){return this.instanceRef}async create(e,t,r={}){var h,l,y;if(this.closed||(h=r.signal)!=null&&h.aborted)throw new d("editor-create-failed","editor creation cancelled");this.releaseInstance(true);const s=Math.min(r.deadlineAt??1/0,((l=this.waiter)==null?void 0:l.deadlineAt)??1/0),n={active:true,creating:true,deadlineAt:Number.isFinite(s)?s:void 0,controller:new AbortController,detach:()=>{var f;return (f=r.signal)==null?void 0:f.removeEventListener("abort",o)}},o=()=>{this.lifetime===n&&this.destroyInstance();};this.lifetime=n,this.waiter&&(this.waiter.lifetime=n),(y=r.signal)==null||y.addEventListener("abort",o,{once:true});let c;try{const f=await te(t,{signal:n.controller.signal,deadlineAt:n.deadlineAt});this.assertCreating(n,f,s);const m=this.buildConfig(e,n);this.assertCreating(n,f,s),c=new f.api.DocEditor(this.element,m),this.assertCreating(n,f,s),this.instanceRef=c,n.creating=!1;}catch(f){throw this.lifetime===n&&this.destroyInstance(),c&&this.destroyNativeInstance(c),f instanceof d?f:new d("editor-create-failed","new DocsAPI.DocEditor threw",f)}}recreate(e,t,r={}){return this.create(e,t,r)}refreshFile(e){var t;if(!this.instanceRef||!((t=this.lifetime)!=null&&t.active)||this.closed)throw new d("recovery-failed","no live instance for refreshFile");this.instanceRef.refreshFile(e);}waitForStep(e,t={}){this.cancelStep();const r=Math.min(performance.now()+e,t.deadlineAt??1/0),s=new Promise((n,o)=>{var R,w;let c=false,h;const l=p=>{var S;return c?false:(c=true,clearTimeout(h),(S=t.signal)==null||S.removeEventListener("abort",f),this.waiter===m&&(this.waiter=null),p?(m.lifetime&&this.lifetime===m.lifetime&&this.destroyInstance(),o(p),false):(n(),true))},y=()=>{l(new d("recovery-failed","step timed out"));},f=()=>{var p;l(new d("recovery-failed","step cancelled",(p=t.signal)==null?void 0:p.reason));},m={lifetime:this.lifetime,deadlineAt:r,onReady:()=>performance.now()>=r?(y(),false):l(),onError:p=>l(new d("recovery-failed","onError during step",p)),cancel:f};this.waiter=m,(R=t.signal)==null||R.addEventListener("abort",f,{once:true}),this.closed||(w=t.signal)!=null&&w.aborted?f():performance.now()>=r?y():h=setTimeout(y,r-performance.now());});return s.catch(()=>{}),s}cancelStep(){var e,t;(e=this.waiter)==null||e.cancel(),(t=this.lifetime)!=null&&t.creating&&this.destroyInstance();}destroyInstance(){this.releaseInstance(false);}destroy(){this.closed=true,this.destroyInstance();}releaseInstance(e){const t=this.lifetime;this.lifetime=null,t&&(t.active=false,t.detach(),t.controller.abort()),e||this.cancelStep();const r=this.instanceRef;this.instanceRef=null,r&&this.destroyNativeInstance(r);}destroyNativeInstance(e){try{e.destroyEditor();}catch{}}assertCreating(e,t,r){if(!this.isCurrent(e)||!t.isCurrent())throw new d("editor-create-failed","editor creation cancelled");if(performance.now()>=r)throw new d("editor-create-failed","editor creation timed out")}isCurrent(e){return !this.closed&&e.active&&this.lifetime===e}acceptEvent(e){return this.isCurrent(e)?e.deadlineAt!==void 0&&performance.now()>=e.deadlineAt?(this.destroyInstance(),false):true:false}buildConfig(e,t){const r={},s=this.documentServerEvents;for(const[n,o]of Object.entries(s))n==="onOutdatedVersion"||re.has(n)||(r[n]=c=>{this.acceptEvent(t)&&o(c);});return r.onAppReady=n=>{var o;this.acceptEvent(t)&&((o=s.onAppReady)==null||o.call(s,n));},r.onDocumentReady=n=>{var c;if(!this.acceptEvent(t))return;const o=this.waiter;if(o&&o.lifetime===t){if(!o.onReady())return}else this.hooks.onIdleDocumentReady();t.deadlineAt=void 0,t.detach(),(c=s.onDocumentReady)==null||c.call(s,n);},r.onError=n=>{var c;if(!this.acceptEvent(t))return;const o=this.waiter;o&&o.lifetime===t?o.onError(n.data):this.hooks.onIdleError(n.data),(c=s.onError)==null||c.call(s,n);},r.onRequestRefreshFile=n=>{var o;this.acceptEvent(t)&&(this.hooks.onRequestRefreshFile(),this.isCurrent(t)&&((o=s.onRequestRefreshFile)==null||o.call(s,n)));},{...e,events:r}}}const se=new Set(["api-js-load-failed","editor-create-failed","recovery-failed"]);function ne(i){return !(i instanceof I)&&i instanceof d&&se.has(i.code)}const z={"hello-mismatch":0,"session-refresh":1,"session-closed":2};class oe{constructor(){this.reject=null,this.deferred=null;}arm(e){let t;const r=new Promise((c,h)=>{t=h;});let s=false;const n=c=>{s=true,t(c);};this.reject=n;const o=this.deferred;return o!==null&&(this.deferred=null,o.editorKey===e&&this.fire(o.reason)),{interrupted:r,get signalled(){return s},disarm:()=>{this.reject===n&&(this.reject=null);}}}signal(e,t,r,s){if(this.reject===null){const n=this.deferred;if(n!==null&&n.editorKey===r&&z[n.kind]>z[e])return;this.deferred={kind:e,reason:t,editorKey:r,replay:s};return}this.fire(t);}replayPending(){const e=this.deferred;e!==null&&(this.deferred=null,e.replay());}fire(e){const t=this.reject;t!==null&&(this.reject=null,t(new d("editor-create-failed",`first load interrupted by ${e}`)));}}function G(i){if(!(i instanceof d))return "unknown-error";switch(i.code){case "api-js-load-failed":case "editor-create-failed":case "invalid-open-config":case "refresh-fetch-failed":case "session-dead":case "sse-degraded":case "recovery-failed":case "ds-error":return i.code;default:return "unknown-error"}}function A(i,e){if(e!=null&&e.aborted)throw new d("editor-create-failed","first load cancelled",e.reason);if(performance.now()>=i)throw new d("recovery-failed","first load attempt timed out")}async function ae(i,e,t,r,s,n,o){var w,p,S;const c={signal:n.signal,deadlineAt:r},h=s.interrupt.arm(e.editorKey);h.interrupted.catch(()=>{});let l;const y=new Promise((v,g)=>{l=g;});y.catch(()=>{});const f=()=>l(new d("editor-create-failed","first load cancelled",n.signal.reason)),m=()=>{var v;return n.abort((v=s.signal)==null?void 0:v.reason)};n.signal.addEventListener("abort",f,{once:true}),(w=s.signal)==null||w.addEventListener("abort",m,{once:true}),(p=s.signal)!=null&&p.aborted&&m();const R=setTimeout(()=>l(new d("recovery-failed","first load attempt timed out")),Math.max(0,r-performance.now()));try{A(r,n.signal);const v=i.waitForStep(r-performance.now(),c).then(()=>{o.ready=!0;});v.catch(()=>{});const g=(async()=>{h.signalled&&await h.interrupted,A(r,n.signal),t===0?await i.create(e.config,e.apiJsUrl,c):await i.recreate(e.config,e.apiJsUrl,c),A(r,n.signal),o.stage="ready",await v,A(r,n.signal);})();await Promise.race([g,h.interrupted,y]),h.signalled&&await h.interrupted,A(r,n.signal);}catch(v){throw n.abort(),i.destroyInstance(),v}finally{clearTimeout(R),n.signal.removeEventListener("abort",f),(S=s.signal)==null||S.removeEventListener("abort",m),h.disarm();}}async function ce(i,e,t,r){var S;let s=e,n;const o=performance.now(),c=o+t.createReadyTimeoutMs;let h,l=c,y=0,f,m,R="not-attempted";const w={stage:"api-create",ready:false},p=v=>{var g;return (g=r.signal)!=null&&g.aborted?"cancelled":performance.now()>=l?"timeout":G(v)};try{for(;;y++){l=y===0?c:Math.min(performance.now()+t.createReadyTimeoutMs,h),w.stage="api-create";const v=new AbortController;try{return A(l,r.signal),r.setState("creating"),await ae(i,s,y,l,r,v,w),A(l,r.signal),s}catch(g){if(v.abort(),i.destroyInstance(),h===void 0&&(n=g,f=p(g),h=performance.now()+t.firstLoadBudgetMs),(S=r.signal)!=null&&S.aborted||!ne(g))throw g;if(y>=t.firstLoadRetries||performance.now()>=h)throw m=p(g),n;console.warn("[vibeoffice] first load failed, refreshing config",y+1,G(g)),r.setState("refreshing"),w.stage="refresh",l=h;let E;try{A(l,r.signal);const u=await Q(s.refreshUrl,s.voSess,{timeoutMs:t.fetchTimeoutMs,retries:t.fetchRetries,deadlineAt:l,signal:r.signal});R="success",A(l,r.signal),w.stage="validate-config",E=J(u,s.voSess),A(l,r.signal);}catch(u){throw m=p(u),(R!=="success"||w.stage==="refresh")&&(R=u instanceof I?"session-dead":m==="cancelled"?"cancelled":m==="timeout"?"timeout":"failed"),u instanceof I?u:n}if($(e,E),B(e.apiJsUrl,E.apiJsUrl),A(l,r.signal),w.stage="apply-config",!L(s.apiJsUrl,E.apiJsUrl)&&!U())throw new d("api-js-load-failed","cannot replace existing DocsAPI");A(l,r.signal),s=E,r.setModel(s);}}}catch(v){const g=Object.freeze({initialFailure:f??p(v),refreshOutcome:R,finalReason:m??p(v),stage:w.stage,attempt:y+1,elapsedMs:Math.max(0,performance.now()-o),remainingMs:Math.max(0,l-performance.now()),ready:w.ready}),E=v instanceof I?new I(`first load failed: ${g.finalReason}`):new d(v instanceof d?v.code:"editor-create-failed",`first load failed: ${g.finalReason}`);throw E.diagnostic=g,E}}function de(i){const e={...i};return delete e.events,delete e.documentType,delete e.type,e}class le{constructor(e,t,r,s){this.host=e,this.cb=t,this.timeouts=r,this.pinned=s,this.inFlight=false,this.dirty=null,this.lifetime=new AbortController;}destroy(){this.dirty=null,this.lifetime.abort();}stopped(){return this.lifetime.signal.aborted||this.cb.getState()==="closed"}recover(e){if(!this.stopped()){if(this.inFlight){const t=this.dirty!==null&&this.dirty.expectedEditorKey===void 0;this.dirty=t?{...e,expectedEditorKey:void 0}:e;return}this.run(e);}}async run(e){this.inFlight=true;try{await this.cycle(e);}finally{this.inFlight=false;const t=this.dirty;this.dirty=null,t&&!this.stopped()&&(t.expectedEditorKey===void 0||t.expectedEditorKey!==this.cb.getModel().editorKey)&&this.run(t);}}async cycle(e){const t=this.cb.getModel();if(this.cb.setState("refreshing"),this.stopped())return;let r;try{const o=await Q(e.refreshUrlOverride??t.refreshUrl,t.voSess,{timeoutMs:this.timeouts.fetchTimeoutMs,retries:this.timeouts.fetchRetries,signal:this.lifetime.signal});if(this.stopped())return;r=J(o,t.voSess,e.refreshUrlOverride),$(this.pinned,r),B(this.pinned.apiJsUrl,r.apiJsUrl);}catch(o){if(this.stopped())return;if(o instanceof I){this.cb.setState("closed"),this.cb.emitSessionClosed("expired");return}if(this.cb.setState("error"),this.stopped())return;const c=o instanceof d?o:new d("recovery-failed","fetch failed",o);if(this.cb.emitError(c),this.stopped())return;this.cb.emitFailover({recovered:false,method:null,trigger:e.trigger,reason:e.reason,editorKey:t.editorKey});return}if(r.editorKey===t.editorKey){this.cb.setState("ready");return}try{const o=this.host.waitForStep(this.timeouts.refreshFileTimeoutMs,{signal:this.lifetime.signal});o.catch(()=>{});try{this.host.refreshFile(de(r.config));}catch(c){throw this.host.cancelStep(),await o.catch(()=>{}),c}await o,this.succeed(r,"refreshFile",e);return}catch{}if(this.stopped()||(this.cb.setState("recreating"),this.stopped()))return;const s={signal:this.lifetime.signal},n=this.host.waitForStep(this.timeouts.recreateTimeoutMs,s);n.catch(()=>{});try{if(!L(t.apiJsUrl,r.apiJsUrl)&&!U())throw new d("api-js-load-failed","cannot replace loaded DocsAPI");if(await this.host.recreate(r.config,r.apiJsUrl,s),this.stopped())return;await n,this.succeed(r,"recreate",e);return}catch(o){if(this.host.cancelStep(),await n.catch(()=>{}),this.stopped()||(this.cb.setState("error"),this.stopped())||(this.cb.emitError(o instanceof d?o:new d("recovery-failed","recreate failed",o)),this.stopped()))return;this.cb.emitFailover({recovered:false,method:null,trigger:e.trigger,reason:e.reason,editorKey:r.editorKey});}}succeed(e,t,r){this.stopped()||(this.cb.setModel(e),this.cb.setState("ready"),!this.stopped()&&(this.cb.emitDocumentReady(),!this.stopped()&&this.cb.emitFailover({recovered:true,method:t,trigger:r.trigger,reason:r.reason,editorKey:e.editorKey})));}}const fe=256,he=3e4,ue=5,me=1e3,pe=i=>new EventSource(i);class we{constructor(e,t,r,s=pe){this.cb=r,this.factory=s,this.es=null,this.closedByUs=false,this.reconnectAttempt=0,this.consecutiveInstantCloses=0,this.degradedEmitted=false,this.lastOpenAt=0,this.reconnectTimer=null,this.seenIds=new Set,this.seenQueue=[],this.url=V(e,t);}get closed(){return this.closedByUs}start(){this.closedByUs=false,this.connect();}close(){this.closedByUs=true,this.reconnectTimer!==null&&(clearTimeout(this.reconnectTimer),this.reconnectTimer=null),this.es&&(this.es.close(),this.es=null);}connect(){let e;try{e=this.factory(this.url);}catch{this.es=null,this.markInstantClose(),this.scheduleReconnect();return}this.es=e,this.lastOpenAt=0,e.addEventListener("open",()=>{this.lastOpenAt=Date.now(),this.reconnectAttempt=0;}),e.addEventListener("hello",t=>{const r=this.parseDeduped(t);r!==void 0&&this.cb.onHello(r);}),e.addEventListener("session-refresh",t=>{const r=t.lastEventId??"",s=this.parseDeduped(t);s!==void 0&&this.cb.onSessionRefresh(s,r);}),e.addEventListener("session-closed",t=>{const r=this.parseDeduped(t);r!==void 0&&(this.closedByUs=true,this.cb.onSessionClosed(r),this.es&&(this.es.close(),this.es=null));}),e.addEventListener("error",()=>{this.onError();});}parseDeduped(e){const t=e,r=t.lastEventId;if(r){if(this.seenIds.has(r))return;this.remember(r);}try{return JSON.parse(t.data)}catch{return}}remember(e){if(this.seenIds.add(e),this.seenQueue.push(e),this.seenQueue.length>fe){const t=this.seenQueue.shift();t!==void 0&&this.seenIds.delete(t);}}onError(){if(this.closedByUs)return;const e=this.es;if(!e||e.readyState!==EventSource.CLOSED)return;const t=this.lastOpenAt>0?Date.now()-this.lastOpenAt:0;this.lastOpenAt===0||t<me?this.markInstantClose():(this.consecutiveInstantCloses=0,this.degradedEmitted=false),e.close(),this.es=null,this.scheduleReconnect();}markInstantClose(){this.consecutiveInstantCloses++,this.consecutiveInstantCloses>=ue&&!this.degradedEmitted&&(this.degradedEmitted=true,this.cb.onDegraded());}scheduleReconnect(){if(this.closedByUs)return;const e=Math.min(1e3*2**this.reconnectAttempt,he);this.reconnectAttempt++,this.reconnectTimer=setTimeout(()=>{this.reconnectTimer=null,this.closedByUs||this.connect();},e);}}const W=Symbol("vibeoffice.eventSourceFactory");function ve(i){return i[W]}function ge(i){return i==="closed"?"expired":i}async function ye(i){const e=K(i.openConfig),t={...k,...i.timeouts??{}};let r=e,s="loading",n=false;const o=new oe,c=new j,h=()=>s,l=a=>{if(a===s)return;const T=s;s=a,c.emit("stateChange",a,T);};let y=false,f=null;const m=a=>{y||(f=a),c.emit("sessionClosed",a);},R={onRequestRefreshFile:()=>{p.recover({trigger:"ds-request"});},onIdleError:a=>{c.emit("error",new d("ds-error","api.js onError",a));},onIdleDocumentReady:()=>{c.emit("documentReady");}},w=new ie(i.element,i.documentServerEvents??{},R),p=new le(w,{getModel:()=>r,setModel:a=>{r=a;},setState:a=>l(a),getState:h,emitFailover:a=>c.emit("failover",a),emitDocumentReady:()=>c.emit("documentReady"),emitError:a=>c.emit("error",a),emitSessionClosed:a=>{E.close(),m(a);}},t,e),S=a=>{p.recover({trigger:"hello-mismatch",expectedEditorKey:a.editor_key});},v=a=>{p.recover({trigger:"session-refresh",reason:a.reason,refreshUrlOverride:a.refresh_url,expectedEditorKey:a.reason==="reopen"?void 0:a.editor_key});},g=a=>{l("closed"),m(ge(a.reason));},E=new we(e.eventsUrl,e.voSess,{onHello:a=>{if(s!=="closed"&&a.editor_key!==r.editorKey){if(!n){o.signal("hello-mismatch",`hello editor_key="${a.editor_key}"`,r.editorKey,()=>S(a));return}S(a);}},onSessionRefresh:a=>{if(s!=="closed"){if(!n){o.signal("session-refresh",`session-refresh reason=${a.reason}`,r.editorKey,()=>v(a));return}v(a);}},onSessionClosed:a=>{if(s!=="closed"){if(!n){o.signal("session-closed",`session-closed reason=${a.reason}`,r.editorKey,()=>g(a));return}g(a);}},onDegraded:()=>{s!=="closed"&&c.emit("error",new d("sse-degraded","SSE channel degraded"));}},ve(i));E.start();try{r=await ce(w,r,t,{setState:l,setModel:a=>{r=a;},interrupt:o});}catch(a){throw E.close(),p.destroy(),w.destroy(),l("error"),a instanceof d?a:new d("editor-create-failed","failed to create editor",a)}n=true,l("ready"),o.replayPending(),E.closed&&h()!=="closed"&&E.start();const u={get state(){return s},get editorKey(){return r.editorKey},get instance(){return w.instance},on(a,T){const Ee=c.on(a,T);if(a==="sessionClosed"&&f!==null)try{T(f);}catch{}return Ee},destroy(){E.close(),p.destroy(),w.destroy(),l("closed"),c.clear(),f=null;}};return y=true,u}_.DEFAULT_TIMEOUTS=k,_.EVENT_SOURCE_FACTORY=W,_.VibeOfficeError=d,_.createEditor=ye,Object.defineProperty(_,Symbol.toStringTag,{value:"Module"});});
+			(function(f,m){m(exports);})(helper_umd,function(f){class m{constructor(){this.listeners=new Map;}on(e,t){let s=this.listeners.get(e);return s||(s=new Set,this.listeners.set(e,s)),s.add(t),()=>{var i;(i=this.listeners.get(e))==null||i.delete(t);}}emit(e,...t){const s=this.listeners.get(e);if(s)for(const i of [...s])try{i(...t);}catch{}}clear(){this.listeners.clear();}}const g={fetchTimeoutMs:1e4,fetchRetries:3,refreshFileTimeoutMs:15e3,recreateTimeoutMs:3e4,createReadyTimeoutMs:6e4};class a extends Error{constructor(e,t,s){super(t??e,s!==void 0?{cause:s}:void 0),this.name="VibeOfficeError",this.code=e,Object.setPrototypeOf(this,a.prototype);}}const w="vibeoffice-ds-api-js",E=3e4;function _(r){if(typeof window>"u"||typeof document>"u")return Promise.reject(new a("api-js-load-failed","no DOM environment"));if(window.DocsAPI)return Promise.resolve(window.DocsAPI);const e=window,t=e.__vibeofficeApiJsPromise;if(t)return t;const s=new Promise((i,n)=>{const d=()=>{window.DocsAPI?i(window.DocsAPI):n(new a("api-js-load-failed","api.js loaded but window.DocsAPI is undefined"));},l=u=>{delete e.__vibeofficeApiJsPromise,n(new a("api-js-load-failed",`failed to load ${r}`,u));},o=document.getElementById(w);if(o){const u=setTimeout(()=>{l(new a("api-js-load-failed",`existing <script id="${w}"> did not become ready within ${E}ms`));},E);o.addEventListener("load",()=>{clearTimeout(u),d();},{once:true}),o.addEventListener("error",v=>{clearTimeout(u),l(v);},{once:true});return}const h=document.createElement("script");h.id=w,h.type="text/javascript",h.async=true,h.src=r,h.addEventListener("load",d,{once:true}),h.addEventListener("error",l,{once:true}),document.head.appendChild(h);});return e.__vibeofficeApiJsPromise=s,s}const F=new Set(["onAppReady","onDocumentReady","onError","onRequestRefreshFile"]);class I{constructor(e,t,s){this.element=e,this.documentServerEvents=t,this.hooks=s,this.instanceRef=null,this.waiter=null,typeof this.documentServerEvents.onOutdatedVersion=="function"&&console.warn("[vibeoffice] onOutdatedVersion is deprecated and not supported; recovery is driven via onRequestRefreshFile. Handler ignored.");}get instance(){return this.instanceRef}async create(e,t){const s=await _(t),i=this.buildConfig(e);try{this.instanceRef=new s.DocEditor(this.element,i);}catch(n){throw new a("editor-create-failed","new DocsAPI.DocEditor threw",n)}}recreate(e,t){return this.destroyInstance(),this.create(e,t)}refreshFile(e){if(!this.instanceRef)throw new a("recovery-failed","no live instance for refreshFile");this.instanceRef.refreshFile(e);}waitForStep(e){return new Promise((t,s)=>{const i=setTimeout(()=>{this.waiter===d&&(this.waiter=null),s(new a("recovery-failed","step timed out"));},e),n=l=>{clearTimeout(i),this.waiter===d&&(this.waiter=null),l();},d={onReady:()=>n(t),onError:l=>n(()=>s(new a("recovery-failed","onError during step",l))),cancel:()=>n(t)};this.waiter=d;})}cancelStep(){var e;(e=this.waiter)==null||e.cancel();}destroyInstance(){if(this.instanceRef){try{this.instanceRef.destroyEditor();}catch{}this.instanceRef=null;}}buildConfig(e){const t={};for(const[i,n]of Object.entries(this.documentServerEvents))i!=="onOutdatedVersion"&&(F.has(i)||(t[i]=n));const s=this.documentServerEvents;return t.onAppReady=i=>{var n;(n=s.onAppReady)==null||n.call(s,i);},t.onDocumentReady=i=>{var d;const n=this.waiter;n?n.onReady():this.hooks.onIdleDocumentReady(),(d=s.onDocumentReady)==null||d.call(s,i);},t.onError=i=>{var d;const n=this.waiter;n?n.onError(i.data):this.hooks.onIdleError(i.data),(d=s.onError)==null||d.call(s,i);},t.onRequestRefreshFile=i=>{var n;this.hooks.onRequestRefreshFile(),(n=s.onRequestRefreshFile)==null||n.call(s,i);},{...e,events:t}}}function S(r,e){const t=new a("refresh-fetch-failed",r);return t.retryable=e,t}class y extends a{constructor(e,t){super("session-dead",e,t),this.name="SessionDeadError",Object.setPrototypeOf(this,y.prototype);}}function R(r){var t;if(!r||typeof r!="object")throw new a("invalid-open-config","openConfig is not an object");const e=r.urls;if(!e||!e.api_js||!e.events||!e.refresh)throw new a("invalid-open-config","openConfig.urls incomplete");if(!r.vo_sess)throw new a("invalid-open-config","openConfig.vo_sess missing");if(!r.session_id||!r.doc_id||!r.editor_key)throw new a("invalid-open-config","openConfig identity fields missing");if(!r.config||typeof r.config!="object")throw new a("invalid-open-config","openConfig.config missing");if(((t=r.config.document)==null?void 0:t.key)!==r.editor_key)throw new a("invalid-open-config","config.document.key != editor_key");return {docId:r.doc_id,sessionId:r.session_id,editorKey:r.editor_key,rev:r.rev,voSess:r.vo_sess,apiJsUrl:e.api_js,eventsUrl:e.events,refreshUrl:e.refresh,config:r.config}}function C(r,e,t){const s={...r,vo_sess:e},i=R(s);return t?i.refreshUrl=t:i.refreshUrl=s.urls.refresh,i}function b(r,e){const t=r.includes("?");return /[?&]vo_sess=/.test(r)?r:`${r}${t?"&":"?"}vo_sess=${encodeURIComponent(e)}`}const D=r=>new Promise(e=>setTimeout(e,r));async function O(r,e,t){const s=b(r,e);let i;for(let n=0;n<=t.retries;n++){if(n>0){const o=1e3*2**(n-1)+Math.floor(Math.random()*500);await D(o);}const d=new AbortController,l=setTimeout(()=>d.abort(),t.timeoutMs);try{const o=await fetch(s,{method:"GET",signal:d.signal,credentials:"omit",headers:{accept:"application/json"}});if(o.status===401||o.status===403)throw new y(`refresh_url returned ${o.status}`);if(o.status===409||o.status>=500){i=S(`refresh_url returned ${o.status}`,!0);continue}if(!o.ok)throw S(`refresh_url returned ${o.status}`,!1);return await o.json()}catch(o){if(o instanceof y||o instanceof a&&o.code==="refresh-fetch-failed"&&o.retryable===false)throw o;i=o;}finally{clearTimeout(l);}}throw new a("refresh-fetch-failed","refresh_url exhausted retries",i)}function A(r){const e={...r};return delete e.events,delete e.documentType,delete e.type,e}class U{constructor(e,t,s,i){this.host=e,this.cb=t,this.timeouts=s,this.apiJsUrlForRecreate=i,this.inFlight=false,this.dirty=null;}recover(e){if(this.cb.getState()!=="closed"){if(this.inFlight){this.dirty=e;return}this.run(e);}}async run(e){this.inFlight=true;try{await this.cycle(e);}finally{this.inFlight=false;const t=this.dirty;this.dirty=null,t&&this.cb.getState()!=="closed"&&(t.expectedEditorKey===void 0||t.expectedEditorKey!==this.cb.getModel().editorKey)&&this.run(t);}}async cycle(e){const t=this.cb.getModel();this.cb.setState("refreshing");let s;try{const i=await O(e.refreshUrlOverride??t.refreshUrl,t.voSess,{timeoutMs:this.timeouts.fetchTimeoutMs,retries:this.timeouts.fetchRetries});s=C(i,t.voSess,e.refreshUrlOverride);}catch(i){if(i instanceof y){this.cb.setState("closed"),this.cb.emitSessionClosed("expired");return}this.cb.setState("error");const n=i instanceof a?i:new a("recovery-failed","fetch failed",i);this.cb.emitError(n),this.cb.emitFailover({recovered:false,method:null,trigger:e.trigger,reason:e.reason,editorKey:t.editorKey});return}if(s.editorKey===t.editorKey){this.cb.setState("ready");return}try{const i=this.host.waitForStep(this.timeouts.refreshFileTimeoutMs);try{this.host.refreshFile(A(s.config));}catch(n){throw this.host.cancelStep(),await i,n}await i,this.succeed(s,"refreshFile",e);return}catch{}this.cb.setState("recreating");try{const i=this.host.waitForStep(this.timeouts.recreateTimeoutMs);await this.host.recreate(s.config,this.apiJsUrlForRecreate()),await i,this.succeed(s,"recreate",e);return}catch(i){this.cb.setState("error"),this.cb.emitError(i instanceof a?i:new a("recovery-failed","recreate failed",i)),this.cb.emitFailover({recovered:false,method:null,trigger:e.trigger,reason:e.reason,editorKey:s.editorKey});}}succeed(e,t,s){this.cb.setModel(e),this.cb.setState("ready"),this.cb.emitDocumentReady(),this.cb.emitFailover({recovered:true,method:t,trigger:s.trigger,reason:s.reason,editorKey:e.editorKey});}}const M=256,P=3e4,k=5,j=1e3,K=r=>new EventSource(r);class L{constructor(e,t,s,i=K){this.cb=s,this.factory=i,this.es=null,this.closedByUs=false,this.reconnectAttempt=0,this.consecutiveInstantCloses=0,this.degradedEmitted=false,this.lastOpenAt=0,this.reconnectTimer=null,this.seenIds=new Set,this.seenQueue=[],this.url=b(e,t);}start(){this.closedByUs=false,this.connect();}close(){this.closedByUs=true,this.reconnectTimer!==null&&(clearTimeout(this.reconnectTimer),this.reconnectTimer=null),this.es&&(this.es.close(),this.es=null);}connect(){let e;try{e=this.factory(this.url);}catch{this.es=null,this.markInstantClose(),this.scheduleReconnect();return}this.es=e,this.lastOpenAt=0,e.addEventListener("open",()=>{this.lastOpenAt=Date.now(),this.reconnectAttempt=0;}),e.addEventListener("hello",t=>{const s=this.parseDeduped(t);s!==void 0&&this.cb.onHello(s);}),e.addEventListener("session-refresh",t=>{const s=t.lastEventId??"",i=this.parseDeduped(t);i!==void 0&&this.cb.onSessionRefresh(i,s);}),e.addEventListener("session-closed",t=>{const s=this.parseDeduped(t);s!==void 0&&(this.closedByUs=true,this.cb.onSessionClosed(s),this.es&&(this.es.close(),this.es=null));}),e.addEventListener("error",()=>{this.onError();});}parseDeduped(e){const t=e,s=t.lastEventId;if(s){if(this.seenIds.has(s))return;this.remember(s);}try{return JSON.parse(t.data)}catch{return}}remember(e){if(this.seenIds.add(e),this.seenQueue.push(e),this.seenQueue.length>M){const t=this.seenQueue.shift();t!==void 0&&this.seenIds.delete(t);}}onError(){if(this.closedByUs)return;const e=this.es;if(!e||e.readyState!==EventSource.CLOSED)return;const t=this.lastOpenAt>0?Date.now()-this.lastOpenAt:0;this.lastOpenAt===0||t<j?this.markInstantClose():(this.consecutiveInstantCloses=0,this.degradedEmitted=false),e.close(),this.es=null,this.scheduleReconnect();}markInstantClose(){this.consecutiveInstantCloses++,this.consecutiveInstantCloses>=k&&!this.degradedEmitted&&(this.degradedEmitted=true,this.cb.onDegraded());}scheduleReconnect(){if(this.closedByUs)return;const e=Math.min(1e3*2**this.reconnectAttempt,P);this.reconnectAttempt++,this.reconnectTimer=setTimeout(()=>{this.reconnectTimer=null,this.closedByUs||this.connect();},e);}}const T=Symbol("vibeoffice.eventSourceFactory");function V(r){return r[T]}async function B(r){const e=R(r.openConfig),t={...g,...r.timeouts??{}};let s=e,i="loading";const n=new m,d=c=>{if(c===i)return;const p=i;i=c,n.emit("stateChange",c,p);},l={onRequestRefreshFile:()=>{h.recover({trigger:"ds-request"});},onIdleError:c=>{n.emit("error",new a("ds-error","api.js onError",c));},onIdleDocumentReady:()=>{n.emit("documentReady");}},o=new I(r.element,r.documentServerEvents??{},l),h=new U(o,{getModel:()=>s,setModel:c=>{s=c;},setState:c=>d(c),getState:()=>i,emitFailover:c=>n.emit("failover",c),emitDocumentReady:()=>n.emit("documentReady"),emitError:c=>n.emit("error",c),emitSessionClosed:c=>{u.close(),n.emit("sessionClosed",c);}},t,()=>s.apiJsUrl),u=new L(s.eventsUrl,s.voSess,{onHello:c=>{i!=="closed"&&c.editor_key!==s.editorKey&&h.recover({trigger:"hello-mismatch",expectedEditorKey:c.editor_key});},onSessionRefresh:c=>{i!=="closed"&&h.recover({trigger:"session-refresh",reason:c.reason,refreshUrlOverride:c.refresh_url,expectedEditorKey:c.editor_key});},onSessionClosed:c=>{d("closed"),n.emit("sessionClosed",c.reason);},onDegraded:()=>{n.emit("error",new a("sse-degraded","SSE channel degraded"));}},V(r));d("creating");const v=o.waitForStep(t.createReadyTimeoutMs);try{await o.create(s.config,s.apiJsUrl),await v;}catch(c){throw o.cancelStep(),d("error"),c instanceof a?c:new a("editor-create-failed","failed to create editor",c)}return d("ready"),u.start(),{get state(){return i},get editorKey(){return s.editorKey},get instance(){return o.instance},on(c,p){return n.on(c,p)},destroy(){u.close(),o.cancelStep(),o.destroyInstance(),d("closed"),n.clear();}}}f.DEFAULT_TIMEOUTS=g,f.EVENT_SOURCE_FACTORY=T,f.VibeOfficeError=a,f.createEditor=B,Object.defineProperty(f,Symbol.toStringTag,{value:"Module"});});
 			
 		} (helper_umd$1, helper_umd$1.exports));
 		return helper_umd$1.exports;
@@ -22,27 +22,282 @@ this.BX.Disk = this.BX.Disk || {};
 
 	var helper_umdExports = requireHelper_umd();
 
+	const COMPONENT_NAME = 'bitrix:disk.file.editor-vibeoffice';
+	const TERMINAL_ERROR_CODES = ['ACCESS_DENIED', 'PRESENCE_CONTEXT_INVALID'];
+	const PULL_STOP_REASON = 'Presence manager stopped';
+	const PRESENCE_MODULE_ID = 'disk';
+	const PRESENCE_COMMAND = 'vibeofficePresence';
+	const MILLISECONDS_IN_SECOND = 1000;
+	const PRESENCE_REQUEST_TIMEOUT_MARGIN = 1;
+	const PRESENCE_ACTIONS = {
+		enter: 'presenceEnter',
+		heartbeat: 'presenceHeartbeat',
+		leave: 'presenceLeave'
+	};
+	function isEnabledPresenceConfig(config) {
+		if (!config || config.enabled !== true || !main_core.Type.isStringFilled(config.presenceContext) || !main_core.Type.isNumber(config.heartbeatInterval) || !Number.isFinite(config.heartbeatInterval) || config.heartbeatInterval <= 0 || !main_core.Type.isPlainObject(config.actions) || !main_core.Type.isPlainObject(config.pullConfig) || config.moduleId !== PRESENCE_MODULE_ID || config.command !== PRESENCE_COMMAND || !main_core.Type.isStringFilled(config.scope)) {
+			return false;
+		}
+		return config.actions.enter === PRESENCE_ACTIONS.enter && config.actions.heartbeat === PRESENCE_ACTIONS.heartbeat && config.actions.leave === PRESENCE_ACTIONS.leave;
+	}
+	class PresenceManager {
+		#config;
+		#onRoster;
+		#onTerminal;
+		#pullClient = null;
+		#unsubscribe = null;
+		#heartbeatTimer = null;
+		#pageHideHandler = null;
+		#started = false;
+		#stopped = false;
+		#pullStarted = false;
+		#enterAttempted = false;
+		#leaveSent = false;
+		#lastRevision = null;
+		#connecting = false;
+		#heartbeatInProgress = false;
+		#presenceRequest = null;
+		constructor(options) {
+			this.#config = options.config;
+			this.#onRoster = options.onRoster;
+			this.#onTerminal = options.onTerminal;
+		}
+		start() {
+			if (this.#started || this.#stopped || !isEnabledPresenceConfig(this.#config)) {
+				return;
+			}
+			this.#started = true;
+			this.#bindPageHide();
+			this.#heartbeatTimer = setInterval(() => {
+				void this.#heartbeat();
+			}, this.#config.heartbeatInterval);
+			void this.#connect();
+		}
+		stopWithBestEffortLeave() {
+			this.#stop(true);
+		}
+		async #connect() {
+			if (!this.#isRunning() || this.#connecting) {
+				return;
+			}
+			this.#connecting = true;
+			let pullClient = null;
+			try {
+				this.#disposePullClient();
+				pullClient = new pull_client.PullClient({
+					skipStorageInit: true
+				});
+				this.#pullClient = pullClient;
+				this.#unsubscribe = pullClient.subscribe({
+					type: pull_client.PullClient.SubscriptionType.Server,
+					moduleId: this.#config.moduleId,
+					command: this.#config.command,
+					callback: this.#handleRoster.bind(this)
+				});
+				const started = await this.#startPullClient(pullClient);
+				if (!this.#isCurrentPullClient(pullClient)) {
+					pullClient.stop(pull_client.PullClient.CloseReasons.MANUAL, PULL_STOP_REASON);
+					return;
+				}
+				if (started !== true) {
+					this.#disposePullClient();
+					return;
+				}
+				this.#pullStarted = true;
+				await this.#sendPresenceAction(this.#enterAttempted ? this.#config.actions.heartbeat : this.#config.actions.enter);
+			} catch (error) {
+				if (this.#hasTerminalError(error)) {
+					this.#terminate();
+					return;
+				}
+				if (pullClient && this.#isCurrentPullClient(pullClient)) {
+					this.#disposePullClient();
+				}
+			} finally {
+				this.#connecting = false;
+			}
+		}
+		async #heartbeat() {
+			if (!this.#isRunning() || this.#heartbeatInProgress) {
+				return;
+			}
+			this.#heartbeatInProgress = true;
+			try {
+				if (!this.#pullStarted || !this.#pullClient) {
+					await this.#connect();
+					return;
+				}
+				await this.#sendPresenceAction(this.#enterAttempted ? this.#config.actions.heartbeat : this.#config.actions.enter);
+			} finally {
+				this.#heartbeatInProgress = false;
+			}
+		}
+		async #sendPresenceAction(action) {
+			if (!this.#isRunning() || this.#presenceRequest !== null) {
+				return;
+			}
+			if (action === this.#config.actions.enter) {
+				this.#enterAttempted = true;
+			}
+			const request = this.#runPresenceAction(action);
+			this.#presenceRequest = request;
+			try {
+				await request;
+			} finally {
+				this.#presenceRequest = null;
+			}
+		}
+		async #runPresenceAction(action) {
+			try {
+				const response = await main_core.ajax.runComponentAction(COMPONENT_NAME, action, {
+					mode: 'ajax',
+					timeout: this.#getPresenceRequestTimeout(),
+					json: {
+						presenceContext: this.#config.presenceContext,
+						// Lets the server answer with the stored roster when this tab is behind, which is how
+						// a lost pull event or a reconnect gets repaired without waiting for a join or leave.
+						clientRevision: this.#lastRevision ?? 0
+					}
+				});
+				if (!this.#isRunning()) {
+					return;
+				}
+				if (response.status !== 'success') {
+					if (this.#hasTerminalError(response)) {
+						this.#terminate();
+					}
+					return;
+				}
+				this.#applyRoster(response.data);
+			} catch (error) {
+				if (this.#hasTerminalError(error)) {
+					this.#terminate();
+				}
+			}
+		}
+		#startPullClient(pullClient) {
+			let timeoutId = null;
+			return Promise.race([pullClient.start(this.#config.pullConfig), new Promise(resolve => {
+				timeoutId = setTimeout(() => resolve(false), this.#getPresenceRequestTimeout() * MILLISECONDS_IN_SECOND);
+			})]).finally(() => {
+				if (timeoutId !== null) {
+					clearTimeout(timeoutId);
+				}
+			});
+		}
+		#getPresenceRequestTimeout() {
+			return Math.max(PRESENCE_REQUEST_TIMEOUT_MARGIN, Math.floor(this.#config.heartbeatInterval / MILLISECONDS_IN_SECOND) - PRESENCE_REQUEST_TIMEOUT_MARGIN);
+		}
+		#handleRoster(roster) {
+			if (this.#isRunning()) {
+				this.#applyRoster(roster);
+			}
+		}
+		#applyRoster(roster) {
+			if (!this.#isValidRoster(roster) || roster.scope !== this.#config.scope || this.#lastRevision !== null && roster.revision <= this.#lastRevision) {
+				return;
+			}
+			this.#lastRevision = roster.revision;
+			this.#onRoster({
+				scope: roster.scope,
+				revision: roster.revision,
+				participants: roster.participants.map(participant => ({
+					id: participant.id,
+					name: participant.name,
+					avatar: participant.avatar
+				}))
+			});
+		}
+		#isValidRoster(roster) {
+			return Boolean(roster && main_core.Type.isStringFilled(roster.scope) && main_core.Type.isNumber(roster.revision) && Number.isFinite(roster.revision) && roster.revision >= 0 && Array.isArray(roster.participants) && roster.participants.every(participant => this.#isValidParticipant(participant)));
+		}
+		#isValidParticipant(participant) {
+			return Boolean(participant && main_core.Type.isNumber(participant.id) && participant.id > 0 && main_core.Type.isStringFilled(participant.name) && (participant.avatar === null || participant.avatar === undefined || main_core.Type.isString(participant.avatar)));
+		}
+		#hasTerminalError(response) {
+			const errors = Array.isArray(response?.errors) ? response.errors : Array.isArray(response) ? response : [response];
+			return errors.some(error => TERMINAL_ERROR_CODES.includes(error?.code));
+		}
+		#terminate() {
+			if (!this.#isRunning()) {
+				return;
+			}
+			this.#onTerminal();
+			// The registration made by this tab outlives a terminal refusal and would sit in the roster
+			// until the TTL expires. The server release path drops it without requiring an active
+			// session, so the terminal stop still sends a best-effort leave.
+			this.#stop(true);
+		}
+		#stop(sendLeave) {
+			if (this.#stopped) {
+				return;
+			}
+			this.#stopped = true;
+			if (this.#heartbeatTimer !== null) {
+				clearInterval(this.#heartbeatTimer);
+				this.#heartbeatTimer = null;
+			}
+			if (this.#pageHideHandler) {
+				window.removeEventListener('pagehide', this.#pageHideHandler);
+				this.#pageHideHandler = null;
+			}
+			this.#disposePullClient();
+			if (sendLeave && this.#enterAttempted && !this.#leaveSent) {
+				this.#leaveSent = true;
+				// A leave that overtakes an in-flight enter or heartbeat is undone by that late request:
+				// the server registers this tab again and keeps it in the roster until the TTL expires.
+				// Presence requests carry their own timeout, so waiting for one is bounded.
+				const pending = this.#presenceRequest;
+				if (pending === null) {
+					this.#sendLeave();
+				} else {
+					pending.then(() => this.#sendLeave(), () => this.#sendLeave());
+				}
+			}
+		}
+		#sendLeave() {
+			main_core.ajax.runComponentAction(COMPONENT_NAME, this.#config.actions.leave, {
+				mode: 'ajax',
+				json: {
+					presenceContext: this.#config.presenceContext,
+					clientRevision: this.#lastRevision ?? 0
+				}
+			}).catch(() => {});
+		}
+		#disposePullClient() {
+			const unsubscribe = this.#unsubscribe;
+			this.#unsubscribe = null;
+			unsubscribe?.();
+			const pullClient = this.#pullClient;
+			this.#pullClient = null;
+			this.#pullStarted = false;
+			pullClient?.stop(pull_client.PullClient.CloseReasons.MANUAL, PULL_STOP_REASON);
+		}
+		#bindPageHide() {
+			this.#pageHideHandler = () => this.stopWithBestEffortLeave();
+			window.addEventListener('pagehide', this.#pageHideHandler);
+		}
+		#isRunning() {
+			return this.#started && !this.#stopped;
+		}
+		#isCurrentPullClient(pullClient) {
+			return this.#isRunning() && this.#pullClient === pullClient;
+		}
+	}
+
 	const SECONDS_TO_MARK_AS_STILL_WORKING = 60;
 
-	/** The component serving the actions of this shell. */
-	const COMPONENT_NAME = 'bitrix:disk.file.editor-vibeoffice';
-
-	// The engine endpoint of ajax actions and the action ending an edit session, shared with the
-	// OnlyOffice shell (@see BX.Disk.endEditSession in c_disk.js). Only the beacon of the unload path
-	// addresses the action directly: `ajax.runAction` returns a promise nobody is left to await, and
-	// the browser cancels its request together with the page.
-	const AJAX_ENDPOINT = '/bitrix/services/main/ajax.php';
-	const END_SESSION_ACTION = 'disk.api.onlyoffice.endSession';
-	const ACCESS_CONTROL_TYPES = Object.freeze(['with-change-rights', 'with-sharing', 'without-edit', 'blocked-by-feature']);
-
-	// The shape of a path of this very portal: one leading slash, no host of its own and no backslash
-	// (@see isSamePortalPath).
-	const PORTAL_PATH_SHAPE = /^\/(?!\/)[^\\]*$/;
+	// The one menu code that maps back to the CURRENT editor engine. In the "Open in..." split-menu
+	// the "Битрикс24.Docs" item is emitted under OnlyOfficeHandler's code ('onlyoffice'); the backend
+	// (DocumentHandlersManager::resolveEffectiveHandler) routes that code to the vibeoffice engine, so
+	// picking it must open here in place (navigate to linkToEdit), exactly like the OnlyOffice sibling.
+	// Every other code is a foreign engine and is delegated to BX.Disk.Viewer.Actions.runActionEdit.
+	const EDIT_HERE_SERVICE_CODE = 'onlyoffice';
 
 	// The helper facade events the wrapper reacts to (HelperEvents, types.ts:178-186). Recovery
-	// itself is fully owned by the helper, as is the loading UI; the wrapper subscribes only to what
-	// it turns into Disk-side UI, so `stateChange` and `documentReady` are not among them.
-	const HELPER_EVENTS = ['failover', 'sessionClosed', 'error'];
+	// itself is fully owned by the helper, as is the loading UI it drives through `stateChange`;
+	// the wrapper subscribes only to what it turns into Disk-side UI/channels.
+	const HELPER_EVENTS = ['documentReady', 'failover', 'sessionClosed', 'error'];
 
 	// Session-close reasons the helper relays from the SSE channel (SseSessionClosed,
 	// types.ts:116-119).
@@ -59,10 +314,7 @@ this.BX.Disk = this.BX.Disk || {};
 	// `document.saved` is delivered asynchronously after the editor reports `sessionClosed('saved')`.
 	// Poll the host-side content version before opening the view, with a bounded fallback for a save
 	// that does not produce a new version or a temporarily unavailable AJAX endpoint.
-	const SAVED_CONFIRMATION_INITIAL_POLL_INTERVAL_MS = 1000;
-	const SAVED_CONFIRMATION_MAX_POLL_INTERVAL_MS = 5000;
-	const SAVED_CONFIRMATION_POLL_BACKOFF_FACTOR = 1.5;
-	const SAVED_CONFIRMATION_POLL_JITTER_RATIO = 0.2;
+	const SAVED_CONFIRMATION_POLL_INTERVAL_MS = 250;
 	const SAVED_CONFIRMATION_TIMEOUT_MS = 30000;
 
 	// The helper emits error(...) and failover({recovered:false}) synchronously for one recovery
@@ -75,8 +327,6 @@ this.BX.Disk = this.BX.Disk || {};
 	// longer usable → a blocking messagebox; `terminal: false` is a transient degradation → a toast.
 	// `sse-degraded` is the only non-terminal code here: the live channel is degraded but editing can
 	// continue, so the actual terminal point stays on `sessionClosed`/a terminal `error`.
-	// Exported for the test that keeps every code covered by a phrase of the extension; the entry
-	// point does not re-export it, so the public surface stays `BX.Disk.Editor.Vibeoffice`.
 	const ERROR_REACTIONS = {
 		'api-js-load-failed': {
 			messageId: 'DISK_EDITOR_VIBEOFFICE_ERR_API_JS_LOAD_FAILED',
@@ -125,9 +375,9 @@ this.BX.Disk = this.BX.Disk || {};
 	 * `DocsAPI.DocEditor` is NEVER created here — the helper's `createEditor` owns api.js
 	 * loading, the SSE session channel and seamless failover/recreate. This class only:
 	 *   - feeds the platform-signed `openConfig` to `createEditor` as-is,
-	 *   - subscribes to the facade events and maps them onto Disk UI/channels,
+	 *   - subscribes to the five facade events and maps them onto Disk UI/channels,
 	 *   - reuses the engine-orthogonal OnlyOffice behaviours (SidePanel close, endEditSession,
-	 *     markAsStillWorking, onSaved/onClosed emits),
+	 *     markAsStillWorking, online user-box, onSaved/onClosed emits),
 	 *   - tears the editor (SSE + native) down via `editor.destroy()` on unmount.
 	 *
 	 * `#documentServerEvents` is the pass-through seam for api.js handlers not reserved by the
@@ -150,18 +400,22 @@ this.BX.Disk = this.BX.Disk || {};
 		context = null;
 		targetNode = null;
 		editorNode = null;
+		userBoxNode = null;
 		elementId = null;
 		linkToView = null;
-		linkToDownload = null;
 		linkToEdit = null;
+		linkToDownload = null;
+		panelButtonUniqIds = null;
 		historyEnabled = false;
 		texts = {};
 		pullConfig = null;
 		publicChannel = null;
+		presenceConfig = null;
 		editor = null;
+		usersBox = null;
 		documentWasChanged = false;
+		dontEndCurrentDocumentSession = false;
 		#unsubscribers = [];
-		#conflictNotified = false;
 		#trackWorkTimer = null;
 		#documentServerEvents = {};
 		// Only a real server answer resets this; cache hits issue no request and leave it untouched.
@@ -178,25 +432,25 @@ this.BX.Disk = this.BX.Disk || {};
 		// failover({recovered:false}) for the same recovery failure (helper.umd.cjs), so handleFailover
 		// uses this to suppress its duplicate toast.
 		#lastErrorNotifiedAt = null;
-		// Pending deferred session-close navigation (expired / standalone downgrade-to-view),
+		// Pending deferred session-close navigation (expired reload / standalone downgrade-to-view),
 		// cleared on destroy so it never navigates a torn-down editor.
 		#pendingNavigationTimer = null;
+		#pendingMenuBlurTimer = null;
 		#lifecycleGeneration = 0;
 		#destroyed = false;
-		// The rename asked for last: the engine can ask again while the previous request is in flight
-		// (a repeated Enter), and the answers resolve in any order, so only the last one is applied.
-		#renameGeneration = 0;
-		// A transition to editing being made right now. The button of the engine draws no waiting of its
-		// own and the shell cannot disable it from outside the frame, so a repeated press is ignored: the
-		// press already under way answers the engine itself, with a refusal or with leaving the page.
-		#reopening = false;
-		// Idempotency guard for handleClose(): SidePanel.Slider:onClose,
-		// pagehide and postMessage 'closeIframe' can all fire it, but the teardown /
-		// endEditSession must run once. Never reset (a new wrapper is a new instance).
+		#sharingOperation = null;
+		#sharingAttempt = 0;
+		#sharingDialog = null;
+		#menuWindow = null;
+		#initialEditorReady = false;
+		#presenceStarted = false;
+		#presenceManager = null;
+		// Idempotency guard for handleClose(): three independent sources (SidePanel.Slider:onClose,
+		// beforeunload, postMessage 'closeIframe') can all fire it, but the teardown / endEditSession
+		// must run once. Never reset (a new wrapper is a new instance).
 		#closed = false;
 		constructor(editorOptions) {
 			const options = main_core.Type.isPlainObject(editorOptions) ? editorOptions : {};
-			const headerComposition = disk_documentHeader.mapCompositionDtoToModel(options.headerComposition);
 			this.openConfig = options.openConfig;
 			this.documentSession = options.documentSession;
 			this.object = options.object || {};
@@ -205,13 +459,16 @@ this.BX.Disk = this.BX.Disk || {};
 			};
 			this.targetNode = options.targetNode;
 			this.editorNode = options.editorNode;
+			this.userBoxNode = options.userBoxNode;
 			this.linkToView = options.linkToView;
-			this.linkToDownload = options.linkToDownload;
 			this.linkToEdit = options.linkToEdit;
+			this.linkToDownload = options.linkToDownload;
+			this.panelButtonUniqIds = main_core.Type.isPlainObject(options.panelButtonUniqIds) ? options.panelButtonUniqIds : null;
 			this.historyEnabled = options.historyEnabled === true;
 			this.texts = options.texts || {};
 			this.pullConfig = options.pullConfig || null;
 			this.publicChannel = main_core.Type.isStringFilled(options.publicChannel) ? options.publicChannel : null;
+			this.presenceConfig = options.presenceConfig || null;
 			this.context = {
 				currentUser: options.currentUser,
 				documentSession: this.documentSession,
@@ -223,46 +480,26 @@ this.BX.Disk = this.BX.Disk || {};
 			// it to its id (helper passes `element` straight into `new DocsAPI.DocEditor(id, ...)`).
 			this.elementId = this.#resolveElementId(options.element, this.editorNode);
 
-			// api.js handlers flow through here to the native DocsAPI editor: the helper (vendor
-			// helper.umd.cjs) passes them straight through, except onAppReady/onDocumentReady/onError/
-			// onRequestRefreshFile, which it wraps and calls ours after its own handling.
-			// We wire the same document-change signal the OnlyOffice sibling uses:
-			// onDocumentStateChange marks the document as changed once the editor has settled, so
-			// endEditSession/emitEventOnClosed report a truthful `documentWasChanged` (it drives the
-			// c_disk.js "document is being saved" balloon and its `vibeoffice` pull "saved" toast).
-			// onDocumentReady/onInfo only timestamp the guard.
+			// api.js handlers the helper does not reserve (vendor helper.umd.cjs only reserves
+			// onAppReady/onDocumentReady/onError/onRequestRefreshFile) flow through here to the native
+			// DocsAPI editor. We wire the same document-change signal the OnlyOffice sibling uses
+			// (onlyoffice.js:504-517): onDocumentStateChange marks the document as changed once the
+			// editor has settled, so endEditSession/emitEventOnClosed report a truthful
+			// `documentWasChanged` (drives the c_disk.js "document is being saved" balloon and its
+			// `vibeoffice` pull "saved" toast). onDocumentReady/onInfo only timestamp the guard.
 			// P4 history wiring (onRequestHistory*, gated by `historyEnabled`) lands here later.
 			this.#documentServerEvents = {
 				onDocumentReady: this.#handleNativeDocumentReady.bind(this),
 				onInfo: this.#handleNativeInfo.bind(this),
 				onDocumentStateChange: this.#handleDocumentStateChange.bind(this)
 			};
-			if (headerComposition !== null && headerComposition.elements.includes(disk_documentHeader.HeaderElement.Access) && Number.isInteger(headerComposition.object.id) && headerComposition.object.id > 0 && ACCESS_CONTROL_TYPES.includes(headerComposition.access.controlType)) {
-				this.#documentServerEvents.onRequestSharingSettings = () => disk_documentHeader.openAccess(headerComposition);
-			}
-			if (headerComposition !== null && headerComposition.elements.includes(disk_documentHeader.HeaderElement.Rename)) {
-				this.#documentServerEvents.onRequestRename = event => {
-					void this.#handleRequestRename(event, headerComposition);
-				};
-			}
-
-			// The declaration itself is what offers the transition: the engine draws the button of editing
-			// in a viewing by the sole fact the handler is there, so the address the server gave for this
-			// opening is the whole condition - no right of its own is decided here.
-			if (main_core.Type.isStringFilled(this.linkToEdit)) {
-				this.#documentServerEvents.onRequestEditRights = () => {
-					void this.#handleRequestEditRights(headerComposition);
-				};
-			}
+			this.#renderOnlineBox();
 			this.loadDiskExtensionInTopWindow();
 			if (this.isEditMode()) {
 				this.#closeParentViewer();
 			}
 			this.bindEvents();
 			this.#initPull();
-			if (options.initialNotice === true) {
-				this.#notify(this.#text('openingNotice', ''));
-			}
 			void this.#createEditor();
 		}
 		async #createEditor() {
@@ -301,6 +538,7 @@ this.BX.Disk = this.BX.Disk || {};
 				return;
 			}
 			this.#subscribeFacadeEvents(lifecycleToken);
+			this.#markEditorReady();
 			if (this.isEditMode()) {
 				this.registerTimerToTrackWork();
 			}
@@ -311,6 +549,11 @@ this.BX.Disk = this.BX.Disk || {};
 				return;
 			}
 			const handlers = {
+				documentReady: () => {
+					if (this.#isCurrentEditor(editor, lifecycleToken)) {
+						this.handleDocumentReady();
+					}
+				},
 				failover: event => {
 					if (this.#isCurrentEditor(editor, lifecycleToken)) {
 						this.handleFailover(event);
@@ -337,6 +580,12 @@ this.BX.Disk = this.BX.Disk || {};
 
 		// region [P2.T2] facade event reactions ----------------------------------------------
 
+		handleDocumentReady() {
+			if (!this.#isActive()) {
+				return;
+			}
+			this.#markEditorReady();
+		}
 		handleFailover(event) {
 			if (!this.#isActive()) {
 				return;
@@ -363,10 +612,11 @@ this.BX.Disk = this.BX.Disk || {};
 			if (!this.#isActive()) {
 				return;
 			}
+			this.#stopPresence();
 			switch (reason) {
 				case SESSION_CLOSED_SAVED:
 					// vibeoffice persists versions via webhook (backend), so the onSaved-equivalent
-					// is driven by sessionClosed('saved'), NOT a pull command.
+					// is driven by sessionClosed('saved') / documentReady, NOT a pull command.
 					this.emitEventOnSaved();
 					this.#waitForSavedThenClose();
 					break;
@@ -377,11 +627,10 @@ this.BX.Disk = this.BX.Disk || {};
 					break;
 				case SESSION_CLOSED_EXPIRED:
 					// 401/403 from refresh is folded into 'expired' by the helper; no HTTP-code
-					// handling needed on the front. Downgrade like 'revoked' does instead of reloading:
-					// the current address may open editing again and take a fresh session slot, while
-					// `linkToView` is pinned to viewing. Delayed so the message is seen first.
+					// handling needed on the front. Reload after a short delay so the message is seen
+					// (an immediate reload would navigate before the toast paints).
 					this.#notify(this.#text('sessionExpired', 'DISK_EDITOR_VIBEOFFICE_SESSION_EXPIRED'));
-					this.#scheduleNavigation(() => this.#downgradeToView());
+					this.#scheduleNavigation(() => this.#reloadView());
 					break;
 			}
 		}
@@ -406,6 +655,9 @@ this.BX.Disk = this.BX.Disk || {};
 			// helper cycle does not double-notify the user (see handleFailover).
 			this.#lastErrorNotifiedAt = Date.now();
 			if (reaction.terminal) {
+				// The editor is unusable from here on, so this tab must leave the roster instead of
+				// heartbeating behind a blocking messagebox.
+				this.#stopPresence();
 				this.#showErrorMessageBox(message);
 			} else {
 				this.#notify(message);
@@ -440,35 +692,14 @@ this.BX.Disk = this.BX.Disk || {};
 
 		// region [FF-V1] document-change tracking (parity with OnlyOffice handleDocumentStateChange) --
 
-		// Native api.js `onDocumentReady` / `onInfo`: `onInfo` passes through the helper untouched,
-		// `onDocumentReady` is wrapped by it and called here after its own handling. They only timestamp
-		// the moment the editor settled so the load-time / co-editing state changes below are not
-		// mistaken for a genuine user edit.
+		// Native api.js `onDocumentReady` / `onInfo`, forwarded by the helper (neither is reserved).
+		// They only timestamp the moment the editor settled so the load-time / co-editing state
+		// changes below are not mistaken for a genuine user edit.
 		#handleNativeDocumentReady() {
 			if (!this.#isActive()) {
 				return;
 			}
 			this.#caughtDocumentReady = Date.now();
-			this.#showDocumentName();
-		}
-
-		// The two places the page shows the name of the document, named from one owner so a rename
-		// reaches both. The engine builds the iframe itself and leaves it without an accessible name,
-		// and the page around it carries no header any more; it REPLACES the placeholder node with that
-		// frame, so the search starts at the container around it - the only node of ours that survives
-		// the drawing. The title of the page is written by the server once, while the shell is rendered
-		// (`SetTitle` with the same stored name), and nothing else refreshes the tab afterwards.
-		// Called when the document is ready (again after a failover recreate, which builds a new frame)
-		// and after a rename, which is the other moment the name of the document changes.
-		#showDocumentName() {
-			if (!main_core.Type.isStringFilled(this.object.name)) {
-				return;
-			}
-			const frame = this.targetNode?.querySelector('iframe');
-			if (frame) {
-				frame.title = this.object.name;
-			}
-			document.title = this.object.name;
 		}
 		#handleNativeInfo() {
 			if (!this.#isActive()) {
@@ -477,12 +708,12 @@ this.BX.Disk = this.BX.Disk || {};
 			this.#caughtInfoEvent = Date.now();
 		}
 
-		// Native api.js `onDocumentStateChange`. Same guard as the OnlyOffice sibling: ignore changes
-		// fired before the editor settled or within 500ms of it (load-time echoes, incoming co-editing
-		// deltas), then treat any change as a real edit. Once set, `documentWasChanged` makes
-		// handleClose → endEditSession create the "document is being saved" balloon in c_disk.js, which
-		// the `vibeoffice` pull command later turns into the "saved" toast; emitEventOnClosed also
-		// reports the truthful flag to the hosts.
+		// Native api.js `onDocumentStateChange`. Same guard as the OnlyOffice sibling
+		// (onlyoffice.js:504-517): ignore changes fired before the editor settled or within 500ms of
+		// it (load-time echoes, incoming co-editing deltas), then treat any change as a real edit.
+		// Once set, `documentWasChanged` makes handleClose → endEditSession create the "document is
+		// being saved" balloon in c_disk.js, which the `vibeoffice` pull command later turns into
+		// the "saved" toast; emitEventOnClosed also reports the truthful flag to the hosts.
 		#handleDocumentStateChange() {
 			if (!this.#isActive()) {
 				return;
@@ -497,139 +728,6 @@ this.BX.Disk = this.BX.Disk || {};
 		}
 
 		// endregion
-
-		/**
-		 * The rename the editor asks for. The name is sent without the extension - it is appended by the
-		 * server, so the entered one is stripped of it here; the server also makes an occupied name unique,
-		 * so the name the object carries afterwards is not always the entered one and the person is told
-		 * when it differs.
-		 *
-		 * The server also carries the stored name to the platform, which is what makes the header of the
-		 * engine keep it. `editorSynchronized: false` says it did not get there - the engine will fall
-		 * back to the name it was opened with on its next redraw - but the object is renamed either way,
-		 * so that is not a refusal and nothing is said about it.
-		 */
-		async #handleRequestRename(event, composition) {
-			if (!this.#isActive()) {
-				return;
-			}
-			this.#renameGeneration += 1;
-			const renameToken = this.#renameGeneration;
-			const enteredName = main_core.Type.isStringFilled(event?.data) ? event.data.trim() : '';
-			const newName = toEditableName(enteredName, composition.object.extension);
-			const result = await disk_documentHeader.documentHeaderService.rename(this.documentSession.hash, newName);
-			if (!this.#isLastRename(renameToken)) {
-				return;
-			}
-			if (!result.success) {
-				// The codes of the action are localized by the server; the two codes of the service itself
-				// (UNEXPECTED, INVALID_RESPONSE) carry no message and are told with our own.
-				const refusal = main_core.Type.isStringFilled(result.error.message) ? result.error.message : this.#text('renameFailed', 'DISK_EDITOR_VIBEOFFICE_RENAME_FAILED');
-				this.#notify(refusal);
-				return;
-			}
-
-			// Our own view of the name feeds everything the page names after the document - the frame and
-			// the tab (`this.context.object` is the same object, so it follows along).
-			if (main_core.Type.isStringFilled(result.data.name)) {
-				this.object.name = result.data.name;
-				this.#showDocumentName();
-			}
-			const actualName = toEditableName(result.data.name, composition.object.extension);
-			if (actualName === newName) {
-				return;
-			}
-			this.#notify(main_core.Loc.getMessage('DISK_EDITOR_VIBEOFFICE_RENAMED_TO', {
-				'#NAME#': main_core.Text.encode(actualName)
-			}), 'success');
-		}
-
-		/**
-		 * Reopens the document by the edit address, where the server checks the rights again.
-		 */
-		async #handleRequestEditRights(composition) {
-			if (!this.#isActive() || this.#reopening) {
-				return;
-			}
-			this.#reopening = true;
-			try {
-				const outcome = isSamePortalPath(this.linkToEdit) ? await this.#reopenInEditing(composition) : 'unavailable';
-				this.#answerTransition(outcome);
-			} finally {
-				this.#reopening = false;
-			}
-		}
-
-		/**
-		 * The button of the engine waits until it hears an answer, so every outcome but the leaving of the
-		 * page is answered. A refusal of the gate of the limit shows the scenario of the restriction itself,
-		 * and repeating the rights over it would name a reason the person does not have.
-		 */
-		#answerTransition(outcome) {
-			if (outcome === 'opened') {
-				return;
-			}
-			const refusal = outcome === 'refused' ? this.#text('editTransitionUnavailable', 'DISK_EDITOR_VIBEOFFICE_EDIT_TRANSITION_UNAVAILABLE') : this.#text('editRightsDenied', 'DISK_EDITOR_VIBEOFFICE_EDIT_RIGHTS_DENIED');
-			this.#denyEditingRights(refusal);
-		}
-
-		/**
-		 * Reports how the transition ended. The leaving of the page is announced by the header, and the answer
-		 * of the transition tells the scenario of the restriction of the limit - which speaks to the person on
-		 * its own - apart from a transition which was never made at all.
-		 */
-		async #reopenInEditing(composition) {
-			let leaving = false;
-			const onLeaving = () => {
-				leaving = true;
-			};
-
-			// The wait can outlive the shell, so the teardown owns the release of the subscription as well;
-			// whichever of the two comes first, the other one finds nothing left to release.
-			let released = false;
-			const release = () => {
-				if (released) {
-					return;
-				}
-				released = true;
-				this.#unsubscribers = this.#unsubscribers.filter(off => off !== release);
-				main_core_events.EventEmitter.unsubscribe(disk_documentHeader.BeforeStartEditEvent, onLeaving);
-			};
-			main_core_events.EventEmitter.subscribe(disk_documentHeader.BeforeStartEditEvent, onLeaving);
-			this.#unsubscribers.push(release);
-			let outcome = 'unavailable';
-			try {
-				outcome = await disk_documentHeader.startEdit({
-					editorCode: disk_documentHeader.ServerChosenEditor,
-					editUrl: this.linkToEdit,
-					composition,
-					// The button of the transition lives inside the engine, so the scenario of the restriction
-					// has no control of ours to bind itself to.
-					trigger: null,
-					// The press is waited out by the gate, and the shell can be taken down in the meantime -
-					// a document the person has just closed is not reopened in editing behind their back.
-					isStillWanted: () => this.#isActive()
-				});
-			} catch (error) {
-				// A transition broken on its way is a transition not made; the refusal is the answer to it,
-				// but the breakage itself never disappears silently.
-				console.error('[vibeoffice] startEdit failed', error);
-				return 'unavailable';
-			} finally {
-				release();
-			}
-			return leaving ? 'opened' : outcome;
-		}
-
-		// The answer of a refusal belongs to the native editor: the facade of the helper carries its own
-		// methods only, and the rest of the api.js surface is reached through the index signature of its type.
-		#denyEditingRights(message) {
-			const instance = this.editor?.instance;
-			const deny = instance?.denyEditingRights;
-			if (main_core.Type.isFunction(deny)) {
-				deny.call(instance, message);
-			}
-		}
 
 		// region engine-orthogonal behaviours reused from the OnlyOffice wrapper ---------------
 
@@ -647,7 +745,7 @@ this.BX.Disk = this.BX.Disk || {};
 			// Mirrors the OnlyOffice wrapper's keep-alive: ping the component so the document
 			// session is not garbage-collected while the user keeps editing. Requires the
 			// `markAsStillWorkingSession` action on the vibeoffice component (backend).
-			main_core.ajax.runComponentAction(COMPONENT_NAME, 'markAsStillWorkingSession', {
+			main_core.ajax.runComponentAction('bitrix:disk.file.editor-vibeoffice', 'markAsStillWorkingSession', {
 				mode: 'ajax',
 				json: {
 					documentSessionId: this.documentSession.id,
@@ -659,33 +757,240 @@ this.BX.Disk = this.BX.Disk || {};
 			const onSliderClose = this.handleSliderClose.bind(this);
 			main_core_events.EventEmitter.subscribe('SidePanel.Slider:onClose', onSliderClose);
 			this.#unsubscribers.push(() => main_core_events.EventEmitter.unsubscribe('SidePanel.Slider:onClose', onSliderClose));
+			const onBeforeUnload = this.handleClose.bind(this);
+			main_core_events.EventEmitter.subscribe(window, 'beforeunload', onBeforeUnload);
+			this.#unsubscribers.push(() => main_core_events.EventEmitter.unsubscribe(window, 'beforeunload', onBeforeUnload));
+			if (window.top !== window) {
+				const onMessage = event => {
+					// Only the same-origin portal parent that hosts this editor iframe legitimately posts
+					// 'closeIframe' (disk.onlyoffice-im-integration/create-document.js sends it with
+					// targetOrigin '*'); the editor page is served from the portal, so a trusted message
+					// carries our own origin. Reject any other origin so a cross-origin frame cannot
+					// force-close the editor / end the edit session.
+					if (event.origin !== window.location.origin) {
+						return;
+					}
+					if (event.data === 'closeIframe') {
+						this.handleClose();
+					}
+				};
+				main_core_events.EventEmitter.subscribe(window, 'message', onMessage);
+				this.#unsubscribers.push(() => main_core_events.EventEmitter.unsubscribe(window, 'message', onMessage));
+			}
+			this.#bindEditButton();
+			this.#bindSharingButton();
+		}
 
-			// beforeunload cannot distinguish navigation from a page entering the back/forward cache.
-			const onPageHide = event => {
-				// A page put into the back/forward cache is not closed: it can be shown again with the
-				// editor alive, so its session stays open.
-				if (event?.persisted === true) {
+		// Wire the header "Edit" button (view mode only). The button and `linkToEdit` are both
+		// emitted by the template solely when the user may edit, so empty values are the normal
+		// "no edit affordance" case and must be a silent no-op — never a thrown error.
+		//
+		// Two shapes, parity with the OnlyOffice sibling:
+		//  - split button (in-portal editor): the main button opens the current editor in place
+		//    (`#navigateToEdit`); every "Open in..." menu sub-item is re-bound to
+		//    `#handleClickEditSubItems` so a foreign engine can be launched via runActionEdit;
+		//  - plain button (external-link viewer / no menu): a single click runs `#navigateToEdit`.
+		#bindEditButton() {
+			const uniqId = this.panelButtonUniqIds?.edit;
+			if (!main_core.Type.isStringFilled(uniqId) || !main_core.Type.isStringFilled(this.linkToEdit)) {
+				return;
+			}
+			const button = ui_buttons.ButtonManager.createByUniqId(uniqId);
+			if (!button) {
+				return;
+			}
+
+			// A SplitButton owns a `mainButton`; a plain Button does not. Same probe as OnlyOffice.
+			if (Object.prototype.hasOwnProperty.call(button, 'mainButton')) {
+				// Main button → open the current (vibeoffice) editor in place.
+				const mainButton = button.getMainButton();
+				const onMainClick = () => {
+					this.#navigateToEdit();
+				};
+				mainButton.bindEvent('click', onMainClick);
+				this.#unsubscribers.push(() => mainButton.unbindEvent('click'));
+
+				// Re-point every "Open in..." sub-item onclick at our handler. Rebuilding the item
+				// (remove + add with a cloned options object) is the same technique the OnlyOffice
+				// wrapper uses, because MenuItem options are frozen after construction.
+				const menuWindow = button.getMenuWindow();
+				if (menuWindow) {
+					this.#menuWindow = menuWindow;
+					const menuItems = main_core.Runtime.clone(menuWindow.getMenuItems());
+					menuItems.forEach(menuItem => {
+						const menuItemOptions = main_core.Runtime.clone(menuItem.options);
+						menuItemOptions.onclick = this.#handleClickEditSubItems.bind(this);
+						menuWindow.removeMenuItem(menuItem.getId());
+						menuWindow.addMenuItem(menuItemOptions);
+					});
+					this.#bindEditMenuWindowBlur();
+				}
+				return;
+			}
+
+			// Plain button: `linkToEdit` is a server-built navigable edit URL (no user input spliced
+			// in); `#navigateToEdit` performs the view→edit switch (OnlyOffice-parity).
+			button.bindEvent('click', () => {
+				this.#navigateToEdit();
+			});
+			this.#unsubscribers.push(() => button.unbindEvent('click'));
+		}
+
+		// View→edit switch, mirroring the OnlyOffice sibling (onlyoffice.js:627-666,
+		// handleRequestEditRights). Two things must happen before leaving the current view:
+		//  (a) set `dontEndCurrentDocumentSession = true` so the beforeunload → handleClose →
+		//      endEditSession chain does NOT force-end the view session while it is being upgraded
+		//      to an edit session;
+		//  (b) inside a slider, close the current slider and re-open `linkToEdit` as a fresh
+		//      full-width slider carrying `data.documentEditor` — a bare `document.location` swap
+		//      would reuse the old slider's params and drop the editor context.
+		// Outside a slider (external-link viewer / standalone page) a plain navigation is correct.
+		// `linkToEdit` is a server-built URL; an empty value is the normal "no edit affordance"
+		// case and is a silent no-op.
+		#navigateToEdit() {
+			if (!this.#isActive() || !main_core.Type.isStringFilled(this.linkToEdit)) {
+				return;
+			}
+			this.dontEndCurrentDocumentSession = true;
+			const currentSlider = BX.SidePanel?.Instance?.getSliderByWindow(window);
+			if (!currentSlider) {
+				document.location = this.linkToEdit;
+				return;
+			}
+			const customLeftBoundary = currentSlider.getCustomLeftBoundary();
+			currentSlider.close();
+			BX.SidePanel.Instance.open(this.linkToEdit, {
+				width: '100%',
+				customLeftBoundary,
+				cacheable: false,
+				allowChangeHistory: false,
+				data: {
+					documentEditor: true
+				}
+			});
+		}
+
+		// "Open in..." sub-item click. The item id is the document-handler code. The "own" code
+		// (EDIT_HERE_SERVICE_CODE) opens the current editor in place; any other code is a foreign
+		// engine delegated to BX.Disk.Viewer.Actions.runActionEdit. Guarded so a missing menu item or
+		// object is a silent no-op. Parity with the OnlyOffice wrapper.
+		async #handleClickEditSubItems(event, menuItem) {
+			if (!this.#isActive()) {
+				return;
+			}
+			const serviceCode = menuItem?.getId?.();
+			if (!main_core.Type.isStringFilled(serviceCode)) {
+				return;
+			}
+			if (serviceCode === EDIT_HERE_SERVICE_CODE) {
+				this.#navigateToEdit();
+				return;
+			}
+
+			// `disk.viewer.actions` is only needed on this foreign-engine "Open in..." path, so it is
+			// loaded lazily here (mirroring the sharing-popup lazy-load in #handleClickSharing) instead
+			// of being pulled into the shell eagerly.
+			await main_core.Runtime.loadExtension('disk.viewer.actions');
+			if (!this.#isActive()) {
+				return;
+			}
+			const runActionEdit = BX.Disk?.Viewer?.Actions?.runActionEdit;
+			if (!main_core.Type.isFunction(runActionEdit)) {
+				return;
+			}
+			runActionEdit({
+				name: this.object?.name,
+				objectId: this.object?.id,
+				attachedObjectId: this.attachedObject?.id ?? 0,
+				serviceCode
+			});
+		}
+
+		// Wire the header "Share by link" button. The button is emitted by the template only when the
+		// backend resolved a SHARING_CONTROL_TYPE (and did not disable it for external-link / non-intranet
+		// users), so an empty uniqId is the normal "no sharing affordance" case and must be a silent no-op
+		// — never a thrown error. Mirrors the OnlyOffice sibling: lazily load `disk.sharing-access-popup`
+		// and open `SharingPopupDialog` with this object's id + uniqueCode. The external-link feature gate
+		// stays entirely on the backend (getSharingControlType()/shouldDisableSharingButton()), exactly as
+		// in the OnlyOffice editor; no per-button blocker dataset is carried over from flipchart.
+		#bindSharingButton() {
+			const uniqId = this.panelButtonUniqIds?.setupSharing;
+			if (!main_core.Type.isStringFilled(uniqId)) {
+				return;
+			}
+			const button = ui_buttons.ButtonManager.createByUniqId(uniqId);
+			if (!button) {
+				return;
+			}
+			button.bindEvent('click', () => this.#handleClickSharing());
+			this.#unsubscribers.push(() => button.unbindEvent('click'));
+		}
+		#handleClickSharing() {
+			if (!this.#isActive() || this.#sharingOperation !== null) {
+				return;
+			}
+			const lifecycleToken = this.#lifecycleGeneration;
+			this.#sharingOperation = this.#openSharing(lifecycleToken);
+		}
+		async #openSharing(lifecycleToken) {
+			const popupParams = {
+				objectId: this.object?.id,
+				uniqueCode: this.object?.uniqueCode ?? null
+			};
+			try {
+				const extension = await main_core.Runtime.loadExtension('disk.sharing-access-popup');
+				if (!this.#isCurrent(lifecycleToken)) {
 					return;
 				}
-				this.handleClose(true);
-			};
-			main_core.Event.bind(window, 'pagehide', onPageHide);
-			this.#unsubscribers.push(() => main_core.Event.unbind(window, 'pagehide', onPageHide));
-
-			// Native window events reach the page only through Event.bind: EventEmitter keeps a registry
-			// of its own and never calls addEventListener.
-			const onMessage = event => {
-				// 'closeIframe' is posted by the portal page embedding this editor in an iframe
-				// (disk.onlyoffice-im-integration/create-document.js sends it with targetOrigin '*'). Both
-				// pages are served by this portal, so a trusted message carries our own origin; anything
-				// from another origin, or of another shape, is not ours and must not close the editor.
-				if (event.origin !== window.location.origin || event.data !== 'closeIframe') {
+				const dialog = this.#sharingDialog || new extension.SharingPopupDialog();
+				this.#sharingDialog = dialog;
+				const attempt = ++this.#sharingAttempt;
+				await dialog.open({
+					...popupParams,
+					onAfterHide: () => {
+						if (this.#isCurrent(lifecycleToken) && this.#sharingDialog === dialog) {
+							this.#sharingAttempt += 1;
+							this.#sharingDialog = null;
+						}
+					}
+				});
+				if (!this.#isCurrent(lifecycleToken) || this.#sharingDialog !== dialog || attempt !== this.#sharingAttempt) {
+					dialog.close();
+				}
+			} catch {
+				// A new click can retry a failed extension load or an unexpected dialog failure.
+			} finally {
+				if (this.#isCurrent(lifecycleToken)) {
+					this.#sharingOperation = null;
+				}
+			}
+		}
+		#bindEditMenuWindowBlur() {
+			const onWindowBlur = () => {
+				if (!this.#isActive()) {
 					return;
 				}
-				this.handleClose(false);
+				if (this.#pendingMenuBlurTimer !== null) {
+					clearTimeout(this.#pendingMenuBlurTimer);
+				}
+				this.#pendingMenuBlurTimer = setTimeout(() => {
+					this.#pendingMenuBlurTimer = null;
+					this.#closeEditMenuForEditorIframe();
+				}, 0);
 			};
-			main_core.Event.bind(window, 'message', onMessage);
-			this.#unsubscribers.push(() => main_core.Event.unbind(window, 'message', onMessage));
+			main_core.Event.bind(window, 'blur', onWindowBlur);
+			this.#unsubscribers.push(() => main_core.Event.unbind(window, 'blur', onWindowBlur));
+		}
+		#closeEditMenuForEditorIframe() {
+			if (!this.#isActive() || !this.#menuWindow?.isShown()) {
+				return;
+			}
+			const activeElement = document.activeElement;
+			const editorContainer = this.targetNode || this.editorNode;
+			if (!main_core.Type.isDomNode(activeElement) || activeElement.tagName !== 'IFRAME' || !editorContainer?.contains(activeElement)) {
+				return;
+			}
+			this.#menuWindow.close();
 		}
 		loadDiskExtensionInTopWindow() {
 			if (window.top !== window && !BX.getClass('window.top.BX.Disk.endEditSession')) {
@@ -741,12 +1046,7 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 			this.handleClose();
 		}
-
-		// `viaBeacon` tells the two ways out apart. Closing the slider and the 'closeIframe' message of
-		// the embedding page leave the page alive: the answer of the server is what draws the "document
-		// is being saved" balloon, so they keep the ordinary call. Leaving the page has nobody left to
-		// read an answer, so it hands the same action to the browser as a beacon.
-		handleClose(viaBeacon = false) {
+		handleClose() {
 			if (this.#closed || !this.#isActive()) {
 				return;
 			}
@@ -755,7 +1055,7 @@ this.BX.Disk = this.BX.Disk || {};
 			// Tear down SSE + native editor (helper destroy(); index.ts:183).
 			this.destroy();
 			this.emitEventOnClosed();
-			if (viaBeacon && this.#sendEndSessionBeacon()) {
+			if (this.dontEndCurrentDocumentSession) {
 				return;
 			}
 			top.BX.Disk.endEditSession({
@@ -765,35 +1065,72 @@ this.BX.Disk = this.BX.Disk || {};
 			});
 		}
 
-		// Returns whether the browser took the beacon over; the delivery itself is never guaranteed, and
-		// a browser without sendBeacon returns false so the caller falls back to the ordinary call.
-		// A repeated end of an already finished session is not an error on the server side.
-		#sendEndSessionBeacon() {
-			if (!main_core.Type.isFunction(navigator?.sendBeacon)) {
-				return false;
-			}
-			return navigator.sendBeacon(main_core.Uri.addParam(AJAX_ENDPOINT, {
-				action: END_SESSION_ACTION,
-				sessid: main_core.Loc.getMessage('bitrix_sessid') ?? ''
-			}), this.#buildEndSessionPayload());
-		}
-
-		// `documentWasChanged` is left out on purpose: the action does not ask for it, and the balloon
-		// it drives needs a page that is still there to show it.
-		#buildEndSessionPayload() {
-			return new Blob([JSON.stringify({
-				sessionId: this.documentSession.id,
-				documentSessionHash: this.documentSession.hash
-			})], {
-				type: 'application/json'
-			});
-		}
-
 		// endregion
 
-		// The object channel carries viewer updates and conflict facts for exact editor sessions.
-		#initPull() {
+		#renderOnlineBox() {
+			if (!this.userBoxNode || !this.context.currentUser) {
+				return;
+			}
+
+			// Until the authenticated Presence manager has a server roster, the box starts with the
+			// current user. Each accepted roster then replaces it through the public Users API.
+			this.usersBox = new disk_users.Users([]);
+			this.usersBox.addUser(this.context.currentUser);
+			if (!this.userBoxNode.childElementCount) {
+				this.userBoxNode.appendChild(this.usersBox.getContainer());
+			}
+		}
+		#markEditorReady() {
 			if (!this.#isActive()) {
+				return;
+			}
+			this.#initialEditorReady = true;
+			this.#startPresence();
+		}
+		#startPresence() {
+			if (!this.#isActive() || this.#presenceStarted || !this.#initialEditorReady || !isEnabledPresenceConfig(this.presenceConfig)) {
+				return;
+			}
+			this.#presenceStarted = true;
+			const manager = new PresenceManager({
+				config: this.presenceConfig,
+				onRoster: roster => {
+					if (this.#isActive() && this.#presenceManager === manager) {
+						this.#replacePresenceRoster(roster);
+					}
+				},
+				onTerminal: () => {
+					if (this.#isActive() && this.#presenceManager === manager) {
+						this.#clearPresenceUsers();
+					}
+				}
+			});
+			this.#presenceManager = manager;
+			manager.start();
+		}
+		#replacePresenceRoster(roster) {
+			// The popup keeps a DOM snapshot of the previous roster, so it is closed before the swap.
+			this.usersBox?.closePopup();
+			this.usersBox?.replaceUsers(roster.participants);
+		}
+		#clearPresenceUsers() {
+			this.usersBox?.closePopup();
+			this.usersBox?.replaceUsers([]);
+		}
+		#stopPresence() {
+			const manager = this.#presenceManager;
+			this.#presenceManager = null;
+			this.#presenceStarted = false;
+			manager?.stopWithBestEffortLeave();
+		}
+
+		// Subscribe to the existing Disk object pull channel (object_{id}) so a viewer already
+		// looking at the document gets a live "modified" toast when another user saves a new
+		// version, mirroring the OnlyOffice shell. The backend already emits the `contentUpdated`
+		// command from File::uploadVersion(); we only subscribe here. Silent no-op when the shell
+		// did not hand a pull config / publicChannel (e.g. pull module unavailable).
+		#initPull() {
+			if (!this.#isActive() || !this.isViewMode()) {
 				return;
 			}
 			if (!this.pullConfig || !this.publicChannel) {
@@ -809,15 +1146,6 @@ this.BX.Disk = this.BX.Disk || {};
 				skipStorageInit: true
 			});
 			BX.PULL.start(this.pullConfig);
-			if (!this.isViewMode()) {
-				this.#unsubscribers.push(BX.PULL.subscribe({
-					type: pull_client.PullClient.SubscriptionType.Server,
-					moduleId: 'disk',
-					command: 'vibeoffice',
-					callback: this.#handleConflict.bind(this)
-				}));
-				return;
-			}
 
 			// params-form subscription on the object client we just started. A handler-literal
 			// (getModuleId/getSubscriptionType/getMap) is a plain object, so `subscribe()` skips the
@@ -833,14 +1161,6 @@ this.BX.Disk = this.BX.Disk || {};
 				callback: this.#handleContentUpdated.bind(this)
 			});
 			this.#unsubscribers.push(unsubscribe);
-		}
-		#handleConflict(data) {
-			const sessionId = Number(this.documentSession?.id);
-			if (!this.#isActive() || this.#conflictNotified || data?.event !== 'conflict' || Number(data.object?.id) !== Number(this.object?.id) || !Number.isInteger(sessionId) || sessionId <= 0 || !Array.isArray(data.documentSessionIds) || !data.documentSessionIds.includes(sessionId)) {
-				return;
-			}
-			this.#conflictNotified = true;
-			this.#notify(main_core.Loc.getMessage('DISK_EDITOR_VIBEOFFICE_CONFLICT'), null, 'disk-vibeoffice-conflict-notification');
 		}
 
 		// Live host notification that the object got a new version. Three guards, in order:
@@ -903,7 +1223,7 @@ this.BX.Disk = this.BX.Disk || {};
 					this.#userNameCache.delete(cacheKey);
 					reject();
 				};
-				main_core.ajax.runComponentAction(COMPONENT_NAME, 'getUserInfo', {
+				main_core.ajax.runComponentAction('bitrix:disk.file.editor-vibeoffice', 'getUserInfo', {
 					mode: 'ajax',
 					json: {
 						documentSessionId: this.documentSession.id,
@@ -968,10 +1288,9 @@ this.BX.Disk = this.BX.Disk || {};
 			if (!main_core.Type.isStringFilled(message)) {
 				return;
 			}
-			const content = main_core.Tag.render`<span data-testid="disk-vibeoffice-outdated-notification">${message}</span>`;
+			const content = main_core.Tag.render`<span>${message}</span>`;
 			const refreshButton = content.querySelector('[data-refresh-btn]');
 			if (refreshButton) {
-				refreshButton.setAttribute('data-testid', 'disk-vibeoffice-outdated-refresh-btn');
 				main_core.Tag.style(refreshButton)`
 				cursor: pointer;
 			`;
@@ -992,19 +1311,14 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 			return main_core.Loc.getMessage(messageId) || '';
 		}
-		#notify(message, type = null, testId = null) {
+		#notify(message, type = null) {
 			if (!this.#isActive() || !main_core.Type.isStringFilled(message)) {
 				return;
 			}
-			const content = testId === null ? message : main_core.Tag.render`<span data-testid="${testId}">${main_core.Text.encode(message)}</span>`;
 			BX.UI?.Notification?.Center?.notify({
-				content,
+				content: message,
 				autoHideDelay: type === 'success' ? 3000 : 5000
 			});
-
-			// The balloon carries no live region, so a screen reader gets nothing from it. The toast
-			// renders the message as HTML; the live region speaks plain text.
-			ui_a11y.LiveAnnouncer.announce(main_core.Text.decode(message), type === 'success' ? 'polite' : 'assertive');
 		}
 
 		// Reaction to a closed session. Inside a slider we just close it (the host list / caller is
@@ -1033,18 +1347,6 @@ this.BX.Disk = this.BX.Disk || {};
 		}
 		#waitForSavedThenClose() {
 			const startedAt = Date.now();
-			let pollInterval = SAVED_CONFIRMATION_INITIAL_POLL_INTERVAL_MS;
-			const scheduleNextCheck = check => {
-				const elapsed = Date.now() - startedAt;
-				if (elapsed >= SAVED_CONFIRMATION_TIMEOUT_MS) {
-					this.#closeSliderOrDowngradeToView(false);
-					return;
-				}
-				const jitterMultiplier = 1 + (Math.random() * 2 - 1) * SAVED_CONFIRMATION_POLL_JITTER_RATIO;
-				const delay = Math.min(Math.max(SAVED_CONFIRMATION_INITIAL_POLL_INTERVAL_MS, Math.round(pollInterval * jitterMultiplier)), SAVED_CONFIRMATION_MAX_POLL_INTERVAL_MS, SAVED_CONFIRMATION_TIMEOUT_MS - elapsed);
-				pollInterval = Math.min(pollInterval * SAVED_CONFIRMATION_POLL_BACKOFF_FACTOR, SAVED_CONFIRMATION_MAX_POLL_INTERVAL_MS);
-				setTimeout(check, delay);
-			};
 			const check = () => {
 				if (!this.#isActive()) {
 					return;
@@ -1059,13 +1361,13 @@ this.BX.Disk = this.BX.Disk || {};
 						this.#closeSliderOrDowngradeToView(false);
 						return;
 					}
-					scheduleNextCheck(check);
+					setTimeout(check, SAVED_CONFIRMATION_POLL_INTERVAL_MS);
 				}).catch(() => {
 					if (Date.now() - startedAt >= SAVED_CONFIRMATION_TIMEOUT_MS) {
 						this.#closeSliderOrDowngradeToView(false);
 						return;
 					}
-					scheduleNextCheck(check);
+					setTimeout(check, SAVED_CONFIRMATION_POLL_INTERVAL_MS);
 				});
 			};
 			check();
@@ -1141,15 +1443,21 @@ this.BX.Disk = this.BX.Disk || {};
 		#isCurrentEditor(editor, lifecycleToken) {
 			return this.#isCurrent(lifecycleToken) && this.editor === editor;
 		}
-		#isLastRename(renameToken) {
-			return this.#isActive() && renameToken === this.#renameGeneration;
-		}
 		destroy() {
 			if (!this.#isActive()) {
 				return;
 			}
+			this.#stopPresence();
 			this.#destroyed = true;
 			this.#lifecycleGeneration += 1;
+			this.#sharingAttempt += 1;
+			const dialog = this.#sharingDialog;
+			this.#sharingDialog = null;
+			this.#sharingOperation = null;
+			dialog?.close();
+			const menuWindow = this.#menuWindow;
+			this.#menuWindow = null;
+			menuWindow?.close();
 			if (this.#trackWorkTimer !== null) {
 				clearInterval(this.#trackWorkTimer);
 				this.#trackWorkTimer = null;
@@ -1157,6 +1465,10 @@ this.BX.Disk = this.BX.Disk || {};
 			if (this.#pendingNavigationTimer !== null) {
 				clearTimeout(this.#pendingNavigationTimer);
 				this.#pendingNavigationTimer = null;
+			}
+			if (this.#pendingMenuBlurTimer !== null) {
+				clearTimeout(this.#pendingMenuBlurTimer);
+				this.#pendingMenuBlurTimer = null;
 			}
 			this.#unsubscribers.forEach(off => {
 				try {
@@ -1174,32 +1486,9 @@ this.BX.Disk = this.BX.Disk || {};
 		}
 	}
 
-	/**
-	 * Guards the transition against an open redirect. A control character is refused too, because a browser
-	 * drops it and follows what is left as `//host`.
-	 */
-	function isSamePortalPath(link) {
-		return main_core.Type.isStringFilled(link) && PORTAL_PATH_SHAPE.test(link) && !carriesControlCharacter(link);
-	}
-	function carriesControlCharacter(value) {
-		return [...value].some(character => {
-			const code = character.codePointAt(0);
-			return code < 0x20 || code === 0x7F;
-		});
-	}
-
-	/**
-	 * The name as the person edits it. The extension belongs to the object and is appended by the server,
-	 * so the name it answers with is compared with the entered one without the extension.
-	 */
-	function toEditableName(storedName, extension) {
-		const suffix = `.${extension}`;
-		return extension !== '' && storedName.endsWith(suffix) ? storedName.slice(0, -suffix.length) : storedName;
-	}
-
-	// Vendored UMD build of `@vibeoffice/helper` (zero runtime deps). We do NOT build/ship the
-	// helper from its source here; the published UMD artifact is the contract; where it came
-	// from is recorded in `vendor/helper.provenance.json`.
+	// Vendored UMD build of `@vibeoffice/helper` (zero runtime deps; provenance:
+	// vibeoffice-demo/src/web/vendor/helper.umd.cjs). We do NOT build/ship the helper from its
+	// source here — the published UMD artifact is the contract.
 	//
 	// The API is imported BY VALUE, not via a `window.*` global: under chef/rollup the
 	// commonjs plugin resolves the UMD through its CommonJS branch (`m(exports)`), so the API
@@ -1212,5 +1501,5 @@ this.BX.Disk = this.BX.Disk || {};
 
 	exports.Vibeoffice = Vibeoffice;
 
-})(this.BX.Disk.Editor = this.BX.Disk.Editor || {}, BX, BX.Event, BX, BX.UI.Accessibility, BX.Disk);
+})(this.BX.Disk.Editor = this.BX.Disk.Editor || {}, BX, BX.Event, BX.UI, BX, BX.Disk);
 //# sourceMappingURL=editor-vibeoffice.bundle.js.map

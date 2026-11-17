@@ -31,15 +31,12 @@ import { checkAndEncodeURI } from './tools';
 
 import { PromoManager } from 'im.v2.lib.promo';
 import { AhaMomentNotify } from './aha-moment-notify';
-import { CallPopupQueue } from './call-popup-queue';
 
 import './css/view.css';
 import { CloudRecordInfoPopup } from './cloud-record-info-popup';
 import { CommonRecordMenuPopup } from './common-record-menu-popup';
 import { ConfirmModal } from './confirm-modal';
 import { Analytics } from 'call.lib.analytics';
-import { WindowFocusScope } from 'call.lib.a11y';
-import { CallWindowNameType } from 'call.lib.view-contract';
 
 import { TalkingService } from './talking-service';
 
@@ -59,12 +56,6 @@ const UiState = ViewUiState;
 const Size = ViewSize;
 const RoomState = ViewRoomState;
 const EventName = ViewEvent;
-
-const ARIA_KEY_BY_CALL_TYPE = {
-	[CallWindowNameType.Private]: 'CALL_VIEW_WINDOW_ARIA_PRIVATE',
-	[CallWindowNameType.Group]: 'CALL_VIEW_WINDOW_ARIA_GROUP',
-	[CallWindowNameType.Conference]: 'CALL_VIEW_WINDOW_ARIA_CONFERENCE',
-};
 
 const RerenderReason = {
 	VideoEnabled: 'videoEnabled',
@@ -127,8 +118,6 @@ type ViewOptions = {
 	isCopilotActive: boolean,
 	isWindowFocus?: boolean,
 	isVideoconf: boolean,
-	getCurrentCall?: () => ?Object,
-	focusOpener?: ?HTMLElement,
 }
 
 export class View
@@ -144,7 +133,6 @@ export class View
 
 	#commonRecord;
 	#confirmModal;
-	#callPopupQueue;
 	#guestLink = null;
 
 	constructor(config: ViewOptions)
@@ -155,7 +143,6 @@ export class View
 		this.baseZIndex = config.baseZIndex;
 		this.cameraId = config.cameraId;
 		this.microphoneId = config.microphoneId;
-		this.getCurrentCall = Type.isFunction(config.getCurrentCall) ? config.getCurrentCall : null;
 
 		this.speakerId = '';
 		this.speakerMuted = false;
@@ -396,13 +383,7 @@ export class View
 		// timers
 		this.switchPresenterTimeout = 0;
 
-		this.accessibleName = '';
-
-		this.focusScope = new WindowFocusScope();
-		this.focusScope.captureOpener(config.focusOpener ?? null);
-
 		this.deviceSelector = null;
-		this.deviceSelectorInitiator = null;
 		this.userSelector = null;
 		this.pinnedUserContainer = null;
 
@@ -497,7 +478,6 @@ export class View
 		};
 
 		this.#confirmModal = null;
-		this.#callPopupQueue = new CallPopupQueue();
 	};
 
 	get enableAutoPip()
@@ -1755,54 +1735,6 @@ export class View
 		this.title = title;
 	};
 
-	setAccessibleName(name, type)
-	{
-		if (!Type.isStringFilled(name))
-		{
-			return;
-		}
-
-		const ariaKey = ARIA_KEY_BY_CALL_TYPE[type] ?? ARIA_KEY_BY_CALL_TYPE[CallWindowNameType.Private];
-		const accessibleName = Loc.getMessage(ariaKey, {
-			'#CALL_NAME#': name,
-		});
-
-		// A portal the phrase has not reached yet must keep the seeded fallback name instead of an empty one.
-		if (!Type.isStringFilled(accessibleName))
-		{
-			return;
-		}
-
-		this.accessibleName = accessibleName;
-		this.elements.root?.setAttribute('aria-label', this.accessibleName);
-	}
-
-	// An empty result makes Dom drop the attribute: a region with no name is better than a region
-	// named "undefined" on a portal the phrase has not reached yet.
-	getRootAccessibleName()
-	{
-		const accessibleName = Type.isStringFilled(this.accessibleName)
-			? this.accessibleName
-			: Loc.getMessage('CALL_VIEW_WINDOW_ARIA_FALLBACK');
-
-		return Type.isStringFilled(accessibleName) ? accessibleName : '';
-	}
-
-	focusWindow(options = {})
-	{
-		this.focusScope?.focusWindow(this.elements.root, options);
-	}
-
-	releaseFocusBeforeHide()
-	{
-		return this.focusScope?.releaseBeforeDetach(this.elements.root) ?? false;
-	}
-
-	restoreFocusAfterHide()
-	{
-		this.focusScope?.restoreAfterDetach();
-	}
-
 	getUserTalking(userId)
 	{
 		const user = this.userRegistry.get(userId);
@@ -2630,7 +2562,6 @@ export class View
 		this.visible = true;
 
 		this.eventEmitter.emit(EventName.onShow);
-		this.focusScope?.focusWindow(this.elements.root);
 
 		// We specifically disable the face improve feature to improve call quality.
 		this.disableFaceImprove();
@@ -2645,17 +2576,7 @@ export class View
 		{
 			this.overflownButtonsPopup.close();
 		}
-
-		const needsHistoryRestore = this.focusScope?.releaseBeforeDetach(this.elements.root) ?? false;
-
 		Dom.remove(this.elements.root);
-
-		// History restore runs only after the root left the document (ALG-02).
-		if (needsHistoryRestore)
-		{
-			this.focusScope?.restoreAfterDetach();
-		}
-
 		this.visible = false;
 	};
 
@@ -2704,12 +2625,9 @@ export class View
 			return;
 		}
 
-		this.deviceSelectorInitiator = bindElement;
-
 		this.deviceSelector = new DeviceSelector({
 			viewElement: this.container,
 			parentElement: bindElement,
-			...(this.getCurrentCall ? { currentCall: this.getCurrentCall() } : {}),
 			zIndex: this.baseZIndex + 500,
 			microphoneEnabled: !Hardware.isMicrophoneMuted,
 			microphoneId: this.microphoneId || Hardware.defaultMicrophone,
@@ -2723,39 +2641,28 @@ export class View
 			allowBackground: BackgroundDialog.isAvailable() && this.isIntranetOrExtranet,
 			allowMask: BackgroundDialog.isMaskAvailable() && this.isIntranetOrExtranet,
 			allowAdvancedSettings: typeof (BXIM) !== 'undefined' && this.isIntranetOrExtranet,
-			switchCameraBlocked: this.isButtonBlocked('camera'),
-			switchMicrophoneBlocked: this.isButtonBlocked('microphone'),
-			callbacks: {
-				onMicrophoneSelect: (deviceId) => this._onMicrophoneSelected(deviceId),
-				onMicrophoneSwitch: () => this.#onMicrophoneButtonClick(),
-				onCameraSelect: (deviceId) => this._onCameraSelected(deviceId),
-				onCameraSwitch: () => this.#onCameraButtonClick(),
-				onSpeakerSelect: (deviceId) => this._onSpeakerSelected(deviceId),
-				onSpeakerSwitch: () => this._onSpeakerButtonClick(),
-				onChangeNoiseSuppression: (allowNoiseSuppression) => this._onChangeNoiseSuppression(allowNoiseSuppression),
-				onChangeFaceImprove: (faceImproveEnabled) => this._onChangeFaceImprove(faceImproveEnabled),
-				onChangeVideoQuality: (params) => this._onChangeVideoQuality(params),
-				onAdvancedSettingsClick: () => this.eventEmitter.emit(EventName.onOpenAdvancedSettings),
-				onDestroy: () => {
+			switchCameraBlocked: this.blockedButtons['camera'],
+			switchMicrophoneBlocked: this.blockedButtons['microphone'],
+			events: {
+				[DeviceSelector.Events.onMicrophoneSelect]: this._onMicrophoneSelected.bind(this),
+				[DeviceSelector.Events.onMicrophoneSwitch]: this._onMicrophoneButtonClick.bind(this),
+				[DeviceSelector.Events.onCameraSelect]: this._onCameraSelected.bind(this),
+				[DeviceSelector.Events.onCameraSwitch]: this._onCameraButtonClick.bind(this),
+				[DeviceSelector.Events.onSpeakerSelect]: this._onSpeakerSelected.bind(this),
+				[DeviceSelector.Events.onSpeakerSwitch]: this._onSpeakerButtonClick.bind(this),
+				[DeviceSelector.Events.onChangeNoiseSuppression]: this._onChangeNoiseSuppression.bind(this),
+				[DeviceSelector.Events.onChangeMicAutoParams]: this._onChangeMicAutoParams.bind(this),
+				[DeviceSelector.Events.onChangeFaceImprove]: this._onChangeFaceImprove.bind(this),
+				[DeviceSelector.Events.onChangeVideoQuality]: this._onChangeVideoQuality.bind(this),
+				[DeviceSelector.Events.onAdvancedSettingsClick]: () => this.eventEmitter.emit(EventName.onOpenAdvancedSettings),
+				[DeviceSelector.Events.onDestroy]: () => {
 					this.buttons?.microphone.elements.arrow?.classList.remove('rotate');
 					this.buttons?.camera.elements.arrow?.classList.remove('rotate');
 					this.deviceSelector = null;
-					this.deviceSelectorInitiator?.setAttribute('aria-expanded', 'false');
-					if (!document.activeElement || document.activeElement === document.body)
-					{
-						this.deviceSelectorInitiator?.focus();
-					}
-					this.deviceSelectorInitiator = null;
 				},
-				onShow: () => {
-					// the chevron follows the popup, not the intent to open it: a throw while
-					// building or showing the selector must not leave the button expanded
-					this.deviceSelectorInitiator?.setAttribute('aria-expanded', 'true');
-					this.eventEmitter.emit(EventName.onDeviceSelectorShow, {});
-				},
+				[DeviceSelector.Events.onShow]: () => this.eventEmitter.emit(EventName.onDeviceSelectorShow, {}),
 			}
 		});
-
 		this.deviceSelector.show();
 	};
 
@@ -3199,7 +3106,7 @@ export class View
 			case 'chat':
 				return !this.showChatButtons || this.blockedButtons[buttonName] === true;
 			case 'microphone':
-				return !Util.havePermissionToBroadcast('mic') || this.blockedButtons[buttonName] === true;
+				return !Util.havePermissionToBroadcast('mic');
 			case 'floorRequest':
 				return (this.uiState !== UiState.Connected) || this.blockedButtons[buttonName] === true;
 			case 'screen':
@@ -3372,24 +3279,40 @@ export class View
 		this.updateButtons();
 	};
 
-	blockSwitchCamera(options)
+	blockSwitchCamera()
 	{
-		this.blockButtons(['camera'], options);
+		this.blockButtons(['camera']);
+		if (this.deviceSelector)
+		{
+			this.deviceSelector.toggleCameraAvailability(false);
+		}
 	};
 
-	unblockSwitchCamera(options)
+	unblockSwitchCamera()
 	{
-		this.unblockButtons(['camera'], options);
+		this.unblockButtons(['camera']);
+		if (this.deviceSelector)
+		{
+			this.deviceSelector.toggleCameraAvailability(true);
+		}
 	};
 
-	blockSwitchMicrophone(options)
+	blockSwitchMicrophone()
 	{
-		this.blockButtons(['microphone'], options);
+		this.blockButtons(['microphone']);
+		if (this.deviceSelector)
+		{
+			this.deviceSelector.toggleMicrophoneAvailability(false);
+		}
 	};
 
-	unblockSwitchMicrophone(options)
+	unblockSwitchMicrophone()
 	{
-		this.unblockButtons(['microphone'], options);
+		this.unblockButtons(['microphone']);
+		if (this.deviceSelector)
+		{
+			this.deviceSelector.toggleMicrophoneAvailability(true);
+		}
 	};
 
 	blockScreenSharing()
@@ -3404,11 +3327,9 @@ export class View
 
 	/**
 	 * @param {string[]} buttons Array of buttons names to block
-	 * @param {object} [options]
-	 * @param {boolean} [options.announce=true] Whether the picture-in-picture window speaks the change
 	 */
 
-	blockButtons(buttons, options)
+	blockButtons(buttons)
 	{
 		if (!Type.isArray(buttons))
 		{
@@ -3424,17 +3345,16 @@ export class View
 			}
 		})
 
-		this.#syncDeviceSelectorAvailability();
-
-		this.syncPictureInPictureBlockedButtons(options);
+		if (this.pictureInPictureCallWindow)
+		{
+			this.pictureInPictureCallWindow.updateBlockButtons(this.getBlockedButtonsListPictureInPictureCallWindow()).updateButtons();
+		}
 	};
 
 	/**
 	 * @param {string[]} buttons Array of buttons names to unblock
-	 * @param {object} [options]
-	 * @param {boolean} [options.announce=true] Whether the picture-in-picture window speaks the change
 	 */
-	unblockButtons(buttons, options)
+	unblockButtons(buttons)
 	{
 		if (!Type.isArray(buttons))
 		{
@@ -3450,27 +3370,11 @@ export class View
 			}
 		});
 
-		this.#syncDeviceSelectorAvailability();
-
-		this.syncPictureInPictureBlockedButtons(options);
-	};
-
-	/**
-	 * Keeps the open device selector on the same blocking predicate as the panel buttons.
-	 *
-	 * The predicate reads more than the blocked list - the camera also follows uiState - so both
-	 * columns are re-read on every button update, not only when the blocked list itself changes.
-	 */
-	#syncDeviceSelectorAvailability()
-	{
-		if (!this.deviceSelector)
+		if (this.pictureInPictureCallWindow)
 		{
-			return;
+			this.pictureInPictureCallWindow.updateBlockButtons(this.getBlockedButtonsListPictureInPictureCallWindow()).updateButtons();
 		}
-
-		this.deviceSelector.toggleMicrophoneAvailability(!this.isButtonBlocked('microphone'));
-		this.deviceSelector.toggleCameraAvailability(!this.isButtonBlocked('camera'));
-	}
+	};
 
 	disableMediaSelection()
 	{
@@ -3670,13 +3574,6 @@ export class View
 	{
 		this.elements.root = Dom.create("div", {
 			props: {className: "bx-messenger-videocall bx-messenger-videocall-scope"},
-			attrs: {
-				role: 'region',
-				tabindex: '-1',
-				// Seeded from the accessible name only: this.title is a bare, HTML-encoded person name
-				// and would name the region "Ivan" instead of one of the four allowed forms.
-				'aria-label': this.getRootAccessibleName(),
-			},
 			children: [
 				this.elements.wrap = Dom.create("div", {
 					props: {className: `bx-messenger-videocall-wrap ${this.isCopilotActive ? 'bx-messenger-videocall-wrap-with-copilot' : ''}`},
@@ -3757,7 +3654,6 @@ export class View
 		{
 			this.elements.panel = Dom.create("div", {
 				props: {className: "bx-messenger-videocall-panel"},
-				attrs: { 'data-testid': 'call-panel' },
 			});
 			this.elements.bottom.appendChild(this.elements.panel);
 		}
@@ -4752,12 +4648,12 @@ export class View
 							text: BX.message('IM_M_CALL_BTN_MIC'),
 							enabled: !Hardware.isMicrophoneMuted,
 							arrowHidden: this.layout === Layouts.Mobile,
+							arrowEnabled: this.isMediaSelectionAllowed(),
+							showPointer: true, //todo
 							blocked: this.isButtonBlocked('microphone'),
 							showLevel: true,
 							sideIcon: this.getMicrophoneSideIcon(this.roomState),
-							arrowAriaLabel: Loc.getMessage('CALL_VIEW_MIC_DEVICE_ARIA'),
-							arrowHasPopup: Buttons.AriaHasPopup.Dialog,
-							onClick: this.#onMicrophoneButtonClick.bind(this),
+							onClick: this._onMicrophoneButtonClick.bind(this),
 							onArrowClick: this._onMicrophoneArrowClick.bind(this),
 							onSideIconClick: this._onMicrophoneSideIconClick.bind(this),
 							...(Util.isDesktop() ? {
@@ -4786,10 +4682,9 @@ export class View
 							text: BX.message('IM_M_CALL_BTN_CAMERA'),
 							enabled: Hardware.isCameraOn,
 							arrowHidden: this.layout === Layouts.Mobile,
+							arrowEnabled: this.isMediaSelectionAllowed(),
 							blocked: this.isButtonBlocked('camera'),
-							arrowAriaLabel: Loc.getMessage('CALL_VIEW_CAMERA_DEVICE_ARIA'),
-							arrowHasPopup: Buttons.AriaHasPopup.Dialog,
-							onClick: this.#onCameraButtonClick.bind(this),
+							onClick: this._onCameraButtonClick.bind(this),
 							onArrowClick: this._onCameraArrowClick.bind(this),
 							...(Util.isDesktop() ? {
 								tooltip: {
@@ -4817,8 +4712,7 @@ export class View
 							backgroundClass: 'bx-messenger-videocall-panel-background-screen',
 							text: BX.message('IM_M_CALL_BTN_SCREEN'),
 							blocked: this.isButtonBlocked('screen'),
-							isToggle: true,
-							onClick: this.#onScreenButtonClick.bind(this),
+							onClick: this._onScreenButtonClick.bind(this),
 							...(Util.isDesktop() ? {
 								tooltip: {
 									position: 'top',
@@ -4845,7 +4739,6 @@ export class View
 							backgroundClass: 'bx-messenger-videocall-panel-background-record',
 							text: Loc.getMessage('IM_M_CALL_BTN_RECORD'),
 							blocked: this.isButtonBlocked('record'),
-							isToggle: true,
 							onClick: this.#onCommonRecordClick.bind(this),
 							...(Util.isDesktop() ? {
 								tooltip: {
@@ -4874,7 +4767,6 @@ export class View
 							backgroundClass: 'bx-messenger-videocall-panel-background-document',
 							text: BX.message('IM_M_CALL_BTN_DOCUMENT'),
 							blocked: this.isButtonBlocked('document'),
-							isToggle: true,
 							onClick: this._onDocumentButtonClick.bind(this),
 						});
 					}
@@ -4895,16 +4787,15 @@ export class View
 						this.buttons.copilot = new Buttons.SimpleButton({
 							class: 'copilot',
 							backgroundClass: 'bx-messenger-videocall-panel-background-copilot',
-							text: BX.message('CALL_BUTTON_COPILOT_TITLE_MSGVER_1'),
+							text: BX.message('CALL_BUTTON_COPILOT_TITLE'),
 							blocked: this.isButtonBlocked('copilot'),
-							isToggle: true,
 							onClick: this._onCopilotButtonClick.bind(this),
 							isComingSoon: !this.isCopilotFeaturesEnabled,
 							...(Util.isDesktop() ? {
 								tooltip: {
 									position: 'top',
 									getText: () => this.isCopilotActive
-										? Loc.getMessage('CALL_COPILOT_BUTTON_ON_HINT_V2_MSGVER_1')
+										? Loc.getMessage('CALL_COPILOT_BUTTON_ON_HINT_V2')
 										: Loc.getMessage('CALL_COPILOT_BUTTON_OFF_HINT'),
 								},
 							} : {}),
@@ -4945,8 +4836,6 @@ export class View
 						this.buttons.hangupOptions = new Buttons.SimpleButton({
 							class: 'hangup-options',
 							backgroundClass: 'bx-messenger-videocall-panel-icon-background-hangup-options',
-							ariaLabel: Loc.getMessage('CALL_VIEW_HANGUP_OPTIONS_ARIA'),
-							ariaHasPopup: Buttons.AriaHasPopup.Menu,
 							onClick: this._onHangupOptionsButtonClick.bind(this),
 						});
 						Dom.append(this.buttons.hangupOptions.render(), right);
@@ -4965,6 +4854,15 @@ export class View
 					}
 					break;
 				case 'speaker':
+					/*this.buttons.speaker = new Buttons.DeviceButton({
+						class: "speaker",
+						text: BX.message("IM_M_CALL_BTN_SPEAKER"),
+						enabled: !this.speakerMuted,
+						arrowEnabled: Hardware.canSelectSpeaker() && this.isMediaSelectionAllowed(),
+						onClick: this._onSpeakerButtonClick.bind(this),
+						onArrowClick: this._onSpeakerArrowClick.bind(this)
+					});
+					rightSubPanel.appendChild(this.buttons.speaker.render());*/
 					break;
 				case 'mobileMenu':
 					if (rerender)
@@ -4992,8 +4890,6 @@ export class View
 							backgroundClass: 'bx-messenger-videocall-panel-background-chat',
 							text: BX.message('IM_M_CALL_BTN_CHAT'),
 							blocked: this.isButtonBlocked('chat'),
-							isToggle: true,
-							counterDescriptionMessageKey: 'CALL_VIEW_CHAT_UNREAD_COUNT',
 							onClick: this._onChatButtonClick.bind(this),
 							...(Util.isDesktop() ? {
 								tooltip: {
@@ -5017,7 +4913,6 @@ export class View
 							backgroundClass: 'bx-messenger-videocall-panel-background-floor-request',
 							text: BX.message('IM_M_CALL_BTN_WANT_TO_SAY'),
 							blocked: this.isButtonBlocked('floorRequest'),
-							isToggle: true,
 							onClick: this._onFloorRequestButtonClick.bind(this),
 							...(Util.isDesktop() ? {
 								tooltip: {
@@ -5044,8 +4939,6 @@ export class View
 						{
 							this.buttons.more = new Buttons.SimpleButton({
 								class: 'more',
-								ariaLabel: Loc.getMessage('CALL_VIEW_MORE_ARIA'),
-								ariaHasPopup: Buttons.AriaHasPopup.Dialog,
 								onClick: this._onMoreButtonClick.bind(this),
 							});
 						}
@@ -5060,6 +4953,14 @@ export class View
 						}));
 					}
 					break;
+				/*case "history":
+					this.buttons.history = new Buttons.SimpleButton({
+						class: "history",
+						text: BX.message("IM_M_CALL_BTN_HISTORY"),
+						onClick: this._onHistoryButtonClick.bind(this)
+					});
+					rightSubPanel.appendChild(this.buttons.history.render());
+					break;*/
 			}
 		}
 
@@ -5330,31 +5231,16 @@ export class View
 		this.buttons.copilot.setIsComingSoon(!this.isCopilotFeaturesEnabled);
 	}
 
-	showCopilotNotify(callId = 0, errorCode = '', notifyText = null)
+	showCopilotNotify(callId = 0, errorCode = '')
 	{
-		if (errorCode)
+		const notifyType = errorCode
+			? null
+			: CopilotNotifyType[this.isCopilotActive ? 'COPILOT_ENABLED' : 'COPILOT_DISABLED'];
+
+		if (notifyType)
 		{
-			this.#openCopilotNotify(CopilotNotifyType[errorCode], callId);
-
-			return;
+			this.#openCopilotNotify(notifyType, callId);
 		}
-
-		const notifyType = this.isCopilotActive ? CopilotNotifyType.COPILOT_ENABLED : CopilotNotifyType.COPILOT_DISABLED;
-		const promoId = this.isCopilotActive
-			? 'call:copilot-notify-warning:21112024:all'
-			: 'call:copilot-notify-promo:21112024:all';
-
-		const promoManager = PromoManager.getInstance();
-
-		this.#callPopupQueue.add(1, (onDone) => {
-			if (!promoManager.needToShow(promoId))
-			{
-				onDone();
-
-				return;
-			}
-			this.#openCopilotNotify(notifyType, callId, onDone, notifyText);
-		});
 	}
 
 	closeCopilotNotify()
@@ -5377,7 +5263,7 @@ export class View
 		this.#openCopilotNotify(notifyType);
 	}
 
-	createCopilotNotify(notifyType, callId, onDone = null, notifyText = null)
+	createCopilotNotify(notifyType, callId)
 	{
 		if (!this.buttons.copilot)
 		{
@@ -5388,68 +5274,53 @@ export class View
 			type: notifyType,
 			bindElement: this.buttons.copilot.elements.root,
 			targetContainer: this.elements.root,
-			notifyText: notifyText ?? '',
 			onClose: () => {
 				this.copilotNotify = null;
-				onDone?.();
 			},
 			callId,
 		});
 	}
 
-	#openCopilotNotify(notifyType, callId = 0, onDone = null, notifyText = null)
+	#openCopilotNotify(notifyType, callId = 0)
 	{
 		this.closeCopilotNotify();
 
-		this.copilotNotify = this.createCopilotNotify(notifyType, callId, onDone, notifyText);
+		this.copilotNotify = this.createCopilotNotify(notifyType, callId);
 
 		if (this.copilotNotify)
 		{
 			this.copilotNotify.show();
-
-			if (!this.copilotNotify.popup)
-			{
-				this.copilotNotify = null;
-				onDone?.();
-			}
-		}
-		else
-		{
-			onDone?.();
 		}
 	}
 
-	#showCallControlPromo(onDone = null)
+	createAhaMomentNotifyCallcontrol()
 	{
 		if (!this.buttons.callcontrol)
 		{
-			onDone?.();
-
 			return;
 		}
 
 		if (this.ahaMomentNotifyCallcontrol)
 		{
 			this.ahaMomentNotifyCallcontrol.show();
-			onDone?.();
-
-			return;
+			return this.ahaMomentNotifyCallcontrol;
 		}
 
 		this.ahaMomentNotifyCallcontrol = new AhaMomentNotify({
-			notifyTitle: Loc.getMessage('CALL_CALLCONTROL_AXA_MOMENT_TITLE'),
-			notifyText: Loc.getMessage('CALL_CALLCONTROL_AXA_MOMENT_TEXT'),
+			notifyTitle: BX.message("CALL_CALLCONTROL_AXA_MOMENT_TITLE"),
+			notifyText: BX.message("CALL_CALLCONTROL_AXA_MOMENT_TEXT"),
 			bindElement: this.buttons.callcontrol.elements.root,
 			promoId: CALLCONTROL_PROMO_ID,
 			targetContainer: this.elements.root,
 			onClose: () => {
 				this.needToShowCallcontrolPromo = false;
 				this.ahaMomentNotifyCallcontrol = null;
-				onDone?.();
-			},
+			}
 		});
 
 		this.ahaMomentNotifyCallcontrol.show();
+
+		return this.ahaMomentNotifyCallcontrol;
 	}
 
 	calculateUnusedPanelSpace(buttonList)
@@ -5623,28 +5494,8 @@ export class View
 		return blockedButtons;
 	}
 
-	/**
-	 * The single way the blocking of the panel reaches the picture-in-picture window. That window
-	 * keeps the record of what it has already announced, and a second way in would let the record
-	 * and the state drift apart - which is how a blocking gets applied and never spoken.
-	 *
-	 * @param {object} [options]
-	 * @param {boolean} [options.announce=true] Whether the window speaks the change
-	 */
-	syncPictureInPictureBlockedButtons(options)
-	{
-		if (!this.pictureInPictureCallWindow)
-		{
-			return;
-		}
 
-		this.pictureInPictureCallWindow.syncBlockButtons(
-			this.getBlockedButtonsListPictureInPictureCallWindow(),
-			options,
-		);
-	}
-
-	#onPiPClose()
+	_onPiPClose() : void
 	{
 		this.eventEmitter.emit(EventName.onPiPClose);
 	}
@@ -5656,46 +5507,49 @@ export class View
 		{
 			this.pictureInPictureCallWindow = new PictureInPictureWindow({
 				currentUser: this.getPictureInPictureCallWindowUser(),
-				accessibleName: this.getRootAccessibleName(),
+				isCopilotFeaturesEnabled: this.isCopilotFeaturesEnabled,
 				buttons: this.getPictureInPictureCallWindowGetButtonsList(),
 				blockedButtons: this.getBlockedButtonsListPictureInPictureCallWindow(),
+				allowPinButton: false,
+				allowBackgroundItem: BackgroundDialog.isAvailable() && this.isIntranetOrExtranet,
+				allowMaskItem: BackgroundDialog.isMaskAvailable() && this.isIntranetOrExtranet,
 				preferInitialWindowPlacement: this.preferInitialWindowPlacementPictureInPicture,
 				floorRequestNotifications: this.floorRequestNotifications,
 				hardwareState: Hardware,
 				Buttons,
 				CallUser,
 				FloorRequest,
-				onClose: () => {
+				onClose: (isProgrammaticClose) =>
+				{
 					this.pictureInPictureCallWindow = null;
 					this.currentPiPUserId = null;
-					this.#onPiPClose();
+					this._onPiPClose();
 				},
-				onButtonClick: ({ buttonName, event }) => {
+				onButtonClick: ({ buttonName, event }) =>
+				{
 					switch (buttonName)
 					{
-						case 'microphone':
-							this.#onMicrophoneButtonClick(event);
+						case "microphone":
+							this._onMicrophoneButtonClick(event);
 							break;
-						case 'camera':
-							this.#onCameraButtonClick(event);
+						case "camera":
+							this._onCameraButtonClick(event);
 							break;
-						case 'returnToCall':
+						case "returnToCall":
 							this.eventEmitter.emit(EventName.onPiPBodyClick);
 							break;
-						case 'stop-screen':
-							this.#onScreenButtonClick(event);
+						case "stop-screen":
+							this._onScreenButtonClick(event);
 							break;
 						default:
 							break;
 					}
-				},
+				}
 			});
 			this.pictureInPictureCallWindow.checkAvailableAndCreate()
 				.then(() => {
 					this.preferInitialWindowPlacementPictureInPicture = false;
-				})
-				.catch(console.error)
-			;
+				});
 		}
 
 		if (!isActive && this.pictureInPictureCallWindow)
@@ -5809,8 +5663,6 @@ export class View
 
 		this.overflownButtonsPopup = new Popup({
 			id: 'bx-call-buttons-popup',
-			ariaLabel: Loc.getMessage('CALL_VIEW_MORE_POPUP_ARIA'),
-			closeByEsc: true,
 			bindElement,
 			targetContainer: this.elements.root,
 			content: this.renderButtons(Object.keys(this.overflownButtons), true),
@@ -5829,21 +5681,10 @@ export class View
 				{
 					this.overflownButtonsPopup = null;
 					this.buttons.more.setActive(false);
-
-					const moreRoot = this.buttons.more?.elements?.root;
-					if (moreRoot)
-					{
-						moreRoot.setAttribute('aria-expanded', 'false');
-						if (!document.activeElement || document.activeElement === document.body)
-						{
-							moreRoot.focus();
-						}
-					}
 				},
 			}
 		});
 		this.overflownButtonsPopup.show();
-		this.buttons.more?.elements?.root?.setAttribute('aria-expanded', 'true');
 	}
 
 	resumeVideo()
@@ -5915,33 +5756,29 @@ export class View
 			this.buttons.participantsMobile.setCount(this.getConnectedUserCount(true));
 		}
 
-		if (this.needToShowCallcontrolPromo && this.buttons.callcontrol)
+		if (this.showCallcontrolPromoPopupTimeout)
 		{
-			this.needToShowCallcontrolPromo = false;
+			clearTimeout(this.showCallcontrolPromoPopupTimeout);
+		}
 
-			Promise.resolve().then(() => {
-				if (this.destroyed)
+		if (this.needToShowCallcontrolPromo)
+		{
+			this.showCallcontrolPromoPopupTimeout = setTimeout(() =>
+			{
+				if (this.size !== View.Size.Folded)
 				{
-					return;
+					this.createAhaMomentNotifyCallcontrol();
 				}
-				this.#callPopupQueue.add(3, (onDone) => {
-					if (this.size === View.Size.Folded)
-					{
-						onDone();
-					}
-					else
-					{
-						this.#showCallControlPromo(onDone);
-					}
-				});
-			});
+			}, 1500);
 		}
 
 		this.renderAddUserButtonInList();
 
-		this.#syncDeviceSelectorAvailability();
-
-		this.syncPictureInPictureBlockedButtons();
+		if (this.pictureInPictureCallWindow)
+		{
+			const blockedButtons = this.getBlockedButtonsListPictureInPictureCallWindow();
+			this.pictureInPictureCallWindow.syncBlockButtons(blockedButtons);
+		}
 	}
 
 	updateUserData(userData)
@@ -6214,12 +6051,11 @@ export class View
 		this.#commonRecord.menuPopup.toggle();
 	}
 
-	showCloudRecordInfoPopup(isCloudRecordFeaturesEnabled, callId, onDone = null)
+	showCloudRecordInfoPopup(isCloudRecordFeaturesEnabled, callId)
 	{
 		if (this.#commonRecord.infoPopup)
 		{
 			this.#commonRecord.infoPopup.close();
-			onDone?.();
 
 			return;
 		}
@@ -6230,7 +6066,6 @@ export class View
 			targetContainer: this.elements.root,
 			onClose: () => {
 				this.#commonRecord.infoPopup = null;
-				onDone?.();
 			},
 			turnOn: () => {
 				this.showCommonRecordMenuPopup();
@@ -6374,17 +6209,13 @@ export class View
 			return;
 		}
 
-		const promoManager = PromoManager.getInstance();
+		const promoRequired = PromoManager.getInstance().needToShow(CLOUD_RECORD_PROMO_ID);
 
-		if (!promoManager.needToShow(CLOUD_RECORD_PROMO_ID))
+		if (promoRequired)
 		{
-			return;
+			this.showCloudRecordInfoPopup(isCloudRecordFeaturesEnabled, callId);
+			PromoManager.getInstance().markAsWatched(CLOUD_RECORD_PROMO_ID);
 		}
-
-		this.#callPopupQueue.add(2, (onDone) => {
-			promoManager.markAsWatched(CLOUD_RECORD_PROMO_ID);
-			this.showCloudRecordInfoPopup(isCloudRecordFeaturesEnabled, callId, onDone);
-		});
 	}
 
 	// event handlers
@@ -6590,7 +6421,7 @@ export class View
 			{
 				this.deviceSelector.destroy();
 			}
-			this.#onMicrophoneButtonClick(e);
+			this._onMicrophoneButtonClick(e);
 		}
 		else if (
 			e.code === 'Space' && Hardware.isMicrophoneMuted
@@ -6607,7 +6438,7 @@ export class View
 					{
 						this.deviceSelector.destroy();
 					}
-					this.#onMicrophoneButtonClick(e);
+					this._onMicrophoneButtonClick(e);
 				}.bind(this), 100);
 			}
 		}
@@ -6617,7 +6448,7 @@ export class View
 		)
 		{
 			e.preventDefault();
-			this.#onScreenButtonClick(e);
+			this._onScreenButtonClick(e);
 		}
 		else if (
 			e.code === 'KeyV'
@@ -6629,7 +6460,7 @@ export class View
 			{
 				this.deviceSelector.destroy();
 			}
-			this.#onCameraButtonClick(e);
+			this._onCameraButtonClick(e);
 		}
 		else if (
 			e.code === 'KeyU'
@@ -6710,7 +6541,7 @@ export class View
 			{
 				this.deviceSelector.destroy();
 			}
-			this.#onMicrophoneButtonClick(e);
+			this._onMicrophoneButtonClick(e);
 		}
 	};
 
@@ -6862,7 +6693,7 @@ export class View
 		});
 	};
 
-	#onMicrophoneButtonClick(e = {})
+	_onMicrophoneButtonClick(e)
 	{
 		if (this.isButtonBlocked('microphone'))
 		{
@@ -6892,14 +6723,14 @@ export class View
 		});
 	};
 
-	_onMicrophoneSelected(deviceId)
+	_onMicrophoneSelected(e)
 	{
 		this.eventEmitter.emit(EventName.onReplaceMicrophone, {
-			deviceId
+			deviceId: e.data.deviceId
 		});
 	};
 
-	#onCameraButtonClick(e = {})
+	_onCameraButtonClick(e)
 	{
 		if (this.isButtonBlocked('camera'))
 		{
@@ -6921,10 +6752,10 @@ export class View
 		this.showDeviceSelector(e.currentTarget);
 	};
 
-	_onCameraSelected(deviceId)
+	_onCameraSelected(e)
 	{
 		this.eventEmitter.emit(EventName.onReplaceCamera, {
-			deviceId
+			deviceId: e.data.deviceId
 		});
 	};
 
@@ -6936,25 +6767,25 @@ export class View
 		});
 	};
 
-	_onChangeNoiseSuppression(allowNoiseSuppression)
+	_onChangeNoiseSuppression(e)
 	{
-		this.eventEmitter.emit(EventName.onChangeNoiseSuppression, { allowNoiseSuppression });
+		this.eventEmitter.emit(EventName.onChangeNoiseSuppression, e.data);
 	};
 
-	_onChangeFaceImprove(faceImproveEnabled)
+	_onChangeMicAutoParams(e)
 	{
-		this.eventEmitter.emit(EventName.onChangeFaceImprove, { faceImproveEnabled });
+		this.eventEmitter.emit(EventName.onChangeMicAutoParams, e.data);
+	};
+
+	_onChangeFaceImprove(e)
+	{
+		this.eventEmitter.emit(EventName.onChangeFaceImprove, e.data);
 	}
 
-	_onChangeVideoQuality(params)
+	_onChangeVideoQuality(e)
 	{
-		const data = { ...params };
-		if (this.layout === Layouts.Centered)
-		{
-			data.userId = this.centralUser?.id;
-		}
-		this.eventEmitter.emit(EventName.onChangeVideoQuality, data);
-	}
+		this.eventEmitter.emit(EventName.onChangeVideoQuality, e.data);
+	};
 
 	disableFaceImprove()
 	{
@@ -6970,15 +6801,15 @@ export class View
 		}
 	}
 
-	_onSpeakerSelected(deviceId)
+	_onSpeakerSelected(e)
 	{
 		if (!this.externalSpeakerManagement)
 		{
-			this.setSpeakerId(deviceId);
+			this.setSpeakerId(e.data.deviceId);
 		}
 
 		this.eventEmitter.emit(EventName.onReplaceSpeaker, {
-			deviceId
+			deviceId: e.data.deviceId
 		});
 	};
 
@@ -6991,7 +6822,7 @@ export class View
 		}
 	}
 
-	#onScreenButtonClick(e)
+	_onScreenButtonClick(e)
 	{
 		e.stopPropagation();
 
@@ -7418,12 +7249,18 @@ export class View
 
 	clearCallcontrolPromo()
 	{
+		if (this.showCallcontrolPromoPopupTimeout)
+		{
+			clearTimeout(this.showCallcontrolPromoPopupTimeout);
+		}
+
 		if (this.ahaMomentNotifyCallcontrol)
 		{
 			this.needToShowCallcontrolPromo = false;
 			this.ahaMomentNotifyCallcontrol.close();
 			this.ahaMomentNotifyCallcontrol = null;
 		}
+
 	}
 
 	resetTalkingUsers()
@@ -7450,20 +7287,11 @@ export class View
 
 		this.preferInitialWindowPlacementPictureInPicture = true;
 
-		const needsHistoryRestore = this.focusScope?.restoreBeforeDetach(this.elements.root) ?? false;
-
 		if (this.elements.root)
 		{
 			Dom.remove(this.elements.root);
 			this.elements.root = null;
 		}
-
-		// History restore runs only after the root left the document (ALG-02).
-		if (needsHistoryRestore)
-		{
-			this.focusScope?.restoreAfterDetach();
-		}
-
 		this.visible = false;
 
 		this.clearNewLogicRules();
@@ -7515,7 +7343,6 @@ export class View
 		Hardware.unsubscribe(Hardware.Events.onChangeCameraOn, this.setCameraState);
 
 		this.clearCallcontrolPromo();
-		this.#callPopupQueue.destroy();
 
 		this.pipCoordinator?.stop();
 		this.pipCoordinator = null;
@@ -7524,9 +7351,6 @@ export class View
 		{
 			this.deviceSelector.destroy();
 		}
-
-		this.focusScope?.destroy();
-		this.focusScope = null;
 	};
 
 	static Event = ViewEvent;
@@ -7535,5 +7359,6 @@ export class View
 	static Size = ViewSize;
 	static RoomState = ViewRoomState;
 	static RecordSource = ViewRecordSource;
+	static DeviceSelector = DeviceSelector;
 	static MIN_WIDTH = MIN_WIDTH;
 }

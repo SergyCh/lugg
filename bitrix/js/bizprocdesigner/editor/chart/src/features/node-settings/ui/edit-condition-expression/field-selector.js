@@ -1,8 +1,9 @@
 import { Loc, Type } from 'main.core';
-import { Dialog, EntityOptions, Item, ItemOptions, TabOptions } from 'ui.entity-selector';
+import { Dialog, type EntityOptions, type Item, type ItemOptions, type TabOptions } from 'ui.entity-selector';
+
 import { diagramStore } from '../../../../entities/blocks';
-import type { ConditionExpressionField } from '../../../../entities/node-settings';
-import { type PortId, Block } from '../../../../shared/types';
+import { type ConditionExpressionField } from '../../../../entities/node-settings';
+import { type PortId, type Block } from '../../../../shared/types';
 
 const CustomDataFieldKey = 'field';
 

@@ -99,18 +99,12 @@ export class HangupOptionsUiService extends EventEmitter
 				},
 				onDestroy: () => {
 					this.hangupOptionsMenu = null;
-					bindElement.setAttribute('aria-expanded', 'false');
-					if (!document.activeElement || document.activeElement === document.body)
-					{
-						bindElement.focus();
-					}
 				},
 			},
 			items: menuItems,
 		});
 
 		this.hangupOptionsMenu.show();
-		bindElement.setAttribute('aria-expanded', 'true');
 	}
 
 	/**

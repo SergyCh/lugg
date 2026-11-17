@@ -5,6 +5,8 @@ import { MessageBox } from 'ui.dialogs.messagebox';
 
 import { useLoc } from '../../../shared/composables';
 import { PORT_TYPES } from '../../../shared/constants';
+import { SaveSettingsButton, CancelSettingsButton } from '../../../shared/ui';
+import { useNodeDataInspectorStore } from '../../../shared/stores/node-data-inspector-store';
 
 import { EditOutputExpression } from '../../../features/node-settings/ui/edit-output-expression/edit-output-expression';
 
@@ -15,13 +17,12 @@ import {
 	RuleCard,
 	RuleConstruction, EVENT_NAMES,
 } from '../../../entities/node-settings';
+import { useAppStore } from '../../../entities/app';
 import {
 	EditActionExpression,
 	EditConditionExpression,
 	AddConstruction,
 	DeleteConstruction,
-	CancelSettingsButton,
-	SaveSettingsButton,
 	SelectBooleanType,
 	SelectRule,
 	DeleteRuleCard,
@@ -63,27 +64,31 @@ export const NodeSettingsRules = {
 	},
 	computed:
 	{
-		...mapState(useNodeSettingsStore, ['nodeSettings', 'currentRule', 'block', 'isRuleSettingsShown', 'ports']),
+		...mapState(useNodeSettingsStore, ['nodeSettings', 'currentRule', 'block', 'isShown']),
 		...mapWritableState(useNodeSettingsStore, ['isSaving']),
 		...mapState(useDiagramStore, ['documentType', 'template']),
-		isShown(): boolean
+		areRulesShown(): boolean
 		{
-			return this.isRuleSettingsShown && this.currentRule.type === PORT_TYPES.input;
+			return this.isShown && this.currentRule.type === PORT_TYPES.input;
 		},
 	},
 	methods:
 	{
 		...mapActions(useNodeSettingsStore, [
-			'toggleRuleSettingsVisibility',
 			'reorder',
 			'saveRule',
+			'saveForm',
 			'discardRuleSettings',
 		]),
-		...mapActions(useDiagramStore, ['setPorts']),
+		...mapActions(useAppStore, [
+			'toggleSettingsRulesPanel',
+			'toggleDataInspectorPanel',
+		]),
+		...mapActions(useNodeDataInspectorStore, ['setActivityData']),
 		onRulesLayoutClose(): void
 		{
 			this.discardRuleSettings();
-			this.toggleRuleSettingsVisibility(false);
+			this.toggleSettingsRulesPanel(false);
 		},
 		async onSaveRule(): Promise<void>
 		{
@@ -93,7 +98,9 @@ export const NodeSettingsRules = {
 
 				await EventEmitter.emitAsync(EVENT_NAMES.BEFORE_SUBMIT_EVENT);
 				await this.saveRule(this.documentType);
-				this.setPorts(this.block.id, this.ports);
+				const activityData = await this.saveForm(this.documentType);
+				this.setActivityData(activityData);
+				this.toggleSettingsRulesPanel(false);
 			}
 			catch (error)
 			{
@@ -117,7 +124,7 @@ export const NodeSettingsRules = {
 	},
 	template: `
 		<NodeSettingsRulesLayout
-			:isShown="isShown"
+			v-if="areRulesShown"
 			:nodeSettings="nodeSettings"
 			:currentRule="currentRule"
 			:isSaving="isSaving"
@@ -127,6 +134,10 @@ export const NodeSettingsRules = {
 		>
 			<template #rules-dropdown>
 				<SelectRule :block="block" />
+			</template>
+
+			<template #header-right>
+				<slot name="header-right" />
 			</template>
 
 			<template #ruleCard="{ ruleCard }">

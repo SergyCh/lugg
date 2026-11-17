@@ -1,5 +1,5 @@
-import type { JsonObject } from 'main.core';
-import type { MessageStatus } from 'im.v2.const';
+import { type JsonObject } from 'main.core';
+import { type MessageStatus } from 'im.v2.const';
 
 export type RawTariffRestrictions = {
 	isHistoryLimitExceeded: boolean,
@@ -23,7 +23,7 @@ export type RawMessage = {
 	uuid: string | null,
 	viewed: boolean,
 	viewedByOthers: boolean,
-	builder: RawBuilder | null,
+	block: RawBlock | null,
 };
 
 export type RawCommentInfo = {
@@ -235,7 +235,6 @@ export type RawCopilotRole = {
 export type RawCopilot = {
 	chats: {[string]: string},
 	messages: {[number]: string},
-	recommendedRoles?: string[],
 	aiProvider?: string,
 	roles: {[string]: RawCopilotRole},
 }
@@ -272,6 +271,29 @@ export type RawLegacyRecentItem = {
 	unread: boolean,
 	has_reminder: boolean,
 	options: {},
+	nestedChat?: {
+		id: number,
+		dialogId: string,
+		type: string,
+		name: string,
+		avatar?: string,
+		color?: string,
+		extranet?: boolean,
+		entityType?: string,
+		parentChatId?: number,
+	},
+	ownMessageId?: number,
+	ownMessage?: {
+		attach: boolean,
+		author_id: number,
+		date: string,
+		file: boolean | {},
+		id: number,
+		temporaryId?: string,
+		status: $Keys<typeof MessageStatus>,
+		text: string,
+		uuid: string,
+	},
 };
 
 export type RecentItemType = 'chat' | 'user';
@@ -292,6 +314,7 @@ export type RawRecentItem = {
 	options: JsonObject,
 	pinned: boolean,
 	unread: boolean,
+	ownMessageId?: number,
 };
 
 type RawPackType = 'vendor' | 'custom';
@@ -323,8 +346,11 @@ export type RawStickerMessage = {
 	packType: RawPackType,
 };
 
-export type RawBuilder = {
-	blocks: JsonObject[],
+export type RawBlockConfig = {
+	background?: string | null,
 };
 
-export type RawBuilderMessage = RawBuilder & { messageId: number };
+export type RawBlock = {
+	config: RawBlockConfig,
+	elements: JsonObject[],
+};

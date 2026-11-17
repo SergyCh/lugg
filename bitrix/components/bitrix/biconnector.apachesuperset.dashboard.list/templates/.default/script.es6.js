@@ -1,8 +1,8 @@
 import { Loc, Type, Tag, Reflection, Dom, Text, Event, Runtime, clone } from 'main.core';
-import { Menu, MenuManager } from 'main.popup';
+import { MenuManager } from 'main.popup';
 import { DateTimeFormat } from 'main.date';
 import { DashboardManager } from 'biconnector.apache-superset-dashboard-manager';
-import { BaseEvent, EventEmitter } from 'main.core.events';
+import { EventEmitter } from 'main.core.events';
 import { ApacheSupersetAnalytics, PermissionsAnalytics, PermissionsAnalyticsSource } from 'biconnector.apache-superset-analytics';
 import type { DashboardAnalyticInfo } from 'biconnector.apache-superset-analytics';
 import { Dialog } from 'ui.entity-selector';
@@ -14,7 +14,6 @@ import 'ui.alerts';
 import 'ui.forms';
 import { Dialog as SystemDialog } from 'ui.system.dialog';
 import { AhaMoment } from 'biconnector.aha-moment';
-import { Text as TypographyText } from 'ui.system.typography';
 import { SharePopup } from 'biconnector.share-popup';
 
 type Props = {
@@ -992,7 +991,7 @@ class SupersetDashboardGridManager
 		BX.SidePanel.Instance.open(
 			'/bitrix/components/bitrix/biconnector.apachesuperset.setting/slider.php',
 			{
-				width: 790,
+				width: 600,
 				allowChangeHistory: false,
 				cacheable: false,
 				data: {
@@ -1492,7 +1491,9 @@ class SupersetDashboardGridManager
 		this.#switchTopMenuAction(dashboardId, true, url, restrictionCode);
 
 		return this.#dashboardManager.addToTopMenu(dashboardId)
-			.then((response) => {})
+			.then((response) => {
+				this.#grid.updateRow(dashboardId);
+			})
 			.catch((response) => {
 				this.#grid.updateRow(dashboardId);
 				BX.UI.Notification.Center.notify({
@@ -1510,7 +1511,9 @@ class SupersetDashboardGridManager
 		this.#switchTopMenuAction(dashboardId, false, url, restrictionCode);
 
 		return this.#dashboardManager.deleteFromTopMenu(dashboardId)
-			.then((response) => {})
+			.then((response) => {
+				this.#grid.updateRow(dashboardId);
+			})
 			.catch((response) => {
 				this.#grid.updateRow(dashboardId);
 				BX.UI.Notification.Center.notify({

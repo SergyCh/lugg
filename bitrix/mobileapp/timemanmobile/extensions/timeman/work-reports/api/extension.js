@@ -4,29 +4,19 @@
 jn.define('timeman/work-reports/api', (require, exports, module) => {
 	const { RunActionExecutor } = require('rest/run-action-executor');
 	const { parseDateToSec, toMs } = require('utils/time');
-	const { RecordReportTypeEnum, ReportTypeEnum } = require('timeman/work-reports/enum');
-	const { getReportCardFlags } = require('timeman/work-reports/presentation');
+	const { ReportTypeEnum } = require('timeman/work-reports/enum');
 
 	class WorkReportsApi
 	{
-		/**
-		 * @param {RawReportPayload} data
-		 * @param {{ settings?: ReportSettings }} [options]
-		 * @returns {NormalizedReport}
-		 */
-		static normalizeReportPayload(data, { settings } = {})
+		static normalizeReportPayload(data)
 		{
-			const { reportExtended, reportPlain, reportType, type, ...rest } = data;
-			const recordType = RecordReportTypeEnum.fromValue(type, RecordReportTypeEnum.REPORT);
-			const flags = getReportCardFlags(recordType, settings);
+			const { reportExtended, reportPlain, reportType, ...rest } = data;
 
 			const normalized = {
 				...rest,
-				type,
 				report: reportPlain ?? rest.report,
 				gptReport: reportExtended,
-				hasGpt: flags.hasGpt,
-				hasAutoReport: flags.hasAutoReport,
+				hasGpt: true,
 			};
 
 			if (reportType)
@@ -37,13 +27,7 @@ jn.define('timeman/work-reports/api', (require, exports, module) => {
 			return normalized;
 		}
 
-		/**
-		 * @param {string} action
-		 * @param {object} options
-		 * @param {boolean} useCache
-		 * @return {Promise}
-		 */
-		#runAction(action, options = {}, useCache = false)
+		#runAction(action, options = {})
 		{
 			return new Promise((resolve, reject) => {
 				(new RunActionExecutor(action, options))
@@ -58,53 +42,43 @@ jn.define('timeman/work-reports/api', (require, exports, module) => {
 
 						resolve(response);
 					})
-					.call(useCache);
+					.call(false);
 			});
 		}
 
 		/**
 		 * @param {GetDailyReportOptions} [options]
-		 * @returns {Promise<DailyReport|null>}
+		 * @returns {Promise<DailyReport|{}>}
 		 */
-		async getDailyReport({ userId = env.userId, dateFilter = null, recordId } = {})
+		async getDailyReport({ userId = env.userId } = {})
 		{
 			const now = new Date();
-			const { items, settings } = await this.#getUserReports({
+			const reports = await this.getUserReports({
 				userId,
-				dateFilter,
-				recordId,
 			});
 
-			const report = items?.[0];
+			const report = reports?.[0];
 
-			if (!report?.recordId)
+			if (!report)
 			{
-				console.warn('WorkReportsApi.getDailyReport: no report record', { dateFilter, recordId, items });
-
-				return null;
+				return {};
 			}
 
 			return {
 				...report,
 				dateReport: new Date(toMs(report.timestamp) || now),
-				settings,
 			};
 		}
 
 		/**
 		 * @param {GetUserReportsOptions} [options]
-		 * @returns {Promise<{ items: NormalizedReport[], settings: ReportSettings }>}
+		 * @returns {Promise<DailyReport[]>}
 		 */
-		async #getUserReports({ userId = env.userId, dateFilter = {}, recordId = null } = {})
+		async getUserReports({ userId = env.userId, dateFilter = {} } = {})
 		{
-			const filter = { userId, withAi: true };
+			const filter = { userId };
 			const dateFrom = parseDateToSec(dateFilter?.from);
 			const dateTo = parseDateToSec(dateFilter?.to);
-
-			if (recordId)
-			{
-				filter.recordId = recordId;
-			}
 
 			if (dateFrom)
 			{
@@ -116,23 +90,14 @@ jn.define('timeman/work-reports/api', (require, exports, module) => {
 				filter.dateTo = dateTo;
 			}
 
-			const response = await this.#runAction(
-				'timemanmobile.Report.getUserReports',
-				{ filter },
-			);
+			const response = await this.#runAction('timeman.V2.Report.getUserReports', { filter });
 
-			const items = response?.data?.items;
-			if (!items)
+			if (!response?.data)
 			{
 				throw new Error('Failed to fetch user reports');
 			}
 
-			const settings = response?.data?.settings;
-
-			return {
-				items: items.map((item) => WorkReportsApi.normalizeReportPayload(item, { settings })),
-				settings,
-			};
+			return response.data.map((item) => WorkReportsApi.normalizeReportPayload(item));
 		}
 
 		/**
@@ -154,38 +119,31 @@ jn.define('timeman/work-reports/api', (require, exports, module) => {
 		 */
 		async getReportToSend()
 		{
-			const response = await this.#runAction('timemanmobile.FullReport.getReportToSend');
+			const response = await this.#runAction('timeman.V2.FullReport.getReportToSend');
+			const reportData = response?.data;
 
-			const report = response?.data?.report;
-			if (!report)
+			if (!reportData)
 			{
 				throw new Error('No report data found');
 			}
 
-			const settings = response?.data?.settings;
-
-			return {
-				...WorkReportsApi.normalizeReportPayload(report, { settings }),
-				settings,
-			};
+			return WorkReportsApi.normalizeReportPayload(reportData);
 		}
 
 		/**
-		 * @returns {Promise<FullReportToSend>}
+		 * @returns {Promise<FullReportToSend|null>}
 		 */
-		async getPreloadData()
+		async getPendingDraft()
 		{
-			return this.getReportToSend();
-		}
+			const response = await this.#runAction('timeman.V2.FullReport.getPendingDraft');
+			const reportData = response?.data;
 
-		/**
-		 * @returns {Promise<ReportSettings|null>}
-		 */
-		async getReportSettings()
-		{
-			const response = await this.#runAction('timemanmobile.FullReport.getReportSettings');
+			if (!reportData)
+			{
+				return null;
+			}
 
-			return response?.data?.settings ?? null;
+			return WorkReportsApi.normalizeReportPayload(reportData);
 		}
 
 		/**
@@ -220,9 +178,14 @@ jn.define('timeman/work-reports/api', (require, exports, module) => {
 		 */
 		async saveFullReport({ reportId, comment } = {})
 		{
+			if (reportId <= 0)
+			{
+				throw new Error('reportId is required');
+			}
+
 			await this.#runAction('timeman.V2.FullReport.submit', {
 				reportId,
-				reportText: comment,
+				reportText: comment ?? '',
 			});
 
 			return true;
@@ -242,20 +205,6 @@ jn.define('timeman/work-reports/api', (require, exports, module) => {
 			await this.#runAction(action, { reportId });
 
 			return true;
-		}
-
-		/**
-		 * @param {number} reportId
-		 * @returns {Promise<{ dialogId: string, created: boolean }>}
-		 */
-		async discussReport(reportId)
-		{
-			const response = await this.#runAction('timeman.V2.ReportDiscussion.discuss', { reportId });
-
-			return {
-				dialogId: response?.data?.dialogId,
-				created: response?.data?.created,
-			};
 		}
 	}
 

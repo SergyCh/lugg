@@ -87,7 +87,7 @@ if ($isEntitySelectorAvailable)
 		'ID' => 'QUOTE',
 		'NAME' => Loc::getMessage('BP_CRM_QUOTE_FCT_DESCR_NAME'),
 		'DESCRIPTION' => Loc::getMessage('BP_CRM_QUOTE_FCT_DESCR_DESCR'),
-		'PROPERTIES' => [ 'Document' => 'crm@\Bitrix\Crm\Integration\BizProc\Document\Quote@QUOTE' ],
+		'PROPERTIES' => [ 'Document' => 'crm@Bitrix\Crm\Integration\BizProc\Document\Quote@QUOTE' ],
 		'NODE_ICON' => Outline::SUITCASE->name,
 		'GROUPS' => [
 			ActivityGroup::STARTER->value,
@@ -125,6 +125,26 @@ if (Loader::includeModule('crm') && \CCrmSaleHelper::isWithOrdersMode())
 		'DESCRIPTION' => Loc::getMessage('BP_CRM_ORDER_FCT_DESCR_DESCR'),
 		'PROPERTIES' => [ 'Document' => $map['ORDER'] ],
 		'NODE_ICON' => Outline::CHANGE_ORDER->name,
+		'GROUPS' => [
+			ActivityGroup::STARTER->value,
+			ActivityGroup::SALES_CRM->value,
+			ActivityGroup::PAYMENT->value,
+		],
+	];
+}
+
+if (
+	$isEntitySelectorAvailable
+	&& Loader::includeModule('crm')
+	&& \Bitrix\Crm\Settings\InvoiceSettings::getCurrent()->isSmartInvoiceEnabled()
+)
+{
+	$presets[] = [
+		'ID' => 'SMART_INVOICE',
+		'NAME' => Loc::getMessage('BP_CRM_SMART_INVOICE_FCT_DESCR_NAME'),
+		'DESCRIPTION' => Loc::getMessage('BP_CRM_SMART_INVOICE_FCT_DESCR_DESCR'),
+		'PROPERTIES' => [ 'Document' => 'crm@Bitrix\Crm\Integration\BizProc\Document\SmartInvoice@SMART_INVOICE' ],
+		'NODE_ICON' => Outline::INVOICE->name,
 		'GROUPS' => [
 			ActivityGroup::STARTER->value,
 			ActivityGroup::SALES_CRM->value,

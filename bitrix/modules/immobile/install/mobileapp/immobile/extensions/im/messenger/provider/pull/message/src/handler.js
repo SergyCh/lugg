@@ -5,6 +5,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 	const { Type } = require('type');
 	const { Loc } = require('im/messenger/loc');
 	const { clone } = require('utils/object');
+	const { PerfPoint } = require('debug/prism');
 	const {
 		UserRole,
 		DialogType,
@@ -561,68 +562,74 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		}
 
 		/**
-		 * @param {MessagePullHandlerBuilderBlockAppendParams} params
+		 * @param {{ messageId: number, text: string, element: object, files?: Array<RawFile> }} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleBuilderBlockAppend(params, extra)
+		async handleMessageBlockElementAppend(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleBuilderBlockAppend:', params);
+			this.logger.info('handleMessageBlockElementAppend:', params);
 
-			const { messageId, block, text } = params;
+			await this.#setFiles(params);
 
-			await this.store.dispatch('messagesModel/builderModel/appendBlock', {
+			const { messageId, element, text, files } = params;
+
+			await this.store.dispatch('messagesModel/blockModel/appendElement', {
 				messageId,
-				block,
+				element,
 				text,
+				files: files?.map((file) => file.id),
 			});
 		}
 
 		/**
-		 * @param {MessagePullHandlerBuilderBlockUpdateParams} params
+		 * @param {{ messageId: number, text: string, elementId: string, element: object, files?: Array<RawFile> }} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleBuilderBlockUpdate(params, extra)
+		async handleMessageBlockElementUpdate(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleBuilderBlockUpdate:', params);
+			this.logger.info('handleMessageBlockElementUpdate:', params);
 
-			const { messageId, blockId, block, text } = params;
+			await this.#setFiles(params);
 
-			await this.store.dispatch('messagesModel/builderModel/updateBlock', {
+			const { messageId, elementId, element, text, files } = params;
+
+			await this.store.dispatch('messagesModel/blockModel/updateElement', {
 				messageId,
-				blockId,
-				block,
+				elementId,
+				element,
 				text,
+				files: files?.map((file) => file.id),
 			});
 		}
 
 		/**
-		 * @param {MessagePullHandlerBuilderBlockDeleteParams} params
+		 * @param {{ messageId: number, text: string, elementId: string }} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleBuilderBlockDelete(params, extra)
+		async handleMessageBlockElementDelete(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleBuilderBlockDelete:', params);
+			this.logger.info('handleMessageBlockElementDelete:', params);
 
-			const { messageId, blockId, text } = params;
+			const { messageId, elementId, text } = params;
 
-			await this.store.dispatch('messagesModel/builderModel/deleteBlock', {
+			await this.store.dispatch('messagesModel/blockModel/deleteElement', {
 				messageId,
-				blockId,
+				elementId,
 				text,
 			});
 		}
@@ -845,6 +852,9 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 			await this.store.dispatch('messagesModel/readMessages', {
 				chatId: params.chatId,
 				messageIds: params.viewedMessages,
+				// Exact read (Feed->IM): clear unread for exactly the given ids, no sweep up to max(ID).
+				// Without the flag (normal read) — prior behavior.
+				exact: params.exact,
 			});
 		}
 
@@ -1158,6 +1168,11 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				{
 					await this.#setFiles(additionalEntities);
 				}
+
+				if (Type.isArrayFilled(additionalEntities?.messages))
+				{
+					await this.#setAdditionalMessages(additionalEntities);
+				}
 			}
 		}
 
@@ -1182,6 +1197,55 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		async #setFiles(params)
 		{
 			return FileUtils.setFiles(params);
+		}
+
+		/**
+		 * Stores original message bodies from additionalEntities.messages (DTO-01 payload).
+		 * Used to pre-populate the quote/reply source so the quote block can be rendered
+		 * without waiting for a full dialog reload when the original arrives after the reply.
+		 *
+		 * Idempotent: if a message is already present in the store (e.g. loaded from a full
+		 * dialog load or a previous pull), it is left untouched — a short popup payload must
+		 * not overwrite a richer one (AC-031).
+		 *
+		 * Only one level of nesting is stored (the direct original); no recursion.
+		 *
+		 * @param {{ messages: Array<object> }} params
+		 * @return {Promise<void>}
+		 */
+		async #setAdditionalMessages(params)
+		{
+			if (!Type.isArrayFilled(params.messages))
+			{
+				return;
+			}
+
+			const messagesToStore = params.messages.filter((message) => {
+				const id = message?.id ?? message?.templateId;
+				if (!id)
+				{
+					return false;
+				}
+
+				const existing = this.store.getters['messagesModel/getById'](id);
+
+				return !('id' in existing);
+			});
+
+			if (!Type.isArrayFilled(messagesToStore))
+			{
+				return;
+			}
+
+			const point = new PerfPoint('IM Reply With Media', 'setAdditionalMessages').start();
+			try
+			{
+				await this.store.dispatch('messagesModel/store', messagesToStore);
+			}
+			finally
+			{
+				point.end();
+			}
 		}
 
 		/**
@@ -1524,7 +1588,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		 */
 		async #updateMessage(updateParams)
 		{
-			const { params, text, id, builder = {} } = updateParams;
+			const { params, text, id, block = {} } = updateParams;
 
 			const message = this.getMessage(id);
 			if (!message)
@@ -1544,7 +1608,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				fields: {
 					text,
 					params,
-					builder,
+					block,
 				},
 			});
 		}

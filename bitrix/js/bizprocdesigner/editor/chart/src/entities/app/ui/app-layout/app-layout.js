@@ -1,10 +1,18 @@
 import './app-layout.css';
-import { useBlockDiagram } from 'ui.block-diagram';
-import { useFeature, useLoc } from '../../../../shared/composables';
+import { useFeature } from '../../../../shared/composables';
 
 const SETTINGS_PANEL_CLASSNAMES = {
 	base: 'editor-chart-app-layout__settings',
 	withPreviewPanel: '--with-preview-panel',
+};
+
+const SETTINGS_RULES_PANEL_CLASSNAMES = {
+	base: 'editor-chart-app-layout__settings-rules',
+};
+
+const SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES = {
+	base: 'editor-chart-app-layout__settings-data-inspector',
+	shifted: '--shifted',
 };
 
 const TOP_RIGHT_TOOLBAR_CLASSNAMES = {
@@ -28,6 +36,14 @@ export const AppLayout = {
 	name: 'AppLayout',
 	props: {
 		showSettings: {
+			type: Boolean,
+			default: false,
+		},
+		isRulesPanelShown: {
+			type: Boolean,
+			default: false,
+		},
+		isDataInspectorPanelShown: {
 			type: Boolean,
 			default: false,
 		},
@@ -74,6 +90,19 @@ export const AppLayout = {
 				[SETTINGS_PANEL_CLASSNAMES.withPreviewPanel]: this.showPreviewPanel,
 			};
 		},
+		settingsRulesClassNames(): { [string]: boolean }
+		{
+			return {
+				[SETTINGS_RULES_PANEL_CLASSNAMES.base]: true,
+			};
+		},
+		settingsDataInspectorClassNames(): { [string]: boolean }
+		{
+			return {
+				[SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES.base]: true,
+				[SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES.shifted]: this.isRulesPanelShown,
+			};
+		},
 		debugBarStyle(): { [string]: string }
 		{
 			const CATALOG_WIDTH_COLLAPSED = 54;
@@ -95,7 +124,7 @@ export const AppLayout = {
 			const { isFeatureAvailable } = useFeature();
 
 			return isFeatureAvailable('debugBar');
-		}
+		},
 	},
 	template: `
 		<div class="editor-chart-app-layout">
@@ -137,6 +166,36 @@ export const AppLayout = {
 						<slot name="settings"/>
 					</section>
 				</transition>
+
+				<transition-group name="slide-rules-panel">
+					<template v-if="isRulesPanelShown">
+						<section
+							:class="settingsRulesClassNames"
+							key="rules-section"
+						>
+							<slot name="settings-rules"/>
+						</section>
+						<div
+							class="editor-chart-app-layout__settings-rules-overlay"
+							key="rules-overlay"
+						></div>
+					</template>
+				</transition-group>
+
+				<transition-group name="fade-inspector-panel">
+					<template v-if="isDataInspectorPanelShown">
+						<section
+							:class="settingsDataInspectorClassNames"
+							key="data-inspector-section"
+						>
+							<slot name="settings-data-inspector"/>
+						</section>
+						<div
+							class="editor-chart-app-layout__settings-data-inspector-overlay"
+							key="data-inspector-overlay"
+						></div>
+					</template>
+				</transition-group>
 
 				<transition name="fade-preview-panel">
 					<section

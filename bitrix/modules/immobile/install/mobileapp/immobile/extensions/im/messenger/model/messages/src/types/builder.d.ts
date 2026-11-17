@@ -1,5 +1,8 @@
+export type BuilderBackgroundType = 'plain';
+
 export type BuilderConfig = {
 	blocks: Array<BaseBuilderBlockType>,
+	background?: BuilderBackgroundType,
 	unsupportedBlock?: { text: string, iconColor: string },
 	sourceButton?: { icon: string, text: string },
 }
@@ -103,7 +106,7 @@ export type ActionButtonBuilderBlockType = {
 export type GalleryBuilderBlockType = {
 	id: string,
 	type: 'gallery',
-	diskIds: Array<number>,
+	fileIds: Array<number>,
 }
 
 export type AudioBuilderBlockType = {
@@ -155,13 +158,41 @@ export type BulletListBuilderBlockType = {
 export type CardBuilderBlockType = {
 	id: string,
 	type: 'card',
-	title?: string,
-	description?: string,
-	imageDiskId?: number,
-	backgroundColor?: string,
-	border?: { color?: string, width?: number, radius?: number },
-	actions?: Array<ActionButtonBuilderBlockType>,
+	imageUrl?: string,
+	title: string,
+	text?: string,
+	buttons?: Array<Array<BuilderButtonTypeData>>,
 }
+
+export type BuilderButtonTypeData = EventButtonType | LinkButtonType | RequestButtonType;
+
+export type EventButtonType = {
+	id: string,
+	type: 'eventButton',
+	title: string,
+	design?: CardButtonDesignType,
+	actionId: string,
+	actionParams?: object,
+}
+
+export type LinkButtonType = {
+	id: string,
+	type: 'linkButton',
+	title: string,
+	design?: CardButtonDesignType,
+	url: string,
+}
+
+export type RequestButtonType = {
+	id: string,
+	type: 'requestButton',
+	title: string,
+	design?: CardButtonDesignType,
+	actionId: string,
+	actionParams?: object,
+}
+
+export type CardButtonDesignType = 'FILLED' | 'OUTLINE_ACCENT_2' | 'PLAIN_NO_ACCENT';
 
 export type AiAssistantSearchBuilderBlockType = {
 	id: string,

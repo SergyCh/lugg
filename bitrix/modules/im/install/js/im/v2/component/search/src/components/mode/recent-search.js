@@ -30,8 +30,16 @@ export const RecentSearch = {
 			default: true,
 		},
 		recentSectionType: {
-			type: String,
+			type: String || null,
 			default: RecentType.default,
+		},
+		parentChatId: {
+			type: Number || null,
+			default: 0,
+		},
+		additionalSearchParams: {
+			type: Object,
+			default: () => ({}),
 		},
 	},
 	emits: ['loading', 'openItem', 'closeSearch'],
@@ -83,7 +91,13 @@ export const RecentSearch = {
 	},
 	created()
 	{
-		this.searchService = new SearchService({ searchRecentSection: this.recentSectionType });
+		const searchParams = {
+			searchRecentSection: this.recentSectionType,
+			parentId: this.parentChatId,
+			...this.additionalSearchParams,
+		};
+
+		this.searchService = new SearchService(searchParams);
 		this.runServerSearch = Runtime.debounce(this.searchOnServer, SEARCH_DEBOUNCE_MS, this);
 		this.initContextMenu();
 

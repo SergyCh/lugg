@@ -178,6 +178,7 @@ $MESS["CONFIG_OTP_SECURITY_SWITCH_OFF_INFO"] = "Beachten Sie bitte, dass Deaktiv
 <br/><br/>Sie können die Zwei-Faktor-Authentifizierung im Profil des jeweiligen Nutzers deaktivieren.
 ";
 $MESS["CONFIG_PHONE_NUMBER_DEFAULT_COUNTRY"] = "Format der Telefonnummer: Standardland.";
+$MESS["CONFIG_PHONE_NUMBER_DEFAULT_COUNTRY_MSGVER_1"] = "Format der Telefonnummer: Standardland/-region";
 $MESS["CONFIG_SAVE"] = "Speichern";
 $MESS["CONFIG_SAVE_SUCCESSFULLY"] = "Einstellungen wurden erfolgreich aktualisiert";
 $MESS["CONFIG_SEND_OTP_PUSH"] = "Chat- und Push-Benachrichtigungen über Authentifizierungsversuche senden, <br>inkl. des Codes zum Einloggen (nur für zeitbasierte OTP)";

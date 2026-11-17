@@ -80,7 +80,7 @@ jn.define('call/sync/heroBanner', (require, exports, module) => {
 					text: props.description,
 					numberOfLines: 2,
 					style: {
-						...Typography.text6.getStyle(),
+						...Typography.text5.getStyle(),
 						color: Color.baseWhiteFixed.toHex(),
 					},
 				}),

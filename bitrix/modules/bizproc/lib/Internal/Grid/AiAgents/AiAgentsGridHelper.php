@@ -33,8 +33,10 @@ use Bitrix\Main\UserTable;
 use Bitrix\Main\Web\Uri;
 use Bitrix\Main\Engine\Response\Converter;
 
+use Bitrix\Bizproc\Api\Enum\Template\WorkflowTemplateSection;
 use Bitrix\Bizproc\FieldType;
 use Bitrix\Bizproc\Internal\Grid\AiAgents\Settings\AiAgentsSettings;
+use Bitrix\Bizproc\Internal\Grid\AiAgents\Visibility\HiddenAiAgentsRegistry;
 use Bitrix\Bizproc\Workflow\Template\Entity\WorkflowTemplateTable;
 use Bitrix\Bizproc\Workflow\Template\Entity\WorkflowTemplateSectionTable;
 
@@ -45,17 +47,18 @@ use Bitrix\Bizproc\Workflow\Template\Entity\WorkflowTemplateSectionTable;
 class AiAgentsGridHelper
 {
 	private const GRID_ID = 'BIZPROC_AI_AGENTS_GRID';
-	private const AI_SECTION_ID = 'AI_AGENT';
 	private const DEFAULT_PAGE_SIZE = 20;
 	private const IM_BOT_NEW_MESSAGE_TRIGGER = 'ImBotNewMessageTrigger';
 	private const IM_BOT_PARAM_BOT_CODE = 'BotCode';
 	private const IM_BOT_PARAM_BOT_ID = 'BotId';
 	private string $navParamName;
 	private ?AiAgentsGrid $grid = null;
+	private HiddenAiAgentsRegistry $hiddenAiAgents;
 
-	public function __construct()
+	public function __construct(?HiddenAiAgentsRegistry $hiddenAiAgents = null)
 	{
 		$this->navParamName = self::GRID_ID . '_nav';
+		$this->hiddenAiAgents = $hiddenAiAgents ?? ServiceLocator::getInstance()->get(HiddenAiAgentsRegistry::class);
 
 		Loader::requireModule('humanresources');
 	}
@@ -232,6 +235,7 @@ class AiAgentsGridHelper
 				'SYSTEM_CODE',
 				'ACTIVATED_BY',
 				'ACTIVATED_AT',
+				'CREATE_SOURCE',
 			])
 			->registerRuntimeField(
 				'SECTION',
@@ -241,13 +245,24 @@ class AiAgentsGridHelper
 					Join::on('this.ID', 'ref.TEMPLATE_ID'),
 				),
 			)
-			->where('SECTION.SECTION_ID', self::AI_SECTION_ID)
+			->where('SECTION.SECTION_ID', WorkflowTemplateSection::AiAgent->value)
 			->setOrder([
 				'ACTIVE' => 'DESC',
 				'ACTIVATED_AT' => 'DESC',
 				'ID' => 'DESC',
 			])
 		;
+
+		$hiddenSystemCodes = $this->hiddenAiAgents->getHiddenSystemCodes();
+		if ($hiddenSystemCodes)
+		{
+			$query->where(
+				Query::filter()
+					->logic('or')
+					->where('SYSTEM_CODE', null)
+					->whereNotIn('SYSTEM_CODE', $hiddenSystemCodes),
+			);
+		}
 
 		if (!is_null($limit))
 		{

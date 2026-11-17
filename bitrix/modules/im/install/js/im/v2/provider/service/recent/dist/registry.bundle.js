@@ -31,8 +31,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			items.forEach(item => {
 				this.#extractUser(item);
 				this.#extractChat(item);
+				this.#extractNestedChat(item);
 				this.#extractMessage(item);
 				this.#extractRecentItem(item);
+				this.#extractOwnMessage(item);
 				this.#extractStickerMessage(item);
 			});
 			this.#extractBirthdayItems();
@@ -148,6 +150,30 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				...item.message.sticker,
 				messageId
 			};
+		}
+		#extractNestedChat(item) {
+			const nestedChat = item.nestedChat;
+			if (nestedChat?.id && !this.#chats[nestedChat.id]) {
+				this.#chats[nestedChat.id] = {
+					...nestedChat
+				};
+			}
+		}
+		#extractOwnMessage(item) {
+			const ownMessageId = item.ownMessageId;
+			if (!main_core.Type.isNumber(ownMessageId) || ownMessageId <= 0) {
+				return;
+			}
+			const ownMessage = item.ownMessage;
+			if (main_core.Type.isPlainObject(ownMessage) && ownMessage.id && !this.#messages[ownMessage.id]) {
+				this.#messages[ownMessage.id] = {
+					...ownMessage
+				};
+			}
+			const recentItem = this.#recentItems[item.id];
+			if (recentItem) {
+				recentItem.ownMessageId = ownMessageId;
+			}
 		}
 		#prepareGroupChat(item) {
 			return {
@@ -362,10 +388,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
-	const ParentChatScope = {
-		all: null,
-		topLevel: 0
-	};
 	class BaseRecentService {
 		#unreadMode = false;
 		#parentChatId = 0;
@@ -373,11 +395,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		#isLoading = false;
 		#pagesLoaded = 0;
 		#hasMoreItemsToLoad = true;
-		#lastMessageDate = 0;
+		#lastMessageDate = '';
 		constructor(params = {}) {
 			const {
 				unreadMode = false,
-				parentChatId = ParentChatScope.topLevel
+				parentChatId = im_v2_const.ParentChatScope.topLevel
 			} = params;
 			this.#unreadMode = unreadMode;
 			this.#parentChatId = parentChatId;
@@ -401,22 +423,38 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		getItemsPerPage() {
 			return this.#itemsPerPage;
 		}
-		getRestMethodName() {
+		getRestMethodName(firstPage) {
+			if (firstPage) {
+				return im_v2_const.RestMethod.imV2RecentLoad;
+			}
 			return im_v2_const.RestMethod.imV2RecentTail;
 		}
 		getRecentType() {
 			return im_v2_const.RecentType.default;
 		}
-		saveRecentItems(recentItems) {
+		getUnreadMode() {
+			return this.#unreadMode;
+		}
+		getParentChatId() {
+			return this.#parentChatId;
+		}
+		saveRecentItems(restResult) {
+			const {
+				recentItems
+			} = restResult;
 			const setPayload = {
 				type: this.getRecentType(),
 				items: recentItems,
-				unread: this.#unreadMode
+				unread: this.getUnreadMode()
 			};
-			if (this.#parentChatId !== null) {
-				setPayload.parentChatId = this.#parentChatId;
+			if (this.getParentChatId() !== null) {
+				setPayload.parentChatId = this.getParentChatId();
 			}
 			return im_v2_application_core.Core.getStore().dispatch('recent/setCollection', setPayload);
+		}
+		saveFirstPageData(restResult) {
+			// The base class does nothing here
+			return Promise.resolve();
 		}
 		getQueryParams(firstPage = false) {
 			return {
@@ -426,14 +464,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		getRequestFilter(firstPage = false) {
 			return {
-				lastMessageDate: firstPage ? null : this.#lastMessageDate,
+				lastMessageDate: firstPage ? null : this.getLastMessageDate(),
 				recentSection: this.getRecentType(),
-				parentId: this.#parentChatId,
-				unread: this.#unreadMode
+				parentId: this.getParentChatId(),
+				unread: this.getUnreadMode()
 			};
 		}
+		getLastMessageDate() {
+			return this.#lastMessageDate;
+		}
 		handlePaginationField(result) {
-			this.#lastMessageDate = this.#getLastMessageDate(result);
+			this.#setLastMessageDate(result);
 		}
 		onAfterRequest(firstPage) {
 			// The base class does nothing here
@@ -444,7 +485,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const queryParams = {
 				data: this.getQueryParams(firstPage)
 			};
-			const result = await im_v2_lib_rest.runAction(this.getRestMethodName(), queryParams).catch(([error]) => {
+			const result = await im_v2_lib_rest.runAction(this.getRestMethodName(firstPage), queryParams).catch(([error]) => {
 				console.error('BaseRecentList: page request error', error);
 				throw error;
 			});
@@ -457,7 +498,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.#hasMoreItemsToLoad = hasNextPage;
 			this.#isLoading = false;
 			this.onAfterRequest(firstPage);
-			return this.#updateModels(result);
+			if (firstPage) {
+				await this.saveFirstPageData(result);
+			}
+			return this.#updateModels(result, firstPage);
 		}
 		#updateModels(restResult) {
 			const {
@@ -477,7 +521,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const autoDeletePromise = im_v2_application_core.Core.getStore().dispatch('chats/autoDelete/set', messagesAutoDeleteConfigs);
 			const messagesPromise = im_v2_application_core.Core.getStore().dispatch('messages/store', messages);
 			const filesPromise = im_v2_application_core.Core.getStore().dispatch('files/set', files);
-			const recentPromise = this.saveRecentItems(recentItems);
+			const recentPromise = this.saveRecentItems(restResult);
 			const copilotManager = new im_v2_lib_copilot.CopilotManager();
 			const copilotPromise = copilotManager.handleRecentListResponse(copilot);
 			return Promise.all([usersPromise, chatsPromise, messagesPromise, filesPromise, recentPromise, autoDeletePromise, copilotPromise]);
@@ -502,33 +546,35 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			});
 			return Object.values(chatMap);
 		}
-		#getLastMessageDate(restResult) {
-			const messages = this.#filterPinnedItemsMessages(restResult);
-			if (messages.length === 0) {
-				return '';
-			}
-
-			// comparing strings in atom format works correctly because the format is lexically sortable
-			let firstMessageDate = messages[0].date;
-			messages.forEach(message => {
-				if (message.date < firstMessageDate) {
-					firstMessageDate = message.date;
-				}
-			});
-			return firstMessageDate;
-		}
-		#filterPinnedItemsMessages(restResult) {
+		#setLastMessageDate(restResult) {
 			const {
 				messages,
-				recentItems
+				recentItems,
+				sectionMeta
 			} = restResult;
-			return messages.filter(message => {
-				const chatId = message.chat_id;
-				const recentItem = recentItems.find(item => {
-					return item.chatId === chatId;
-				});
-				return recentItem.pinned === false;
+			const fixedChatIds = sectionMeta ? sectionMeta.fixedChatIds : [];
+			const messagesById = new Map(messages.map(message => [message.id, message]));
+
+			// Cursor uses each row's own message (always in its own chat), not the preview (may be a foreign chat).
+			let lastMessageDate = '';
+			recentItems.forEach(recentItem => {
+				const isPinnedItem = recentItem.pinned === true;
+				const isFixedItem = fixedChatIds.includes(recentItem.chatId);
+				if (isPinnedItem || isFixedItem) {
+					return;
+				}
+				const ownMessageId = recentItem.ownMessageId || recentItem.messageId;
+				const message = messagesById.get(ownMessageId);
+				if (!message) {
+					return;
+				}
+
+				// comparing strings in atom format works correctly because the format is lexically sortable
+				if (lastMessageDate === '' || message.date < lastMessageDate) {
+					lastMessageDate = message.date;
+				}
 			});
+			this.#lastMessageDate = lastMessageDate;
 		}
 	}
 
@@ -544,10 +590,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	class CopilotRecentV2Service extends BaseRecentService {
+		getRecentType() {
+			return im_v2_const.RecentType.copilot;
+		}
+	}
+
 	exports.BaseRecentService = BaseRecentService;
 	exports.CalendarRecentService = CalendarRecentService;
+	exports.CopilotRecentV2Service = CopilotRecentV2Service;
 	exports.LegacyRecentService = LegacyRecentService;
-	exports.ParentChatScope = ParentChatScope;
 	exports.TaskRecentService = TaskRecentService;
 	exports.UnreadRecentService = UnreadRecentService;
 

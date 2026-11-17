@@ -95,7 +95,7 @@ export const CollabEmptyState = {
 	{
 		onCreateClick()
 		{
-			Analytics.getInstance().chatCreate.onProjectEmptyStateCreateClick();
+			Analytics.getInstance().chatCreate.onCollabEmptyStateCreateClick();
 			void Messenger.openChatCreation(CreatableChatType.collab);
 		},
 		loc(phraseCode: string): string

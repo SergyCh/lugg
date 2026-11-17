@@ -13,12 +13,6 @@ interface GroupedLog extends LogEntry {
 
 type SnapshotErrorReporter = (error: unknown, message: string) => void;
 
-type CallLogContextFields = {
-	roomId?: string;
-	callId?: number;
-	chatId?: number;
-};
-
 declare namespace BX.Call.Lib {
 	const accidentLogger: AccidentManager;
 
@@ -87,7 +81,7 @@ declare namespace BX.Call.Lib {
 		 */
 		constructor(userId: string);
 		get sessionId(): string;
-		createLogEntry(error: Error | null, message: string, callContext?: CallLogContextFields): Promise<LogEntry>;
+		createLogEntry(error: Error | null, message: string): Promise<LogEntry>;
 		destroy(): void;
 	}
 }

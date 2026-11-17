@@ -2,7 +2,6 @@ import { type JsonObject } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { MenuManager } from 'main.popup';
 
-import { Messenger } from 'im.public';
 import {
 	TitleInput,
 	ChatAvatar,
@@ -12,8 +11,9 @@ import {
 	SettingsSection,
 	RightsSection,
 	AppearanceSection,
+	checkParentAccess,
 } from 'im.v2.component.content.chat-forms.elements';
-import { PopupType, EventType, Layout, type UserRole, type OnLayoutChangeEvent } from 'im.v2.const';
+import { PopupType, EventType, Layout, type UserRole, type OnLayoutChangeEvent, ChatType, type SelectorEntityItem } from 'im.v2.const';
 import { CreateChatManager, CreatableChatType } from 'im.v2.lib.create-chat';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { ChatService } from 'im.v2.provider.service.chat';
@@ -58,6 +58,9 @@ export const CollabChatCreation = {
 			},
 		};
 	},
+	computed: {
+		ChatType: () => ChatType,
+	},
 	watch: {
 		chatTitle(newValue)
 		{
@@ -91,7 +94,7 @@ export const CollabChatCreation = {
 		this.saveFields();
 	},
 	methods: {
-		onMembersChange(currentTags: [string, number | string][])
+		onMembersChange(currentTags: SelectorEntityItem[])
 		{
 			this.chatMembers = currentTags;
 		},
@@ -111,25 +114,27 @@ export const CollabChatCreation = {
 		{
 			this.settings.description = description;
 		},
-		onManageUsersAddChange(newValue: UserRoleItem)
+		onRightChange({ name, value }: { name: string, value: UserRoleItem })
 		{
-			this.rights.manageUsersAdd = newValue;
-		},
-		onManageUsersDeleteChange(newValue: UserRoleItem)
-		{
-			this.rights.manageUsersDelete = newValue;
-		},
-		onManageUiChange(newValue: UserRoleItem)
-		{
-			this.rights.manageUi = newValue;
-		},
-		onManageMessagesChange(newValue: UserRoleItem)
-		{
-			this.rights.manageMessages = newValue;
+			this.rights[name] = value;
 		},
 		async onCreateClick()
 		{
 			this.isCreating = true;
+
+			const canAddToParent = await checkParentAccess({
+				parentChatId: this.parentChatId,
+				memberEntities: this.chatMembers,
+				managerIds: this.rights.managerIds,
+				ownerId: this.rights.ownerId,
+			});
+
+			if (!canAddToParent)
+			{
+				this.isCreating = false;
+
+				return;
+			}
 
 			const { newDialogId } = await this.getChatService().createChat({
 				parentChatId: this.parentChatId,
@@ -150,14 +155,12 @@ export const CollabChatCreation = {
 
 			this.isCreating = false;
 			this.exitByCreation = true;
-			CreateChatManager.getInstance().setCreationStatus(false);
-			void Messenger.openChat(newDialogId);
+			void CreateChatManager.getInstance().completeChatCreation(newDialogId);
 		},
 		onCancelClick()
 		{
 			this.exitByCancel = true;
-			CreateChatManager.getInstance().setCreationStatus(false);
-			void Messenger.openChat();
+			void CreateChatManager.getInstance().cancelChatCreation();
 		},
 		onAvatarChange(newAvatarFile: File)
 		{
@@ -264,12 +267,10 @@ export const CollabChatCreation = {
 				:manageUsersDelete="rights.manageUsersDelete"
 				:manageUi="rights.manageUi"
 				:manageMessages="rights.manageMessages"
+				:chatType="ChatType.collab"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@manageUsersAddChange="onManageUsersAddChange"
-				@manageUsersDeleteChange="onManageUsersDeleteChange"
-				@manageUiChange="onManageUiChange"
-				@manageMessagesChange="onManageMessagesChange"
+				@rightChange="onRightChange"
 			/>
 		</div>
 		<ButtonPanel

@@ -3,7 +3,6 @@ import { ChipDesign, ChipSize, Chip } from 'ui.system.chip.vue';
 import { hint } from 'ui.vue3.directives.hint';
 
 import { Analytics } from 'im.v2.lib.analytics';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 
 // @vue/component
 export const ReasoningButton = {
@@ -20,6 +19,10 @@ export const ReasoningButton = {
 		OutlineIcons: () => OutlineIcons,
 		ChipDesign: () => ChipDesign,
 		ChipSize: () => ChipSize,
+		isTempChat(): boolean
+		{
+			return this.$store.getters['copilot/chats/isTempChat'](this.dialogId);
+		},
 		isActive(): boolean
 		{
 			return this.$store.getters['copilot/chats/isReasoningEnabled'](this.dialogId);
@@ -28,17 +31,13 @@ export const ReasoningButton = {
 		{
 			return this.$store.getters['copilot/chats/getAIModel'](this.dialogId)?.code;
 		},
-		isReasoningAvailable(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isCopilotReasoningAvailable);
-		},
 		isReasoningAvailableInModel(): boolean
 		{
 			return this.$store.getters['copilot/isReasoningAvailableInModel'](this.modelCode);
 		},
 		design(): string
 		{
-			if (!this.isReasoningAvailableInModel)
+			if (!this.isReasoningAvailableInModel || this.isTempChat)
 			{
 				return ChipDesign.Disabled;
 			}
@@ -65,6 +64,11 @@ export const ReasoningButton = {
 	watch: {
 		isReasoningAvailableInModel(isAvailable: boolean)
 		{
+			if (this.isTempChat)
+			{
+				return;
+			}
+
 			if (!isAvailable && this.isActive)
 			{
 				this.$store.dispatch('copilot/chats/toggleReasoning', this.dialogId);
@@ -74,7 +78,7 @@ export const ReasoningButton = {
 	methods: {
 		toggle()
 		{
-			if (!this.isReasoningAvailableInModel)
+			if (this.isTempChat || !this.isReasoningAvailableInModel)
 			{
 				return;
 			}
@@ -89,7 +93,6 @@ export const ReasoningButton = {
 	},
 	template: `
 		<Chip
-			v-if="isReasoningAvailable"
 			v-hint="hint"
 			:text="loc('IM_CONTENT_COPILOT_TEXTAREA_REASONING_BUTTON')"
 			:rounded="true"

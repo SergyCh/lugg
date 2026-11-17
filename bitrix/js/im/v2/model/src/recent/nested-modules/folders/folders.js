@@ -33,11 +33,6 @@ export class FoldersModel extends BuilderModel
 			getById: (state: FoldersState) => (folderId: number): ImModelFolder => {
 				return state.collection[folderId];
 			},
-			/** @function recent/folders/getByCode */
-			getByCode: (state: FoldersState) => (folderCode: string): ?ImModelFolder => {
-				return Object.values(state.collection)
-					.find((folder) => folder.code === folderCode) ?? null;
-			},
 			/** @function recent/folders/getPersonalCount */
 			getPersonalCount: (state: FoldersState) => {
 				return Object.values(state.collection)

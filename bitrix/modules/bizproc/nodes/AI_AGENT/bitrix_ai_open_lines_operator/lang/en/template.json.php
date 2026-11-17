@@ -27,13 +27,16 @@ $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_MESSAGESITE_2"] = "Could not 
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_MESSAGE_1"] = "I'm your personal AI assistant. I can help you with initial orientation, answer your questions and relay the information to a human sales agent.
 I'm not perfect and can be in error sometimes. Please double-check information you find important. If in doubt, ask for a human agent.";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_1"] = "Open Channel conversation agent";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_2"] = "Agent name:";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_3"] = "Open Channels:";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_4"] = "Agent role:";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_5"] = "Communication rules:";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_6"] = "Additional information:";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_7"] = "Knowledge base:";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_8"] = "Use CRM chat history data:";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_2"] = "Agent name";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_3"] = "Open Channels";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_4"] = "Agent role";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_5"] = "Communication rules";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_6"] = "Additional information";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_7"] = "Knowledge base";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_8"] = "Use CRM chat history data";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_9"] = "AI processing result";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_10"] = "AI processing error";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_NAME_11"] = "No MCP errors detected";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_SYSTEMPROMPT_1"] = "## Role
 
 You are a support assistant for the company’s external customers.
@@ -298,9 +301,10 @@ $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_1"] = "General";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_2"] = "Instructions and data source";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_3"] = "CRM options";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_4"] = "By selecting \"Yes\", you allow the AI agent to access any customer information and use it in the conversation. Any customer may potentially read sensitive information about themselves or other customers. You accept full responsibility by selecting this option.";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TEXT_4_MSGVER_1"] = "By selecting \"Yes\", you allow the AI agent to access any customer information and use it in the conversation. Any customer may potentially read sensitive information about themselves or other customers. By selecting this option, you confirm that you have the necessary permission to use these data.";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_1"] = "Open Channels queue";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_2"] = "Node-based workflow";
-$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_3"] = "AI agent started (manual)";
+$MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_3"] = "Manual AI agent run";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_4"] = "Get user data";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_5"] = "Open Channel chat bot settings";
 $MESS["BIZPROC_NODES_BITRIX_AI_OPEN_LINES_OPERATOR_TITLE_6"] = "Condition";

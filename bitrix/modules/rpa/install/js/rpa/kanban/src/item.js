@@ -134,7 +134,7 @@ export default class Item extends Kanban.Item
 		this.bindEditorEvents();
 		return new Promise((resolve, reject) =>
 		{
-			Ajax.runAction('rpa.item.getEditor', {
+			Ajax.runAction('rpa.Item.getEditor', {
 				analyticsLabel: 'rpaItemMovedMandatoryFieldsPopupOpen',
 				data: {
 					typeId: this.getTypeId(),
@@ -321,7 +321,7 @@ export default class Item extends Kanban.Item
 			typeId: this.getTypeId(),
 			fields: {
 				stageId: this.getStageId(),
-				previousItemId: this.currentState.previousItemId || null,
+				previousItemId: this.currentState.previousItemId,
 			},
 			eventId: this.getGrid().pullManager.registerRandomEventId(),
 		};
@@ -329,7 +329,7 @@ export default class Item extends Kanban.Item
 		Dom.addClass(this.layout.container, 'main-kanban-item-waiting');
 		return new Promise((resolve, reject) =>
 		{
-			Ajax.runAction('rpa.item.update', {
+			Ajax.runAction('rpa.Item.update', {
 				analyticsLabel: 'rpaItemMoved',
 				data: data
 			}).then((response) =>
@@ -380,7 +380,7 @@ export default class Item extends Kanban.Item
 		Dom.addClass(this.layout.container, 'main-kanban-item-waiting');
 		return new Promise((resolve, reject) =>
 		{
-			Ajax.runAction('rpa.item.sort', {
+			Ajax.runAction('rpa.Item.sort', {
 				analyticsLabel: 'rpaItemSorted',
 				data: data
 			}).then((response) =>
@@ -471,11 +471,15 @@ export default class Item extends Kanban.Item
 		const fields = this.getGrid().getFields();
 		Object.keys(fields).forEach((fieldName) =>
 		{
-			if(fields[fieldName]['isVisibleOnKanban'] && !this.isEmptyValue(this.getData()[fieldName]))
+			if (
+				fields[fieldName].isVisibleOnKanban
+				&& (fields[fieldName].isTitle || !this.isEmptyValue(this.getData()[fieldName]))
+			)
 			{
-				if(fields[fieldName]['isTitle'])
+				if (fields[fieldName].isTitle)
 				{
-					this.renderTitle(this.getData()[fieldName]);
+					const title = this.getData()[fieldName];
+					this.renderTitle(this.isEmptyValue(title) ? this.getName() : title);
 				}
 				else if(fieldName === 'createdBy' || fieldName === 'updatedBy' || fieldName === 'movedBy')
 				{
@@ -594,10 +598,15 @@ export default class Item extends Kanban.Item
 
 	renderTaskParticipant({link, photo, fullName}, isMore): Element
 	{
+		const style = photo
+			? `background-image: url('${Text.encode(encodeURI(photo))}')`
+			: 'background-size: 60%;'
+		;
+
 		return Tag.render`
 			<a class="rpa-kanban-column-task-responsible-item ${isMore? 'rpa-kanban-column-task-responsible-item-more':''}" 
 			 href="${Text.encode(link)}" title="${Text.encode(fullName)}">
-				<span class="rpa-kanban-column-task-responsible-img" ${photo ? 'style="background-image: url(\'' + Text.encode(encodeURI(photo)) + '\')"' : ''}>	
+				<span class="rpa-kanban-column-task-responsible-img" style="${style}">
 				</span>
 			</a>
 		`;
@@ -670,6 +679,13 @@ export default class Item extends Kanban.Item
 		this.processDraggingOptions();
 
 		return this;
+	}
+
+	isCanModify(): boolean
+	{
+		const permissions = this.getData().permissions;
+
+		return (Type.isPlainObject(permissions) && permissions.canModify === true);
 	}
 
 	setPermissionProperties(): Item

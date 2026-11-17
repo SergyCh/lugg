@@ -7,10 +7,13 @@ use Bitrix\Im\V2\Anchor\DI\AnchorContainer;
 use Bitrix\Im\V2\Application\Config\PreloadedEntities;
 use Bitrix\Im\V2\Common\ContextCustomer;
 use Bitrix\Im\V2\Entity\User\User;
+use Bitrix\Im\V2\Folder\FolderLimits;
+use Bitrix\Im\V2\Folder\FolderProvider;
 use Bitrix\Im\V2\Integration\AI\CopilotNameResolver;
+use Bitrix\Im\V2\Integration\AI\EngineManager;
+use Bitrix\Im\V2\Integration\AI\SuggestProvider;
 use Bitrix\Im\V2\Integration\AI\Transcription\TranscribeManager;
 use Bitrix\Im\V2\Promotion\Internals\DeviceType;
-use Bitrix\Im\V2\Integration\AI\EngineManager;
 use Bitrix\Im\V2\Reading\Counter\Entity\UserCounters;
 use Bitrix\Im\V2\Reading\Counter\UserCountersCollector;
 use Bitrix\ImOpenLines\V2\Status\Status;
@@ -61,7 +64,10 @@ class Config implements \JsonSerializable
 			'copilot' => $this->getCopilotData(),
 			'preloadedEntities' => $this->getPreloadedEntities()->toRestFormat(),
 			'serviceHealthUrl' => $this->getServiceHealthUrl(),
+			'videoCallsTermsUrl' => $this->getVideoCallsTermsUrl(),
 			'aiSettings' => $this->getAiSettings(),
+			'folders' => $this->getFolders(),
+			'folderLimits' => $this->getFolderLimits(),
 		];
 	}
 
@@ -111,6 +117,20 @@ class Config implements \JsonSerializable
 		;
 
 		return $baseUrl . $license->getRegion();
+	}
+
+	protected function getVideoCallsTermsUrl(): string
+	{
+		$license = Application::getInstance()->getLicense();
+
+		return match ($license->getRegion()) {
+			'ru' => 'https://www.bitrix24.ru/about/terms_of_use_videocalls.php',
+			'kz' => 'https://www.bitrix24.kz/about/terms_of_use_videocalls.php',
+			'by' => 'https://www.bitrix24.by/about/terms-of-use-videocalls.php',
+			default => $license->isCis()
+				? 'https://www.bitrix24.kz/about/terms_of_use_videocalls.php'
+				: 'https://www.bitrix24.com/terms/terms-of-use-videocalls.php',
+		};
 	}
 
 	protected function getPreloadedList(): array
@@ -227,6 +247,8 @@ class Config implements \JsonSerializable
 		return [
 			'availableEngines' => (new EngineManager())->getAvailableEnginesForRest(),
 			'botName' => CopilotNameResolver::getInstance()->getName(),
+			'suggests' => SuggestProvider::getList(),
+			'agentName' => CopilotNameResolver::getInstance()->getAgentName(),
 		];
 	}
 
@@ -239,6 +261,41 @@ class Config implements \JsonSerializable
 	{
 		return [
 			'maxTranscribableFileSize' => TranscribeManager::MAX_TRANSCRIBABLE_FILE_SIZE,
+		];
+	}
+
+	/**
+	 * Preloaded folder list for web startup — same provider/order as im.v2.Folder.list (via FolderCache, no extra SQL).
+	 *
+	 * @return array<int, array>
+	 */
+	protected function getFolders(): array
+	{
+		if (!Features::get()->isChatFoldersWebAvailable)
+		{
+			return [];
+		}
+
+		$userId = (int)$this->getCurrentUser()->getId();
+		if ($userId <= 0)
+		{
+			return [];
+		}
+
+		$folderProvider = ServiceLocator::getInstance()->get(FolderProvider::class);
+
+		return $folderProvider->getByUser($userId)->onlyAvailable($userId)->toRestFormat();
+	}
+
+	/**
+	 * @return array{maxFolders: int, maxChatsPerFolder: int, maxTitleLength: int}
+	 */
+	protected function getFolderLimits(): array
+	{
+		return [
+			'maxFolders' => FolderLimits::MAX_FOLDERS_PER_USER,
+			'maxChatsPerFolder' => FolderLimits::MAX_CHATS_PER_FOLDER,
+			'maxTitleLength' => FolderLimits::MAX_TITLE_LENGTH,
 		];
 	}
 

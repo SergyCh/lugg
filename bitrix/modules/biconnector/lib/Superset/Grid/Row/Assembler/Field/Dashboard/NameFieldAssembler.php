@@ -7,7 +7,6 @@ use Bitrix\BIConnector\Access\ActionDictionary;
 use Bitrix\BIConnector\Access\Model\DashboardAccessItem;
 use Bitrix\BIConnector\Configuration\DashboardTariffConfigurator;
 use Bitrix\BIConnector\Configuration\Feature;
-use Bitrix\BIConnector\Integration\Superset\Integrator\Integrator;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupTable;
 use Bitrix\BIConnector\Integration\Superset\Repository\DashboardGroupRepository;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
@@ -120,7 +119,7 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 				. 'openFrom=grid'
 			;
 
-			if (!MarketAccessManager::getInstance()->isDashboardAvailableByType($value['TYPE']))
+			if (!MarketAccessManager::getInstance()->isDashboardAvailableByType($value['TYPE'] ?? ''))
 			{
 				$link = "
 					<div style='display: flex; align-items: center;'>
@@ -170,7 +169,7 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 				onclick="event.stopPropagation(); BX.BIConnector.SupersetDashboardGridManager.Instance.renameDashboard({$dashboardId})"
 			>
 				<i
-					class="ui-icon-set --pencil-60 dashboard-edit-icon"
+					class="ui-icon-set --edit-l dashboard-edit-icon"
 				></i>
 			</a>
 		HTML;
@@ -183,7 +182,7 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 			return '';
 		}
 
-		$iconClass = $isPinned ? '--pin-2 dashboard-unpin-icon' : '--pin-1 dashboard-pin-icon';
+		$iconClass = $isPinned ? '--pin-2 dashboard-unpin-icon' : '--o-pin-list dashboard-pin-icon';
 		$method =
 			$isPinned
 				? 'BX.BIConnector.SupersetDashboardGridManager.Instance.unpin'
@@ -213,7 +212,7 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 			return false;
 		}
 
-		$supersetController = new SupersetController(Integrator::getInstance());
+		$supersetController = new SupersetController();
 		if (
 			!$supersetController->isSupersetEnabled()
 			|| SupersetInitializer::isSupersetUnavailable()

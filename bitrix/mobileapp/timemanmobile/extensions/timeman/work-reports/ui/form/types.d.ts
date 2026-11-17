@@ -1,22 +1,23 @@
 import { LayoutWidget } from '../../../../../../../../../mobile/dev/janative/api';
-import type { ReportTypeEnum } from '../../enum/src/report-type';
+
+type WorkReportUser = {
+	id: number,
+	name: string,
+	photo: string,
+};
 
 type WorkReportFormProps = {
 	buttonText?: string;
 	report?: string | null;
 	gptReport?: string | null;
 	hasGpt?: boolean;
-	hasAutoReport?: boolean;
-	period?: ReportTypeEnum | null;
-	reportTitle?: string;
-	formTitle?: string;
+	period?: object;
+	gptReportTitle?: string;
 	dateReport?: Date | null;
 	checkInCount?: number;
 	snapshotUrl?: string | null;
-	onClick?: (params: WorkReportFormOnClick) => void | Promise<void>;
-	onReportChange?: (report: string | null) => void;
+	onClick?: (params: WorkReportFormOnClick) => void;
 	layoutWidget?: LayoutWidget;
-	readOnly?: boolean;
 };
 
 type WorkReportFormOnClick = {
@@ -24,9 +25,8 @@ type WorkReportFormOnClick = {
 };
 
 type ContentHeightOptions = {
-	hasAutoReport?: boolean;
 	hasGpt?: boolean;
 	hasMap?: boolean;
 };
 
-export { WorkReportFormProps, WorkReportFormOnClick, ContentHeightOptions };
+export { WorkReportFormProps, WorkReportFormOnClick, WorkReportUser, ContentHeightOptions };

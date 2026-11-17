@@ -1,18 +1,41 @@
+/*
+ * Add-members icon (collab header): glyph rendered via DS BIcon (Outline.ADD_PERSON). The colour is
+ * driven by the icon-set "--ui-icon-set__icon-color" variable. Neutral states are aligned with the
+ * shared header "--ds-icon" (resting base-4, hover base-3, active accent) — the resting state was
+ * migrated from the previous mask-based base-2 @ opacity 0.35 to base-4 @ opacity 1. The guest branch
+ * (--with-guest) keeps its collab-accent colours.
+ */
 .bx-im-collab-header__add-people-icon {
-	width: 22px;
-	height: 22px;
-	background-image: url('./images/add-people.svg');
-	background-position: center;
-	background-repeat: no-repeat;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
 	cursor: pointer;
+	opacity: 1;
+	--ui-icon-set__icon-color: var(--ui-color-base-4);
 }
 
 .bx-im-collab-header__add-people-icon:hover {
-	background-image: url('./images/add-people-hover.svg');
+	--ui-icon-set__icon-color: var(--ui-color-base-3);
 }
 
 .bx-im-collab-header__add-people-icon.--active {
-	background-image: url('./images/add-people-active.svg');
+	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
+	opacity: 1;
+}
+
+.bx-im-collab-header__add-people-icon.--with-guest {
+	--ui-icon-set__icon-color: var(--ui-color-collab-accent-primary);
+	opacity: 1;
+}
+
+.bx-im-collab-header__add-people-icon.--with-guest:hover {
+	--ui-icon-set__icon-color: var(--ui-color-collab-accent-primary-alt);
+}
+
+.bx-im-collab-header__add-people-icon.--with-guest.--active {
+	--ui-icon-set__icon-color: var(--ui-color-collab-element-1);
 }
 
 .bx-im-collab-header__add-to-chat {

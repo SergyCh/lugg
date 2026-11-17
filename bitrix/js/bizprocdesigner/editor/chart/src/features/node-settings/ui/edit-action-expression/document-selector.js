@@ -1,9 +1,10 @@
 import { Loc, Type } from 'main.core';
-import { BaseEvent } from 'main.core.events';
-import { Dialog, ItemOptions, TabOptions } from 'ui.entity-selector';
+import { type BaseEvent } from 'main.core.events';
+import { Dialog, type ItemOptions, type TabOptions } from 'ui.entity-selector';
+
 import { diagramStore } from '../../../../entities/blocks';
-import type { ActivityProperty, Block, PortId } from '../../../../shared/types';
 import { PROPERTY_TYPES } from '../../../../shared/constants';
+import { type ActivityProperty, type Block, type PortId } from '../../../../shared/types';
 
 const DocumentsTabId = 'documents';
 
@@ -151,7 +152,7 @@ export class DocumentSelector
 	{
 		const blocks = this.#store.getAllBlockAncestors(this.#currentBlock, this.#currentPortId);
 
-		return blocks.reduce((acc, block: Block) => {
+		return blocks.reduce((acc, { block }: Block) => {
 			if (Type.isArrayFilled(block.activity.Children))
 			{
 				const properties = this.#processChildrenProperties(block);

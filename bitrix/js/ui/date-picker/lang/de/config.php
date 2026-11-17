@@ -7,6 +7,7 @@ $MESS["UI_DATE_PICKER_MONTH_VIEW_LABEL"] = "Monat auswählen";
 $MESS["UI_DATE_PICKER_NEXT_DECADE"] = "Nächste 12 Jahre";
 $MESS["UI_DATE_PICKER_NEXT_MONTH"] = "Nächster Monat";
 $MESS["UI_DATE_PICKER_NEXT_YEAR"] = "Nächstes Jahr";
+$MESS['UI_DATE_PICKER_PERIOD_BOUNDARY_REACHED'] = 'Wechsel in diese Richtung nicht möglich';
 $MESS["UI_DATE_PICKER_PRESETS_LABEL"] = "Datumauswahl";
 $MESS["UI_DATE_PICKER_PREV_DECADE"] = "Vorherige 12 Jahre";
 $MESS["UI_DATE_PICKER_PREV_MONTH"] = "Vorheriger Monat";

@@ -22,3 +22,4 @@ $MESS['CRM_KANBAN_ITEM_COUNTER_LIMIT_IS_EXCEEDED'] = 'Счётчик не раб
 $MESS['CRM_KANBAN_COLUMN_HIDDEN_SUM'] = 'Сумма скрыта администратором';
 
 $MESS['CRM_KANBAN_ACTION_ERROR'] = 'Не удалось выполнить действие. Обновите страницу и попробуйте снова';
+$MESS['CRM_KANBAN_MODE_ACTIVITIES_DISABLED'] = 'Режим просмотра Дела отключён администратором вашего Битрикс24';

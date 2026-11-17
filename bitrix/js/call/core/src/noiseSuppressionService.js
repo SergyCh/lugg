@@ -2,7 +2,7 @@ const lsKey = {
 	enableNoiseSuppression: 'bx-call-settings-enable-noise-suppression',
 };
 
-const NOISE_SUPPRESSION_WORKLET_PATH = '/bitrix/js/call/lib/noise-suppression-worklet/src/noise-suppression-worklet.js';
+const NOISE_SUPPRESSION_WORKLET_PATH = '/bitrix/js/call/lib/noise-suppression-worklet/src/noise-suppression-worklet.js?nocache=23022026';
 
 export class NoiseSuppressionService
 {

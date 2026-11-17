@@ -20,3 +20,4 @@ $MESS["SIGN_SERVICE_ERROR_PROTECTED_PDF"] = "Файл құпиясөзбен қ�
 $MESS["SIGN_SERVICE_ERROR_REQUIRED_FIELDS_VALIDATION"] = "Міндетті өрістерді толтырыңыз";
 $MESS["SIGN_SERVICE_ERROR_SMS_LIMIT_EXCEEDED"] = "SMS арқылы қайта жіберу шегі асып кетті";
 $MESS["SIGN_SERVICE_ERROR_TOO_MANY_FILES_COUNT"] = "Қол қоюға #COUNT# кескін немесе pdf, doc, docx, rtf, odt пішімдеріндегі 1 файл жіберуге болады";
+$MESS["SIGN_SERVICE_ERROR_UNKNOWN_ACTION"] = "Әрекет әзірге қолжетімсіз, сәл кейінірек қайталап көріңіз";

@@ -1,6 +1,6 @@
 <?php
 $MESS["CRM_ACTIVITY_GENERATE_ENTITY_DOCUMENT_DESC"] = "CRM құжатын жасау";
-$MESS["CRM_ACTIVITY_GENERATE_ENTITY_DOCUMENT_DESC_1_MSGVER_1"] = "Қалып негізінде құжат жасайды. Мысалы, шот немесе коммерциялық ұсыныс";
+$MESS["CRM_ACTIVITY_GENERATE_ENTITY_DOCUMENT_DESC_1_MSGVER_1"] = "Үлгі негізінде құжат жасайды. Мысалы, шот немесе коммерциялық ұсыныс";
 $MESS["CRM_ACTIVITY_GENERATE_ENTITY_DOCUMENT_ID"] = "Жасалған CRM құжатының ИД";
 $MESS["CRM_ACTIVITY_GENERATE_ENTITY_DOCUMENT_NAME"] = "CRM құжатын жасау";
 $MESS["CRM_ACTIVITY_GENERATE_ENTITY_DOCUMENT_NAME_1"] = "Құжатты жасау";

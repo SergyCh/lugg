@@ -2,13 +2,13 @@
  * @module bizproc/workflow/result
  * */
 jn.define('bizproc/workflow/result', (require, exports, module) => {
-	const { Color, Indent } = require('tokens');
+	const { Color, Indent, Typography } = require('tokens');
 	const { Text4 } = require('ui-system/typography/text');
 	const { PureComponent } = require('layout/pure-component');
 	const { Loc } = require('loc');
 	const { inAppUrl } = require('in-app-url');
 	const { throttle } = require('utils/function');
-	const { openNativeViewer } = require('utils/file');
+	const { getMimeType, getNativeViewerMediaType, openNativeViewer } = require('utils/file');
 	const { IconView, Icon } = require('ui-system/blocks/icon');
 
 	class WorkflowResult extends PureComponent
@@ -76,7 +76,7 @@ jn.define('bizproc/workflow/result', (require, exports, module) => {
 				value: this.state.text,
 				style: {
 					color: Color.base4.toHex(),
-					fontSize: 14,
+					fontSize: Typography.text4.getValue().fontSize,
 					fontWeight: '400',
 				},
 				onLinkClick: ({ url }) => {
@@ -85,7 +85,7 @@ jn.define('bizproc/workflow/result', (require, exports, module) => {
 						const file = this.state.files[url];
 						const openViewer = throttle(openNativeViewer, 500);
 						openViewer({
-							fileType: UI.File.getType(UI.File.getFileMimeType(file.type, file.name)),
+							fileType: getNativeViewerMediaType(getMimeType(file.type, file.name)),
 							url: file.url,
 							name: file.name,
 						});

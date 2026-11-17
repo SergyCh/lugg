@@ -4,8 +4,10 @@ namespace Bitrix\Call\Integration;
 
 use Bitrix\Call\Call;
 use Bitrix\Call\CallUser;
+use Bitrix\Call\Settings;
 use Bitrix\Im\Common;
 use Bitrix\Im\Dialog;
+use Bitrix\Im\V2\Chat\ChatFactory;
 use Bitrix\Im\V2\Chat\NullChat;
 use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentException;
@@ -61,7 +63,10 @@ class Chat extends AbstractEntity
 					[
 						'LOGIC' => 'OR',
 						'=IS_REAL_USER' => 'Y',
-						'=EXTERNAL_AUTH_ID' => \Bitrix\Call\Rest\Auth::AUTH_TYPE,
+						'=EXTERNAL_AUTH_ID' => [
+							\Bitrix\Call\Rest\Auth::AUTH_TYPE,
+							\Bitrix\Im\V2\Entity\User\UserGuest::AUTH_ID,
+						],
 					]
 				]
 			])->fetchAll();
@@ -266,12 +271,18 @@ class Chat extends AbstractEntity
 		}
 		if ($this->chatFields['message_type'] == IM_MESSAGE_PRIVATE)
 		{
-			$chat = new \CIMChat();
-
 			$users = $this->chatUsers;
 			$users[] = $userId;
 
-			$chatId = $chat->add(['USERS' => $users]);
+			$addResult = ChatFactory::getInstance()->addChat([
+				'USERS' => $users,
+				'SKIP_ANALYTICS' => 'Y',
+			]);
+			if (!$addResult->isSuccess())
+			{
+				return false;
+			}
+			$chatId = $addResult->getChatId();
 			if (!$chatId)
 			{
 				return false;
@@ -291,7 +302,76 @@ class Chat extends AbstractEntity
 		{
 			$chat = new \CIMChat();
 			$chatId = \Bitrix\Im\Dialog::getChatId($this->getEntityId());
-			$chat->addUser($chatId, $userId);
+			if (
+				$chatId
+				&& $chat->addUser($chatId, $userId)
+				&& !in_array($userId, $this->chatUsers)
+			)
+			{
+				$this->chatUsers[] = $userId;
+			}
+		}
+
+		return true;
+	}
+
+	public function onUsersAdd(array $userIds): bool
+	{
+		if (!$this->canExtendChat())
+		{
+			return false;
+		}
+
+		$userIds = array_values(array_unique(array_map('intval', $userIds)));
+		if ($userIds === [])
+		{
+			return true;
+		}
+
+		if ($this->chatFields['message_type'] == \IM_MESSAGE_PRIVATE)
+		{
+			$addResult = ChatFactory::getInstance()->addChat([
+				'USERS' => array_values(array_unique(array_merge($this->chatUsers, $userIds))),
+				'SKIP_ANALYTICS' => 'Y',
+			]);
+			if (!$addResult->isSuccess())
+			{
+				return false;
+			}
+			$newChatId = $addResult->getChatId();
+			if (!$newChatId)
+			{
+				return false;
+			}
+
+			if ($this->call)
+			{
+				$this->call->setAssociatedEntity(static::getEntityType(), 'chat' . $newChatId);
+				// todo: remove when the calls are supported in the mobile
+				$this->call->getAssociatedEntity()?->onCallCreate();
+			}
+
+			return true;
+		}
+
+		$chatId = \Bitrix\Im\Dialog::getChatId($this->getEntityId());
+		if (!$chatId)
+		{
+			return false;
+		}
+
+		$chat = new \CIMChat();
+		if (!$chat->addUser($chatId, $userIds))
+		{
+			return false;
+		}
+
+		foreach ($userIds as $userId)
+		{
+			if (!in_array($userId, $this->chatUsers, true))
+			{
+				$this->chatUsers[] = $userId;
+			}
 		}
 
 		return true;
@@ -315,7 +395,7 @@ class Chat extends AbstractEntity
 		return $chat->addUser($chatId, $userIds);
 	}
 
-	public function onStateChange($state, $prevState)
+	public function onStateChange($state, $prevState): void
 	{
 		$initiatorId = $this->call->getInitiatorId();
 		//$initiator = \Bitrix\Im\User::getInstance($initiatorId);
@@ -326,6 +406,12 @@ class Chat extends AbstractEntity
 		}
 		elseif ($state === Call::STATE_FINISHED)
 		{
+			// Silent clean-up of a stuck call: no chat notifications.
+			if ($this->call->isSilentFinish())
+			{
+				return;
+			}
+
 			$message = Loc::getMessage("IM_CALL_INTEGRATION_CHAT_CALL_FINISHED_V2", [
 				'#CALL_DURATION#' => $this->getCallDuration(),
 			]);
@@ -367,12 +453,23 @@ class Chat extends AbstractEntity
 					*/
 					$message = '';
 				}
-				elseif ($otherUserState == CallUser::STATE_UNAVAILABLE || $otherUserState == CallUser::STATE_CALLING)
+				elseif ($otherUserState == CallUser::STATE_CALLING)
 				{
-					$componentParams['MESSAGE_TYPE'] = 'MISSED';
-					$message = Loc::getMessage("IM_CALL_INTEGRATION_CHAT_CALL_MISSED", [
-						'#NAME#' => $otherUser->getFullName(false)
-					]);
+					$callDurationSec = $this->call->getDuration();
+					$invitePeriodSec = (int)(Settings::getCallInvitePeriod() / 1000);
+
+					if ($invitePeriodSec > 0 && $callDurationSec >= $invitePeriodSec)
+					{
+						$componentParams['MESSAGE_TYPE'] = 'MISSED';
+						$message = Loc::getMessage("IM_CALL_INTEGRATION_CHAT_CALL_MISSED", [
+							'#NAME#' => $otherUser->getFullName(false)
+						]);
+					}
+					else
+					{
+						$componentParams['MESSAGE_TYPE'] = 'CANCELLED';
+						$message = Loc::getMessage("IM_CALL_INTEGRATION_CHAT_CALL_CANCELLED");
+					}
 					$mute = false;
 					$skipCounterInc = false;
 				}
@@ -465,6 +562,8 @@ class Chat extends AbstractEntity
 			'avatar' => $this->getAvatar($initiatorId),
 			'avatarColor' => $this->getAvatarColor($initiatorId),
 			'userCounter' => count($this->chatUsers),
+			'ownerId' => $this->getOwnerId(),
+			'managerIds' => array_values($this->getManagerIds()),
 			'advanced' => [
 				'chatType' => $this->chatFields['type'],
 				'entityType' => $this->chatFields['entity_type'],
@@ -493,7 +592,17 @@ class Chat extends AbstractEntity
 
 	public function getCallDuration(): string
 	{
-		$interval = $this->call->getStartDate()->getDiff($this->call->getEndDate());
+		$startTime = $this->call->getStartDate();
+		$endTime = $this->call->getEndDate();
+		if (
+			!($startTime instanceof \Bitrix\Main\Type\DateTime)
+			|| !($endTime instanceof \Bitrix\Main\Type\DateTime)
+		)
+		{
+			return '';
+		}
+
+		$interval = $startTime->getDiff($endTime);
 
 		[$hours, $minutes, $seconds] = explode(' ', $interval->format('%H %I %S'));
 		$result = [];

@@ -20,12 +20,15 @@ use Bitrix\Call\Integration\AI\CallAIError;
 use Bitrix\Call\Integration\AI\CallAISettings;
 use Bitrix\Call\Integration\AI\CallAIService;
 use Bitrix\Call\Analytics\FollowUpAnalytics;
+use Bitrix\Call\Controller\Filter\UniqueRequestFilter;
 
 /**
  * @internal
  */
-class CallController extends BaseReceiver
+class CallController extends BaseReceiver implements IdempotentReplayable
 {
+	use IdempotentReplayableTrait;
+
 	public function getAutoWiredParameters(): array
 	{
 		return array_merge([
@@ -57,12 +60,40 @@ class CallController extends BaseReceiver
 	}
 
 	/**
+	 * @return array[]
+	 */
+	public function configureActions(): array
+	{
+		return [
+			'finishCall' => [
+				'+prefilters' => [
+					new UniqueRequestFilter(),
+				],
+			],
+			'disconnectUser' => [
+				'+prefilters' => [
+					new UniqueRequestFilter(),
+				],
+			],
+			'trackReady' => [
+				'+prefilters' => [
+					new UniqueRequestFilter(),
+				],
+			],
+			'trackError' => [
+				'+prefilters' => [
+					new UniqueRequestFilter(),
+				],
+			],
+		];
+	}
+
+
+	/**
 	 * @restMethod call.CallController.finishCall
 	 */
 	public function finishCallAction(ControllerRequest $callRequest): ?array
 	{
-		Loader::includeModule('im');
-
 		$call = CallFactory::searchActiveByUuid(Call::PROVIDER_BITRIX, $callRequest->callUuid);
 		if (!isset($call))
 		{
@@ -81,8 +112,6 @@ class CallController extends BaseReceiver
 	 */
 	public function disconnectUserAction(ControllerRequest $callRequest): ?array
 	{
-		Loader::includeModule('im');
-
 		$call = CallFactory::searchActiveByUuid(Call::PROVIDER_BITRIX, $callRequest->callUuid);
 		if (!isset($call))
 		{
@@ -107,8 +136,6 @@ class CallController extends BaseReceiver
 	 */
 	public function trackReadyAction(TrackFileRequest $trackFile): ?array
 	{
-		Loader::includeModule('im');
-
 		if ($log = CallAISettings::isLoggingEnable())
 		{
 			$logger = Logger::getInstance();

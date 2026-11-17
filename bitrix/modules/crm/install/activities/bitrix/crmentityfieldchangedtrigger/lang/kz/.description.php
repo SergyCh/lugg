@@ -15,3 +15,5 @@ $MESS["BP_CRM_ORDER_FCT_DESCR_DESCR"] = "Тапсырыстағы өріс өз�
 $MESS["BP_CRM_ORDER_FCT_DESCR_NAME"] = "Тапсырыс өрісі өзгертілді";
 $MESS["BP_CRM_QUOTE_FCT_DESCR_DESCR"] = "Сөйлемдегі өріс өзгерген кезде триггер іске қосылады";
 $MESS["BP_CRM_QUOTE_FCT_DESCR_NAME"] = "Ұсыныс өрісі өзгертілді";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_DESCR"] = "Шоттағы өріс өзгерген кезде триггер іске қосылады";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME"] = "Шот өрісі өзгертілді";

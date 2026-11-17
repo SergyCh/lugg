@@ -182,25 +182,22 @@ export default class SharingButton
 		this.pulsar?.close();
 		Dom.remove(this.counterNode);
 
-		if (!this.newDialog)
-		{
-			this.newDialog = new DialogNew({
-				bindElement: this.button.getContainer(),
-				sharingUrl: this.sharingUrl,
-				linkHash: this.linkHash,
-				sharingRule: this.sharingRule,
-				context: 'calendar',
-				calendarSettings: {
-					weekHolidays: Util.config.week_holidays,
-					weekStart: Util.config.week_start,
-					workTimeStart: Util.config.work_time_start,
-					workTimeEnd: Util.config.work_time_end,
-				},
-				userInfo: this.userInfo,
-				settingsCollapsed: this.sharingSettingsCollapsed,
-				sortJointLinksByFrequentUse: this.sortJointLinksByFrequentUse,
-			});
-		}
+		this.newDialog ??= new DialogNew({
+			bindElement: this.button.getContainer(),
+			sharingUrl: this.sharingUrl,
+			linkHash: this.linkHash,
+			sharingRule: this.sharingRule,
+			context: 'calendar',
+			calendarSettings: {
+				weekHolidays: Util.config.week_holidays,
+				weekStart: Util.config.week_start,
+				workTimeStart: Util.config.work_time_start,
+				workTimeEnd: Util.config.work_time_end,
+			},
+			userInfo: this.userInfo,
+			settingsCollapsed: this.sharingSettingsCollapsed,
+			sortJointLinksByFrequentUse: this.sortJointLinksByFrequentUse,
+		});
 
 		if (!this.newDialog.isShown())
 		{

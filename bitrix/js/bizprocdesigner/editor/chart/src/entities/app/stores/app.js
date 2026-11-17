@@ -4,6 +4,8 @@ type AppState = {
 	isShowRightPanel: boolean;
 	isShownPreviewPanel: boolean;
 	isShownDebugBar: boolean;
+	isRulesPanelShown: boolean;
+	isDataInspectorPanelShown: boolean;
 };
 
 export const useAppStore = defineStore('bizprocdesigner-app-store', {
@@ -11,6 +13,8 @@ export const useAppStore = defineStore('bizprocdesigner-app-store', {
 		isShownRightPanel: false,
 		isShownPreviewPanel: false,
 		isShownDebugBar: false,
+		isRulesPanelShown: false,
+		isDataInspectorPanelShown: false,
 	}),
 	actions:
 	{
@@ -20,6 +24,8 @@ export const useAppStore = defineStore('bizprocdesigner-app-store', {
 		},
 		hideRightPanel(): void
 		{
+			this.isRulesPanelShown = false;
+			this.isDataInspectorPanelShown = false;
 			this.isShownRightPanel = false;
 			this.isShownPreviewPanel = false;
 		},
@@ -30,10 +36,6 @@ export const useAppStore = defineStore('bizprocdesigner-app-store', {
 		showPreviewPanel(): void
 		{
 			this.isShownPreviewPanel = true;
-		},
-		hidePreviewPanel(): void
-		{
-			this.isShownPreviewPanel = false;
 		},
 		showDebugBar(): void
 		{
@@ -46,6 +48,14 @@ export const useAppStore = defineStore('bizprocdesigner-app-store', {
 		toggleDebugBar(): void
 		{
 			this.isShownDebugBar = !this.isShownDebugBar;
+		},
+		toggleSettingsRulesPanel(isShown: boolean): void
+		{
+			this.isRulesPanelShown = isShown;
+		},
+		toggleDataInspectorPanel(): void
+		{
+			this.isDataInspectorPanelShown = !this.isDataInspectorPanelShown;
 		},
 		setDebugEnabled(value): void
 		{

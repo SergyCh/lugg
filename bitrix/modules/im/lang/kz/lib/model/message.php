@@ -2,7 +2,7 @@
 $MESS["MESSAGE_ENTITY_AUTHOR_ID_FIELD"] = "Автор";
 $MESS["MESSAGE_ENTITY_CHAT_ID_FIELD"] = "Чат идентификаторы";
 $MESS["MESSAGE_ENTITY_DATE_CREATE_FIELD"] = "Жасау уақыты";
-$MESS["MESSAGE_ENTITY_EMAIL_TEMPLATE_FIELD"] = "Пошталық қалып";
+$MESS["MESSAGE_ENTITY_EMAIL_TEMPLATE_FIELD"] = "Пошталық үлгі";
 $MESS["MESSAGE_ENTITY_ID_FIELD"] = "Бірегей идентификатор";
 $MESS["MESSAGE_ENTITY_IMPORT_ID_FIELD"] = "Сыртқы идентификатор";
 $MESS["MESSAGE_ENTITY_MESSAGE_FIELD"] = "Хабарлама";

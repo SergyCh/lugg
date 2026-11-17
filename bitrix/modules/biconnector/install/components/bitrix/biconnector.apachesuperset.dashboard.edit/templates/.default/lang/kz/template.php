@@ -1,4 +1,14 @@
 <?php
+$MESS["DASHBOARD_EDIT_AHA_TEXT"] = "Егер атауын өңдесеңіз, ол есеп құрастырушысында да жаңартылады — жоғалтпаңыз";
+$MESS["DASHBOARD_EDIT_AHA_TITLE"] = "Атауы өзгереді";
+$MESS["DASHBOARD_EDIT_ATTACHED_CARD_DETACH"] = "Ажырату";
+$MESS["DASHBOARD_EDIT_ATTACHED_CARD_TITLE"] = "Есеп есептер құрастырушысынан байланыстырылған";
+$MESS["DASHBOARD_EDIT_ATTACH_CANCEL"] = "Болдырмау";
+$MESS["DASHBOARD_EDIT_ATTACH_CONFIRM"] = "Байланыстыру";
+$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_SUBTITLE"] = "Олар есеп құрастырушысында бар, бірақ Битрикс24-ке жүктелмеген";
+$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_TITLE"] = "Байланыстырылмаған есептер";
+$MESS["DASHBOARD_EDIT_ATTACH_EMPTY_TITLE"] = "Барлық есептер Битрикс24-ке байланыстырылған";
+$MESS["DASHBOARD_EDIT_ATTACH_MENU_ITEM"] = "Есептерді құрастырушыдан байланыстыру";
 $MESS["DASHBOARD_EDIT_COVER"] = "Есеп мұқабасы";
 $MESS["DASHBOARD_EDIT_COVER_CHANGE"] = "Өзгерту";
 $MESS["DASHBOARD_EDIT_COVER_HINT"] = "Ұсынылатын өлшем 16:9, 10 МБ дейін";
@@ -18,4 +28,5 @@ $MESS["DASHBOARD_EDIT_PERIOD"] = "Кезең";
 $MESS["DASHBOARD_EDIT_PERIOD_FROM"] = "Кезеңнің басталуы";
 $MESS["DASHBOARD_EDIT_PERIOD_TO"] = "Кезеңнің соңы";
 $MESS["DASHBOARD_EDIT_SAVE_RESPONSE_ERROR"] = "Сақталған есеп деректерін алу мүмкін болмады. Қайталап көріңіз";
+$MESS["DASHBOARD_EDIT_TITLE_ATTACH_HINT"] = "Егер сіз мұнда атауды өзгертсеңіз, сақтағаннан кейін ол есеп құрастырушысында да жаңартылады";
 $MESS["DASHBOARD_EDIT_TOP_BLOCK"] = "Әріптестерге бұл есептің не туралы екенін түсінуді және оны басқалардан табуды жеңілдету үшін тақырып пен мұқабаны қосыңыз";

@@ -34,6 +34,7 @@ class DealProductRow
 		}
 
 		$connection = $manager->getDatabaseConnection();
+		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
 		$helper = $connection->getSqlHelper();
 
 		$discountForSql = [];
@@ -222,13 +223,13 @@ class DealProductRow
 		$result['crm_deal_product_row']['TABLE_DESCRIPTION_FULL'] = $messages['CRM_BIC_DEAL_PRODUCT_ROW_TABLE_DESCRIPTION_FULL'] ?? '';
 		foreach ($result['crm_deal_product_row']['FIELDS'] as $fieldCode => &$fieldInfo)
 		{
-			$fieldInfo['FIELD_DESCRIPTION'] = $messages['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_' . $fieldCode];
+			$fieldInfo['FIELD_DESCRIPTION'] = !empty($messages['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_' . $fieldCode]) ? $messages['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_' . $fieldCode] : $fieldCode;
 			if (!$fieldInfo['FIELD_DESCRIPTION'])
 			{
 				$fieldInfo['FIELD_DESCRIPTION'] = $fieldCode;
 			}
 
-			$fieldInfo['FIELD_DESCRIPTION_FULL'] = $messages['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_' . $fieldCode . '_FULL'] ?? '';
+			$fieldInfo['FIELD_DESCRIPTION_FULL'] = !empty($messages['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_' . $fieldCode . '_FULL']) ? $messages['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_' . $fieldCode . '_FULL'] : '';
 		}
 		unset($fieldInfo);
 	}
@@ -239,12 +240,17 @@ class DealProductRow
 		{
 			$parentProductQuery = self::getParentProductIdQuery();
 
+			// VALUE column in b_iblock_element_property is text; PR.PRODUCT_ID is int.
+			// Cast the subquery result to int so COALESCE/IFNULL types match on PostgreSQL.
+			/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
+			$castParentQuery = $parentProductQuery ? $helper->castToInt($parentProductQuery) : null;
+
 			return [
 				'FIELD_NAME' => 'IS1.NAME',
 				'FIELD_TYPE' => 'string',
 				'TABLE_ALIAS' => 'IS1',
 				'LEFT_JOIN' => [
-					'LEFT JOIN b_iblock_element IE ON IE.ID = ' . ($parentProductQuery ? $helper->getIsNullFunction($parentProductQuery, 'PR.PRODUCT_ID') : 'PR.PRODUCT_ID'),
+					'LEFT JOIN b_iblock_element IE ON IE.ID = ' . ($castParentQuery ? $helper->getIsNullFunction($castParentQuery, 'PR.PRODUCT_ID') : 'PR.PRODUCT_ID'),
 					'LEFT JOIN b_iblock_section IS1 ON IS1.ID = IE.IBLOCK_SECTION_ID',
 				],
 			];
@@ -262,12 +268,15 @@ class DealProductRow
 		{
 			$parentProductQuery = self::getParentProductIdQuery();
 
+			/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
+			$castParentQuery = $parentProductQuery ? $helper->castToInt($parentProductQuery) : null;
+
 			return [
 				'FIELD_NAME' => 'IS2.NAME',
 				'FIELD_TYPE' => 'string',
 				'TABLE_ALIAS' => 'IS2',
 				'LEFT_JOIN' => [
-					'LEFT JOIN b_iblock_element IE ON IE.ID = ' . ($parentProductQuery ? $helper->getIsNullFunction($parentProductQuery, 'PR.PRODUCT_ID') : 'PR.PRODUCT_ID'),
+					'LEFT JOIN b_iblock_element IE ON IE.ID = ' . ($castParentQuery ? $helper->getIsNullFunction($castParentQuery, 'PR.PRODUCT_ID') : 'PR.PRODUCT_ID'),
 					'LEFT JOIN b_iblock_section IS1 ON IS1.ID = IE.IBLOCK_SECTION_ID',
 					'LEFT JOIN b_iblock_section IS2 ON IS2.ID = IS1.IBLOCK_SECTION_ID',
 				],
@@ -286,12 +295,15 @@ class DealProductRow
 		{
 			$parentProductQuery = self::getParentProductIdQuery();
 
+			/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
+			$castParentQuery = $parentProductQuery ? $helper->castToInt($parentProductQuery) : null;
+
 			return [
 				'FIELD_NAME' => 'IS3.NAME',
 				'FIELD_TYPE' => 'string',
 				'TABLE_ALIAS' => 'IS3',
 				'LEFT_JOIN' => [
-					'LEFT JOIN b_iblock_element IE ON IE.ID = ' . ($parentProductQuery ? $helper->getIsNullFunction($parentProductQuery, 'PR.PRODUCT_ID') : 'PR.PRODUCT_ID'),
+					'LEFT JOIN b_iblock_element IE ON IE.ID = ' . ($castParentQuery ? $helper->getIsNullFunction($castParentQuery, 'PR.PRODUCT_ID') : 'PR.PRODUCT_ID'),
 					'LEFT JOIN b_iblock_section IS1 ON IS1.ID = IE.IBLOCK_SECTION_ID',
 					'LEFT JOIN b_iblock_section IS2 ON IS2.ID = IS1.IBLOCK_SECTION_ID',
 					'LEFT JOIN b_iblock_section IS3 ON IS3.ID = IS2.IBLOCK_SECTION_ID',

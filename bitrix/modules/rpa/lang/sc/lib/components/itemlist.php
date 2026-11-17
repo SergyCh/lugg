@@ -1,6 +1,0 @@
-<?
-$MESS["RPA_ACCESS_DENIED"] = "您没有权限查看此工作流。";
-$MESS["RPA_FILTER_PRESET_FINAL"] = "已完成";
-$MESS["RPA_FILTER_PRESET_IN_WORK"] = "进行中";
-$MESS["RPA_FILTER_PRESET_MY"] = "我的";
-?>

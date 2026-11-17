@@ -2,7 +2,7 @@
 $MESS["CLIENT_REQUISITES_ADDRESS_SHOW_ADDRESS"] = "Мекенжайды көрсету";
 $MESS["REQUISITE_LABEL_DETAILS_SELECT"] = "таңдау";
 $MESS["REQUISITE_LABEL_DETAILS_TEXT"] = "толығырақ";
-$MESS["REQUISITE_LIST_EMPTY_PRESET_LIST"] = "Деректеме қалыптары табылмады";
+$MESS["REQUISITE_LIST_EMPTY_PRESET_LIST"] = "Деректеме үлгілері табылмады";
 $MESS["REQUISITE_LIST_ITEM_DELETE_CONFIRMATION_CONTENT"] = "Сіз шынымен деректемелерді және онымен байланысты мекенжайларды жойғыңыз келе ме?";
 $MESS["REQUISITE_LIST_ITEM_DELETE_CONFIRMATION_TITLE"] = "Деректемені жою";
 $MESS["REQUISITE_LIST_ITEM_ERROR_CAPTION"] = "Қате";

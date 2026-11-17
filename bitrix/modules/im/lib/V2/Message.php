@@ -52,7 +52,7 @@ use Bitrix\Im\V2\Permission\ChatActionAccessCheckable;
 /**
  * Chat version #2
  */
-class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, PopupDataAggregatable, DateFilterable, AccessCheckable, ChatActionAccessCheckable
+class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, PopupDataAggregatable, DateFilterable, AccessCheckable, ChatActionAccessCheckable, ChatHolder
 {
 	use FieldAccessImplementation;
 	use ActiveRecordImplementation
@@ -142,8 +142,12 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 
 	protected ?bool $isViewed = null;
 
+	protected ?int $viewedCount = null;
+
 	/** Message additional parameters. */
 	protected Params $params;
+
+	protected ?Message $replyMessage = null;
 
 	/**
 	 * Message file attachments
@@ -441,6 +445,21 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 		return $this->getParams()->get(Params::REPLY_ID)->getValue();
 	}
 
+	public function getReplyMessage(): ?Message
+	{
+		if ($this->replyMessage !== null)
+		{
+			return $this->replyMessage;
+		}
+
+		if ($this->getReplyId() !== null)
+		{
+			$this->replyMessage = new Message($this->getReplyId());
+		}
+
+		return $this->replyMessage;
+	}
+
 	public function hasReply(): bool
 	{
 		return $this->getParams()->isSet(Params::REPLY_ID);
@@ -502,6 +521,26 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 	public function isViewedByOthers(): bool
 	{
 		return $this->isNotifyRead() ?? false;
+	}
+
+	public function setViewedCount(int $viewedCount): self
+	{
+		$this->viewedCount = $viewedCount;
+
+		return $this;
+	}
+
+	public function getViewedCount(): int
+	{
+		if ($this->viewedCount !== null)
+		{
+			return $this->viewedCount;
+		}
+
+		$provider = ServiceLocator::getInstance()->get(ViewProvider::class);
+		$this->viewedCount = $provider->getViewedCount($this->getMessageId());
+
+		return $this->viewedCount;
 	}
 
 	public function setBotId(int $botId): self
@@ -639,12 +678,22 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 	 */
 	public function getFileIds(): array
 	{
+		$fileIds = [];
 		if ($this->getParams()->isSet(Params::FILE_ID))
 		{
-			return $this->getParams()->get(Params::FILE_ID)->getValue();
+			$fileIds = $this->getParams()->get(Params::FILE_ID)->getValue();
 		}
 
-		return [];
+		if ($this->getBlocksBuilder() !== null)
+		{
+			$builderFiles = $this->getBlocksBuilder()->getFiles();
+			foreach ($builderFiles as $fileId)
+			{
+				$fileIds[] = $fileId;
+			}
+		}
+
+		return $fileIds;
 	}
 
 	/**
@@ -652,9 +701,7 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 	 */
 	public function hasFiles(): bool
 	{
-		return
-			$this->getParams()->isSet(Params::FILE_ID)
-			&& ($this->getParams()->get(Params::FILE_ID)->count() > 0);
+		return !empty($this->getFileIds());
 	}
 
 	/**
@@ -1842,7 +1889,7 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 			&& !$this->getParams()->isSet(Params::KEYBOARD)
 			&& !$this->getParams()->isSet(Params::ATTACH)
 			&& !$this->getParams()->isSet(Params::STICKER_PARAMS)
-			&& !$this->getParams()->isSet(Params::BLOCKS_BUILDER)
+			&& !$this->getParams()->isSet(Params::BLOCK)
 		);
 	}
 
@@ -1902,7 +1949,7 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 			'forward' => $this->getForwardInfo(),
 			'params' => $this->getEnrichedParams(!$messageShortInfo)->toRestFormat(),
 			'viewedByOthers' => $this->isViewedByOthers(),
-			'builder' => $this->getBlocksBuilder(),
+			'block' => $this->getBlocksBuilder(),
 		];
 		$rest = $onlyCommonRest;
 
@@ -1912,6 +1959,11 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 				'unread' => $this->isUnread(),
 				'viewed' => $this->isViewed(),
 			]);
+
+			if (!$messageShortInfo)
+			{
+				$rest['viewedCount'] = $this->getViewedCount();
+			}
 		}
 
 		return $rest;
@@ -2038,10 +2090,18 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 			;
 		}
 
+		$rolesData = $roleManager->getRoles($roles);
+		if ($rolesData !== null && $chat instanceof Im\V2\Chat\GroupChat)
+		{
+			$rolesData = (new Im\V2\Integration\AI\ProjectCopilotPrompts())
+				->substituteForChats($rolesData, [$chat])
+			;
+		}
+
 		return [
 			'chats' => $chatData,
 			'messages' => $messageRole ? [['id' => $this->getId(), 'role' => $messageRole]] : null,
-			'roles' => $roleManager->getRoles($roles),
+			'roles' => $rolesData,
 			'engines' => $engineData,
 		];
 	}
@@ -2179,14 +2239,18 @@ class Message implements ArrayAccess, RegistryEntry, ActiveRecord, RestEntity, P
 
 	public function getBlocksBuilder(): ?BlocksBuilder
 	{
-		$this->builder ??= $this->getParams()->get(Params::BLOCKS_BUILDER)->getValue();
+		$this->builder ??= $this->getParams()->get(Params::BLOCK)->getValue();
 		return $this->builder;
 	}
 
 	public function setBlocksBuilder(?BlocksBuilder $builder): self
 	{
-		$this->getParams()->get(Params::BLOCKS_BUILDER)->setValue($builder);
+		$this->getParams()->get(Params::BLOCK)->setValue($builder);
 		$this->builder = $builder;
+		if ($builder !== null)
+		{
+			$this->setMessage($builder?->getPayloadText());
+		}
 
 		return $this;
 	}

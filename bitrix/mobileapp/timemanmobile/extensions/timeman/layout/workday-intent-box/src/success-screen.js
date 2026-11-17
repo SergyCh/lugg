@@ -15,9 +15,9 @@ jn.define('timeman/layout/workday-intent-box/src/success-screen', (require, expo
 	{
 		static getContentHeight(intentId, chatIdWithAiAdvice)
 		{
-			const hasBanner = SuccessScreen.isWithChat(intentId, chatIdWithAiAdvice);
+			const hasGpt = SuccessScreen.isWithChat(intentId, chatIdWithAiAdvice);
 
-			return StatusBox.getContentHeight({ hasAutoReport: hasBanner, hasTitle: true });
+			return StatusBox.getContentHeight({ hasGpt, hasTitle: true });
 		}
 
 		static isWithChat(intentId, chatIdWithAiAdvice)
@@ -45,9 +45,6 @@ jn.define('timeman/layout/workday-intent-box/src/success-screen', (require, expo
 			const { intentId, intentImage, parentWidget } = this.props;
 
 			return new StatusBox({
-				style: {
-					opacity: 0,
-				},
 				header: Loc.getMessage('TIMEMANMOBILE_SUCCESS_SCREEN_HEADER'),
 				title: Loc.getMessage(`TIMEMANMOBILE_SUCCESS_SCREEN_TITLE_${intentId}`),
 				imageUri: intentImage,

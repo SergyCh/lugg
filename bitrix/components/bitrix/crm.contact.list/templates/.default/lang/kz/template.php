@@ -87,7 +87,7 @@ $MESS["CRM_CONTACT_REBUILD_SECURITY_ATTRS_DLG_TITLE"] = "Қолжетімділ�
 $MESS["CRM_CONTACT_RQ_TX"] = "Неғұрлым ыңғайлы жұмыс істеу үшін  <a id=\"#ID#\" href=\"#URL#\">шоттарда толтырылған деректемелерді</a> байланыстарға аудару ұсынылады. Бұл байланысты таңдағаннан кейін оларды жаңа шоттарға автоматты түрде қоюға мүмкіндік береді.";
 $MESS["CRM_CONTACT_RQ_TX_PROC_DLG_DLG_SUMMARY"] = "Деректемелерді шоттардан байланыстарға тасымалдау жүргізіледі. Бұл операцияны орындау ұзақ уақыт алуы мүмкін.";
 $MESS["CRM_CONTACT_RQ_TX_PROC_DLG_TITLE"] = "Деректемелерді тасымалдау";
-$MESS["CRM_CONTACT_RQ_TX_SELECTOR_FIELD"] = "Деректеме қалпы";
+$MESS["CRM_CONTACT_RQ_TX_SELECTOR_FIELD"] = "Деректеме үлгісі";
 $MESS["CRM_CONTACT_RQ_TX_SELECTOR_TITLE"] = "Деректемелерді тасымалдауды баптау";
 $MESS["CRM_CONTACT_SHOW"] = "Байланысты қарау";
 $MESS["CRM_CONTACT_SHOW_TEXT"] = "Қарау";

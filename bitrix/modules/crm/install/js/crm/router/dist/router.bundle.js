@@ -8,6 +8,7 @@ this.BX = this.BX || {};
 	class ListViewTypes {
 		static KANBAN = 'KANBAN';
 		static LIST = 'LIST';
+		static ACTIVITY = 'ACTIVITY';
 	}
 	/**
 	 * @memberOf BX.Crm
@@ -146,6 +147,8 @@ this.BX = this.BX || {};
 			let template = null;
 			if (currentListView === ListViewTypes.KANBAN) {
 				template = this.getTemplate('bitrix:crm.item.kanban', entityTypeId);
+			} else if (currentListView === ListViewTypes.ACTIVITY) {
+				template = this.getTemplate('bitrix:crm.item.activities', entityTypeId);
 			} else {
 				template = this.getTemplate('bitrix:crm.item.list', entityTypeId);
 			}

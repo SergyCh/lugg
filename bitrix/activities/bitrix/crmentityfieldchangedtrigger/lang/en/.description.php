@@ -15,3 +15,5 @@ $MESS["BP_CRM_ORDER_FCT_DESCR_DESCR"] = "Triggered after Order field is changed.
 $MESS["BP_CRM_ORDER_FCT_DESCR_NAME"] = "Order field updated";
 $MESS["BP_CRM_QUOTE_FCT_DESCR_DESCR"] = "Triggered after Estimate field is changed.";
 $MESS["BP_CRM_QUOTE_FCT_DESCR_NAME"] = "Estimate status updated";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_DESCR"] = "Triggered after an Invoice field is changed.";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME"] = "Invoice field changed";

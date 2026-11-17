@@ -1,5 +1,6 @@
 import { toValue, computed } from 'ui.vue3';
 import { useBlockDiagram } from './block-diagram';
+import { useTransientHighlightedBlocks } from './transient-highlighted-blocks';
 import { getCanvasRect, shouldRetainPortGeometry, collectModelPortIds } from '../utils';
 import { PORT_POSITION } from '../constants';
 import type { DiagramBlockId, DiagramPortId } from '../types';
@@ -32,16 +33,17 @@ export function usePortState(options): UsePortState
 		portsRectMap,
 		portsValidationsFnMap,
 		virtualPortsMap,
-		highlitedBlockIds,
 		movingBlockId,
 		isDisabledBlockDiagram,
 		updatePortSegmentSizes,
+		touchPortsGeometry,
 		portMounted,
 		validPortsMap,
 		isRenderOptimizationAvailable,
 		blockIdsInModel,
 		getBlockById,
 	} = useBlockDiagram();
+	const { isBlockVisuallyHighlighted } = useTransientHighlightedBlocks();
 
 	const isMaybePortForNewConnection = computed((): boolean => {
 		const hasBlock = toValue(validPortsMap).has(toValue(block).id);
@@ -56,8 +58,11 @@ export function usePortState(options): UsePortState
 		return toValue(isDisabledBlockDiagram);
 	});
 
+	// The ports follow the visual highlight of their block through both channels of it, the user
+	// selection and the temporary highlight of a block being played back — the same check the block
+	// itself uses (block-state.js). The name is kept: it belongs to the public usePortState API.
 	const isIncludedPortInSelectedBlock = computed((): boolean => {
-		return toValue(highlitedBlockIds).includes(toValue(block).id);
+		return isBlockVisuallyHighlighted(toValue(block).id);
 	});
 
 	const isIncludedPortInMovingBlock = computed((): boolean => {
@@ -120,16 +125,18 @@ export function usePortState(options): UsePortState
 			secondSegmentSize: 0,
 			secondSegmentSizeWithoutOffset: 0,
 		};
+
+		touchPortsGeometry();
 	}
 
 	function deletePortRect(blockId: DiagramBlockId, portId: DiagramPortId): void
 	{
-		if (!(blockId in toValue(portsRectMap)))
+		const portsMap = toValue(portsRectMap)[blockId];
+
+		if (!portsMap || !(portId in portsMap))
 		{
 			return;
 		}
-
-		const portsMap = toValue(portsRectMap)[blockId];
 
 		if (Object.keys(portsMap).length === 1)
 		{
@@ -137,8 +144,10 @@ export function usePortState(options): UsePortState
 		}
 		else
 		{
-			delete toValue(portsMap)[portId];
+			delete portsMap[portId];
 		}
+
+		touchPortsGeometry();
 	}
 
 	function addValidationFn(): void

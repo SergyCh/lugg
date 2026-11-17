@@ -33,7 +33,7 @@ export const RootApp = {
 				:initialAccessRights="initialAccessRights"
 				:mode="mode"
 				:closeDialog="closeDialog"
-				:isPublic="isPublic"
+				v-model:isPublic="isPublic"
 			/>
 		</SharingAccessWrapper>
 	`,

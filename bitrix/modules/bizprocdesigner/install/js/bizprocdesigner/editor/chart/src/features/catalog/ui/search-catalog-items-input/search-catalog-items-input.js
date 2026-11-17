@@ -1,14 +1,15 @@
-import './search-catalog-items-input.css';
+import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import {
 	mapWritableState,
 	mapActions,
 } from 'ui.vue3.pinia';
+
 import {
-	HeaderSearchLayoutSetup,
 	TextInput,
 	useCatalogStore,
 } from '../../../../entities/catalog';
-import { BIcon, Outline } from 'ui.icon-set.api.vue';
+
+import './search-catalog-items-input.css';
 
 // @vue/component
 export const SearchCatalogItemsInput = {

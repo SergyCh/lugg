@@ -15,3 +15,5 @@ $MESS["BP_CRM_ORDER_FCT_DESCR_DESCR"] = "Wird ausgelöst, wenn das Feld Bestellu
 $MESS["BP_CRM_ORDER_FCT_DESCR_NAME"] = "Feld Bestellung aktualisiert";
 $MESS["BP_CRM_QUOTE_FCT_DESCR_DESCR"] = "Wird ausgelöst, wenn ein Angebotsfeld geändert wird.";
 $MESS["BP_CRM_QUOTE_FCT_DESCR_NAME"] = "Angebotsstatus aktualisiert";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_DESCR"] = "Wird ausgelöst, wenn ein Rechnungsfeld geändert wird.";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME"] = "Rechnungsfeld geändert";

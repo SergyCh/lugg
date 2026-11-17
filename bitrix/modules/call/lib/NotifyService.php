@@ -3,6 +3,7 @@
 namespace Bitrix\Call;
 
 use Bitrix\Call\Integration\AI\ChatMessage;
+use Bitrix\Call\Analytics\CloudRecordAnalytics;
 use Bitrix\Call\Analytics\FollowUpAnalytics;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\ChatFactory;
@@ -26,6 +27,7 @@ class NotifyService
 		MESSAGE_TYPE_DECLINED = 'DECLINED',
 		MESSAGE_TYPE_BUSY = 'BUSY',
 		MESSAGE_TYPE_MISSED = 'MISSED',
+		MESSAGE_TYPE_CANCELLED = 'CANCELLED',
 		MESSAGE_TYPE_ERROR = 'ERROR',
 		MESSAGE_TYPE_AI_OVERVIEW = 'AI_OVERVIEW',
 		MESSAGE_TYPE_AI_START = 'AI_START',
@@ -35,7 +37,8 @@ class NotifyService
 		MESSAGE_TYPE_AI_DESTROY = 'AI_DESTROY',
 		MESSAGE_TYPE_AUDIO_RECORD = 'AUDIO_RECORD',
 		MESSAGE_TYPE_CLOUD_RECORD_PREPARE = 'CLOUD_RECORD_PREPARE',
-		MESSAGE_TYPE_CLOUD_RECORD_READY = 'CLOUD_RECORD_READY'
+		MESSAGE_TYPE_CLOUD_RECORD_READY = 'CLOUD_RECORD_READY',
+		MESSAGE_TYPE_NEW_USER_LIMIT = 'NEW_USER_LIMIT'
 	;
 
 	public const ADMIN_NOTIFICATION_TAG = 'call_registration';
@@ -70,8 +73,8 @@ class NotifyService
 		{
 			if (
 				$checkDuplicateDepth <= 0
-				||
-				$this->findMessage($chat->getId(), $call->getId(), self::MESSAGE_TYPE_AI_FAILED, $checkDuplicateDepth) === null
+				|| $error->isAiGeneratedError()
+				|| $this->findMessage($chat->getId(), $call->getId(), self::MESSAGE_TYPE_AI_FAILED, $checkDuplicateDepth) === null
 			)
 			{
 				$message = ChatMessage::generateTaskFailedMessage($call->getId(), $error, $chat);
@@ -208,6 +211,17 @@ class NotifyService
 
 	public function findMessage(int $chatId, int $callId, string $messageType, int $depth = 100): ?Message
 	{
+		return $this->findMessageByParams($chatId, ['CALL_ID' => $callId, 'MESSAGE_TYPE' => $messageType], $depth);
+	}
+
+	/**
+	 * @param int $chatId
+	 * @param array $messageParams
+	 * @param int $depth
+	 * @return Message|null
+	 */
+	public function findMessageByParams(int $chatId, array $messageParams, int $depth = 100): ?Message
+	{
 		$messages = MessageCollection::find(['CHAT_ID' => $chatId], ['ID' => 'DESC'], $depth);
 		if ($messages->count() === 0)
 		{
@@ -219,34 +233,44 @@ class NotifyService
 		foreach ($messages as $message)
 		{
 			$params = $message->getParams();
+			if (!$params->isSet(Params::COMPONENT_PARAMS))
+			{
+				continue;
+			}
 
-			/** @see \Bitrix\Call\Integration\Chat::onStateChange */
+			$componentParams = $params->get(Params::COMPONENT_PARAMS)->getValue();
 			if (
-				$params->isSet(Params::COMPONENT_PARAMS)
-				&& isset($params->get(Params::COMPONENT_PARAMS)->getValue()['MESSAGE_TYPE'])
-				&& $params->get(Params::COMPONENT_PARAMS)->getValue()['CALL_ID'] == $callId
+				!isset($componentParams['CALL_ID'], $componentParams['MESSAGE_TYPE'])
+				|| $componentParams['CALL_ID'] != $messageParams['CALL_ID']
 			)
 			{
-				if ($params->get(Params::COMPONENT_PARAMS)->getValue()['MESSAGE_TYPE'] == $messageType)
+				continue;
+			}
+
+			$allMatched = true;
+			foreach ($messageParams as $key => $value)
+			{
+				if (!isset($componentParams[$key]) || $componentParams[$key] != $value)
 				{
-					return $message;
-				}
-				if ($params->get(Params::COMPONENT_PARAMS)->getValue()['MESSAGE_TYPE'] == self::MESSAGE_TYPE_START)
-				{
+					$allMatched = false;
 					break;
 				}
+			}
+
+			if ($allMatched)
+			{
+				return $message;
+			}
+
+			if ($componentParams['MESSAGE_TYPE'] === self::MESSAGE_TYPE_START)
+			{
+				break;
 			}
 		}
 
 		return null;
 	}
 
-	/**
-	 * @param int $chatId
-	 * @param int $callId
-	 * @param int $depth
-	 * @return MessageCollection<Message>
-	 */
 	public function findMessagesForCall(int $chatId, int $callId, int $depth = 100): MessageCollection
 	{
 		$result = new MessageCollection();
@@ -299,58 +323,30 @@ class NotifyService
 			return;
 		}
 
-		if ($this->findMessage($chat->getId(), $call->getId(), self::MESSAGE_TYPE_CLOUD_RECORD_READY) !== null)
+		$existingMessage = $this->findMessageByParams(
+			$chat->getId(),
+			[
+				'CALL_ID' => $call->getId(),
+				'MESSAGE_TYPE' => self::MESSAGE_TYPE_CLOUD_RECORD_READY,
+				'TRACK_ID' => $track->getId(),
+			]
+		);
+		if ($existingMessage !== null)
 		{
 			return;
 		}
 
-		$userId = $call->getActionUserId() ?: $call->getInitiatorId();
-
-		if ($track->getFileId() && !$track->getDiskFileId())
+		if (!$track->getDiskFileId())
 		{
-			$diskFileIds = \CIMDisk::UploadFileFromMain(
-				$call->getChatId(),
-				[$track->getFileId()],
-				$userId
-			);
-
-			if (!$diskFileIds || empty($diskFileIds[0]))
+			$diskResult = $track->attachToDisk();
+			if (!$diskResult->isSuccess())
 			{
+				(new CloudRecordAnalytics($call))->addSendMessage($track, 'disk_upload_error');
 				return;
 			}
-
-			$diskFileId = $diskFileIds[0];
-			$track->setDiskFileId($diskFileId);
-			$track->save();
 		}
 
-		if ($track->getDiskFileId())
-		{
-			\CIMDisk::UploadFileFromDisk(
-				$call->getChatId(),
-				['upload' . $track->getDiskFileId()],
-				'',
-				['USER_ID' => $userId]
-			);
-		}
-
-		$downloadUrl = null;
-		if ($track->getDiskFileId() && \Bitrix\Main\Loader::includeModule('disk'))
-		{
-			$diskFile = \Bitrix\Disk\File::getById($track->getDiskFileId());
-			if ($diskFile)
-			{
-				$urlManager = \Bitrix\Disk\Driver::getInstance()->getUrlManager();
-				$downloadUrl = $urlManager->getUrlForDownloadFile($diskFile, true);
-			}
-		}
-
-		if (!$downloadUrl)
-		{
-			$downloadUrl = $track->getUrl(true, true);
-		}
-
-		$message = CallChatMessage::makeCloudRecordReadyMessage($call, $chat, $downloadUrl);
+		$message = CallChatMessage::makeCloudRecordReadyMessage($call, $chat, $track);
 
 		$sendingConfig = (new SendingConfig())
 			->enableSkipCounterIncrements()
@@ -359,6 +355,8 @@ class NotifyService
 		$context = (new Context())->setUser($call->getInitiatorId());
 
 		$this->sendMessageDeferred($chat, $message, $sendingConfig, $context);
+
+		(new CloudRecordAnalytics($call))->addSendMessage($track);
 	}
 
 	public function sendAudioRecordMessage(Call $call): self
@@ -375,7 +373,7 @@ class NotifyService
 		if ($chat->getId() > 0)
 		{
 			// Check if audio record message already exists in chat
-			if ($this->findMessage($chat->getId(), $call->getId(), self::MESSAGE_TYPE_AUDIO_RECORD, 10) === null)
+			if ($this->findMessage($chat->getId(), $call->getId(), self::MESSAGE_TYPE_AUDIO_RECORD) === null)
 			{
 				$messages = ChatMessage::generateAudioRecordMessages($call, $chat);
 				if (!empty($messages))

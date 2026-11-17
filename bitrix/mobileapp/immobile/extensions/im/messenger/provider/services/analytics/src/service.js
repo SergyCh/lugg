@@ -25,6 +25,7 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 	const { VoteAnalytics } = require('im/messenger/provider/services/analytics/vote');
 	const { MessageCreateMenu } = require('im/messenger/provider/services/analytics/message-create-menu');
 	const { ChatOpen } = require('im/messenger/provider/services/analytics/chat-open');
+	const { Suggests } = require('im/messenger/provider/services/analytics/suggests');
 	const { ChatPin } = require('im/messenger/provider/services/analytics/chat-pin');
 	const { NavigationTab } = require('im/messenger/provider/services/analytics/navigation-tab');
 	const { AudioAnalytics } = require('im/messenger/provider/services/analytics/src/audio');
@@ -38,6 +39,8 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 	const { SearchAnalytics } = require('im/messenger/provider/services/analytics/src/search');
 	const { RecentAnalytics } = require('im/messenger/provider/services/analytics/src/recent');
 	const { MessageMenu } = require('im/messenger/provider/services/analytics/src/message-menu');
+	const { FolderAnalytics } = require('im/messenger/provider/services/analytics/src/folder');
+	const { GuestAnalytics } = require('im/messenger/provider/services/analytics/src/guest');
 
 	/** @type {AnalyticsService} */
 	let instance = null;
@@ -85,6 +88,8 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 		#messageCreateMenu;
 		/** @type {ChatOpen} */
 		#chatOpen;
+		/** @type {Suggests} */
+		#suggests;
 		/** @type {ChatPin} */
 		#chatPin;
 		/** @type {NavigationTab} */
@@ -107,6 +112,10 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 		#search;
 		/** @type {MessageMenu} */
 		#messageMenu;
+		/** @type {FolderAnalytics} */
+		#folder;
+		/** @type {GuestAnalytics} */
+		#guest;
 
 		static getInstance()
 		{
@@ -251,6 +260,17 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 			return this.#chatOpen;
 		}
 
+		/**
+		 * @protected
+		 * @return {Suggests}
+		 */
+		get suggests()
+		{
+			this.#suggests = this.#suggests ?? new Suggests();
+
+			return this.#suggests;
+		}
+
 		/** @protected */
 		get chatPin()
 		{
@@ -354,6 +374,30 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 			this.#messageMenu = this.#messageMenu ?? new MessageMenu();
 
 			return this.#messageMenu;
+		}
+
+		/** @protected */
+		get guest()
+		{
+			this.#guest = this.#guest ?? new GuestAnalytics();
+
+			return this.#guest;
+		}
+
+		/**
+		 * @param {DialogId} dialogId
+		 */
+		sendCopyGuestLink(dialogId)
+		{
+			return this.guest.sendCopyGuestLink(dialogId);
+		}
+
+		/**
+		 * @param {DialogId} dialogId
+		 */
+		sendViewJoinPopup(dialogId)
+		{
+			return this.guest.sendViewJoinPopup(dialogId);
 		}
 
 		/**
@@ -495,13 +539,15 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 			return this.chatPin.sendPinChatNotes();
 		}
 
+
 		/**
 		 * @param {DialogId} dialogId
-		 * @param {string} section
+		 * @param {string} [context]
+		 * @param {ModesState} [modesState]
 		 */
-		sendOpenCopilotDialog({ dialogId, context })
+		sendOpenCopilotDialog({ dialogId, context, modesState })
 		{
-			return this.chatOpen.sendOpenCopilotDialog({ dialogId, context });
+			return this.chatOpen.sendOpenCopilotDialog({ dialogId, context, modesState });
 		}
 
 		/**
@@ -807,6 +853,44 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 		}
 
 		/**
+		 * @param {DialogId} dialogId
+		 * @param {ModesState} [modesState]
+		 */
+		sendSuggestsShow({ dialogId, modesState })
+		{
+			this.suggests.sendSuggestsShow({ dialogId, modesState });
+		}
+
+		/**
+		 * @param {DialogId} dialogId
+		 * @param {string} suggestText
+		 * @param {ModesState} [modesState]
+		 */
+		sendSuggestsClick({ dialogId, suggestText, modesState })
+		{
+			this.suggests.sendSuggestsClick({ dialogId, suggestText, modesState });
+		}
+
+		/**
+		 * @param {DialogId} dialogId
+		 * @param {string} mode - one of Analytics.ChatMode
+		 * @param {ModesState} [modesState]
+		 */
+		sendModeChange({ dialogId, mode, modesState })
+		{
+			this.assistantButtonAnalytics.sendModeChange({ dialogId, mode, modesState });
+		}
+
+		/**
+		 * @param {DialogId} dialogId
+		 * @param {ModesState} [modesState]
+		 */
+		sendRoleChange({ dialogId, modesState })
+		{
+			this.assistantButtonAnalytics.sendRoleChange({ dialogId, modesState });
+		}
+
+		/**
 		 * @param {string|number} dialogId
 		 */
 		sendAnalyticsExpandReactionList(dialogId)
@@ -888,6 +972,70 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 		{
 			this.searchAnalytics.sendSelectSearchResult(position);
 		}
+
+		/**
+		 * @return {FolderAnalytics}
+		 */
+		get folderAnalytics()
+		{
+			this.#folder = this.#folder ?? new FolderAnalytics();
+
+			return this.#folder;
+		}
+
+		/**
+		 * @param {string} subSection
+		 */
+		sendClickCreateFolder(subSection)
+		{
+			this.folderAnalytics.sendClickCreateFolder(subSection);
+		}
+
+		/**
+		 * @param {object} params
+		 * @param {number} params.folderId
+		 * @param {string} params.subSection
+		 */
+		sendClickDeleteFolder({ folderId, subSection })
+		{
+			this.folderAnalytics.sendClickDelete({ folderId, subSection });
+		}
+
+		/**
+		 * @param {object} params
+		 * @param {DialogId} params.dialogId
+		 * @param {string} params.subSection
+		 */
+		sendAddToFolder({ dialogId, subSection })
+		{
+			this.folderAnalytics.sendAddToFolder({ dialogId, subSection });
+		}
+
+		/**
+		 * @param {string} subSection
+		 */
+		sendOpenFolderList(subSection)
+		{
+			this.folderAnalytics.sendOpenList(subSection);
+		}
+
+		/**
+		 * @param {string} subSection
+		 */
+		sendClickEditFolder(subSection)
+		{
+			this.folderAnalytics.sendClickEdit(subSection);
+		}
+
+		/**
+		 * @param {object} params
+		 * @param {number} params.folderId
+		 */
+		sendOpenFolder({ folderId })
+		{
+			this.folderAnalytics.sendOpenFolder({ folderId });
+		}
+
 	}
 
 	module.exports = { AnalyticsService };

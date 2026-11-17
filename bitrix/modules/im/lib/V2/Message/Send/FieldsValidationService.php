@@ -9,6 +9,7 @@ use Bitrix\Im\V2\Message\BlocksBuilder\BuilderService;
 use Bitrix\Im\V2\Message\MessageError;
 use Bitrix\Im\V2\Message\Param\ParamError;
 use Bitrix\Im\V2\Message\Params;
+use Bitrix\Im\V2\Message\Reply\ReplyValidator;
 use Bitrix\Im\V2\Message\Sticker\PackType;
 use Bitrix\Im\V2\Message\Sticker\StickerError;
 use Bitrix\Im\V2\Message\Sticker\StickerService;
@@ -28,7 +29,7 @@ class FieldsValidationService
 		'COPILOT',
 		'STICKER_PARAMS',
 		'AI_ASSISTANT',
-		'BUILDER',
+		'BLOCK',
 	];
 
 	private Chat $chat;
@@ -71,7 +72,7 @@ class FieldsValidationService
 				'COPILOT' => $this->checkCopilot(),
 				'STICKER_PARAMS' => $this->checkStickerParams(),
 				'AI_ASSISTANT' => $this->checkAiAssistant(),
-				'BUILDER' => $this->checkBuilder(),
+				'BLOCK' => $this->checkBlock(),
 			};
 
 			if (!$result->isSuccess())
@@ -91,7 +92,7 @@ class FieldsValidationService
 				!isset($this->fields['MESSAGE'])
 				&& !isset($this->fields['ATTACH'])
 				&& !isset($this->fields['STICKER_PARAMS'])
-				&& !isset($this->fields['BUILDER'])
+				&& !isset($this->fields['BLOCK'])
 			)
 			{
 				return true;
@@ -114,7 +115,7 @@ class FieldsValidationService
 					$this->fields['PARAMS'][Params::COPILOT_PROMPT_CODE] = $item;
 				}
 
-				if ($key === 'reasoning' && Features::get()->isCopilotReasoningAvailable)
+				if ($key === 'reasoning')
 				{
 					$this->fields['PARAMS'][Params::COPILOT_REASONING] = $item === 'Y' ? 'Y' : 'N';
 				}
@@ -173,7 +174,7 @@ class FieldsValidationService
 		{
 			return $result;
 		}
-		elseif (isset($this->fields['BUILDER']))
+		elseif (isset($this->fields['BLOCK']))
 		{
 			return $result;
 		}
@@ -349,31 +350,23 @@ class FieldsValidationService
 
 	private function checkReply(): Result
 	{
-		$result = new Result();
+		$replyId = isset($this->fields['REPLY_ID']) ? (int)$this->fields['REPLY_ID'] : 0;
 
-		if (!isset($this->fields['REPLY_ID']) || (int)$this->fields['REPLY_ID'] <= 0)
+		$validator = new ReplyValidator();
+		$validationResult = $validator->validate($replyId, $this->chat);
+
+		if (!$validationResult->isSuccess())
 		{
-			return $result;
+			return $validationResult;
 		}
 
-		$message = new \Bitrix\Im\V2\Message((int)$this->fields['REPLY_ID']);
-		$messageAccess = $message->checkAccess();
-		if (!$messageAccess->isSuccess())
+		$validated = $validationResult->getResult();
+		if (isset($validated['REPLY_ID']))
 		{
-			return $result->addErrors($messageAccess->getErrors());
+			$this->fields['PARAMS']['REPLY_ID'] = (int)$validated['REPLY_ID'];
 		}
 
-		if ($message->getChat()->getId() !== $this->chat->getId())
-		{
-			return $result->addError(new MessageError(
-					MessageError::REPLY_ERROR,
-					'You can only reply to a message within the same chat')
-			);
-		}
-
-		$this->fields['PARAMS']['REPLY_ID'] = $message->getId();
-
-		return $result;
+		return $validationResult;
 	}
 
 	private function checkParams(): Result
@@ -472,23 +465,24 @@ class FieldsValidationService
 		return $result;
 	}
 
-	private function checkBuilder(): Result
+	private function checkBlock(): Result
 	{
 		$result = new Result();
 
-		if (empty($this->fields['BUILDER']))
+		if (empty($this->fields['BLOCK']))
 		{
 			return $result;
 		}
 
-		$builderResult = ServiceLocator::getInstance()->get(BuilderService::class)->create($this->fields['BUILDER']);
+		$builderService = ServiceLocator::getInstance()->get(BuilderService::class);
+		$builderResult = $builderService->create($this->fields['BLOCK'], $this->chat);
 		if (!$builderResult->isSuccess())
 		{
 			return $result->addError($builderResult->getError());
 		}
 
 		$builder = $builderResult->getBlocksBuilder();
-		$this->fields['PARAMS'][Params::BLOCKS_BUILDER] = $builder;
+		$this->fields['PARAMS'][Params::BLOCK] = $builder;
 		$this->fields['MESSAGE'] = $builder->getPayloadText();
 
 		return $result;

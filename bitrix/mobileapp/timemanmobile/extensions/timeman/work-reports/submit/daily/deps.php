@@ -14,6 +14,7 @@ return [
 		'timeman:work-reports/api',
 		'timeman:work-reports/enum',
 		'timeman:work-reports/ui/form',
+		'timeman:work-reports/submit/full',
 		'timeman:work-reports/utils',
 	],
 	'bundle' => [

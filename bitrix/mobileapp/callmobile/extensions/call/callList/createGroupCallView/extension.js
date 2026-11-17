@@ -46,6 +46,9 @@ jn.define('call/callList/createGroupCallView', (require, exports, module) => {
 					onClose: (selectedEntity) => {
 						this.onCloseParticipantSelector(selectedEntity);
 					},
+					onSelectedChanged: (selectedItems) => {
+						this.updateSendButtonState(selectedItems);
+					},
 				},
 				createOptions: {
 					enableCreation: false,
@@ -65,10 +68,21 @@ jn.define('call/callList/createGroupCallView', (require, exports, module) => {
 			this.selector.show({}, parentWidget)
 				.then((selectorWidget) => {
 					this.selectorWidget = selectorWidget;
+					this.selectorWidget.setSendButtonEnabled(false);
 				})
 				.catch((error) => {
 					console.error('[CreateGroupCallView] selector.show() Error:', error);
 				});
+		}
+
+		updateSendButtonState(selectedItems)
+		{
+			const currentUserId = Number(env.userId);
+			const hasOtherParticipants = selectedItems.some(
+				item => Number(item.id) !== currentUserId,
+			);
+
+			this.selectorWidget?.setSendButtonEnabled(hasOtherParticipants);
 		}
 
 		onCloseParticipantSelector(selectedEntity)
@@ -97,10 +111,16 @@ jn.define('call/callList/createGroupCallView', (require, exports, module) => {
 					},
 				});
 
-				NotifyManager.hideLoadingIndicatorWithoutFallback();
-
 				const chatId = result.chatId;
 				const dialogId = `chat${chatId}`;
+
+				const chatInfo = await restCall('im.v2.Chat.get', { dialogId });
+
+				const chatName = chatInfo?.chat?.name || BX.message('MOBILEAPP_CALL_LIST_CREATE_GROUP_CALL_TITLE');
+				const chatColor = chatInfo?.chat?.color || '';
+				const chatAvatar = chatInfo?.chat?.avatar || '';
+
+				NotifyManager.hideLoadingIndicatorWithoutFallback();
 
 				const eventData = {
 					dialogId,
@@ -108,7 +128,9 @@ jn.define('call/callList/createGroupCallView', (require, exports, module) => {
 					chatData: {
 						dialogId,
 						chatId,
-						name: BX.message('MOBILEAPP_CALL_LIST_CREATE_GROUP_CALL_TITLE'),
+						name: chatName,
+						color: chatColor,
+						avatar: chatAvatar,
 						userCounter: this.getUserCounter(),
 					},
 					userData: this.getUserDataMap(),

@@ -28,9 +28,11 @@ use Bitrix\Crm\Component\EntityList\UserField\GridHeaders;
 use Bitrix\Crm\Context\GridContext;
 use Bitrix\Crm\Conversion\LeadConversionDispatcher;
 use Bitrix\Crm\EntityAddress;
+use Bitrix\Crm\Filter\RelatedEntity;
 use Bitrix\Crm\Format\AddressFormatter;
 use Bitrix\Crm\Integrity\Volatile;
 use Bitrix\Crm\LeadAddress;
+use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Settings\HistorySettings;
 use Bitrix\Crm\Tracking;
 use Bitrix\Crm\WebForm\Manager as WebFormManager;
@@ -577,6 +579,10 @@ if(!$arResult['IS_EXTERNAL_FILTER'])
 	$arFilter += $filterOptions->getFilter($arResult['FILTER']);
 }
 
+$relatedEntitiesParameters = ['filter' => $arFilter];
+RelatedEntity\GridFilterApplier::getDefault()->apply($relatedEntitiesParameters, CCrmOwnerType::Lead);
+$arFilter = $relatedEntitiesParameters['filter'];
+
 // Headers initialization -->
 $arResult['HEADERS'] = array(
 	array('id' => 'ID', 'name' => GetMessage('CRM_COLUMN_ID'), 'sort' => 'id', 'first_order' => 'desc', 'width' => 60, 'default' => false, 'editable' => false, 'type' => 'int', 'class' => 'minimal'),
@@ -1034,6 +1040,7 @@ foreach ($arFilter as $k => $v)
 		&& $k !== '__JOINS'
 		&& $k !== '__CONDITIONS'
 		&& !str_starts_with($k, 'UF_')
+		&& !str_contains($k, '_UF_')
 		&& preg_match('/^[^\=\%\?\>\<]{1}/', $k) === 1
 		&& $v !== false
 		&& str_ends_with($k, '_numsel') === false

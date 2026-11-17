@@ -3,7 +3,7 @@
  */
 jn.define('timeman/statemanager/redux/slices/worktime/selector', (require, exports, module) => {
 	const { createDraftSafeSelector } = require('statemanager/redux/toolkit');
-	const { sliceName, RecordStatus, FetchStatus, ActionStatus } = require('timeman/statemanager/redux/slices/worktime/meta');
+	const { sliceName, RecordStatus, FetchStatus } = require('timeman/statemanager/redux/slices/worktime/meta');
 
 	const selectSlice = (state) => state[sliceName];
 
@@ -19,12 +19,12 @@ jn.define('timeman/statemanager/redux/slices/worktime/selector', (require, expor
 
 	const selectStatus = createDraftSafeSelector(
 		selectSlice,
-		(slice) => slice?.status ?? RecordStatus.UNKNOWN,
+		(slice) => slice?.state?.status ?? RecordStatus.UNKNOWN,
 	);
 
 	const selectActions = createDraftSafeSelector(
 		selectSlice,
-		(slice) => slice?.actions ?? {},
+		(slice) => slice?.state?.actions ?? {},
 	);
 
 	const selectShift = createDraftSafeSelector(
@@ -79,80 +79,13 @@ jn.define('timeman/statemanager/redux/slices/worktime/selector', (require, expor
 
 	const selectIsExpired = createDraftSafeSelector(
 		selectStatus,
-		(status) => status === RecordStatus.EXPIRED,
-	);
-
-	const selectStartTime = createDraftSafeSelector(
-		selectRecord,
-		(record) => record?.startTime ?? null,
-	);
-
-	const selectEndTime = createDraftSafeSelector(
-		selectRecord,
-		(record) => record?.endTime ?? null,
-	);
-
-	const selectRecommendedCloseTimestamp = createDraftSafeSelector(
-		selectSlice,
-		(slice) => slice?.recommendedCloseTimestamp ?? null,
-	);
-
-	const selectIsCompleted = createDraftSafeSelector(
-		selectIsClosed,
+		selectIsOpened,
 		selectActions,
-		(isClosed, actions) => isClosed && (actions.canReopen || (!actions.canStart && !actions.canReopen)),
+		(status, isOpened, actions) => (
+			status === RecordStatus.EXPIRED
+			|| (isOpened && !actions.canPause && !actions.canContinue && !actions.canStart)
+		),
 	);
-
-	const selectCanStart = createDraftSafeSelector(
-		selectIsClosed,
-		selectActions,
-		(isClosed, actions) => isClosed && actions.canStart,
-	);
-
-	const selectActionStatus = createDraftSafeSelector(
-		selectSlice,
-		(slice) => slice?.actionStatus ?? ActionStatus.IDLE,
-	);
-
-	const selectIsActionPending = createDraftSafeSelector(
-		selectActionStatus,
-		(actionStatus) => actionStatus === ActionStatus.PENDING,
-	);
-
-	const selectWorkdayState = (() => {
-		const { WorkdayState } = require('timeman/const');
-
-		return createDraftSafeSelector(
-			selectIsExpired,
-			selectIsOpened,
-			selectIsPaused,
-			selectIsClosed,
-			selectActions,
-			(isExpired, isOpened, isPaused, isClosed, actions) => {
-				if (isExpired)
-				{
-					return WorkdayState.EXPIRED;
-				}
-
-				if (isOpened)
-				{
-					return WorkdayState.OPENED;
-				}
-
-				if (isPaused)
-				{
-					return WorkdayState.PAUSED;
-				}
-
-				if (isClosed)
-				{
-					return (actions.canStart && !actions.canReopen) ? WorkdayState.NOT_STARTED : WorkdayState.CLOSED;
-				}
-
-				return WorkdayState.NOT_STARTED;
-			},
-		);
-	})();
 
 	module.exports = {
 		selectRecord,
@@ -170,13 +103,5 @@ jn.define('timeman/statemanager/redux/slices/worktime/selector', (require, expor
 		selectDuration,
 		selectBreakLength,
 		selectIsExpired,
-		selectStartTime,
-		selectEndTime,
-		selectRecommendedCloseTimestamp,
-		selectIsCompleted,
-		selectCanStart,
-		selectActionStatus,
-		selectIsActionPending,
-		selectWorkdayState,
 	};
 });

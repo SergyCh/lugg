@@ -1,8 +1,8 @@
 <?php
 $MESS["M_CRM_ENTITY_TAB_ACTION_ACTIVITY"] = "Істі жоспарлау";
 $MESS["M_CRM_ENTITY_TAB_ACTION_CHAT"] = "Әріптестермен талқылау";
-$MESS["M_CRM_ENTITY_TAB_ACTION_EXCLUDE"] = "Ерекшеліктер тізіміне";
-$MESS["M_CRM_ENTITY_TAB_ACTION_EXCLUDE_CONFIRMATION"] = "Бұл әрекетті қайтару мүмкін емес.\nЕрекшеліктер тізіміне элемент қосқыңыз келетініне сенімдісіз бе?";
+$MESS["M_CRM_ENTITY_TAB_ACTION_EXCLUDE"] = "Тоқтатым-парағына";
+$MESS["M_CRM_ENTITY_TAB_ACTION_EXCLUDE_CONFIRMATION"] = "Бұл әрекетті қайтару мүмкін емес.\nТоқтатым-парағына элемент қосқыңыз келетініне сенімдісіз бе?";
 $MESS["M_CRM_ENTITY_TAB_ACTION_EXCLUDE_CONFIRMATION_OK"] = "Қосу";
 $MESS["M_CRM_ENTITY_TAB_ACTION_FORBIDDEN_TEXT"] = "Өзіңіздің Битрикс24 әкімшісіне жүгініңіз";
 $MESS["M_CRM_ENTITY_TAB_ACTION_FORBIDDEN_TITLE"] = "Әрекет үшін құқықтар жеткіліксіз.";

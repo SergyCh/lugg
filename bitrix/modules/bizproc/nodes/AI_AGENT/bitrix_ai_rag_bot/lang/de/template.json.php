@@ -57,7 +57,7 @@ $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_2"] = "KI-Agent";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_3"] = "Nutzerdaten abrufen";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_4"] = "Chatbot-Einstellungen";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_5"] = "Eine Chatbot-Nachricht senden";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_6"] = "KI-Agenten starten (manuell)";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_6"] = "KI-Agenten manuell starten";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_7"] = "Chatbot hat eine Nachricht erhalten";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_8"] = "RAG";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_CHATNAME_1"] = "Zusätzliche Informationen erforderlich für Agenten \"{=Constant:SetupTemplateActivity_62HyznTvdU}\"";
@@ -67,19 +67,18 @@ $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_MESSAGE_1"] = "Hallo, mir wurde folgende 
 {=A9700_4393_6634_9720:Message}
 ------------------------------------------------------
 Ich verfüge über keine Informationen zu diesem Thema und schlage vor, sie zur Wissensbasis hinzuzufügen.";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "ID";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "Ergebnis der KI-Verarbeitung";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_2"] = "Symbolischer Code";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_3"] = "Element-ID";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_4"] = "Workflow";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_5"] = "Vorlage";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_6"] = "Erstellt von";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_7"] = "Erstellt am";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "Agent gestartet von";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "Gruppenchat";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "Fehler der KI-Verarbeitung";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "Keine MCP-Fehler erkannt";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_10"] = "Chatbot";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_11"] = "Agent gestartet von";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_12"] = "Gruppenchat";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_13"] = "Chatbot";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_STORAGETITLE_1"] = "Systeminformationen für Agenten zur Suche in der Wissensbasis [{=Workflow:TemplateId}]";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_1"] = "Speicher erstellen";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_2"] = "Daten schreiben";

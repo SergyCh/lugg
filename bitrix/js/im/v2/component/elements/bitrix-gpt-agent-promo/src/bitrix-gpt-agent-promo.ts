@@ -73,6 +73,7 @@ export class BitrixGptAgentPromo
 			content: BitrixGptAgentPromo.#getContent(),
 			designSystemContext: '--ui-context-content-dark',
 			width: 440,
+			// @ts-expect-error: main.popup types declare closeIcon as boolean, but runtime accepts a style object too.
 			closeIcon: { top: '4px', right: '4px' },
 			autoHide: false,
 			closeByEsc: true,

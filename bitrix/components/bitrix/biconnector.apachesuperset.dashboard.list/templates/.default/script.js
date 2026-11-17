@@ -1,5 +1,5 @@
 /* eslint-disable */
-(function (main_core, main_popup, main_date, biconnector_apacheSupersetDashboardManager, main_core_events, biconnector_apacheSupersetAnalytics, ui_entitySelector, ui_tour, biconnector_apacheSupersetMarketManager, biconnector_entitySelector, ui_buttons, ui_alerts, ui_forms, ui_system_dialog, biconnector_ahaMoment, ui_system_typography, biconnector_sharePopup) {
+(function (main_core, main_popup, main_date, biconnector_apacheSupersetDashboardManager, main_core_events, biconnector_apacheSupersetAnalytics, ui_entitySelector, ui_tour, biconnector_apacheSupersetMarketManager, biconnector_entitySelector, ui_buttons, ui_alerts, ui_forms, ui_system_dialog, biconnector_ahaMoment, biconnector_sharePopup) {
 	'use strict';
 
 	/**
@@ -655,7 +655,7 @@
 		}
 		openDatasetTypingSettings() {
 			BX.SidePanel.Instance.open('/bitrix/components/bitrix/biconnector.apachesuperset.setting/slider.php', {
-				width: 790,
+				width: 600,
 				allowChangeHistory: false,
 				cacheable: false,
 				data: {
@@ -1008,7 +1008,9 @@
 				content: main_core.Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_ADD_TO_TOP_MENU_SUCCESS')
 			});
 			this.#switchTopMenuAction(dashboardId, true, url, restrictionCode);
-			return this.#dashboardManager.addToTopMenu(dashboardId).then(response => {}).catch(response => {
+			return this.#dashboardManager.addToTopMenu(dashboardId).then(response => {
+				this.#grid.updateRow(dashboardId);
+			}).catch(response => {
 				this.#grid.updateRow(dashboardId);
 				BX.UI.Notification.Center.notify({
 					content: main_core.Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_ADD_TO_TOP_MENU_ERROR')
@@ -1020,7 +1022,9 @@
 				content: main_core.Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_FROM_TOP_MENU_SUCCESS')
 			});
 			this.#switchTopMenuAction(dashboardId, false, url, restrictionCode);
-			return this.#dashboardManager.deleteFromTopMenu(dashboardId).then(response => {}).catch(response => {
+			return this.#dashboardManager.deleteFromTopMenu(dashboardId).then(response => {
+				this.#grid.updateRow(dashboardId);
+			}).catch(response => {
 				this.#grid.updateRow(dashboardId);
 				BX.UI.Notification.Center.notify({
 					content: main_core.Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_FROM_TOP_MENU_ERROR')
@@ -1111,5 +1115,5 @@
 	}
 	main_core.Reflection.namespace('BX.BIConnector').SupersetDashboardGridManager = SupersetDashboardGridManager;
 
-})(BX, BX.Main, BX.Main, BX.BIConnector, BX.Event, BX.BIConnector, BX.UI.EntitySelector, BX.UI.Tour, BX.BIConnector, BX.BIConnector.EntitySelector, BX.UI, BX.UI, BX, BX.UI.System, BX.BIConnector, BX.UI.System.Typography, BX.BIConnector);
+})(BX, BX.Main, BX.Main, BX.BIConnector, BX.Event, BX.BIConnector, BX.UI.EntitySelector, BX.UI.Tour, BX.BIConnector, BX.BIConnector.EntitySelector, BX.UI, BX.UI, BX, BX.UI.System, BX.BIConnector, BX.BIConnector);
 //# sourceMappingURL=script.js.map

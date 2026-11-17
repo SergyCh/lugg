@@ -1,25 +1,27 @@
-import { Type } from 'main.core';
-import { BuilderModel } from 'ui.vue3.vuex';
+import { Type, type JsonObject } from 'main.core';
+import { BuilderModel, type GetterTree, type ActionTree, type MutationTree, type Store } from 'ui.vue3.vuex';
 
 import { Core } from 'im.v2.application.core';
+import { Utils } from 'im.v2.lib.utils';
+import { ChatType } from 'im.v2.const';
 
-import { chatFieldsConfig } from './field-config';
+import { type ImModelCopilotAIModel, type ImModelCopilotRole, type ImModelCopilotMcpAuth } from '../../../registry';
 import { formatFieldsWithConfig } from '../../../utils/validate';
-
-import type { JsonObject } from 'main.core';
-import type { GetterTree, ActionTree, MutationTree, Store } from 'ui.vue3.vuex';
-import type { ImModelCopilotAIModel, ImModelCopilotRole, ImModelCopilotMcpAuth } from '../../../registry';
+import { chatFieldsConfig } from './field-config';
 
 type ChatsState = {
 	collection: {[dialogId: string]: CopilotChat},
+	aiContentDialogs: {[dialogId: string]: boolean},
 }
 
 type CopilotChat = {
 	dialogId: string,
 	role: string,
 	aiModel: string,
+	titleIsCustom: boolean,
 	reasoningEnabled: boolean,
 	forceSearchEnabled: boolean,
+	agentModeEnabled: boolean,
 	mcpAuth: ?ImModelCopilotMcpAuth,
 }
 
@@ -32,6 +34,7 @@ export class ChatsModel extends BuilderModel
 	{
 		return {
 			collection: {},
+			aiContentDialogs: {},
 		};
 	}
 
@@ -41,8 +44,10 @@ export class ChatsModel extends BuilderModel
 			dialogId: '',
 			role: '',
 			aiModel: '',
+			titleIsCustom: false,
 			reasoningEnabled: false,
 			forceSearchEnabled: false,
+			agentModeEnabled: false,
 			mcpAuth: null,
 		};
 	}
@@ -84,6 +89,16 @@ export class ChatsModel extends BuilderModel
 
 				return currentAiModel ?? AI_MODEL_DEFAULT_NAME;
 			},
+			/** @function copilot/chats/titleIsCustom */
+			titleIsCustom: (state: ChatsState) => (dialogId: string): boolean => {
+				const chat = state.collection[dialogId];
+				if (!chat)
+				{
+					return false;
+				}
+
+				return state.collection[dialogId].titleIsCustom;
+			},
 			/** @function copilot/chats/isReasoningEnabled */
 			isReasoningEnabled: (state: ChatsState) => (dialogId: string): boolean => {
 				const chat = state.collection[dialogId];
@@ -104,6 +119,16 @@ export class ChatsModel extends BuilderModel
 
 				return state.collection[dialogId].forceSearchEnabled;
 			},
+			/** @function copilot/chats/isAgentModeEnabled */
+			isAgentModeEnabled: (state: ChatsState) => (dialogId: string): boolean => {
+				const chat = state.collection[dialogId];
+				if (!chat)
+				{
+					return false;
+				}
+
+				return state.collection[dialogId].agentModeEnabled;
+			},
 			/** @function copilot/chats/getMcpAuth */
 			getMcpAuth: (state: ChatsState) => (dialogId: string): ?ImModelCopilotMcpAuth => {
 				const chat = state.collection[dialogId];
@@ -114,9 +139,25 @@ export class ChatsModel extends BuilderModel
 
 				return chat.mcpAuth;
 			},
+			/** @function copilot/chats/isTempChat */
+			isTempChat: () => (dialogId: string): boolean => {
+				return Utils.dialog.isTempAiAssistantDialogId(dialogId);
+			},
+			/** @function copilot/chats/hasAiGeneratedContent */
+			hasAiGeneratedContent: (state: ChatsState) => (dialogId: string): boolean => {
+				if (state.aiContentDialogs[dialogId])
+				{
+					return true;
+				}
+
+				const dialog = Core.getStore().getters['chats/get'](dialogId);
+
+				return dialog?.type === ChatType.copilot;
+			},
 		};
 	}
 
+	// eslint-disable-next-line max-lines-per-function
 	getActions(): ActionTree<ChatsState>
 	{
 		return {
@@ -160,6 +201,15 @@ export class ChatsModel extends BuilderModel
 
 				store.commit('updateModel', payload);
 			},
+			/** @function copilot/chats/setTitleIsCustom */
+			setTitleIsCustom: (store: Store, payload: { dialogId: string, titleIsCustom: boolean }) => {
+				if (!payload || !store.state.collection[payload.dialogId])
+				{
+					return;
+				}
+
+				store.commit('setTitleIsCustom', payload);
+			},
 			/** @function copilot/chats/toggleReasoning */
 			toggleReasoning: (store: Store, dialogId: string) => {
 				if (!store.state.collection[dialogId])
@@ -177,6 +227,15 @@ export class ChatsModel extends BuilderModel
 				}
 
 				store.commit('toggleForceSearch', dialogId);
+			},
+			/** @function copilot/chats/toggleAgentMode */
+			toggleAgentMode: (store: Store, dialogId: string) => {
+				if (!store.state.collection[dialogId])
+				{
+					return;
+				}
+
+				store.commit('toggleAgentMode', dialogId);
 			},
 			/** @function copilot/chats/setMcpAuth */
 			setMcpAuth: (store: Store, payload: { dialogId: string, mcpAuth: ImModelCopilotMcpAuth }) => {
@@ -196,6 +255,101 @@ export class ChatsModel extends BuilderModel
 
 				store.commit('clearMcpAuth', dialogId);
 			},
+			/** @function copilot/chats/delete */
+			delete: (store: Store, dialogId: string) => {
+				if (!store.state.collection[dialogId])
+				{
+					return;
+				}
+
+				store.commit('delete', dialogId);
+			},
+			/** @function copilot/chats/migrate */
+			migrate: (store: Store, payload: { fromDialogId: string, toDialogId: string }) => {
+				const { fromDialogId, toDialogId } = payload;
+				const source = store.state.collection[fromDialogId];
+				if (!source || fromDialogId === toDialogId)
+				{
+					return;
+				}
+
+				const userFields = {
+					forceSearchEnabled: source.forceSearchEnabled,
+					agentModeEnabled: source.agentModeEnabled,
+					mcpAuth: source.mcpAuth,
+				};
+
+				const target = store.state.collection[toDialogId];
+				if (target)
+				{
+					store.commit('update', { dialogId: toDialogId, fields: userFields });
+				}
+				else
+				{
+					store.commit('add', {
+						dialogId: toDialogId,
+						fields: { ...this.getElementState(), ...userFields, dialogId: toDialogId, role: source.role },
+					});
+				}
+
+				store.commit('delete', fromDialogId);
+			},
+			/** @function copilot/chats/checkMessagesForAiContent */
+			checkMessagesForAiContent: (store: Store, payload: {messages: Array}) => {
+				const { messages } = payload;
+				if (!Array.isArray(messages) || messages.length === 0)
+				{
+					return;
+				}
+
+				const rootStore = Core.getStore();
+				if (!rootStore.getters['users/bots/getCopilotBotDialogId'])
+				{
+					return;
+				}
+
+				const isCopilot = rootStore.getters['users/bots/isCopilot'];
+				const dialogByChatId = new Map();
+				const resolveDialog = (chatId) => {
+					if (!dialogByChatId.has(chatId))
+					{
+						dialogByChatId.set(chatId, rootStore.getters['chats/getByChatId'](chatId));
+					}
+
+					return dialogByChatId.get(chatId);
+				};
+
+				const processedChatIds = new Set();
+				const dialogIdsToMark = [];
+				for (const message of messages)
+				{
+					const chatId = message?.chatId;
+					if (!chatId || processedChatIds.has(chatId))
+					{
+						continue;
+					}
+
+					const dialog = resolveDialog(chatId);
+					if (!dialog || store.state.aiContentDialogs[dialog.dialogId])
+					{
+						processedChatIds.add(chatId);
+						continue;
+					}
+
+					if (!isCopilot(message.authorId))
+					{
+						continue;
+					}
+
+					dialogIdsToMark.push(dialog.dialogId);
+					processedChatIds.add(chatId);
+				}
+
+				if (dialogIdsToMark.length > 0)
+				{
+					store.commit('markHasAiContent', { dialogIds: dialogIdsToMark });
+				}
+			},
 		};
 	}
 
@@ -214,17 +368,32 @@ export class ChatsModel extends BuilderModel
 				const { dialogId, aiModel } = payload;
 				state.collection[dialogId].aiModel = aiModel;
 			},
+			setTitleIsCustom: (state: ChatsState, payload: { dialogId: string, titleIsCustom: boolean }) => {
+				state.collection[payload.dialogId].titleIsCustom = payload.titleIsCustom;
+			},
 			toggleReasoning: (state: ChatsState, dialogId: string) => {
 				state.collection[dialogId].reasoningEnabled = !state.collection[dialogId].reasoningEnabled;
 			},
 			toggleForceSearch: (state: ChatsState, dialogId: string) => {
 				state.collection[dialogId].forceSearchEnabled = !state.collection[dialogId].forceSearchEnabled;
 			},
+			toggleAgentMode: (state: ChatsState, dialogId: string) => {
+				state.collection[dialogId].agentModeEnabled = !state.collection[dialogId].agentModeEnabled;
+			},
 			setMcpAuth: (state: ChatsState, payload: { dialogId: string, mcpAuth: ImModelCopilotMcpAuth }) => {
 				state.collection[payload.dialogId].mcpAuth = payload.mcpAuth;
 			},
 			clearMcpAuth: (state: ChatsState, dialogId: string) => {
 				state.collection[dialogId].mcpAuth = null;
+			},
+			delete: (state: ChatsState, dialogId: string) => {
+				delete state.collection[dialogId];
+			},
+			markHasAiContent: (state: ChatsState, payload: {dialogIds: string[]}) => {
+				for (const dialogId of payload.dialogIds)
+				{
+					state.aiContentDialogs[dialogId] = true;
+				}
 			},
 		};
 	}

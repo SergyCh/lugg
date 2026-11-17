@@ -1,5 +1,4 @@
-import { CallSettingsManager } from '../../lib/settings-manager/src/settings-manager';
-import { HardwareManager } from '../../lib/hardware/src/hardware.js'
+import { HardwareManager } from 'call.lib.hardware'
 import { NoiseSuppressionService } from './noiseSuppressionService';
 
 const lsKey = {
@@ -137,9 +136,7 @@ class CallHardwareManager extends HardwareManager
 	async getUserMedia(constraints)
 	{
 		const stream = await super.getUserMedia(constraints);
-		if (!stream
-			|| stream.getAudioTracks?.()?.length === 0
-			|| !CallSettingsManager.noiseSuppressionEnabled)
+		if (!stream || stream.getAudioTracks?.()?.length === 0)
 		{
 			return stream;
 		}
@@ -187,9 +184,9 @@ class CallHardwareManager extends HardwareManager
 		return this.#noiseSuppression.inputStream;
 	}
 
-	async _checkPermissions()
+	async checkPermissions()
 	{
-		const permissions = await super._checkPermissions();
+		const permissions = await super.checkPermissions();
 		const { microphonePermission, cameraPermission } = permissions ?? {};
 
 		const parentMicHandler = microphonePermission.onchange;

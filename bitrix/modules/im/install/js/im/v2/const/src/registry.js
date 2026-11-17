@@ -1,7 +1,8 @@
 export { RestMethod } from './rest';
 export { EventType } from './events';
-export { ChatType, DialogBlockType, DialogScrollThreshold, DialogAlignment, DialogIdChatPrefix } from './chat';
-export { FileStatus, FileType, FileIconType, FileViewerContext, AudioPlaybackRate, AudioPlaybackState } from './file';
+export { ChatType, DialogBlockType, DialogScrollThreshold, DialogAlignment, DialogIdChatPrefix, TempAiAssistantPrefix } from './chat';
+export { CopilotRole } from './copilot';
+export { FileStatus, FileType, FileIconType, FileViewerContext, AudioPlaybackRate, AudioPlaybackState, PlaylistScope } from './file';
 export {
 	MessageType,
 	MessageComponent,
@@ -46,7 +47,9 @@ export { DataAttribute } from './data-attributе';
 export { StickerPackType, StickerType } from './sticker';
 export { TabId } from './tab';
 export { SelectorEntity } from './entity-selector';
-export { MessageBuilderPlainColorToken, MessageBuilderGradientColorToken } from './message-builder.js';
+export { MessageBuilderPlainColorToken, MessageBuilderBackgroundPlainToken, MessageBuilderGradientColorToken } from './message-builder';
+export { ParentChatScope } from './parent-chat-scope';
+export { FolderType } from './folder';
 
 export type {
 	OnLayoutChangeEvent,
@@ -91,5 +94,15 @@ export type {
 	SpaceDividerBlockType,
 	TableBlockType,
 	AiAssistantSearchBlockType,
+	CardBlockType,
+	EventButtonBlockType,
+	LinkButtonBlockType,
+	AnyButtonBlock,
+	GalleryBlockType,
 	AnyBlockType,
 } from './message-builder';
+
+export type { SelectorEntityItem } from './entity-selector';
+export type { FolderTypeItem } from './folder';
+export type { ParentChatIdType } from './parent-chat-scope';
+export type { OpenCollabOptions } from './collab';

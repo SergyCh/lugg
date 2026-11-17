@@ -1,6 +1,6 @@
 <?php
 $MESS["NOTE_COLLABORATION_SYNC_ACCESS_DENIED"] = "Zugriff verweigert. Bitte wenden Sie sich an Ihren Bitrix24 Administrator.";
-$MESS["NOTE_COLLABORATION_SYNC_AWARENESS_ERROR"] = "Die Information konnte nicht gesendet werden.";
+$MESS["NOTE_COLLABORATION_SYNC_AWARENESS_ERROR"] = "Der Sync-Status konnte nicht abgerufen werden.";
 $MESS["NOTE_COLLABORATION_SYNC_COMPACT_ERROR"] = "Der Artikel konnte nicht komprimiert werden.";
 $MESS["NOTE_COLLABORATION_SYNC_DOCUMENT_NOT_FOUND"] = "Der Artikel wurde nicht gefunden.";
 $MESS["NOTE_COLLABORATION_SYNC_SAVE_ERROR"] = "Die Änderungen konnten nicht gespeichert werden.";

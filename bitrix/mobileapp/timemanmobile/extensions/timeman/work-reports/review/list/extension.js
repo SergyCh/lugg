@@ -7,34 +7,28 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 	const { Moment } = require('utils/date');
 	const { StatefulList } = require('layout/ui/stateful-list');
 	const { TypeGenerator } = require('layout/ui/stateful-list/type-generator');
-	const { Icon } = require('ui-system/blocks/icon');
-	const { PopupMenu, PopupMenuType } = require('ui-system/popups/popup-menu');
 	const { StatusBlock } = require('ui-system/blocks/status-block');
+	const { GptBanner } = require('ui-system/blocks/banners/gpt-banner');
 	const { showErrorToast } = require('toast');
-	const { PureComponent } = require('layout/pure-component');
 	const { makeLibraryImagePath } = require('asset-manager');
-	const { ReportBanner } = require('timeman/ui/report-banner');
 	const { DraftReportBanner } = require('timeman/work-reports/ui/draft-report-banner');
 	const { FilterBar } = require('timeman/work-reports/review/list/src/filter-bar');
 	const { WorkReportDetail } = require('timeman/work-reports/review/detail');
 	const { WorkReportsApi } = require('timeman/work-reports/api');
-	const { WorkReportsSettings } = require('timeman/work-reports/settings');
 	const { FullReportBox } = require('timeman/work-reports/submit/full');
-	const { ListItemsFactory, REPORT_ITEM_TYPE } = require(
-		'timeman/work-reports/review/list/src/item-factory',
-	);
+	const {
+		ListItemsFactory,
+		REPORT_ITEM_TYPE,
+	} = require('timeman/work-reports/review/list/src/item-factory');
 	const { WorkReportListSkeleton } = require('timeman/work-reports/ui/skeleton');
-	const { MarkEnum } = require('timeman/work-reports/enum');
+	const { ApproveStatusEnum } = require('timeman/work-reports/enum');
 	const { normalizeUserIds } = require('timeman/work-reports/utils');
-	const { getReportBannerFlags } = require('timeman/work-reports/presentation');
 	const { isEqual } = require('utils/object');
 	const { createTestIdGenerator } = require('utils/test');
 
 	const getCurrentMonthTime = () => new Moment().startOfMonth.date.getTime();
 
-	const MORE_MENU_CACHE_ID = 'timeman-work-reports-review-list-more-menu';
-
-	class WorkReportsList extends PureComponent
+	class WorkReportsList extends LayoutComponent
 	{
 		#api = new WorkReportsApi();
 
@@ -48,7 +42,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			this.state = {
 				loaded: false,
 				draftReport: props.draftReport ?? null,
-				settings: props.settings ?? null,
 				timestamp: getCurrentMonthTime(),
 				selectedUserIds: WorkReportsList.#normalizeInitialUserIds(props),
 				hasOtherSubordinates: false,
@@ -138,24 +131,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 				hasOtherSubordinates: this.#hasOtherSubordinates(),
 				onUsersSelected: this.#handleUsersSelected,
 				onMonthSelected: this.#handleMonthSelected,
-				extraButtons: this.#getExtraButtons(),
 			});
-		}
-
-		#getExtraButtons()
-		{
-			if (!this.#getSettings()?.isReportGenerationAvailable)
-			{
-				return [];
-			}
-
-			return [
-				{
-					id: 'more',
-					type: Icon.MORE.getIconName(),
-					callback: this.#showMoreMenu,
-				},
-			];
 		}
 
 		#renderWorkReportListSkeleton()
@@ -183,18 +159,15 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 
 		#renderGptBanner()
 		{
-			const { hasGpt, hasAutoReport } = getReportBannerFlags(this.#getSettings());
-
-			return ReportBanner({
+			return GptBanner({
 				testId: 'work-reports-gpt-banner',
-				hasAutoReport,
-				hasGpt,
-				text: hasGpt
-					? Loc.getMessage('M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION', {
+				text: Loc.getMessage(
+					'M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION',
+					{
 						'#BBCODE_START#': `[COLOR=${Color.copilotAccentLess2.toHex()}][B]`,
 						'#BBCODE_END#': '[/B][/COLOR]',
-					})
-					: Loc.getMessage('M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION_ROBOT'),
+					},
+				),
 				typography: Typography.text6,
 				style: {
 					paddingHorizontal: Component.paddingLr.toNumber(),
@@ -231,51 +204,13 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			});
 		};
 
-		#showMoreMenu = () => {
-			PopupMenu
-				.create({ cacheId: MORE_MENU_CACHE_ID })
-				.setActions([
-					{
-						id: 'SETTINGS',
-						title: Loc.getMessage('M_TIMEMAN_WORK_REPORTS_MORE_MENU_SETTINGS'),
-						icon: Icon.SETTINGS,
-						onItemSelected: () => {
-							WorkReportsSettings.open({
-								parentWidget: this.parentWidget,
-								onClose: this.#handleSettingsClosed,
-							});
-						},
-					},
-					{
-						type: PopupMenuType.HELPDESK,
-						data: {
-							articleCode: '28482350',
-						},
-					},
-				])
-				.show()
-			;
-		};
-
-		#handleSettingsClosed = async () => {
-			try
-			{
-				const settings = await this.#api.getReportSettings();
-				this.#updateSettings(settings);
-			}
-			catch (e)
-			{
-				console.error(e);
-			}
-		};
-
 		#refreshDraftReport = async () => {
 			let nextDraftReport = null;
 
 			try
 			{
-				const report = await this.#api.getReportToSend();
-				if (report?.isReadyForSubmit)
+				const report = await this.#api.getPendingDraft();
+				if (report?.id > 0)
 				{
 					nextDraftReport = report;
 				}
@@ -347,10 +282,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			});
 		}
 
-		/**
-		 * @param {WorkReportsListNavigationRequest} params
-		 * @returns {object}
-		 */
 		#getRequestNavigation = ({ blockPage, itemsLoadLimit, defaultNavigation }) => {
 			if (blockPage === 1)
 			{
@@ -371,10 +302,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			};
 		};
 
-		/**
-		 * @param {{ response?: { hasMore?: boolean } }} params
-		 * @returns {boolean}
-		 */
 		#isAllItemsLoaded = ({ response }) => response?.hasMore === false;
 
 		#getItemCustomStyles = () => ({
@@ -389,7 +316,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 				title: Loc.getMessage('M_TIMEMAN_WORK_REPORTS_EMPTY_TITLE'),
 				description: Loc.getMessage('M_TIMEMAN_WORK_REPORTS_EMPTY_DESCRIPTION'),
 				emptyScreen: true,
-				onRefresh: this.#onEmptyScreenPullToRefresh,
 				image: Image({
 					resizeMode: 'contain',
 					style: {
@@ -401,14 +327,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			});
 		};
 
-		#onEmptyScreenPullToRefresh = () => {
-			this.statefulList?.reload({
-				actionParams: this.#getActionParams(),
-			}, {
-				useCache: false,
-			});
-		};
-
 		#bindRef = (ref) => {
 			if (ref)
 			{
@@ -416,11 +334,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			}
 		};
 
-		/**
-		 * @param {WorkReportsListResponseData} responseData
-		 * @param {string} renderType
-		 * @param {WorkReportsListLoadConfig} config
-		 */
 		#onItemsLoaded = (responseData, renderType, config) => {
 			const { items = [], hasMore, nextOffset } = responseData || {};
 
@@ -430,20 +343,9 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 				this.itemsMap.clear();
 			}
 
-			const responseSettings = responseData?.settings;
-			let settings = this.#getSettings();
-			if (responseSettings)
-			{
-				this.#updateSettings(responseSettings);
-				settings = responseSettings;
-			}
-
 			items.forEach((item) => {
 				const normalizedItem = WorkReportsList.#isReportRow(item) && item.report
-					? {
-						...item,
-						report: WorkReportsApi.normalizeReportPayload(item.report, { settings }),
-					}
+					? { ...item, report: WorkReportsApi.normalizeReportPayload(item.report) }
 					: item;
 
 				this.itemsMap.set(normalizedItem.id, normalizedItem);
@@ -460,10 +362,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			}
 		};
 
-		/**
-		 * @param {WorkReportListItem[]} items
-		 * @returns {WorkReportListItem[]}
-		 */
 		#onBeforeItemsRender = (items) => {
 			return items.map((item) => ({
 				...item,
@@ -471,9 +369,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			}));
 		};
 
-		/**
-		 * @param {Partial<object>} stateUpdate
-		 */
 		#reload(stateUpdate)
 		{
 			this.setState(stateUpdate, () => {
@@ -488,9 +383,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			});
 		}
 
-		/**
-		 * @param {FilterBarSelectedUser[]} [selectedUsers]
-		 */
 		#handleUsersSelected = (selectedUsers) => {
 			const nextUserIds = normalizeUserIds(selectedUsers?.map((user) => user?.id));
 
@@ -525,10 +417,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			};
 		}
 
-		/**
-		 * @param {WorkReportsListProps} props
-		 * @returns {number[]}
-		 */
 		static #normalizeInitialUserIds(props)
 		{
 			if (Array.isArray(props.selectedUserIds))
@@ -541,18 +429,11 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			return singleId > 0 ? [singleId] : [];
 		}
 
-		/**
-		 * @param {WorkReportListItem | undefined | null} item
-		 * @returns {boolean}
-		 */
 		static #isReportRow(item)
 		{
 			return item?.itemType === REPORT_ITEM_TYPE;
 		}
 
-		/**
-		 * @param {number} timestamp
-		 */
 		#handleMonthSelected = (timestamp) => {
 			if (timestamp === this.state.timestamp)
 			{
@@ -562,26 +443,20 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			this.#reload({ timestamp });
 		};
 
-		/**
-		 * @param {string} rowId
-		 */
 		#handleItemClick = (rowId) => {
 			const item = this.itemsMap.get(rowId);
-			if (!WorkReportsList.#isReportRow(item) || !item.report)
+			if (!WorkReportsList.#isReportRow(item))
 			{
 				return;
 			}
 
 			WorkReportDetail.open({
-				item: item.report,
+				item: item.report ?? item,
 				onApproveChange: this.#applyApproveByReportId,
 				parentWidget: this.parentWidget,
 			});
 		};
 
-		/**
-		 * @param {string} rowId
-		 */
 		#handleRowApproveClick = async (rowId) => {
 			const prev = this.itemsMap.get(rowId);
 			const reportId = prev?.report?.id;
@@ -590,7 +465,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 				return;
 			}
 
-			const wasApproved = MarkEnum.isLiked(prev.report.mark);
+			const wasApproved = ApproveStatusEnum.isApproved(prev.report.approve);
 			const nextApproved = !wasApproved;
 
 			this.#applyApprove(rowId, nextApproved);
@@ -607,10 +482,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			}
 		};
 
-		/**
-		 * @param {number} reportId
-		 * @param {boolean} isApproved
-		 */
 		#applyApproveByReportId = (reportId, isApproved) => {
 			this.itemsMap.forEach((item, rowId) => {
 				if (WorkReportsList.#isReportRow(item) && item.report?.id === reportId)
@@ -620,10 +491,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			});
 		};
 
-		/**
-		 * @param {string} rowId
-		 * @param {boolean} isApproved
-		 */
 		#applyApprove = (rowId, isApproved) => {
 			const prev = this.itemsMap.get(rowId);
 			if (!prev?.report)
@@ -635,31 +502,13 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 				...prev,
 				report: {
 					...prev.report,
-					mark: MarkEnum.toLikeValue(isApproved),
+					approve: ApproveStatusEnum.toValue(isApproved),
 				},
 			};
 
 			this.itemsMap.set(rowId, next);
 			this.statefulList?.updateItemsData?.([next]);
 		};
-
-		/**
-		 * @param {ReportSettings|null|undefined} responseSettings
-		 */
-		#updateSettings(responseSettings)
-		{
-			if (!responseSettings)
-			{
-				return;
-			}
-
-			const { settings } = this.state;
-
-			if (!isEqual(settings, responseSettings))
-			{
-				this.setState({ settings: responseSettings });
-			}
-		}
 
 		#hasLoaded()
 		{
@@ -674,14 +523,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 		#hasOtherSubordinates()
 		{
 			return Boolean(this.state.hasOtherSubordinates);
-		}
-
-		/**
-		 * @returns {ReportSettings|null}
-		 */
-		#getSettings()
-		{
-			return this.state.settings;
 		}
 	}
 

@@ -56,8 +56,10 @@ export class EventEditForm
 		this.emitter.setEventNamespace('BX.Calendar.EventEditForm');
 		this.BX = Util.getBX();
 		this.isCollabUser = options.calendarContext?.isCollabUser || false;
+		this.isNewProjectsOn = options.calendarContext?.isNewProjectsOn || false;
 		this.analyticsChatId = options.createChatId || null;
 		this.analyticsSubSection = options.analyticsSubSection || this.getFormAnalyticsContext();
+		this.eventType = options.formDataValue?.eventType || options.entry?.data?.EVENT_TYPE || null;
 
 		if (this.isCollabUser)
 		{
@@ -525,6 +527,13 @@ export class EventEditForm
 		{
 			this.DOM.form.appendChild(
 				Tag.render`<input type="hidden" name="analyticsChatId" value="${this.analyticsChatId}">`,
+			);
+		}
+
+		if (this.eventType)
+		{
+			this.DOM.form.appendChild(
+				Tag.render`<input type="hidden" name="event_type" value="${this.eventType}">`,
 			);
 		}
 
@@ -1546,6 +1555,7 @@ export class EventEditForm
 				trackingUsersList: this.trackingUsersList,
 				isCollabUser: this.isCollabUser,
 				isCollabContext: this.isCollabContext(),
+				isNewProjectsOn: this.isNewProjectsOn,
 			}),
 			mode: 'full',
 			zIndex: this.zIndex,

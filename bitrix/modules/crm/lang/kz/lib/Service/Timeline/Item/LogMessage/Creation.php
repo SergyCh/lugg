@@ -11,5 +11,5 @@ $MESS["CRM_TIMELINE_ORDER_CREATION"] = "Тапсырыс құрылды";
 $MESS["CRM_TIMELINE_ORDER_PAYMENT_CREATION"] = "Төлем құрылды";
 $MESS["CRM_TIMELINE_ORDER_SHIPMENT_CREATION"] = "Жөнелту құрылды";
 $MESS["CRM_TIMELINE_QUOTE_CREATION_MSGVER_1"] = "Ұсыныс құрылды";
-$MESS["CRM_TIMELINE_RECURRING_DEAL_CREATION"] = "Мәміле қалыбы құрылды";
+$MESS["CRM_TIMELINE_RECURRING_DEAL_CREATION"] = "Мәміле үлгісі құрылды";
 $MESS["CRM_TIMELINE_TASK_CREATION"] = "Міндет құрылды: #TITLE#";

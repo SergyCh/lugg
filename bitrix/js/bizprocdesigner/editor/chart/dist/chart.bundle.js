@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
-(function (exports, ui_vue3, ui_vue3_pinia, ui_blockDiagram, bizprocdesigner_feature, pull_client, main_core, ui_vue3_components_button, ui_iconSet_api_core, main_core_events, ui_notification, ui_iconSet_api_vue, ui_loader, ui_vue3_components_menu, ui_buttons, ui_vue3_directives_hint, ui_system_typography_vue, main_popup, ui_vue3_components_popup, ui_entitySelector, window$1, ui_dialogs_messagebox, ui_feedback_form, ui_system_dialog) {
+(function (exports, ui_vue3, ui_vue3_pinia, ui_blockDiagram, bizprocdesigner_feature, pull_client, main_core, main_core_events, ui_notification, ui_iconSet_api_vue, ui_iconSet_api_core, ui_loader, ui_vue3_components_button, ui_vue3_components_menu, ui_buttons, ui_vue3_directives_hint, ui_system_typography_vue, main_popup, ui_vue3_components_popup, ui_entitySelector, window$1, ui_dialogs_messagebox, ui_system_chip_vue, ui_system_menu_vue, ui_system_input, ui_feedback_form, ui_system_dialog) {
 	'use strict';
 
 	function initAiUpdatePull(callback) {
@@ -184,13 +184,17 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		state: () => ({
 			isShownRightPanel: false,
 			isShownPreviewPanel: false,
-			isShownDebugBar: false
+			isShownDebugBar: false,
+			isRulesPanelShown: false,
+			isDataInspectorPanelShown: false
 		}),
 		actions: {
 			showRightPanel() {
 				this.isShownRightPanel = true;
 			},
 			hideRightPanel() {
+				this.isRulesPanelShown = false;
+				this.isDataInspectorPanelShown = false;
 				this.isShownRightPanel = false;
 				this.isShownPreviewPanel = false;
 			},
@@ -199,9 +203,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			},
 			showPreviewPanel() {
 				this.isShownPreviewPanel = true;
-			},
-			hidePreviewPanel() {
-				this.isShownPreviewPanel = false;
 			},
 			showDebugBar() {
 				this.isShownDebugBar = true;
@@ -212,244 +213,102 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			toggleDebugBar() {
 				this.isShownDebugBar = !this.isShownDebugBar;
 			},
+			toggleSettingsRulesPanel(isShown) {
+				this.isRulesPanelShown = isShown;
+			},
+			toggleDataInspectorPanel() {
+				this.isDataInspectorPanelShown = !this.isDataInspectorPanelShown;
+			},
 			setDebugEnabled(value) {
 				this.isShownDebugBar = value;
 			}
 		}
 	});
 
-	const SETTINGS_PANEL_CLASSNAMES = {
-		base: 'editor-chart-app-layout__settings',
-		withPreviewPanel: '--with-preview-panel'
+	const BIZPROC_DOCUMENT_ENTITY_ID = 'bizproc-document';
+	const post$2 = async (action, data) => {
+		const response = await main_core.ajax.runAction(`bizprocdesigner.v2.${action}`, {
+			method: 'POST',
+			json: data || {}
+		});
+		if (response.status === 'success') {
+			return response.data;
+		}
+		return null;
 	};
-	const TOP_RIGHT_TOOLBAR_CLASSNAMES = {
-		base: 'editor-chart-app-layout__top-right-toolbar',
-		shifted: '--shifted'
-	};
-	const BOTTOM_RIGHT_TOOLBAR_CLASSNAMES = {
-		base: 'editor-chart-app-layout__bottom-right-toolbar',
-		shifted: '--shifted',
-		margined: '--margined'
-	};
-	const DEBUG_BAR_TOOLBAR_CLASSNAMES = {
-		base: 'editor-chart-app-layout__debug-bar-toolbar',
-		shifted: '--shifted'
+	const editorAPI = {
+		getCatalogData: () => {
+			return post$2('Catalog.get');
+		},
+		getDiagramData: async params => {
+			return post$2('Diagram.get', params);
+		},
+		updateTemplateData: data => {
+			return post$2('Diagram.updateTemplate', data);
+		},
+		publicDiagramData: data => {
+			return post$2('Diagram.publicate', data);
+		},
+		publicDiagramDataDraft: data => {
+			return post$2('Diagram.publicateDraft', data);
+		},
+		getNodeSettingsControls: data => {
+			return post$2('Activity.getSettingsControls', data);
+		},
+		saveNodeSettings: data => {
+			return post$2('Activity.SaveSettings', data);
+		},
+		fetchDocumentFields: async documentType => {
+			const key = Array.isArray(documentType) ? documentType.join(':') : String(documentType);
+			const response = await main_core.ajax.runAction('ui.entityselector.getChildren', {
+				json: {
+					parentItem: {
+						id: `document-fields-${key}`,
+						entityId: BIZPROC_DOCUMENT_ENTITY_ID,
+						entityType: 'document',
+						customData: {
+							document: documentType,
+							idTemplate: '#FIELD#'
+						}
+					},
+					dialog: {
+						entities: [{
+							id: BIZPROC_DOCUMENT_ENTITY_ID,
+							dynamicLoad: true
+						}]
+					}
+				}
+			});
+			return response?.data?.dialog?.items ?? [];
+		}
 	};
 
-	// @vue/component
-	const AppLayout$1 = {
-		name: 'AppLayout',
-		props: {
-			showSettings: {
-				type: Boolean,
-				default: false
-			},
-			showPreviewPanel: {
-				type: Boolean,
-				default: false
-			},
-			showDebugBar: {
-				type: Boolean,
-				default: false
-			},
-			catalogExpanded: {
-				type: Boolean,
-				default: true
+	function deepEqual(a, b) {
+		if (a === b) {
+			return true;
+		}
+
+		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-typeof
+		if (typeof a !== typeof b) {
+			return false;
+		}
+
+		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-typeof
+		if (typeof a !== 'object' || a === null || b === null) {
+			return false;
+		}
+		const keysA = Object.keys(a);
+		const keysB = Object.keys(b);
+		if (keysA.length !== keysB.length) {
+			return false;
+		}
+		for (const key of keysA) {
+			if (!deepEqual(a[key], b[key])) {
+				return false;
 			}
-		},
-		computed: {
-			topRightClassNames() {
-				return {
-					[TOP_RIGHT_TOOLBAR_CLASSNAMES.base]: true,
-					[TOP_RIGHT_TOOLBAR_CLASSNAMES.shifted]: this.showSettings
-				};
-			},
-			bottomRightClassNames() {
-				return {
-					[BOTTOM_RIGHT_TOOLBAR_CLASSNAMES.base]: true,
-					[BOTTOM_RIGHT_TOOLBAR_CLASSNAMES.shifted]: this.showSettings,
-					[BOTTOM_RIGHT_TOOLBAR_CLASSNAMES.margined]: this.showDebugBar
-				};
-			},
-			debugBarClassNames() {
-				return {
-					[DEBUG_BAR_TOOLBAR_CLASSNAMES.base]: true,
-					[DEBUG_BAR_TOOLBAR_CLASSNAMES.shifted]: this.showSettings
-				};
-			},
-			settingsClassNames() {
-				return {
-					[SETTINGS_PANEL_CLASSNAMES.base]: true,
-					[SETTINGS_PANEL_CLASSNAMES.withPreviewPanel]: this.showPreviewPanel
-				};
-			},
-			debugBarStyle() {
-				const CATALOG_WIDTH_COLLAPSED = 54;
-				const CATALOG_WIDTH_EXPANDED = 330;
-				const SETTINGS_WIDTH = 470;
-				const SIDE_MARGINS = 40;
-				const SIDE_PADDINGS = 10;
-				const catalogWidth = this.catalogExpanded ? CATALOG_WIDTH_EXPANDED : CATALOG_WIDTH_COLLAPSED;
-				const settingsWidth = this.showSettings ? SETTINGS_WIDTH + 10 : 0;
-				const maxWidth = `calc(100vw - ${catalogWidth}px - ${settingsWidth}px - ${SIDE_MARGINS}px - ${SIDE_PADDINGS}px)`;
-				return {
-					width: maxWidth
-				};
-			},
-			isDebugBarAvailable() {
-				const {
-					isFeatureAvailable
-				} = useFeature();
-				return isFeatureAvailable('debugBar');
-			}
-		},
-		template: `
-		<div class="editor-chart-app-layout">
-			<section class="editor-chart-app-layout__header">
-				<slot name="header"/>
-			</section>
-			<main class="editor-chart-app-layout__content">
-				<slot name="diagram"/>
-
-				<section class="editor-chart-app-layout__catalog">
-					<slot name="catalog"/>
-				</section>
-
-				<section :class="topRightClassNames">
-					<slot name="top-right-toolbar"/>
-				</section>
-
-				<section :class="bottomRightClassNames">
-					<slot name="bottom-right-toolbar"/>
-				</section>
-
-				<section v-if="showDebugBar && isDebugBarAvailable" :class="debugBarClassNames" :style="debugBarStyle">
-					<slot name="debug-bar-toolbar"/>
-				</section>
-
-				<section class="editor-chart-app-layout__top-middle-anchor">
-					<slot name="top-middle-anchor"/>
-				</section>
-
-				<transition
-					name="fade-settings-panel"
-					enter-active-class="fade-settings-panel-enter-active"
-					leave-active-class="fade-settings-panel-leave-active"
-				>
-					<section
-						v-if="showSettings"
-						:class="settingsClassNames"
-					>
-						<slot name="settings"/>
-					</section>
-				</transition>
-
-				<transition name="fade-preview-panel">
-					<section
-						v-show="showPreviewPanel"
-						class="editor-chart-app-layout__preview-panel"
-					>
-						<div class="editor-chart-app-layout__preview-panel-conatiner">
-							<div
-								id="preview-panel"
-								class="editor-chart-app-layout__preview-panel-content"
-							>
-							</div>
-						</div>
-					</section>
-				</transition>
-			</main>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const AppHeader$1 = {
-		name: 'AppHeader',
-		template: `
-		<header class="editor-chart-app-header">
-			<div class="editor-chart-app-header__left-column">
-				<slot name="left"/>
-			</div>
-			<div class="editor-chart-app-header__right-column">
-				<slot name="right"/>
-			</div>
-		</header>
-	`
-	};
-
-	// @vue/component
-	const LogoLayout = {
-		name: 'LogoLayout',
-		template: `
-		<div class="editor-chart-logo-layout">
-			<div class="editor-chart-logo-layout__back-btn">
-				<slot name="back-btn"/>
-			</div>
-			<div class="editor-chart-logo-layout__logo-title">
-				<slot name="title"/>
-			</div>
-		</div>
-	`
-	};
-
-	const DEFAULT_BACK_URL = '/bizproc/templateprocesses/';
-
-	// @vue/component
-	const LogoBackBtn = {
-		name: 'LogoBackBtn',
-		components: {
-			UiButton: ui_vue3_components_button.Button
-		},
-		props: {
-			backUrl: {
-				type: String,
-				default: DEFAULT_BACK_URL
-			}
-		},
-		setup() {
-			return {
-				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
-				Outline: ui_iconSet_api_core.Outline
-			};
-		},
-		template: `
-		<UiButton
-			:leftIcon="Outline.HOME"
-			:style="AirButtonStyle.PLAIN"
-			:link="backUrl"
-		/>
-	`
-	};
-
-	// @vue/component
-	const LogoTitle = {
-		name: 'LogoTitle',
-		props: {
-			companyName: {
-				type: String,
-				default: ''
-			}
-		},
-		template: `
-		<div class="editor-chart-logo-title">
-			<span class="editor-chart-logo-title__company-name">
-				{{ companyName }}
-			</span>
-			<span class="editor-chart-logo-title__tool-name">
-				{{ $Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_TOP_PANEL_TOOLNAME') }}
-			</span>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const AppHeaderDivider = {
-		name: 'AppHeaderDivider',
-		template: `
-		<div class="editor-chart-app-header-divider"/>
-	`
-	};
+		}
+		return true;
+	}
 
 	const BLOCK_TYPES$2 = {
 		SIMPLE: 'simple',
@@ -528,102 +387,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		8: 'var(--designer-bp-ai-bg)'
 	};
 	const BLOCK_TOP_CONTEXT_MENU_PREFIX_NAME = 'block_top_menu_';
-
-	const post$2 = async (action, data) => {
-		const response = await main_core.ajax.runAction(`bizprocdesigner.v2.${action}`, {
-			method: 'POST',
-			json: data || {}
-		});
-		if (response.status === 'success') {
-			return response.data;
-		}
-		return null;
-	};
-	const editorAPI = {
-		getCatalogData: () => {
-			return post$2('Catalog.get');
-		},
-		getDiagramData: async params => {
-			return post$2('Diagram.get', params);
-		},
-		updateTemplateData: data => {
-			return post$2('Diagram.updateTemplate', data);
-		},
-		publicDiagramData: data => {
-			return post$2('Diagram.publicate', data);
-		},
-		publicDiagramDataDraft: data => {
-			return post$2('Diagram.publicateDraft', data);
-		},
-		getNodeSettingsControls: data => {
-			return post$2('Activity.getSettingsControls', data);
-		},
-		saveNodeSettings: data => {
-			return post$2('Activity.SaveSettings', data);
-		}
-	};
-
-	const createUniqueId = () => {
-		const randomNumber = () => Math.floor(1000 + Math.random() * 9000);
-		return `A${randomNumber()}_${randomNumber()}_${randomNumber()}_${randomNumber()}`;
-	};
-
-	function updateIdUrl(templateId) {
-		const url = new URL(window.location.href);
-		url.searchParams.set('ID', templateId);
-		url.searchParams.delete('START_TRIGGER');
-		history.replaceState(null, '', url.toString());
-	}
-
-	function handleResponseError(response) {
-		if (response.errors?.length > 0) {
-			const [error] = response.errors;
-			ui_notification.UI.Notification.Center.notify({
-				content: main_core.Text.encode(error.message),
-				autoHideDelay: 4000
-			});
-		} else {
-			console.error(response);
-		}
-	}
-
-	function deepEqual(a, b) {
-		if (a === b) {
-			return true;
-		}
-
-		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-typeof
-		if (typeof a !== typeof b) {
-			return false;
-		}
-
-		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-typeof
-		if (typeof a !== 'object' || a === null || b === null) {
-			return false;
-		}
-		const keysA = Object.keys(a);
-		const keysB = Object.keys(b);
-		if (keysA.length !== keysB.length) {
-			return false;
-		}
-		for (const key of keysA) {
-			if (!deepEqual(a[key], b[key])) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	const parsePortTitle = title => {
-		if (!title) {
-			return null;
-		}
-		const [label, num] = title.split(/(\d+)/);
-		return {
-			label,
-			id: Number(num)
-		};
-	};
 
 	function isBlockPropertiesDifferent(currentBlock, newBlock) {
 		if (currentBlock.node.title !== newBlock.node.title) {
@@ -704,6 +467,15 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		aux: 'T'
 	});
 	const BX_FLAG_NO = 'N';
+	const TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE = Object.freeze({
+		CONSTANT: 'template_constant',
+		VARIABLE: 'template_variable'
+	});
+	const TEMPLATE_DEFAULT_DATA_TYPE = 'string';
+	const COMPUTE_VALUE_PREFIXES = Object.freeze({
+		CONSTANT: 'Constant',
+		VARIABLE: 'Variable'
+	});
 
 	const validationInputOutputRule = newConnection => {
 		const {
@@ -783,6 +555,110 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			type: AUX
 		};
 	}
+
+	const createUniqueId = () => {
+		const randomNumber = () => Math.floor(1000 + Math.random() * 9000);
+		return `A${randomNumber()}_${randomNumber()}_${randomNumber()}_${randomNumber()}`;
+	};
+
+	function updateIdUrl(templateId) {
+		const url = new URL(window.location.href);
+		url.searchParams.set('ID', templateId);
+		url.searchParams.delete('START_TRIGGER');
+		history.replaceState(null, '', url.toString());
+	}
+
+	function handleResponseError(response) {
+		if (response.errors?.length > 0) {
+			const [error] = response.errors;
+			ui_notification.UI.Notification.Center.notify({
+				content: main_core.Text.encode(error.message),
+				autoHideDelay: 4000
+			});
+		} else {
+			console.error(response);
+		}
+	}
+
+	const parsePortTitle = title => {
+		if (!title) {
+			return null;
+		}
+		const [label, num] = title.split(/(\d+)/);
+		return {
+			label,
+			id: Number(num)
+		};
+	};
+
+	const cache = new main_core.Cache.MemoryCache();
+	const pendingRequests = new main_core.Cache.MemoryCache();
+	function getKey(documentType) {
+		if (main_core.Type.isArray(documentType)) {
+			return documentType.join(':');
+		}
+		return String(documentType);
+	}
+	function mapItemToField(item) {
+		const fieldKey = item.customData?.fieldKey ?? '';
+		if (!fieldKey) {
+			return null;
+		}
+		const fieldInfo = item.customData?.field ?? {};
+		return {
+			fieldKey,
+			name: item.title ?? fieldKey,
+			type: fieldInfo.type ?? 'string',
+			multiple: fieldInfo.multiple ?? false,
+			required: fieldInfo.required ?? false,
+			options: fieldInfo.options ?? {},
+			property: item.customData?.property ?? {}
+		};
+	}
+	function handleFetchSuccess(key, items) {
+		const fields = items.reduce((acc, element) => {
+			const field = mapItemToField(element);
+			if (field) {
+				acc.push(field);
+			}
+			return acc;
+		}, []);
+		if (fields.length > 0) {
+			cache.set(key, fields);
+		}
+		pendingRequests.delete(key);
+		return fields;
+	}
+	function handleFetchError(key, error) {
+		console.error('documentFieldsCache: failed to fetch document fields', error);
+		pendingRequests.delete(key);
+		return [];
+	}
+	const documentFieldsCache = {
+		has(documentType) {
+			return cache.has(getKey(documentType));
+		},
+		get(documentType) {
+			return cache.get(getKey(documentType), null);
+		},
+		set(documentType, fields) {
+			cache.set(getKey(documentType), fields);
+		},
+		async fetchFields(documentType) {
+			const key = getKey(documentType);
+			if (cache.has(key)) {
+				return cache.get(key);
+			}
+			return pendingRequests.remember(key, async () => {
+				try {
+					const items = await editorAPI.fetchDocumentFields(documentType);
+					return handleFetchSuccess(key, items);
+				} catch (error) {
+					return handleFetchError(key, error);
+				}
+			});
+		}
+	};
 
 	function addActivityIdsToSet(activity, activityIds) {
 		if (!main_core.Type.isObject(activity)) {
@@ -882,7 +758,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			},
 			getAllBlockAncestors(block, targetPortId) {
 				const stack = [];
-				const blocks = new Map([[block.id, block]]);
+				const ancestors = new Map([[block.id, {
+					block,
+					connections: {}
+				}]]);
 				let inputs = this.getInputConnections(block);
 				if (targetPortId) {
 					inputs = inputs.filter(connection => connection.targetPortId === targetPortId);
@@ -891,14 +770,28 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				while (stack.length > 0) {
 					const connection = stack.shift();
 					this.blocks.filter(b => b.id === connection.sourceBlockId).forEach(b => {
-						if (!blocks.has(b.id)) {
-							blocks.set(b.id, b);
+						if (!ancestors.has(b.id)) {
+							ancestors.set(b.id, {
+								block: b,
+								connections: {}
+							});
 							stack.push(...this.getInputConnections(b));
 						}
+						const currentAncestor = ancestors.get(b.id);
+						if (inputs.includes(connection)) {
+							const {
+								sourcePortId,
+								targetPortId: targetId
+							} = connection;
+							currentAncestor.connections[sourcePortId] = [...(currentAncestor.connections[sourcePortId] ?? []), targetId];
+							return;
+						}
+						const prevAncestor = ancestors.get(connection.targetBlockId);
+						currentAncestor.connections[connection.sourcePortId] = [...(currentAncestor.connections[connection.sourcePortId] ?? []), ...Object.values(prevAncestor.connections).flat()];
 					});
 				}
-				blocks.delete(block.id);
-				return [...blocks.values()];
+				ancestors.delete(block.id);
+				return [...ancestors.values()];
 			},
 			async refreshDiagramData(params) {
 				const diagramData = await editorAPI.getDiagramData(params);
@@ -1255,206 +1148,371 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 	});
 
-	// @vue/component
-	const BlockDiagram$1 = {
-		name: 'BlockDiagram',
-		components: {
-			UiBlockDiagram: ui_blockDiagram.BlockDiagram
+	const post$1 = async (action, data) => {
+		const response = await main_core.ajax.runAction(`bizproc.v2.${action}`, {
+			data
+		});
+		if (response.status === 'success') {
+			return response.data;
+		}
+		return null;
+	};
+	const debugBarApi = Object.freeze({
+		loadSessions: async payload => {
+			const data = await post$1('DebugSession.getList', {
+				templateId: payload.templateId
+			});
+			if (!data) {
+				return null;
+			}
+			return Array.isArray(data) ? data : [];
 		},
-		props: {
-			/** @type Array<Block> */
-			blocks: {
-				type: Array,
-				default: () => []
+		loadTraces: async payload => {
+			const data = await post$1('DebugTrace.getBySessionId', {
+				debugSessionId: payload.debugSessionId,
+				page: payload.page ?? 1
+			});
+			if (!data) {
+				return null;
+			}
+			return Array.isArray(data) ? data : [];
+		},
+		deleteAllSessions: async () => {
+			const data = await post$1('DebugSession.deleteAll', {});
+			return data !== null;
+		},
+		enableDebug: async templateId => {
+			const data = await post$1('Debug.enableForTemplate', {
+				templateId
+			});
+			return data !== null;
+		},
+		disableDebug: async templateId => {
+			const data = await post$1('Debug.disable', {
+				templateId
+			});
+			return data !== null;
+		},
+		getDebugStatus: async templateId => {
+			const response = await main_core.ajax.runAction('bizproc.v2.Debug.getStatus', {
+				data: {
+					templateId
+				}
+			});
+			if (response.status === 'success' && response.data) {
+				return {
+					enabled: response.data.enabled === true || response.data.enabled === 'Y'
+				};
+			}
+			return {
+				enabled: false
+			};
+		}
+	});
+
+	const DEBUG_BAR_CONFIG = Object.freeze({
+		DEFAULT_LIMIT: 50,
+		DEFAULT_OFFSET: 0,
+		REFRESH_INTERVAL: 5000,
+		MAX_SESSIONS_DISPLAY: 100,
+		DEFAULT_TRACES_PAGE_SIZE: 50
+	});
+	const DEBUG_BAR_ERROR_MESSAGES = Object.freeze({
+		TEMPLATE_NOT_FOUND: 'BIZPROCDESIGNER_DEBUG_TEMPLATE_NOT_FOUND',
+		TRACES_LOAD_ERROR: 'BIZPROCDESIGNER_DEBUG_TRACES_LOAD_ERROR',
+		CLEAR_ERROR: 'BIZPROCDESIGNER_DEBUG_CLEAR_ERROR',
+		SESSIONS_LOAD_ERROR: 'BIZPROCDESIGNER_DEBUG_SESSIONS_LOAD_ERROR',
+		INVALID_TEMPLATE_ID: 'BIZPROCDESIGNER_DEBUG_INVALID_TEMPLATE_ID',
+		STATUS_CHECK_ERROR: 'BIZPROCDESIGNER_DEBUG_STATUS_CHECK_ERROR',
+		TOGGLE_ERROR: 'BIZPROCDESIGNER_DEBUG_TOGGLE_ERROR'
+	});
+	const DEBUG_BAR_LABELS = Object.freeze({
+		TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_TITLE',
+		CLEAR_CONFIRM_MESSAGE: 'BIZPROCDESIGNER_DEBUG_BAR_CLEAR_CONFIRM_MESSAGE',
+		CLEAR_CONFIRM_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_CLEAR_CONFIRM_TITLE',
+		CLEAR_BUTTON: 'BIZPROCDESIGNER_DEBUG_BAR_CLEAR_BUTTON',
+		CANCEL_BUTTON: 'BIZPROCDESIGNER_DEBUG_BAR_CANCEL_BUTTON',
+		TRACES_LOADING: 'BIZPROCDESIGNER_DEBUG_BAR_TRACES_LOADING',
+		TRACES_EMPTY: 'BIZPROCDESIGNER_DEBUG_BAR_TRACES_EMPTY',
+		SESSIONS_EMPTY: 'BIZPROCDESIGNER_DEBUG_BAR_SESSIONS_EMPTY',
+		BUTTON_ENABLE_TITLE: 'BIZPROCDESIGNER_DEBUG_BUTTON_ENABLE_TITLE',
+		BUTTON_DISABLE_TITLE: 'BIZPROCDESIGNER_DEBUG_BUTTON_DISABLE_TITLE',
+		LAYOUT_MAXIMIZE_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_MAXIMIZE_TITLE',
+		LAYOUT_MINIMIZE_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_MINIMIZE_TITLE',
+		LAYOUT_CLEAR_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_CLEAR_TITLE',
+		LAYOUT_CLOSE_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_CLOSE_TITLE',
+		SESSION_EXPAND_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_SESSION_EXPAND_TITLE',
+		SESSION_COLLAPSE_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_SESSION_COLLAPSE_TITLE',
+		SESSION_ACTIVE: 'BIZPROCDESIGNER_DEBUG_BAR_SESSION_ACTIVE',
+		SESSION_FINISHED: 'BIZPROCDESIGNER_DEBUG_BAR_SESSION_FINISHED',
+		LOAD_MORE_TRACES: 'BIZPROCDESIGNER_DEBUG_BAR_LOAD_MORE_TRACES'
+	});
+
+	const useToastStore = ui_vue3_pinia.defineStore('bizprocdesigner-toast-store', {
+		state: () => ({
+			toastQueue: []
+		}),
+		getters: {
+			isEmpty: state => {
+				return state.toastQueue.length === 0;
 			},
-			/** @type Array<Connection> */
-			connections: {
-				type: Array,
-				default: () => []
-			},
-			disabled: {
-				type: Boolean,
-				default: false
-			},
-			enableGrouping: {
-				type: Boolean,
-				default: false
-			},
-			/** @type Array<MenuItemOptions> */
-			contextMenuItems: {
-				type: Array,
-				default: () => []
+			current: state => {
+				return state.toastQueue.length > 0 ? state.toastQueue[0] : null;
 			}
 		},
-		emits: ['update:blocks', 'update:connections', 'blockTransitionEnd'],
-		setup(props) {
-			return {
-				blockSlotNamesMap: BLOCK_SLOT_NAMES,
-				connectionSlotNamesMap: CONNECTION_SLOT_NAMES
-			};
+		actions: {
+			addToQueue(message) {
+				this.toastQueue.push(message);
+			},
+			dequeue() {
+				this.toastQueue.shift();
+			},
+			clearAllOfType(type) {
+				this.toastQueue = this.toastQueue.filter(toast => toast.type !== type);
+			},
+			addWarning(message) {
+				this.addToQueue({
+					message,
+					type: SHARED_TOAST_TYPES.WARNING
+				});
+			},
+			addCustom(message, type) {
+				this.addToQueue({
+					message,
+					type
+				});
+			}
+		}
+	});
+
+	function formatTraceIndex(index) {
+		return String(index + 1).padStart(3, '0');
+	}
+	function formatTimestamp(timestamp, withDate = false) {
+		if (!timestamp) {
+			return '-';
+		}
+		const date = new Date(timestamp * 1000);
+		const hours = String(date.getHours()).padStart(2, '0');
+		const minutes = String(date.getMinutes()).padStart(2, '0');
+		const seconds = String(date.getSeconds()).padStart(2, '0');
+		const ms = String(date.getMilliseconds()).padStart(3, '0');
+		const time = `${hours}:${minutes}:${seconds}.${ms}`;
+		return withDate ? `${date.toLocaleDateString('ru-RU')} ${time}` : time;
+	}
+	function validateTemplateId(templateId) {
+		if (!templateId || templateId === 0) {
+			const toastStore = useToastStore();
+			toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.INVALID_TEMPLATE_ID));
+			return false;
+		}
+		return true;
+	}
+
+	function useDebugStatus() {
+		const isDebugEnabled = ui_vue3.ref(false);
+		const isLoading = ui_vue3.ref(false);
+		const appStore = useAppStore();
+		const store = diagramStore();
+		const toastStore = useToastStore();
+		async function checkDebugStatus(templateId) {
+			if (!validateTemplateId(templateId)) {
+				return;
+			}
+			try {
+				const status = await debugBarApi.getDebugStatus(templateId);
+				if (!status) {
+					return;
+				}
+				isDebugEnabled.value = status.enabled;
+			} catch {
+				toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.STATUS_CHECK_ERROR));
+			}
+		}
+		async function toggleDebug() {
+			if (isLoading.value) {
+				return;
+			}
+			isLoading.value = true;
+			const templateId = store.templateId;
+			try {
+				if (isDebugEnabled.value && !appStore.isShownDebugBar) {
+					appStore.showDebugBar();
+					return;
+				}
+				if (!validateTemplateId(templateId, 'toggleDebug')) {
+					return;
+				}
+				if (isDebugEnabled.value) {
+					const success = await debugBarApi.disableDebug(templateId);
+					if (success) {
+						isDebugEnabled.value = false;
+						appStore.hideDebugBar();
+					} else {
+						toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TOGGLE_ERROR));
+					}
+				} else {
+					const success = await debugBarApi.enableDebug(templateId);
+					if (success) {
+						isDebugEnabled.value = true;
+						appStore.showDebugBar();
+					} else {
+						toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TOGGLE_ERROR));
+					}
+				}
+			} catch {
+				toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TOGGLE_ERROR));
+			} finally {
+				isLoading.value = false;
+			}
+		}
+		return {
+			isDebugEnabled,
+			isLoading,
+			toggleDebug,
+			checkDebugStatus
+		};
+	}
+
+	const ToastColorScheme = {
+		Warning: 'warning'
+	};
+
+	// @vue/component
+	const Toast = {
+		// eslint-disable-next-line vue/multi-word-component-names
+		name: 'Toast',
+		props: {
+			colorScheme: {
+				type: String,
+				default: ToastColorScheme.Warning,
+				validator: value => Object.values(ToastColorScheme).includes(value),
+				required: false
+			}
 		},
 		computed: {
-			blockSlotNames() {
-				return Object.values(this.blockSlotNamesMap);
-			},
-			connectionSlotNames() {
-				return Object.values(this.connectionSlotNamesMap);
+			colorClass() {
+				return `--${this.colorScheme}`;
 			}
 		},
 		template: `
-		<UiBlockDiagram
-			:blocks="blocks"
-			:connections="connections"
-			:disabled="disabled"
-			:enableGrouping="enableGrouping"
-			:contextMenuItems="contextMenuItems"
-			@update:blocks="$emit('update:blocks', $event)"
-			@update:connections="$emit('update:connections', $event)"
-			@blockTransitionEnd="$emit('blockTransitionEnd', $event)"
-		>
-			<template
-				v-for="slotName in blockSlotNames"
-				#[slotName]="{ block }"
-			>
-				<slot
-					:name="slotName"
-					:block="block"
-				/>
-			</template>
-
-			<template
-				v-for="slotName in connectionSlotNames"
-				#[slotName]="{ connection }"
-			>
-				<slot
-					:name="slotName"
-					:connection="connection"
-				/>
-			</template>
-
-			<template #group-selection-box>
-				<slot name="group-selection-box"/>
-			</template>
-		</UiBlockDiagram>
+		<div class="bizprocdesigner-editor-toast" :class="colorClass">
+			<slot></slot>
+		</div>
 	`
 	};
 
-	const BLOCK_CONTAINER_CLASS_NAMES = {
-		base: 'editor-chart-block-container',
-		highlighted: '--highlighted',
-		deactivated: '--deactivated',
-		hoverable: '--hoverable'};
-
 	// @vue/component
-	const BlockContainer = {
-		name: 'BlockContainer',
-		props: {
-			/** @type Block */
-			block: {
-				type: Object,
-				default: null
-			},
-			/** @type Array<MenuItemOptions> */
-			contextMenuItems: {
-				type: Array,
-				default: () => []
-			},
-			width: {
-				type: Number,
-				default: null
-			},
-			height: {
-				type: Number,
-				default: null
-			},
-			highlighted: {
-				type: Boolean,
-				default: false
-			},
-			disabled: {
-				type: Boolean,
-				default: false
-			},
-			hoverable: {
-				type: Boolean,
-				default: true
-			},
-			backgroundColor: {
-				type: String,
-				default: null
-			},
-			borderColor: {
-				type: String,
-				default: null
-			}
+	const ToastLayout = {
+		name: 'ToastLayout',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
-		setup(props) {
-			const {
-				isOpen: isOpenContextMenu,
-				showMenu,
-				closeContextMenu
-			} = ui_blockDiagram.useContextMenu();
-			const isBlockActivated = ui_vue3.computed(() => {
-				if (!props.block?.activity?.Activated) {
-					return true;
-				}
-				return props.block.activity.Activated !== BX_FLAG_NO;
-			});
-			const blockContainerClassNames = ui_vue3.computed(() => ({
-				[BLOCK_CONTAINER_CLASS_NAMES.base]: true,
-				[BLOCK_CONTAINER_CLASS_NAMES.highlighted]: props.highlighted,
-				[BLOCK_CONTAINER_CLASS_NAMES.deactivated]: !ui_vue3.toValue(isBlockActivated),
-				[BLOCK_CONTAINER_CLASS_NAMES.hoverable]: props.hoverable
-			}));
-			const blockContainerStyle = ui_vue3.computed(() => {
-				const style = {};
-				if (props.width !== null) {
-					style.width = `${props.width}px`;
-				}
-				if (props.height !== null) {
-					style.height = `${props.height}px`;
-				}
-				if (props.backgroundColor !== null) {
-					style.backgroundColor = props.backgroundColor;
-				}
-				if (props.borderColor !== null && !props.highlighted) {
-					style.borderColor = props.borderColor;
-				}
-				return style;
-			});
-			function onShowContextMenu(event) {
-				event.preventDefault();
-				if (props.disabled) {
-					return;
-				}
-				showMenu({
-					clientX: event.clientX,
-					clientY: event.clientY
-				}, {
-					items: props.contextMenuItems
-				});
+		props: {
+			icon: {
+				type: [String, null],
+				default: null,
+				required: false
+			},
+			message: {
+				type: String,
+				required: true
 			}
-			return {
-				isOpenContextMenu,
-				isBlockActivated,
-				blockContainerClassNames,
-				blockContainerStyle,
-				onShowContextMenu,
-				closeContextMenu
-			};
 		},
 		template: `
-		<div
-			:class="blockContainerClassNames"
-			:style="blockContainerStyle"
-			@mousedown="closeContextMenu"
-			@contextmenu.stop="onShowContextMenu"
-		>
-			<slot
-				:isOpenContextMenu="isOpenContextMenu"
-				:isBlockActivated="isBlockActivated"
-			/>
+		<div class="editor-chart-toast-layout">
+			<div class="editor-chart-toast-layout__left">
+				<template v-if="icon">
+					<div class="editor-chart-toast-layout__icon">
+						<BIcon :name="icon" :size="28"/>
+					</div>
+					<div class="editor-chart-toast-layout__divider">
+						<svg xmlns="http://www.w3.org/2000/svg" width="9" height="20" viewBox="0 0 9 20" fill="none">
+							<rect x="4" width="1" height="20" fill="#DFE0E3"/>
+						</svg>
+					</div>
+				</template>
+				<div class="editor-chart-toast-layout__content">
+					<div class="editor-chart-toast-layout__content__message">
+						{{ message }}
+					</div>
+					<div v-if="$slots.contentEnd"
+						class="editor-chart-toast-layout__content__end"
+					>
+						<slot name="contentEnd"></slot>
+					</div>
+				</div>
+			</div>
+			<div class="editor-chart-toast-layout__right">
+				<slot name="right"></slot>
+			</div>
 		</div>
+	`
+	};
+
+	// @vue/component
+	const ToastCloseButton = {
+		name: 'ToastCloseButton',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		computed: {
+			Outline: () => ui_iconSet_api_vue.Outline
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useToastStore, ['dequeue']),
+			onClick() {
+				this.dequeue();
+			}
+		},
+		template: `
+		<button class="editor-chart-toast-close-button"
+			 @click="onClick"
+		>
+			<BIcon :name="Outline.CROSS_L" :size="20"></BIcon>
+		</button>
+	`
+	};
+
+	// @vue/component
+	const ToastWarning = {
+		name: 'ToastWarning',
+		components: {
+			Toast,
+			ToastLayout,
+			ToastCloseButton
+		},
+		props: {
+			message: {
+				type: String,
+				required: true
+			},
+			closeable: {
+				type: Boolean,
+				default: true
+			}
+		},
+		computed: {
+			ToastColorScheme: () => ToastColorScheme,
+			Outline: () => ui_iconSet_api_core.Outline
+		},
+		template: `
+		<Toast :color-scheme="ToastColorScheme.Warning">
+			<ToastLayout
+				:icon="Outline.ALERT_ACCENT"
+				:message="message"
+			>
+
+				<template #contentEnd>
+					<slot name="contentEnd"></slot>
+				</template>
+
+				<template v-if="closeable" #right>
+					<ToastCloseButton/>
+				</template>
+
+			</ToastLayout>
+		</Toast>
 	`
 	};
 
@@ -1753,6 +1811,296 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
+	// @vue/component
+	const SaveSettingsButton = {
+		name: 'save-settings-button',
+		props: {
+			isSaving: {
+				type: Boolean,
+				required: true
+			}
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage
+			};
+		},
+		template: `
+		<button
+			class="ui-btn --air ui-btn-lg ui-btn-no-caps"
+			:class="{'ui-btn-wait': isSaving }"
+		>
+			{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_SAVE') }}
+		</button>
+	`
+	};
+
+	// @vue/component
+	const CancelSettingsButton = {
+		name: 'cancel-settings-button',
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage
+			};
+		},
+		template: `
+		<button class="ui-btn ui-btn-lg ui-btn-link ui-btn-no-caps">
+			{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DISCARD') }}
+		</button>
+	`
+	};
+
+	const useNodeDataInspectorStore = ui_vue3_pinia.defineStore('bizprocdesigner-node-data-inspector-store', {
+		state: () => ({
+			block: null,
+			countRowsOnPage: 10,
+			currentPageNumber: 1,
+			selectedGridViewGroup: null,
+			activityData: null
+		}),
+		actions: {
+			setBlock(block) {
+				this.block = block;
+				this.activityData = null;
+			},
+			setActivityData(activityData) {
+				this.activityData = activityData;
+			},
+			setCountRowsOnPage(count) {
+				this.countRowsOnPage = count;
+			},
+			setCurrentPageNumber(pageNumber) {
+				this.currentPageNumber = pageNumber;
+			},
+			resetPagination() {
+				this.countRowsOnPage = 10;
+				this.currentPageNumber = 1;
+			},
+			resetGridView() {
+				this.selectedGridViewGroup = null;
+				this.resetPagination();
+			},
+			selectGridViewGroup(group) {
+				this.selectedGridViewGroup = group;
+				this.resetPagination();
+			},
+			resetDataInspector() {
+				this.block = null;
+				this.activityData = null;
+				this.resetGridView();
+			}
+		}
+	});
+
+	// @vue/component
+	const BlockDiagram$1 = {
+		name: 'BlockDiagram',
+		components: {
+			UiBlockDiagram: ui_blockDiagram.BlockDiagram
+		},
+		props: {
+			/** @type Array<Block> */
+			blocks: {
+				type: Array,
+				default: () => []
+			},
+			/** @type Array<Connection> */
+			connections: {
+				type: Array,
+				default: () => []
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			enableGrouping: {
+				type: Boolean,
+				default: false
+			},
+			/** @type Array<MenuItemOptions> */
+			contextMenuItems: {
+				type: Array,
+				default: () => []
+			}
+		},
+		emits: ['update:blocks', 'update:connections', 'blockTransitionEnd'],
+		setup(props) {
+			return {
+				blockSlotNamesMap: BLOCK_SLOT_NAMES,
+				connectionSlotNamesMap: CONNECTION_SLOT_NAMES
+			};
+		},
+		computed: {
+			blockSlotNames() {
+				return Object.values(this.blockSlotNamesMap);
+			},
+			connectionSlotNames() {
+				return Object.values(this.connectionSlotNamesMap);
+			}
+		},
+		template: `
+		<UiBlockDiagram
+			:blocks="blocks"
+			:connections="connections"
+			:disabled="disabled"
+			:enableGrouping="enableGrouping"
+			:contextMenuItems="contextMenuItems"
+			@update:blocks="$emit('update:blocks', $event)"
+			@update:connections="$emit('update:connections', $event)"
+			@blockTransitionEnd="$emit('blockTransitionEnd', $event)"
+		>
+			<template
+				v-for="slotName in blockSlotNames"
+				#[slotName]="{ block }"
+			>
+				<slot
+					:name="slotName"
+					:block="block"
+				/>
+			</template>
+
+			<template
+				v-for="slotName in connectionSlotNames"
+				#[slotName]="{ connection }"
+			>
+				<slot
+					:name="slotName"
+					:connection="connection"
+				/>
+			</template>
+
+			<template #group-selection-box>
+				<slot name="group-selection-box"/>
+			</template>
+		</UiBlockDiagram>
+	`
+	};
+
+	const BLOCK_CONTAINER_CLASS_NAMES = {
+		base: 'editor-chart-block-container',
+		highlighted: '--highlighted',
+		deactivated: '--deactivated',
+		hoverable: '--hoverable'};
+
+	// @vue/component
+	const BlockContainer = {
+		name: 'BlockContainer',
+		props: {
+			/** @type Block */
+			block: {
+				type: Object,
+				default: null
+			},
+			/** @type Array<MenuItemOptions> */
+			contextMenuItems: {
+				type: Array,
+				default: () => []
+			},
+			width: {
+				type: Number,
+				default: null
+			},
+			height: {
+				type: Number,
+				default: null
+			},
+			highlighted: {
+				type: Boolean,
+				default: false
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			hoverable: {
+				type: Boolean,
+				default: true
+			},
+			backgroundColor: {
+				type: String,
+				default: null
+			},
+			borderColor: {
+				type: String,
+				default: null
+			}
+		},
+		setup(props) {
+			const {
+				isOpen: isOpenContextMenu,
+				showMenu,
+				closeContextMenu
+			} = ui_blockDiagram.useContextMenu();
+			const isBlockActivated = ui_vue3.computed(() => {
+				if (!props.block?.activity?.Activated) {
+					return true;
+				}
+				return props.block.activity.Activated !== BX_FLAG_NO;
+			});
+			const blockContainerClassNames = ui_vue3.computed(() => ({
+				[BLOCK_CONTAINER_CLASS_NAMES.base]: true,
+				[BLOCK_CONTAINER_CLASS_NAMES.highlighted]: props.highlighted,
+				[BLOCK_CONTAINER_CLASS_NAMES.deactivated]: !ui_vue3.toValue(isBlockActivated),
+				[BLOCK_CONTAINER_CLASS_NAMES.hoverable]: props.hoverable
+			}));
+			const blockContainerStyle = ui_vue3.computed(() => {
+				const style = {};
+				if (props.width !== null) {
+					style.width = `${props.width}px`;
+				}
+				if (props.height !== null) {
+					style.height = `${props.height}px`;
+				}
+				if (props.backgroundColor !== null) {
+					style.backgroundColor = props.backgroundColor;
+				}
+				if (props.borderColor !== null && !props.highlighted) {
+					style.borderColor = props.borderColor;
+				}
+				return style;
+			});
+			function onShowContextMenu(event) {
+				event.preventDefault();
+				if (props.disabled) {
+					return;
+				}
+				showMenu({
+					clientX: event.clientX,
+					clientY: event.clientY
+				}, {
+					items: props.contextMenuItems
+				});
+			}
+			return {
+				isOpenContextMenu,
+				isBlockActivated,
+				blockContainerClassNames,
+				blockContainerStyle,
+				onShowContextMenu,
+				closeContextMenu
+			};
+		},
+		template: `
+		<div
+			:class="blockContainerClassNames"
+			:style="blockContainerStyle"
+			@mousedown="closeContextMenu"
+			@contextmenu.stop="onShowContextMenu"
+		>
+			<slot
+				:isOpenContextMenu="isOpenContextMenu"
+				:isBlockActivated="isBlockActivated"
+			/>
+		</div>
+	`
+	};
+
 	const BLOCK_LAYOUT_CLASS_NAMES = {
 		base: 'editor-chart-block-layout',
 		hoverable: '--hoverable',
@@ -2047,7 +2395,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		bgColor_5: '--background-color-5',
 		bgColor_6: '--background-color-6',
 		bgColor_7: '--background-color-7',
-		bgColor_8: '--background-color-8'
+		bgColor_8: '--background-color-8',
+		bgColor_9: '--background-color-9'
 	};
 	const ICON_COLORS$2 = {
 		0: 'var(--designer-bp-ai-icons)',
@@ -2156,6 +2505,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				type: Number,
 				default: null
 			},
+			contentBlockColor: {
+				type: Number,
+				default: null
+			},
 			deactivated: {
 				type: Boolean,
 				default: false
@@ -2163,15 +2516,18 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		computed: {
 			contentClassName() {
+				const effectiveColor = this.contentBlockColor ?? this.colorIndex;
 				const bgColorsClassNames = Object.keys(CONTENT_BG_COLORS_CLASS_NAMES).reduce((colorsMap, colorKey, index) => {
 					return {
 						...colorsMap,
-						[CONTENT_BG_COLORS_CLASS_NAMES[colorKey]]: this.colorIndex === index && !this.deactivated
+						[CONTENT_BG_COLORS_CLASS_NAMES[colorKey]]: effectiveColor === index && !this.deactivated
 					};
 				}, {});
+				const hasColoredBg = Object.values(bgColorsClassNames).some(Boolean);
 				return {
 					[CONTENT_CLASS_NAMES.base]: true,
 					[CONTENT_CLASS_NAMES.deactivated]: this.deactivated,
+					'--default': !hasColoredBg && !this.deactivated,
 					...bgColorsClassNames
 				};
 			}
@@ -2722,6 +3078,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			deactivated: {
 				type: Boolean,
 				default: false
+			},
+			minRuleItemsCount: {
+				type: Number,
+				default: MIN_RULE_ITEMS_COUNT
 			}
 		},
 		setup() {
@@ -2804,7 +3164,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return !NOT_REALLY_COMPLEX_BLOCK.has(this.block.activity.Type);
 			},
 			reservedInputRules() {
-				return RESERVED_INPUT_RULES_TITLES.map(title => {
+				return RESERVED_INPUT_RULES_TITLES.slice(0, this.minRuleItemsCount).map(title => {
 					const port = this.rulePorts.find(p => p.title === title);
 					if (port) {
 						return port;
@@ -2816,8 +3176,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				});
 			},
 			restInputRules() {
+				const reserved = RESERVED_INPUT_RULES_TITLES.slice(0, this.minRuleItemsCount);
 				return this.rulePorts.filter(p => {
-					return !RESERVED_INPUT_RULES_TITLES.includes(p.title);
+					return !reserved.includes(p.title);
 				});
 			},
 			lastInputRulePlaceholder() {
@@ -2862,7 +3223,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				};
 			},
 			reservedOutputRules() {
-				return RESERVED_OUTPUT_RULES_TITLES.map(title => {
+				return RESERVED_OUTPUT_RULES_TITLES.slice(0, this.minRuleItemsCount).map(title => {
 					const port = this.outputPorts.find(p => p.title === title);
 					if (port) {
 						return port;
@@ -2874,8 +3235,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				});
 			},
 			restOutputRules() {
+				const reserved = RESERVED_OUTPUT_RULES_TITLES.slice(0, this.minRuleItemsCount);
 				return this.outputPorts.filter(p => {
-					return !RESERVED_OUTPUT_RULES_TITLES.includes(p.title);
+					return !reserved.includes(p.title);
 				});
 			},
 			lastOutputRulePlaceholder() {
@@ -5013,374 +5375,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
-	const post$1 = async (action, data) => {
-		const response = await main_core.ajax.runAction(`bizproc.v2.${action}`, {
-			data
-		});
-		if (response.status === 'success') {
-			return response.data;
-		}
-		return null;
-	};
-	const debugBarApi = Object.freeze({
-		loadSessions: async payload => {
-			const data = await post$1('DebugSession.getList', {
-				templateId: payload.templateId
-			});
-			if (!data) {
-				return null;
-			}
-			return Array.isArray(data) ? data : [];
-		},
-		loadTraces: async payload => {
-			const data = await post$1('DebugTrace.getBySessionId', {
-				debugSessionId: payload.debugSessionId,
-				page: payload.page ?? 1
-			});
-			if (!data) {
-				return null;
-			}
-			return Array.isArray(data) ? data : [];
-		},
-		deleteAllSessions: async () => {
-			const data = await post$1('DebugSession.deleteAll', {});
-			return data !== null;
-		},
-		enableDebug: async templateId => {
-			const data = await post$1('Debug.enableForTemplate', {
-				templateId
-			});
-			return data !== null;
-		},
-		disableDebug: async templateId => {
-			const data = await post$1('Debug.disable', {
-				templateId
-			});
-			return data !== null;
-		},
-		getDebugStatus: async templateId => {
-			const response = await main_core.ajax.runAction('bizproc.v2.Debug.getStatus', {
-				data: {
-					templateId
-				}
-			});
-			if (response.status === 'success' && response.data) {
-				return {
-					enabled: response.data.enabled === true || response.data.enabled === 'Y'
-				};
-			}
-			return {
-				enabled: false
-			};
-		}
-	});
-
-	const DEBUG_BAR_CONFIG = Object.freeze({
-		DEFAULT_LIMIT: 50,
-		DEFAULT_OFFSET: 0,
-		REFRESH_INTERVAL: 5000,
-		MAX_SESSIONS_DISPLAY: 100,
-		DEFAULT_TRACES_PAGE_SIZE: 50
-	});
-	const DEBUG_BAR_ERROR_MESSAGES = Object.freeze({
-		TEMPLATE_NOT_FOUND: 'BIZPROCDESIGNER_DEBUG_TEMPLATE_NOT_FOUND',
-		TRACES_LOAD_ERROR: 'BIZPROCDESIGNER_DEBUG_TRACES_LOAD_ERROR',
-		CLEAR_ERROR: 'BIZPROCDESIGNER_DEBUG_CLEAR_ERROR',
-		SESSIONS_LOAD_ERROR: 'BIZPROCDESIGNER_DEBUG_SESSIONS_LOAD_ERROR',
-		INVALID_TEMPLATE_ID: 'BIZPROCDESIGNER_DEBUG_INVALID_TEMPLATE_ID',
-		STATUS_CHECK_ERROR: 'BIZPROCDESIGNER_DEBUG_STATUS_CHECK_ERROR',
-		TOGGLE_ERROR: 'BIZPROCDESIGNER_DEBUG_TOGGLE_ERROR'
-	});
-	const DEBUG_BAR_LABELS = Object.freeze({
-		TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_TITLE',
-		CLEAR_CONFIRM_MESSAGE: 'BIZPROCDESIGNER_DEBUG_BAR_CLEAR_CONFIRM_MESSAGE',
-		CLEAR_CONFIRM_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_CLEAR_CONFIRM_TITLE',
-		CLEAR_BUTTON: 'BIZPROCDESIGNER_DEBUG_BAR_CLEAR_BUTTON',
-		CANCEL_BUTTON: 'BIZPROCDESIGNER_DEBUG_BAR_CANCEL_BUTTON',
-		TRACES_LOADING: 'BIZPROCDESIGNER_DEBUG_BAR_TRACES_LOADING',
-		TRACES_EMPTY: 'BIZPROCDESIGNER_DEBUG_BAR_TRACES_EMPTY',
-		SESSIONS_EMPTY: 'BIZPROCDESIGNER_DEBUG_BAR_SESSIONS_EMPTY',
-		BUTTON_ENABLE_TITLE: 'BIZPROCDESIGNER_DEBUG_BUTTON_ENABLE_TITLE',
-		BUTTON_DISABLE_TITLE: 'BIZPROCDESIGNER_DEBUG_BUTTON_DISABLE_TITLE',
-		LAYOUT_MAXIMIZE_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_MAXIMIZE_TITLE',
-		LAYOUT_MINIMIZE_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_MINIMIZE_TITLE',
-		LAYOUT_CLEAR_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_CLEAR_TITLE',
-		LAYOUT_CLOSE_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_CLOSE_TITLE',
-		SESSION_EXPAND_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_SESSION_EXPAND_TITLE',
-		SESSION_COLLAPSE_TITLE: 'BIZPROCDESIGNER_DEBUG_BAR_SESSION_COLLAPSE_TITLE',
-		SESSION_ACTIVE: 'BIZPROCDESIGNER_DEBUG_BAR_SESSION_ACTIVE',
-		SESSION_FINISHED: 'BIZPROCDESIGNER_DEBUG_BAR_SESSION_FINISHED',
-		LOAD_MORE_TRACES: 'BIZPROCDESIGNER_DEBUG_BAR_LOAD_MORE_TRACES'
-	});
-
-	const useToastStore = ui_vue3_pinia.defineStore('bizprocdesigner-toast-store', {
-		state: () => ({
-			toastQueue: []
-		}),
-		getters: {
-			isEmpty: state => {
-				return state.toastQueue.length === 0;
-			},
-			current: state => {
-				return state.toastQueue.length > 0 ? state.toastQueue[0] : null;
-			}
-		},
-		actions: {
-			addToQueue(message) {
-				this.toastQueue.push(message);
-			},
-			dequeue() {
-				this.toastQueue.shift();
-			},
-			clearAllOfType(type) {
-				this.toastQueue = this.toastQueue.filter(toast => toast.type !== type);
-			},
-			addWarning(message) {
-				this.addToQueue({
-					message,
-					type: SHARED_TOAST_TYPES.WARNING
-				});
-			},
-			addCustom(message, type) {
-				this.addToQueue({
-					message,
-					type
-				});
-			}
-		}
-	});
-
-	function formatTraceIndex(index) {
-		return String(index + 1).padStart(3, '0');
-	}
-	function formatTimestamp(timestamp, withDate = false) {
-		if (!timestamp) {
-			return '-';
-		}
-		const date = new Date(timestamp * 1000);
-		const hours = String(date.getHours()).padStart(2, '0');
-		const minutes = String(date.getMinutes()).padStart(2, '0');
-		const seconds = String(date.getSeconds()).padStart(2, '0');
-		const ms = String(date.getMilliseconds()).padStart(3, '0');
-		const time = `${hours}:${minutes}:${seconds}.${ms}`;
-		return withDate ? `${date.toLocaleDateString('ru-RU')} ${time}` : time;
-	}
-	function validateTemplateId(templateId) {
-		if (!templateId || templateId === 0) {
-			const toastStore = useToastStore();
-			toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.INVALID_TEMPLATE_ID));
-			return false;
-		}
-		return true;
-	}
-
-	function useDebugStatus() {
-		const isDebugEnabled = ui_vue3.ref(false);
-		const isLoading = ui_vue3.ref(false);
-		const appStore = useAppStore();
-		const store = diagramStore();
-		const toastStore = useToastStore();
-		async function checkDebugStatus(templateId) {
-			if (!validateTemplateId(templateId)) {
-				return;
-			}
-			try {
-				const status = await debugBarApi.getDebugStatus(templateId);
-				if (!status) {
-					return;
-				}
-				isDebugEnabled.value = status.enabled;
-			} catch {
-				toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.STATUS_CHECK_ERROR));
-			}
-		}
-		async function toggleDebug() {
-			if (isLoading.value) {
-				return;
-			}
-			isLoading.value = true;
-			const templateId = store.templateId;
-			try {
-				if (isDebugEnabled.value && !appStore.isShownDebugBar) {
-					appStore.showDebugBar();
-					return;
-				}
-				if (!validateTemplateId(templateId, 'toggleDebug')) {
-					return;
-				}
-				if (isDebugEnabled.value) {
-					const success = await debugBarApi.disableDebug(templateId);
-					if (success) {
-						isDebugEnabled.value = false;
-						appStore.hideDebugBar();
-					} else {
-						toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TOGGLE_ERROR));
-					}
-				} else {
-					const success = await debugBarApi.enableDebug(templateId);
-					if (success) {
-						isDebugEnabled.value = true;
-						appStore.showDebugBar();
-					} else {
-						toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TOGGLE_ERROR));
-					}
-				}
-			} catch {
-				toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TOGGLE_ERROR));
-			} finally {
-				isLoading.value = false;
-			}
-		}
-		return {
-			isDebugEnabled,
-			isLoading,
-			toggleDebug,
-			checkDebugStatus
-		};
-	}
-
-	const ToastColorScheme = {
-		Warning: 'warning'
-	};
-
-	// @vue/component
-	const Toast = {
-		// eslint-disable-next-line vue/multi-word-component-names
-		name: 'Toast',
-		props: {
-			colorScheme: {
-				type: String,
-				default: ToastColorScheme.Warning,
-				validator: value => Object.values(ToastColorScheme).includes(value),
-				required: false
-			}
-		},
-		computed: {
-			colorClass() {
-				return `--${this.colorScheme}`;
-			}
-		},
-		template: `
-		<div class="bizprocdesigner-editor-toast" :class="colorClass">
-			<slot></slot>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const ToastLayout = {
-		name: 'ToastLayout',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		props: {
-			icon: {
-				type: [String, null],
-				default: null,
-				required: false
-			},
-			message: {
-				type: String,
-				required: true
-			}
-		},
-		template: `
-		<div class="editor-chart-toast-layout">
-			<div class="editor-chart-toast-layout__left">
-				<template v-if="icon">
-					<div class="editor-chart-toast-layout__icon">
-						<BIcon :name="icon" :size="28"/>
-					</div>
-					<div class="editor-chart-toast-layout__divider">
-						<svg xmlns="http://www.w3.org/2000/svg" width="9" height="20" viewBox="0 0 9 20" fill="none">
-							<rect x="4" width="1" height="20" fill="#DFE0E3"/>
-						</svg>
-					</div>
-				</template>
-				<div class="editor-chart-toast-layout__content">
-					<div class="editor-chart-toast-layout__content__message">
-						{{ message }}
-					</div>
-					<div v-if="$slots.contentEnd"
-						class="editor-chart-toast-layout__content__end"
-					>
-						<slot name="contentEnd"></slot>
-					</div>
-				</div>
-			</div>
-			<div class="editor-chart-toast-layout__right">
-				<slot name="right"></slot>
-			</div>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const ToastCloseButton = {
-		name: 'ToastCloseButton',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		computed: {
-			Outline: () => ui_iconSet_api_vue.Outline
-		},
-		methods: {
-			...ui_vue3_pinia.mapActions(useToastStore, ['dequeue']),
-			onClick() {
-				this.dequeue();
-			}
-		},
-		template: `
-		<button class="editor-chart-toast-close-button"
-			 @click="onClick"
-		>
-			<BIcon :name="Outline.CROSS_L" :size="20"></BIcon>
-		</button>
-	`
-	};
-
-	// @vue/component
-	const ToastWarning = {
-		name: 'ToastWarning',
-		components: {
-			Toast,
-			ToastLayout,
-			ToastCloseButton
-		},
-		props: {
-			message: {
-				type: String,
-				required: true
-			},
-			closeable: {
-				type: Boolean,
-				default: true
-			}
-		},
-		computed: {
-			ToastColorScheme: () => ToastColorScheme,
-			Outline: () => ui_iconSet_api_core.Outline
-		},
-		template: `
-		<Toast :color-scheme="ToastColorScheme.Warning">
-			<ToastLayout
-				:icon="Outline.ALERT_ACCENT"
-				:message="message"
-			>
-
-				<template #contentEnd>
-					<slot name="contentEnd"></slot>
-				</template>
-
-				<template v-if="closeable" #right>
-					<ToastCloseButton/>
-				</template>
-
-			</ToastLayout>
-		</Toast>
-	`
-	};
-
 	const post = async (action, data) => {
 		const response = await main_core.ajax.runAction(`bizprocdesigner.v2.${action}`, {
 			method: 'POST',
@@ -5638,7 +5632,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			isLoading: false,
 			isSaving: false,
 			isShown: false,
-			isRuleSettingsShown: false,
 			currentRule: null,
 			prevSavedNodeSettings: null,
 			ports: null,
@@ -5729,9 +5722,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			toggleVisibility(isShown) {
 				this.isShown = isShown;
 			},
-			toggleRuleSettingsVisibility(isShown) {
-				this.isRuleSettingsShown = isShown;
-			},
 			setCurrentRule(port) {
 				this.currentRule = port;
 			},
@@ -5786,8 +5776,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 			},
 			deleteRuleSettings(ruleId) {
-				this.currentSettingsItems.delete(ruleId);
-				return this.syncOutputPortsWithRules();
+				const isRule = this.nodeSettings.rules.has(ruleId);
+				const settingsItems = isRule ? this.nodeSettings.rules : this.nodeSettings.relations;
+				settingsItems.delete(ruleId);
+				const portType = isRule ? PORT_TYPES.input : PORT_TYPES.inputRelation;
+				return this.syncOutputPortsWithRules(portType);
 			},
 			selectBooleanType(construction, type) {
 				Object.assign(construction, {
@@ -5844,16 +5837,18 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.prevSavedNodeSettings.rules.set(ruleId, main_core.Runtime.clone(transformedPortRule));
 				return this.syncOutputPortsWithRules();
 			},
-			syncOutputPortsWithRules() {
+			syncOutputPortsWithRules(portType) {
 				if (!this.block) {
 					return null;
 				}
-				const outputConstructions = [...this.currentSettingsItems.values()].flatMap(r => {
+				const type = portType ?? this.currentRule?.type;
+				const settingsItems = type === PORT_TYPES.input ? this.nodeSettings.rules : this.nodeSettings.relations;
+				const outputConstructions = [...settingsItems.values()].flatMap(r => {
 					return r.ruleCards.flatMap(ruleCard => {
 						return ruleCard.constructions.filter(construction => construction.type === CONSTRUCTION_TYPES.OUTPUT);
 					});
 				});
-				const outputType = this.currentRule.type === PORT_TYPES.input ? PORT_TYPES.output : PORT_TYPES.outputRelation;
+				const outputType = type === PORT_TYPES.input ? PORT_TYPES.output : PORT_TYPES.outputRelation;
 				const allExistingOutputPortIds = new Set(this.ports.filter(port => port.type === outputType).map(port => port.id));
 				const toDeletePortIds = new Set(allExistingOutputPortIds);
 				const toAddPortsMap = new Map();
@@ -5881,18 +5876,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			},
 			async saveRule(documentType) {
 				const {
-					outputPortsToAdd,
-					outputPortsToDelete
+					outputPortsToAdd
 				} = await this.savePortRule(this.currentRule.id, documentType);
-				this.toggleRuleSettingsVisibility(false);
 				outputPortsToAdd.forEach(({
 					portId,
 					title
 				}) => {
 					this.addRulePort(portId, PORT_TYPES.output, title);
-				});
-				outputPortsToDelete.forEach(portId => {
-					this.deletePort(portId);
 				});
 				const auxSync = this.syncAuxPortsWithActions();
 				auxSync?.auxPortsToAdd.forEach(({
@@ -5911,19 +5901,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				});
 				const rule = this.nodeSettings.relations.get(this.currentRule.id);
 				rule.isFilled = true;
-				this.toggleRuleSettingsVisibility(false);
 				const {
-					outputPortsToAdd,
-					outputPortsToDelete
+					outputPortsToAdd
 				} = this.syncOutputPortsWithRules();
 				outputPortsToAdd.forEach(({
 					portId,
 					title
 				}) => {
 					this.addRelationPort(portId, PORT_TYPES.outputRelation, title);
-				});
-				outputPortsToDelete.forEach(portId => {
-					this.deletePort(portId);
 				});
 			},
 			async saveForm(documentType) {
@@ -6432,10 +6417,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			isSaving: {
 				type: Boolean,
 				required: true
-			},
-			isShown: {
-				type: Boolean,
-				required: true
 			}
 		},
 		emits: ['close', 'drop', 'scroll-layout'],
@@ -6459,50 +6440,88 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		},
 		template: `
-		<transition-group name="slide-rules-panel">
-			<div
-				v-if="isShown"
-				class="editor-chart-node-settings-rules-panel"
-				:class="{ '--saving': isSaving }"
-			>
-				<div class="editor-chart-node-settings-rules-panel__header">
-					<BIcon
-						:size="20"
-						:data-test-id="$testId('complexNodeRuleSettingsClose')"
-						name="arrow-left-l"
-						color="#828b95"
-						class="editor-chart-node-settings-rules-panel__header_back"
-						@click="$emit('close')"
-					/>
-					<span class="editor-chart-node-settings-rules-panel__header_label">
-						{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULES_LAYOUT_TITLE') }}
-					</span>
-					<slot name="rules-dropdown" />
-				</div>
-				<div
-					class="editor-chart-node-settings-rules-panel__content"
-					v-drag-construction="onDrop"
-					@scroll="$emit('scroll-layout')"
+		<div
+			class="editor-chart-node-settings-rules-layout"
+			:class="{ '--saving': isSaving }"
+		>
+			<div class="editor-chart-node-settings-rules-layout__header">
+				<BIcon
+					:size="20"
+					:data-test-id="$testId('complexNodeRuleSettingsClose')"
+					name="arrow-left-l"
+					color="#828b95"
+					class="editor-chart-node-settings-rules-layout__header_back"
+					@click="$emit('close')"
+				/>
+				<span class="editor-chart-node-settings-rules-layout__header_label">
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULES_LAYOUT_TITLE') }}
+				</span>
+				<slot name="rules-dropdown" />
+				<div v-if="$slots['header-right']"
+					class="editor-chart-node-settings-rules-layout__header-right"
 				>
-					<slot
-						v-for="ruleCard in ruleCards"
-						:key="ruleCard.id"
-						:ruleCard="ruleCard"
-						name="ruleCard"
-					/>
-					<slot v-if="ruleCards.length === 0"
-						name="addRuleCardButton"
-					/>
-				</div>
-				<div class="editor-chart-node-settings-rules-panel__footer">
-					<slot name="actions" />
+					<slot name="header-right" />
 				</div>
 			</div>
 			<div
-				v-if="isShown"
-				class="editor-chart-node-settings-rules-layout__back"
-			></div>
-		</transition-group>
+				class="editor-chart-node-settings-rules-layout__content"
+				v-drag-construction="onDrop"
+				@scroll="$emit('scroll-layout')"
+			>
+				<slot
+					v-for="ruleCard in ruleCards"
+					:key="ruleCard.id"
+					:ruleCard="ruleCard"
+					name="ruleCard"
+				/>
+				<slot v-if="ruleCards.length === 0"
+					name="addRuleCardButton"
+				/>
+			</div>
+			<div class="editor-chart-node-settings-rules-layout__footer">
+				<slot name="actions" />
+			</div>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const NodeSettingsRulesInspectorToggleButton$1 = {
+		name: 'NodeSettingsRulesInspectorToggleButton',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			isVisible: {
+				type: Boolean,
+				required: true
+			}
+		},
+		emits: ['update:isVisible'],
+		computed: {
+			iconName() {
+				return this.isVisible ? ui_iconSet_api_core.Outline.CROSSED_EYE : ui_iconSet_api_core.Outline.OBSERVER;
+			},
+			buttonText() {
+				return this.isVisible ? main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TOGGLE_BUTTON_HIDE') : main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TOGGLE_BUTTON_SHOW');
+			}
+		},
+		methods: {
+			onToggle() {
+				this.$emit('update:isVisible', !this.isVisible);
+			}
+		},
+		template: `
+		<div class="node-settings-rules-toggle-inspector-button" 
+			 @click="onToggle"
+		>
+			<div class="node-settings-rules-toggle-inspector-button__icon">
+				<BIcon :name="iconName" :size="24"/>
+			</div>
+			<span class="node-settings-rules-toggle-inspector-button__text">
+				{{ buttonText }}
+			</span>
+		</div>
 	`
 	};
 
@@ -6690,6 +6709,295 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				</div>
 			</div>
 		</div>
+	`
+	};
+
+	const SETTINGS_PANEL_CLASSNAMES = {
+		base: 'editor-chart-app-layout__settings',
+		withPreviewPanel: '--with-preview-panel'
+	};
+	const SETTINGS_RULES_PANEL_CLASSNAMES = {
+		base: 'editor-chart-app-layout__settings-rules'
+	};
+	const SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES = {
+		base: 'editor-chart-app-layout__settings-data-inspector',
+		shifted: '--shifted'
+	};
+	const TOP_RIGHT_TOOLBAR_CLASSNAMES = {
+		base: 'editor-chart-app-layout__top-right-toolbar',
+		shifted: '--shifted'
+	};
+	const BOTTOM_RIGHT_TOOLBAR_CLASSNAMES = {
+		base: 'editor-chart-app-layout__bottom-right-toolbar',
+		shifted: '--shifted',
+		margined: '--margined'
+	};
+	const DEBUG_BAR_TOOLBAR_CLASSNAMES = {
+		base: 'editor-chart-app-layout__debug-bar-toolbar',
+		shifted: '--shifted'
+	};
+
+	// @vue/component
+	const AppLayout$1 = {
+		name: 'AppLayout',
+		props: {
+			showSettings: {
+				type: Boolean,
+				default: false
+			},
+			isRulesPanelShown: {
+				type: Boolean,
+				default: false
+			},
+			isDataInspectorPanelShown: {
+				type: Boolean,
+				default: false
+			},
+			showPreviewPanel: {
+				type: Boolean,
+				default: false
+			},
+			showDebugBar: {
+				type: Boolean,
+				default: false
+			},
+			catalogExpanded: {
+				type: Boolean,
+				default: true
+			}
+		},
+		computed: {
+			topRightClassNames() {
+				return {
+					[TOP_RIGHT_TOOLBAR_CLASSNAMES.base]: true,
+					[TOP_RIGHT_TOOLBAR_CLASSNAMES.shifted]: this.showSettings
+				};
+			},
+			bottomRightClassNames() {
+				return {
+					[BOTTOM_RIGHT_TOOLBAR_CLASSNAMES.base]: true,
+					[BOTTOM_RIGHT_TOOLBAR_CLASSNAMES.shifted]: this.showSettings,
+					[BOTTOM_RIGHT_TOOLBAR_CLASSNAMES.margined]: this.showDebugBar
+				};
+			},
+			debugBarClassNames() {
+				return {
+					[DEBUG_BAR_TOOLBAR_CLASSNAMES.base]: true,
+					[DEBUG_BAR_TOOLBAR_CLASSNAMES.shifted]: this.showSettings
+				};
+			},
+			settingsClassNames() {
+				return {
+					[SETTINGS_PANEL_CLASSNAMES.base]: true,
+					[SETTINGS_PANEL_CLASSNAMES.withPreviewPanel]: this.showPreviewPanel
+				};
+			},
+			settingsRulesClassNames() {
+				return {
+					[SETTINGS_RULES_PANEL_CLASSNAMES.base]: true
+				};
+			},
+			settingsDataInspectorClassNames() {
+				return {
+					[SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES.base]: true,
+					[SETTINGS_DATA_INSPECTOR_PANEL_CLASSNAMES.shifted]: this.isRulesPanelShown
+				};
+			},
+			debugBarStyle() {
+				const CATALOG_WIDTH_COLLAPSED = 54;
+				const CATALOG_WIDTH_EXPANDED = 330;
+				const SETTINGS_WIDTH = 470;
+				const SIDE_MARGINS = 40;
+				const SIDE_PADDINGS = 10;
+				const catalogWidth = this.catalogExpanded ? CATALOG_WIDTH_EXPANDED : CATALOG_WIDTH_COLLAPSED;
+				const settingsWidth = this.showSettings ? SETTINGS_WIDTH + 10 : 0;
+				const maxWidth = `calc(100vw - ${catalogWidth}px - ${settingsWidth}px - ${SIDE_MARGINS}px - ${SIDE_PADDINGS}px)`;
+				return {
+					width: maxWidth
+				};
+			},
+			isDebugBarAvailable() {
+				const {
+					isFeatureAvailable
+				} = useFeature();
+				return isFeatureAvailable('debugBar');
+			}
+		},
+		template: `
+		<div class="editor-chart-app-layout">
+			<section class="editor-chart-app-layout__header">
+				<slot name="header"/>
+			</section>
+			<main class="editor-chart-app-layout__content">
+				<slot name="diagram"/>
+
+				<section class="editor-chart-app-layout__catalog">
+					<slot name="catalog"/>
+				</section>
+
+				<section :class="topRightClassNames">
+					<slot name="top-right-toolbar"/>
+				</section>
+
+				<section :class="bottomRightClassNames">
+					<slot name="bottom-right-toolbar"/>
+				</section>
+
+				<section v-if="showDebugBar && isDebugBarAvailable" :class="debugBarClassNames" :style="debugBarStyle">
+					<slot name="debug-bar-toolbar"/>
+				</section>
+
+				<section class="editor-chart-app-layout__top-middle-anchor">
+					<slot name="top-middle-anchor"/>
+				</section>
+
+				<transition
+					name="fade-settings-panel"
+					enter-active-class="fade-settings-panel-enter-active"
+					leave-active-class="fade-settings-panel-leave-active"
+				>
+					<section
+						v-if="showSettings"
+						:class="settingsClassNames"
+					>
+						<slot name="settings"/>
+					</section>
+				</transition>
+
+				<transition-group name="slide-rules-panel">
+					<template v-if="isRulesPanelShown">
+						<section
+							:class="settingsRulesClassNames"
+							key="rules-section"
+						>
+							<slot name="settings-rules"/>
+						</section>
+						<div
+							class="editor-chart-app-layout__settings-rules-overlay"
+							key="rules-overlay"
+						></div>
+					</template>
+				</transition-group>
+
+				<transition-group name="fade-inspector-panel">
+					<template v-if="isDataInspectorPanelShown">
+						<section
+							:class="settingsDataInspectorClassNames"
+							key="data-inspector-section"
+						>
+							<slot name="settings-data-inspector"/>
+						</section>
+						<div
+							class="editor-chart-app-layout__settings-data-inspector-overlay"
+							key="data-inspector-overlay"
+						></div>
+					</template>
+				</transition-group>
+
+				<transition name="fade-preview-panel">
+					<section
+						v-show="showPreviewPanel"
+						class="editor-chart-app-layout__preview-panel"
+					>
+						<div class="editor-chart-app-layout__preview-panel-conatiner">
+							<div
+								id="preview-panel"
+								class="editor-chart-app-layout__preview-panel-content"
+							>
+							</div>
+						</div>
+					</section>
+				</transition>
+			</main>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const AppHeader$1 = {
+		name: 'AppHeader',
+		template: `
+		<header class="editor-chart-app-header">
+			<div class="editor-chart-app-header__left-column">
+				<slot name="left"/>
+			</div>
+			<div class="editor-chart-app-header__right-column">
+				<slot name="right"/>
+			</div>
+		</header>
+	`
+	};
+
+	// @vue/component
+	const LogoLayout = {
+		name: 'LogoLayout',
+		template: `
+		<div class="editor-chart-logo-layout">
+			<div class="editor-chart-logo-layout__back-btn">
+				<slot name="back-btn"/>
+			</div>
+			<div class="editor-chart-logo-layout__logo-title">
+				<slot name="title"/>
+			</div>
+		</div>
+	`
+	};
+
+	const DEFAULT_BACK_URL = '/bizproc/templateprocesses/';
+
+	// @vue/component
+	const LogoBackBtn = {
+		name: 'LogoBackBtn',
+		components: {
+			UiButton: ui_vue3_components_button.Button
+		},
+		props: {
+			backUrl: {
+				type: String,
+				default: DEFAULT_BACK_URL
+			}
+		},
+		setup() {
+			return {
+				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+				Outline: ui_iconSet_api_core.Outline
+			};
+		},
+		template: `
+		<UiButton
+			:leftIcon="Outline.HOME"
+			:style="AirButtonStyle.PLAIN"
+			:link="backUrl"
+		/>
+	`
+	};
+
+	// @vue/component
+	const LogoTitle = {
+		name: 'LogoTitle',
+		props: {
+			companyName: {
+				type: String,
+				default: ''
+			}
+		},
+		template: `
+		<div class="editor-chart-logo-title">
+			<span class="editor-chart-logo-title__company-name">
+				{{ companyName }}
+			</span>
+			<span class="editor-chart-logo-title__tool-name">
+				{{ $Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_TOP_PANEL_TOOLNAME') }}
+			</span>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const AppHeaderDivider = {
+		name: 'AppHeaderDivider',
+		template: `
+		<div class="editor-chart-app-header-divider"/>
 	`
 	};
 
@@ -6890,6 +7198,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				</div>
 			</div>
 			<div class="editor-chart-node-settings-form__section-delimeter"></div>
+			<div v-if="$slots['data-inspector-toggle']"
+				class="node-settings-form__section-inspector-toggle-button"
+			>
+				<slot name="data-inspector-toggle"/>
+			</div>
 			<template
 				v-for="previewType in previewTypes"
 				:key="previewType.id"
@@ -7352,7 +7665,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 		#getDocuments() {
 			const blocks = this.#store.getAllBlockAncestors(this.#currentBlock, this.#currentPortId);
-			return blocks.reduce((acc, block) => {
+			return blocks.reduce((acc, {
+				block
+			}) => {
 				if (main_core.Type.isArrayFilled(block.activity.Children)) {
 					const properties = this.#processChildrenProperties(block);
 					if (main_core.Type.isArrayFilled(properties)) {
@@ -7416,7 +7731,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			connectedBlocks() {
 				/** @todo Get rid of store usage here */
 				const store = diagramStore();
-				return store.getAllBlockAncestors(this.block, this.currentRule.id);
+				return store.getAllBlockAncestors(this.block, this.currentRule.id).map(({
+					block
+				}) => block);
 			},
 			selectedAction() {
 				return this.nodeSettings.actions.get(this.selectedActionId);
@@ -7579,7 +7896,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	const useCommonNodeSettingsStore = ui_vue3_pinia.defineStore('bizprocdesigner-common-node-settings-store', {
 		state: () => ({
 			isLoading: false,
-			block: null
+			block: null,
+			ruleForm: null,
+			isRuleSaving: false
 		}),
 		getters: {
 			isVisible: state => {
@@ -7595,6 +7914,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			},
 			hideSettings() {
 				this.block = null;
+				this.ruleForm = null;
+				this.isRuleSaving = false;
+			},
+			setRuleForm(form) {
+				this.ruleForm = form;
+			},
+			setRuleSaving(isSaving) {
+				this.isRuleSaving = isSaving;
 			}
 		}
 	});
@@ -7726,7 +8053,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 		getReturnItems() {
 			const blocks = this.store.getAllBlockAncestors(this.currentBlock, this.currentPortId);
-			return blocks.reduce((acc, block) => {
+			return blocks.reduce((acc, {
+				block
+			}) => {
 				if (main_core.Type.isArrayFilled(block.activity.Children)) {
 					const properties = this.#processChildrenProperties(block);
 					if (main_core.Type.isArrayFilled(properties)) {
@@ -7810,7 +8139,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						id,
 						entityId: 'bizproc-document',
 						entityType: 'document',
-						title: `${property.Name} (${fullTitle})`,
+						title: main_core.Loc.getMessage('BIZPROCDESIGNER_SELECTOR_DOCUMENT_PROPERTY_TITLE', {
+							'#PROPERTY_NAME#': property.Name,
+							'#BLOCK_TITLE#': fullTitle
+						}),
 						customData: {
 							document: property.Default,
 							idTemplate: `{=${block.id}:${property.Id}.#FIELD#}`
@@ -7863,6 +8195,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 
 	const SCROLL_ZONE = 50;
 	const SCROLL_SPEED = 10;
+	const RULE_FORM_ID = 'form-settings-rule';
+	const SETTINGS_FIELDS_IDS = new Set(['row_title', 'row_activity_editor_comment']);
 
 	// @vue/component
 	const CommonNodeSettingsForm = {
@@ -7885,9 +8219,26 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			panelAlreadyOpened: {
 				type: Boolean,
 				default: false
+			},
+			/** @type HTMLElement */
+			ruleForm: {
+				type: [Object, null],
+				required: true
+			},
+			isRulesPanelShown: {
+				type: Boolean,
+				required: true
+			},
+			isRuleSaving: {
+				type: Boolean,
+				required: true
+			},
+			isSetupTemplateActivity: {
+				type: Boolean,
+				required: true
 			}
 		},
-		emits: ['showPreview'],
+		emits: ['showPreview', 'render', 'close', 'submit'],
 		setup() {
 			const store = diagramStore();
 			return {
@@ -7897,13 +8248,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		data() {
 			return {
-				isLoading: false,
+				isLoading: true,
 				isVisible: this.panelAlreadyOpened,
 				hasErrors: false,
 				isSubmitting: false,
 				hasSettings: false,
 				useDocumentContext: false,
 				settingsForm: null,
+				settingsFormTitle: '',
 				nodeControls: null,
 				inputListeners: [],
 				shouldShowWithTransition: false,
@@ -7953,6 +8305,22 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					window.HideShow = this.hideShow;
 					this.blurActiveElementIfNeeded();
 				});
+			},
+			isRulesPanelShown(isShown) {
+				if (isShown && !this.ruleForm) {
+					this.renderRule();
+				}
+			},
+			async isRuleSaving(isSaving) {
+				if (!isSaving) {
+					return;
+				}
+				const formData = this.extractFormData();
+				const isSubmitted = await this.submitForm(formData);
+				if (isSubmitted) {
+					this.ruleFormData = main_core.ajax.prepareForm(this.ruleForm).data;
+				}
+				this.$emit('submit', isSubmitted);
 			}
 		},
 		async mounted() {
@@ -8016,8 +8384,21 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				await this.$nextTick();
 				await this.renderControls();
 			},
-			extractFormData(form) {
-				const formData = main_core.ajax.prepareForm(form).data;
+			extractFormData() {
+				let settingsFormData = null;
+				let ruleFormData = null;
+				if (this.isRuleSaving) {
+					settingsFormData = this.settingsFormData;
+					ruleFormData = main_core.ajax.prepareForm(this.ruleForm).data;
+				} else {
+					settingsFormData = main_core.ajax.prepareForm(this.settingsForm).data;
+					ruleFormData = this.ruleFormData;
+				}
+				const formData = this.isSetupTemplateActivity ? settingsFormData : {
+					...ruleFormData,
+					title: settingsFormData.title ?? '',
+					activity_editor_comment: settingsFormData.activity_editor_comment ?? ''
+				};
 				formData.documentType = this.documentType;
 				formData.activityType = this.currentBlock.activity?.Type ?? '';
 				formData.id = this.currentBlock.activity?.Name ?? '';
@@ -8029,7 +8410,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				try {
 					this.validateForm(formData);
 					if (this.hasErrors) {
-						return;
+						return false;
 					}
 					main_core_events.EventEmitter.emit('Bizproc.NodeSettings:nodeSettingsSaving', {
 						formData
@@ -8043,7 +8424,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						Children: [],
 						Name: 'Template'
 					}];
-					compatibleTemplate[0].Children.push(this.currentBlock.activity, ...this.store.getAllBlockAncestors(this.currentBlock).map(b => b.activity));
+					compatibleTemplate[0].Children.push(this.currentBlock.activity, ...this.store.getAllBlockAncestors(this.currentBlock).map(({
+						block
+					}) => block.activity));
 					preparedSettingsData.arWorkflowTemplate = JSON.stringify(compatibleTemplate);
 					preparedSettingsData.activated = this.currentBlock.activity.Activated;
 					const settingControls = await editorAPI.saveNodeSettings(preparedSettingsData);
@@ -8052,13 +8435,18 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						if (formData.activity_id !== this.currentBlock.id) {
 							this.store.updateBlockId(this.currentBlock.id, preparedSettingsData.activity_id);
 						}
-						this.store.publicDraft();
-						this.handleFormCancel();
+						await this.store.publicDraft();
+						if (!this.isRuleSaving) {
+							this.handleFormCancel();
+						}
+						return true;
 					}
+					return false;
 				} catch (error) {
 					if (error.errors && error.errors[0] && error.errors[0].message) {
 						ui_dialogs_messagebox.MessageBox.alert(error.errors[0].message);
 					}
+					return false;
 				} finally {
 					this.isSubmitting = false;
 				}
@@ -8070,7 +8458,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				if (!this.settingsForm) {
 					return;
 				}
-				const formData = this.extractFormData(this.settingsForm);
+				const formData = this.extractFormData();
 				this.submitForm(formData);
 			},
 			handleFormCancel() {
@@ -8166,19 +8554,17 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				</div>
 			`;
 			},
-			async renderControls() {
-				const requestId = ++this.lastRenderRequestId;
+			async getNodeSettingsControls(requestId) {
 				window.BPAShowSelector = this.showSelector;
 				window.HideShow = this.hideShow;
-				this.isLoading = true;
-				const id = this.currentBlock.activity.Name ?? '';
-				const activity = this.currentBlock.activity.Type ?? '';
 				const compatibleTemplate = [{
 					Type: 'NodeWorkflowActivity',
 					Children: [],
 					Name: 'Template'
 				}];
-				compatibleTemplate[0].Children.push(this.currentBlock?.activity, ...this.store.getAllBlockAncestors(this.currentBlock).map(b => b.activity));
+				compatibleTemplate[0].Children.push(this.currentBlock?.activity, ...this.store.getAllBlockAncestors(this.currentBlock).map(({
+					block
+				}) => block.activity));
 				const workflowParameters = this.store.template.PARAMETERS;
 				const workflowVariables = this.store.template.VARIABLES;
 				const workflowConstants = this.store.template.CONSTANTS;
@@ -8190,29 +8576,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					window.arWorkflowVariables = workflowVariables;
 					window.arWorkflowConstants = workflowConstants;
 				}
-				const {
-					createFormData
-				} = usePropertyDialog();
-				const formData = createFormData({
-					id,
-					documentType: this.documentType,
-					activity,
-					workflow: {
-						parameters: workflowParameters,
-						variables: workflowVariables,
-						template: compatibleTemplate,
-						constants: workflowConstants
-					}
-				});
-				this.isLoading = true;
-				if (this.$refs.contentContainer) {
-					this.$refs.contentContainer.innerHTML = '';
-				}
-				this.hasErrors = false;
-				this.nodeControls = [];
-				let settingControls = null;
 				try {
-					settingControls = await editorAPI.getNodeSettingsControls({
+					const settingsControls = await editorAPI.getNodeSettingsControls({
 						documentType: this.documentType,
 						activity: this.currentBlock?.activity,
 						workflow: {
@@ -8223,22 +8588,106 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						}
 					});
 					if (this.isRenderCancelled(requestId)) {
-						return;
+						return null;
 					}
+					return settingsControls;
 				} catch (error) {
 					if (this.isRenderCancelled(requestId)) {
-						return;
+						return null;
 					}
 					handleResponseError(error);
-					return;
-				}
-				this.useDocumentContext = Boolean(settingControls?.useDocumentContext);
-				if (settingControls && main_core.Type.isArray(settingControls.controls)) {
-					await this.renderNodeControls(settingControls, requestId);
-				} else {
-					await this.renderPropertyDialog(formData);
+					return null;
 				}
 			},
+			createFormData() {
+				const id = this.currentBlock.activity.Name ?? '';
+				const activity = this.currentBlock.activity.Type ?? '';
+				const compatibleTemplate = [{
+					Type: 'NodeWorkflowActivity',
+					Children: [],
+					Name: 'Template'
+				}];
+				compatibleTemplate[0].Children.push(this.currentBlock?.activity, ...this.store.getAllBlockAncestors(this.currentBlock).map(({
+					block
+				}) => block.activity));
+				const {
+					createFormData
+				} = usePropertyDialog();
+				return createFormData({
+					id,
+					documentType: this.documentType,
+					activity,
+					workflow: {
+						parameters: this.store.template.PARAMETERS,
+						variables: this.store.template.VARIABLES,
+						template: compatibleTemplate,
+						constants: this.store.template.CONSTANTS
+					}
+				});
+			},
+			async renderRule() {
+				const requestId = ++this.lastRenderRequestId;
+				if (this.nodeControls.length === 0) {
+					const form = await this.renderPropertyDialog(requestId);
+					if (form) {
+						form.id = RULE_FORM_ID;
+						this.$emit('render', form);
+					}
+					return;
+				}
+				const settingControls = await this.getNodeSettingsControls(requestId);
+				if (!settingControls) {
+					return;
+				}
+				const ruleControls = settingControls.controls.filter(control => {
+					return control.property.FieldName !== 'title' && control.property.FieldName !== 'activity_editor_comment';
+				});
+				this.ruleSettingsForm.innerHTML = '';
+				this.$refs.ruleContainer.innerHTML = '';
+				main_core.Dom.append(this.ruleSettingsForm, this.$refs.ruleContainer);
+				await this.renderNodeControls({
+					...this.settingControls,
+					controls: ruleControls
+				}, requestId);
+				this.$emit('render', this.ruleSettingsForm);
+			},
+			async renderControls() {
+				const requestId = ++this.lastRenderRequestId;
+				this.isLoading = true;
+				if (this.$refs.contentContainer) {
+					this.$refs.contentContainer.innerHTML = '';
+				}
+				if (this.$refs.ruleContainer) {
+					this.$refs.ruleContainer.innerHTML = '';
+				}
+				this.hasErrors = false;
+				this.nodeControls = [];
+				const settingControls = await this.getNodeSettingsControls(requestId);
+				this.useDocumentContext = Boolean(settingControls?.useDocumentContext);
+				if (settingControls && main_core.Type.isArray(settingControls.controls)) {
+					this.settingsForm = main_core.Tag.render`<form id="form-settings"></form>`;
+					main_core.Dom.append(this.settingsForm, this.$refs.contentContainer);
+					this.ruleSettingsForm = main_core.Tag.render`<form></form>`;
+					main_core.Dom.append(this.ruleSettingsForm, this.$refs.ruleContainer);
+					await this.renderNodeControls(settingControls, requestId);
+				} else {
+					this.settingsForm = await this.renderPropertyDialog(requestId);
+					if (this.settingsForm) {
+						main_core.Dom.append(this.settingsForm, this.$refs.contentContainer);
+					}
+					this.isLoading = false;
+					this.hasSettings = Boolean(this.settingsForm);
+				}
+				if (!this.hasSettings || this.isSetupTemplateActivity) {
+					return;
+				}
+				this.settingsFormData = main_core.ajax.prepareForm(this.settingsForm).data;
+				this.settingsFormTitle = this.settingsFormData.title ?? '';
+				this.ruleFormData = main_core.ajax.prepareForm(this.ruleSettingsForm).data;
+				this.ruleSettingsForm.id = RULE_FORM_ID;
+				this.$emit('render', this.ruleSettingsForm);
+			},
+			// eslint-disable-next-line max-lines-per-function
 			renderNodeControls(settingControls, requestId) {
 				this.nodeControls = main_core.Type.isArray(settingControls.controls) ? settingControls.controls : [];
 				const brokenLinks = main_core.Type.isPlainObject(settingControls.brokenLinks) ? settingControls.brokenLinks : {};
@@ -8253,16 +8702,16 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					};
 				});
 				const renderedControls = BX.Bizproc.FieldType.renderControlCollection(this.documentType, this.nodeControls.filter(field => field.property.Type !== 'custom'), 'designer');
+
+				// eslint-disable-next-line max-lines-per-function
 				return new Promise(resolve => {
 					if (this.isRenderCancelled(requestId)) {
 						resolve();
 						return;
 					}
-					const form = main_core.Tag.render`<form id="form-settings"></form>`;
-					this.settingsForm = form;
 					if (main_core.Type.isObject(brokenLinks) && Object.keys(brokenLinks).length > 0) {
 						const brokenLinksAlert = this.renderBrokenLinksAlert(brokenLinks);
-						main_core.Dom.append(brokenLinksAlert, form);
+						main_core.Dom.append(brokenLinksAlert, this.settingsForm);
 					}
 					const activityTypeName = this.currentBlock.activity?.Type ?? '';
 					const rendererName = `${activityTypeName}Renderer`;
@@ -8274,6 +8723,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						this.rendererInstance = instance;
 						customRenderers = instance && main_core.Type.isFunction(instance.getControlRenderers) ? instance.getControlRenderers() : null;
 					}
+					const settingsFragment = new DocumentFragment();
+					const rulesFragment = new DocumentFragment();
 					this.nodeControls.forEach(field => {
 						let control = renderedControls[field.controlId];
 						if (field.property.Type === 'custom' && instance && customRenderers) {
@@ -8288,7 +8739,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 											'data-component-key': componentKey
 										}
 									});
-									this.dynamicComponents[componentKey] = rendererOrComponent;
+									this.dynamicComponents[componentKey] = {
+										rendererOrComponent,
+										wrapper
+									};
 									this.customFieldsData[componentKey] = field;
 									control = wrapper;
 								} else if (main_core.Type.isObject(rendererOrComponent) || main_core.Type.isFunction(rendererOrComponent)) {
@@ -8304,15 +8758,19 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 								main_core.Event.bind(input, 'input', this.handleFieldInput);
 								this.inputListeners.push(input);
 							}
-							main_core.Dom.append(row, form);
+							if (SETTINGS_FIELDS_IDS.has(row.id)) {
+								main_core.Dom.append(row, settingsFragment);
+							} else {
+								main_core.Dom.append(row, rulesFragment);
+							}
 						}
 					});
+					main_core.Dom.append(settingsFragment, this.settingsForm);
+					main_core.Dom.append(rulesFragment, this.ruleSettingsForm);
 					if (this.isRenderCancelled(requestId)) {
 						resolve();
 						return;
 					}
-					this.$refs.contentContainer.innerHTML = '';
-					main_core.Dom.append(form, this.$refs.contentContainer);
 					this.mountDynamicComponents();
 					this.cancelPendingCollectionRender();
 					this.pendingCollectionRenderResolve = resolve;
@@ -8325,10 +8783,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						try {
 							if (instance && main_core.Type.isFunction(instance.afterFormRender)) {
 								const activityFields = this.nodeControls.reduce((acc, field) => {
+									if (field.controlId === 'title' || field.controlId === 'activity_editor_comment') {
+										return acc;
+									}
 									acc[field.fieldName] = field;
 									return acc;
 								}, {});
-								await instance.afterFormRender(form, activityFields);
+								await instance.afterFormRender(this.ruleSettingsForm, activityFields);
 							}
 							main_core_events.EventEmitter.emit('BX.Bizproc.CommonNodeSettings:onBlocksReady', {
 								blocks: this.store.blocks
@@ -8374,22 +8835,48 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				});
 				return alert.root;
 			},
-			async renderPropertyDialog(formData) {
+			createSettingsForm(form, notRuleNodes) {
+				const settingsForm = form.cloneNode(true);
+				const table = settingsForm.querySelector('.adm-detail-content-table');
+				table.innerHTML = '';
+				const tBody = main_core.Tag.render`<tbody></tbody>`;
+				main_core.Dom.append(tBody, table);
+				notRuleNodes.forEach(node => main_core.Dom.append(node, tBody));
+				return settingsForm;
+			},
+			async renderPropertyDialog(requestId) {
 				const {
 					renderPropertyDialog
 				} = usePropertyDialog();
-				const form = await renderPropertyDialog(this.$refs.contentContainer, formData);
-				if (!form) {
-					this.isLoading = false;
-					this.hasSettings = false;
-					return;
+				const formData = this.createFormData();
+				const form = await renderPropertyDialog(this.$refs.ruleContainer, formData);
+				if (this.isRenderCancelled(requestId)) {
+					if (form) {
+						main_core.Dom.remove(form);
+					}
+					return null;
 				}
-				this.settingsForm = form;
-				this.hasSettings = true;
-				this.isLoading = false;
+				if (!form) {
+					return null;
+				}
+				if (this.isSetupTemplateActivity) {
+					return form;
+				}
+				const settingsContainer = form.querySelector('.adm-detail-content-table > tbody:has(#bpastitle)');
+				const notRuleNodes = settingsContainer.querySelectorAll('#id_activity_comment, :scope > tr:has(#bpastitle)');
+				notRuleNodes.forEach(node => main_core.Dom.remove(node));
+				if (this.settingsForm) {
+					return form;
+				}
+				this.ruleSettingsForm = form;
+				const settingsForm = this.createSettingsForm(form, notRuleNodes);
+				settingsForm.name = `${settingsForm.name}_settings`;
+				return settingsForm;
 			},
 			getDocuments() {
-				return this.store.getAllBlockAncestors(this.currentBlock).reduce((acc, block) => {
+				return this.store.getAllBlockAncestors(this.currentBlock).reduce((acc, {
+					block
+				}) => {
 					if (main_core.Type.isArrayFilled(block.activity.ReturnProperties)) {
 						block.activity.ReturnProperties.forEach(property => {
 							const id = `{=${block.id}:${property.Id}}`;
@@ -8529,14 +9016,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			},
 			mountDynamicComponents() {
 				Object.entries(this.dynamicComponents).forEach(([componentKey, component]) => {
-					const escapedKey = CSS.escape(componentKey);
-					const wrapper = this.$el.querySelector(`[data-component-key="${escapedKey}"]`);
+					const wrapper = component.wrapper;
 					if (!wrapper || wrapper.children.length > 0) {
 						return;
 					}
 					const field = this.customFieldsData[componentKey];
 					if (field) {
-						const app = ui_vue3.BitrixVue.createApp(component, {
+						const app = ui_vue3.BitrixVue.createApp(component.rendererOrComponent, {
 							field
 						});
 						app.mount(wrapper);
@@ -8605,9 +9091,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		template: `
 		<transition name="slide-fade">
-			<div 
+			<div
 				v-if="isVisible"
-				class="node-settings-panel"
+				class="node-settings-panel --common"
 				:class="{ '--loading': isLoading }"
 				ref="settingsPanel"
 			>
@@ -8654,6 +9140,23 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 							<p>{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TEXT')}}</p>
 						</div>
 						<div ref="contentContainer"></div>
+						<div ref="ruleContainer" hidden></div>
+						<slot name="data-inspector-toggle" />
+						<div
+							v-if="!isSetupTemplateActivity"
+							class="node-settings-content_rules"
+						>
+							<p class="node-settings-content_rules-title">
+								{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_TITLE') }}
+							</p>
+							<span class="node-settings-content_rules-description">
+								{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_DESCRIPTION') }}
+							</span>
+							<slot
+								name="common-node-settings-preview"
+								:title="settingsFormTitle"
+							/>
+						</div>
 					</div>
 				</Transition>
 				<div
@@ -8661,8 +9164,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					class="node-settings-footer"
 				>
 					<template v-if="hasSettings">
-						<button 
+						<button
 							class="ui-btn --air ui-btn-lg --style-outline-fill-accent ui-btn-no-caps"
+							:class="{ 'ui-btn-wait': isSubmitting }"
 							@click="handleFormSave"
 						>
 							{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_SAVE')}}
@@ -8685,6 +9189,121 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				</div>
 			</div>
 		</transition>
+	`
+	};
+
+	// @vue/component
+	const CommonNodeSettingsRulesLayout = {
+		name: 'CommonNodeSettingsRulesLayout',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			/** @type HTMLElement */
+			ruleForm: {
+				type: [Object, null],
+				required: true
+			}
+		},
+		emits: ['close'],
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage
+			};
+		},
+		watch: {
+			ruleForm: {
+				handler() {
+					if (!this.ruleForm) {
+						return;
+					}
+					this.$nextTick(() => {
+						this.$refs.layoutContent.innerHTML = '';
+						main_core.Dom.append(this.ruleForm, this.$refs.layoutContent);
+					});
+				},
+				immediate: true
+			}
+		},
+		template: `
+		<div class="editor-chart-common-node-settings-rules-layout node-settings-panel">
+			<div class="editor-chart-common-node-settings-rules-layout__header">
+				<BIcon
+					:size="20"
+					:data-test-id="$testId('commonNodeRuleSettingsClose')"
+					name="arrow-left-l"
+					color="#828b95"
+					class="editor-chart-node-settings-rules-layout__header_back"
+					@click="$emit('close')"
+				/>
+				<span class="editor-chart-common-node-settings-rules-layout__header_label">
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULES_LAYOUT_TITLE') }}
+				</span>
+				<slot name="header-right" />
+			</div>
+			<div
+				class="editor-chart-common-node-settings-rules-layout__content"
+				ref="layoutContent"
+			>
+			</div>
+			<div class="editor-chart-common-node-settings-rules-layout__footer node-settings-footer">
+				<slot
+					name="actions"
+					:form="ruleForm"
+				/>
+			</div>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const CommonNodeSettingsPreview = {
+		name: 'CommonNodeSettingsPreview',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			title: {
+				type: String,
+				required: true
+			}
+		},
+		emits: ['showRules'],
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage
+			};
+		},
+		computed: {
+			previewConstruction() {
+				return this.title || this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_EMPTY');
+			}
+		},
+		template: `
+		<div
+			class="editor-chart-common-node-settings-preview"
+			:data-test-id="$testId('commonNodeSettingsPreview')"
+			@click="$emit('showRules')"
+		>
+			<span
+				class="editor-chart-common-node-settings-preview__construction"
+				:class="{ '--empty': !title }"
+			>
+				{{previewConstruction }}
+			</span>
+			<BIcon
+				:size="20"
+				class="editor-chart-common-node-settings-preview__edit-icon"
+				name="edit-m"
+				color="#c9ccd0"
+			/>
+		</div>
 	`
 	};
 
@@ -9407,51 +10026,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	};
 
 	// @vue/component
-	const SaveSettingsButton = {
-		name: 'save-settings-button',
-		props: {
-			isSaving: {
-				type: Boolean,
-				required: true
-			}
-		},
-		setup() {
-			const {
-				getMessage
-			} = useLoc();
-			return {
-				getMessage
-			};
-		},
-		template: `
-		<button
-			class="ui-btn --air ui-btn-lg ui-btn-no-caps"
-			:class="{'ui-btn-wait': isSaving }"
-		>
-			{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_SAVE') }}
-		</button>
-	`
-	};
-
-	// @vue/component
-	const CancelSettingsButton = {
-		name: 'cancel-settings-button',
-		setup() {
-			const {
-				getMessage
-			} = useLoc();
-			return {
-				getMessage
-			};
-		},
-		template: `
-		<button class="ui-btn ui-btn-lg ui-btn-link ui-btn-no-caps">
-			{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DISCARD') }}
-		</button>
-	`
-	};
-
-	// @vue/component
 	const DeleteRuleCard = {
 		name: 'DeleteRuleCard',
 		components: {
@@ -9576,7 +10150,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return this.getPropertyDialogDocumentType(this.selectedDocument);
 			},
 			connectedBlocks() {
-				return this.store.getAllBlockAncestors(this.block, this.currentRule.id);
+				return this.store.getAllBlockAncestors(this.block, this.currentRule.id).map(({
+					block
+				}) => block);
 			},
 			isPropertiesDialogDocumentTypeReady() {
 				return this.propertiesDialogDocumentType.length === CorrectDocumentTypeLength;
@@ -9665,7 +10241,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					Children: [],
 					Name: 'Template'
 				}];
-				compatibleTemplate[0].Children.push(activity, ...this.store.getAllBlockAncestors(this.block, this.currentRule.id).map(b => b.activity));
+				compatibleTemplate[0].Children.push(activity, ...this.store.getAllBlockAncestors(this.block, this.currentRule.id).map(({
+					block
+				}) => block.activity));
 				try {
 					const settingControls = await editorAPI.getNodeSettingsControls({
 						documentType: this.propertiesDialogDocumentType,
@@ -9957,26 +10535,20 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			...ui_vue3_pinia.mapWritableState(useNodeSettingsStore, ['isSaving'])
 		},
 		methods: {
-			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['toggleVisibility', 'toggleRuleSettingsVisibility', 'reset', 'setCurrentRule', 'deleteRuleSettings', 'saveForm', 'discardFormSettings', 'addRulePort', 'deletePort']),
+			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['toggleVisibility', 'reset', 'setCurrentRule', 'deleteRuleSettings', 'saveForm', 'discardFormSettings', 'addRulePort', 'deletePort']),
 			...ui_vue3_pinia.mapActions(diagramStore, ['updateNodeTitle', 'publicDraft', 'updateBlockActivityField', 'setPorts', 'getBlockAncestorsByInputPortId', 'deleteConnectionByBlockIdAndPortId']),
-			...ui_vue3_pinia.mapActions(useAppStore, ['hideRightPanel']),
+			...ui_vue3_pinia.mapActions(useAppStore, ['hideRightPanel', 'toggleSettingsRulesPanel']),
+			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['resetDataInspector']),
 			onShowConstructions(port) {
-				this.toggleRuleSettingsVisibility(true);
+				this.toggleSettingsRulesPanel(true);
 				this.setCurrentRule(port);
 			},
 			async deleteRule(ruleId) {
 				const connections = [...this.connections];
 				this.deletePort(ruleId);
 				const {
-					outputPortsToAdd,
 					outputPortsToDelete
 				} = this.deleteRuleSettings(ruleId);
-				outputPortsToAdd.forEach(({
-					portId,
-					title
-				}) => {
-					this.addRulePort(portId, PORT_TYPES.output, title);
-				});
 				outputPortsToDelete.forEach(portId => {
 					this.deletePort(portId);
 					this.deleteConnectionByBlockIdAndPortId(this.block.id, portId);
@@ -10008,6 +10580,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.hideRightPanel();
 				this.toggleVisibility(false);
 				this.reset();
+				this.resetDataInspector();
 			},
 			onClose() {
 				this.discardFormSettings();
@@ -10026,6 +10599,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					:block="block"
 					:ports="ports"
 				>
+					<template #data-inspector-toggle>
+						<slot name="data-inspector-toggle" />
+					</template>
+
 					<template #preview="{ port }">
 						<NodeSettingsPreview
 							:port="port"
@@ -10060,9 +10637,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				/>
 			</template>
 		</NodeSettingsLayout>
-		<slot
-			v-if="isShown"
-		/>
 	`
 	};
 
@@ -10104,7 +10678,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			};
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'block', 'currentRule']),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'ports', 'currentRule']),
 			selectedPort: {
 				get() {
 					const {
@@ -10145,7 +10719,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return `o${nextPortNumber}`;
 			},
 			portTitle() {
-				const lastPort = this.ports[this.ports.length - 1];
+				const lastPort = this.filteredPorts[this.filteredPorts.length - 1];
 				const label = this.portType === PORT_TYPES.output ? OUTPUT_LABELS.rule : OUTPUT_LABELS.relation;
 				const num = lastPort?.title.split(label)[1] ?? 0;
 				return `${label}${Number(num) + 1}`;
@@ -10153,7 +10727,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			portType() {
 				return this.currentRule.type === PORT_TYPES.input ? PORT_TYPES.output : PORT_TYPES.outputRelation;
 			},
-			ports() {
+			filteredPorts() {
 				return this.currentRule.type === PORT_TYPES.input ? this.allOutputPorts.filter(port => port.type === PORT_TYPES.output) : this.allOutputPorts.filter(port => port.type === PORT_TYPES.outputRelation);
 			}
 		},
@@ -10165,7 +10739,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		},
 		created() {
-			this.allOutputPorts = this.block?.ports.reduce((acc, port) => {
+			this.allOutputPorts = this.ports.reduce((acc, port) => {
 				if (port.type === PORT_TYPES.output || port.type === PORT_TYPES.outputRelation) {
 					acc.push({
 						portId: port.id,
@@ -10175,7 +10749,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 				return acc;
 			}, []) ?? [];
-			if (this.ports.length === 0) {
+			if (this.filteredPorts.length === 0) {
 				this.addNewPort();
 			}
 		},
@@ -10261,7 +10835,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 								ref="nodeSettingsRuleOutputDropdownContent"
 							>
 								<div
-									v-for="outputPort in ports"
+									v-for="outputPort in filteredPorts"
 									class="editor-chart-node-settings-edit-output-expression-form__dropdown_popup-item"
 									@click="selectPort(outputPort)"
 								>
@@ -10329,26 +10903,29 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			};
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'currentRule', 'block', 'isRuleSettingsShown', 'ports']),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'currentRule', 'block', 'isShown']),
 			...ui_vue3_pinia.mapWritableState(useNodeSettingsStore, ['isSaving']),
 			...ui_vue3_pinia.mapState(diagramStore, ['documentType', 'template']),
-			isShown() {
-				return this.isRuleSettingsShown && this.currentRule.type === PORT_TYPES.input;
+			areRulesShown() {
+				return this.isShown && this.currentRule.type === PORT_TYPES.input;
 			}
 		},
 		methods: {
-			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['toggleRuleSettingsVisibility', 'reorder', 'saveRule', 'discardRuleSettings']),
-			...ui_vue3_pinia.mapActions(diagramStore, ['setPorts']),
+			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['reorder', 'saveRule', 'saveForm', 'discardRuleSettings']),
+			...ui_vue3_pinia.mapActions(useAppStore, ['toggleSettingsRulesPanel', 'toggleDataInspectorPanel']),
+			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['setActivityData']),
 			onRulesLayoutClose() {
 				this.discardRuleSettings();
-				this.toggleRuleSettingsVisibility(false);
+				this.toggleSettingsRulesPanel(false);
 			},
 			async onSaveRule() {
 				try {
 					this.isSaving = true;
 					await main_core_events.EventEmitter.emitAsync(EVENT_NAMES.BEFORE_SUBMIT_EVENT);
 					await this.saveRule(this.documentType);
-					this.setPorts(this.block.id, this.ports);
+					const activityData = await this.saveForm(this.documentType);
+					this.setActivityData(activityData);
+					this.toggleSettingsRulesPanel(false);
 				} catch (error) {
 					if (error.errors && error.errors[0] && error.errors[0].message) {
 						ui_dialogs_messagebox.MessageBox.alert(main_core.Text.encode(error.errors[0].message));
@@ -10366,7 +10943,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		template: `
 		<NodeSettingsRulesLayout
-			:isShown="isShown"
+			v-if="areRulesShown"
 			:nodeSettings="nodeSettings"
 			:currentRule="currentRule"
 			:isSaving="isSaving"
@@ -10376,6 +10953,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		>
 			<template #rules-dropdown>
 				<SelectRule :block="block" />
+			</template>
+
+			<template #header-right>
+				<slot name="header-right" />
 			</template>
 
 			<template #ruleCard="{ ruleCard }">
@@ -10509,19 +11090,21 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			};
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'currentRule', 'block', 'isRuleSettingsShown']),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'currentRule', 'block', 'isShown']),
 			...ui_vue3_pinia.mapWritableState(useNodeSettingsStore, ['isSaving']),
 			...ui_vue3_pinia.mapState(diagramStore, ['documentType', 'template']),
-			isShown() {
-				return this.isRuleSettingsShown && this.currentRule.type === PORT_TYPES.inputRelation;
+			areRelationsShown() {
+				return this.isShown && this.currentRule.type === PORT_TYPES.inputRelation;
 			}
 		},
 		methods: {
-			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['toggleRuleSettingsVisibility', 'reorder', 'discardRuleSettings', 'saveRelation']),
+			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['reorder', 'discardRuleSettings', 'saveRelation']),
+			...ui_vue3_pinia.mapActions(useAppStore, ['toggleSettingsRulesPanel']),
 			async onSaveRelation() {
 				try {
 					this.isSaving = true;
 					await this.saveRelation();
+					this.toggleSettingsRulesPanel(false);
 				} catch (error) {
 					if (error.errors && error.errors[0] && error.errors[0].message) {
 						ui_dialogs_messagebox.MessageBox.alert(main_core.Text.encode(error.errors[0].message));
@@ -10532,7 +11115,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			},
 			onRulesLayoutClose() {
 				this.discardRuleSettings();
-				this.toggleRuleSettingsVisibility(false);
+				this.toggleSettingsRulesPanel(false);
 			},
 			onScroll() {
 				this.isScrolling = true;
@@ -10543,7 +11126,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		template: `
 		<NodeSettingsRulesLayout
-			:isShown="isShown"
+			v-if="areRelationsShown"
 			:nodeSettings="nodeSettings"
 			:currentRule="currentRule"
 			:isSaving="isSaving"
@@ -10652,12 +11235,1684 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
+	// @vue/component
+	const NodeDataInspectorLayout = {
+		name: 'NodeDataInspectorLayout',
+		template: `
+		<div class="node-data-inspector-layout">
+			<div class="node-data-inspector-layout__header">
+				<div class="node-data-inspector-layout__header-title">
+					<slot name="title"/>
+				</div>
+				<div class="node-data-inspector-layout__header-controls">
+					<slot name="header-controls"/>
+				</div>
+			</div>
+			<div class="node-data-inspector-layout__content">
+				<div class="node-data-inspector-layout__content-controls">
+					<slot name="filter"/>
+					<div class="node-data-inspector-layout__content-controls-search">
+						<slot name="search"/>
+					</div>
+					<div class="node-data-inspector-layout__content-controls-view-mode">
+						<slot name="view-mode"/>
+					</div>
+				</div>
+				<div class="node-data-inspector-layout__divider"></div>
+			</div>
+			<div class="node-data-inspector-layout__content__data-viewer">
+				<slot name="data-viewer"/>
+			</div>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorSearch = {
+		name: 'InspectorSearch',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			modelValue: {
+				type: String,
+				required: true
+			}
+		},
+		emits: ['update:modelValue'],
+		data() {
+			return {
+				isFocused: false
+			};
+		},
+		computed: {
+			iconColor() {
+				return this.isActive ? 'var(--ui-color-accent-main-primary)' : 'var(--ui-color-gray-50)';
+			},
+			isActive() {
+				return this.isFocused || this.modelValue.length > 0;
+			},
+			placeholderText() {
+				return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_SEARCH');
+			},
+			Outline: () => ui_iconSet_api_vue.Outline
+		},
+		methods: {
+			onFocus() {
+				this.isFocused = true;
+			},
+			onBlur() {
+				this.isFocused = false;
+			},
+			onClear() {
+				this.$emit('update:modelValue', '');
+			}
+		},
+		template: `
+		<div class='inspector-search-container' :class="{ '--active': isActive }">
+			<input
+				class="inspector-search__input"
+				:placeholder="placeholderText"
+				:value="modelValue"
+				@focus="onFocus"
+				@blur="onBlur"
+				@input="$emit('update:modelValue', $event.target.value)"
+			/>
+			<button
+				v-if="modelValue.length > 0"
+				type="button"
+				class="inspector-search__clear-btn"
+				@mousedown.prevent
+				@click="onClear"
+			>
+				<BIcon
+					:name="Outline.CROSS_L"
+					:size="20"
+					color="var(--ui-color-gray-50)"
+				/>
+			</button>
+			<div v-else class="inspector-search__icon">
+				<BIcon
+					:name="Outline.SEARCH"
+					:size="20"
+					:color='iconColor'
+				/>
+			</div>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorViewModeButton = {
+		name: 'InspectorViewModeButton',
+		components: {
+			Chip: ui_system_chip_vue.Chip
+		},
+		props: {
+			isActive: {
+				type: Boolean,
+				default: false
+			},
+			title: {
+				type: String,
+				required: true
+			}
+		},
+		computed: {
+			design() {
+				return this.isActive ? ui_system_chip_vue.ChipDesign.OutlineAccent2 : ui_system_chip_vue.ChipDesign.Outline;
+			},
+			ChipSize: () => ui_system_chip_vue.ChipSize
+		},
+		template: `
+		<Chip 
+			:text="title"
+			:size="ChipSize.Md"
+			:design="design"
+		/>
+	`
+	};
+
+	// @vue/component
+	const InspectorGridView = {
+		name: 'InspectorGridView',
+		props: {
+			countRowsOnPage: {
+				type: Number,
+				required: true
+			},
+			currentPageNumber: {
+				type: Number,
+				required: true
+			},
+			/** @type SelectedGridViewGroup */
+			selectedGridViewGroup: {
+				type: [null, Object],
+				required: true
+			},
+			searchValue: {
+				type: String,
+				required: true
+			}
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage
+			};
+		},
+		computed: {
+			heads() {
+				const headData = [['name', this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_NAME_COLUMN')], ['type', this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_TYPE_COLUMN')]];
+				return new Map(headData);
+			},
+			rows() {
+				if (!this.selectedGridViewGroup) {
+					return new Map();
+				}
+				const {
+					values
+				} = this.selectedGridViewGroup;
+				const normalizedSearchValue = this.searchValue?.trim().toLowerCase();
+				const searchedValues = normalizedSearchValue ? values.filter(({
+					text
+				}) => {
+					return text.toLowerCase().includes(normalizedSearchValue);
+				}) : values;
+				return new Map(searchedValues.map(({
+					text,
+					dataType
+				}, i) => {
+					return [`rowId_${i}`, {
+						id: `rowId_${i}`,
+						name: text,
+						type: dataType
+					}];
+				}));
+			},
+			renderedRowsIds() {
+				const rowsIds = [...this.rows.keys()];
+				const startIdx = (this.currentPageNumber - 1) * this.countRowsOnPage;
+				return rowsIds.slice(startIdx, startIdx + this.countRowsOnPage);
+			}
+		},
+		methods: {
+			getRowCellClass(headId) {
+				if (headId === 'name') {
+					return '--name';
+				}
+				if (headId === 'type') {
+					return '--type';
+				}
+				return '';
+			}
+		},
+		template: `
+		<div class="editor-chart-inspector-grid-view">
+			<div class="editor-chart-inspector-grid-view__table">
+				<div class="editor-chart-inspector-grid-view__heads">
+					<span
+						v-for="[id, label] in heads"
+						:key="id"
+						class="editor-chart-inspector-grid-view__cell"
+					>
+						{{ label }}
+					</span>
+				</div>
+				<div class="editor-chart-inspector-grid-view__rows">
+					<div
+						v-for="rowId in renderedRowsIds"
+						class="editor-chart-inspector-grid-view__row"
+					>
+						<span
+							v-for="[headId] in heads"
+							class="editor-chart-inspector-grid-view__cell"
+							:key="rowId + '-' + headId"
+							:class="getRowCellClass(headId)"
+						>
+							{{ rows.get(rowId)[headId] }}
+						</span>
+					</div>
+				</div>
+			</div>
+			<slot
+				name="navigate-grid-view"
+				:totalRowsCount="rows.size"
+			/>
+		</div>
+	`
+	};
+
+	const InspectorViewItemTypeDict = Object.freeze({
+		GROUP: 'group',
+		SECTION: 'section',
+		NODE: 'node',
+		DATA_GROUP: 'data-group',
+		DATA: 'data'
+	});
+	const DataTypeBaseType = Object.freeze({
+		BOOL: 'bool',
+		DATE: 'date',
+		DATETIME: 'datetime',
+		DOUBLE: 'double',
+		DOCUMENT: 'document',
+		FILE: 'file',
+		INT: 'int',
+		SELECT: 'select',
+		INTERNALSELECT: 'internalselect',
+		STRING: 'string',
+		TEXT: 'text',
+		USER: 'user',
+		TIME: 'time'
+	});
+	const DataTypeLabelMap = Object.freeze({
+		[DataTypeBaseType.BOOL]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_BOOL'),
+		[DataTypeBaseType.DATE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DATE'),
+		[DataTypeBaseType.DATETIME]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DATETIME'),
+		[DataTypeBaseType.DOUBLE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DOUBLE'),
+		[DataTypeBaseType.FILE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_FILE'),
+		[DataTypeBaseType.INT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_INT'),
+		[DataTypeBaseType.SELECT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_SELECT'),
+		[DataTypeBaseType.INTERNALSELECT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_INTERNALSELECT'),
+		[DataTypeBaseType.STRING]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_STRING'),
+		[DataTypeBaseType.TEXT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_TEXT'),
+		[DataTypeBaseType.USER]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_USER'),
+		[DataTypeBaseType.TIME]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_TIME'),
+		[DataTypeBaseType.DOCUMENT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DOCUMENT')
+	});
+	const InspectorViewItemGroupColorDict = Object.freeze({
+		GREEN: 'green',
+		BLUE: 'blue',
+		ORANGE: 'orange',
+		GRAY: 'gray'
+	});
+
+	const InspectorSchemeCollapsibleItemView = {
+		name: 'InspectorSchemeCollapsibleItemView',
+		emits: ['toggle'],
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			item: {
+				/** @type InspectorViewItemBase */
+				type: Object,
+				required: true
+			},
+			itemType: {
+				/** @type InspectorViewItemType */
+				type: String,
+				default: ''
+			},
+			collapsed: {
+				type: Boolean,
+				default: false
+			},
+			hasChildren: {
+				type: Boolean,
+				default: false
+			}
+		},
+		computed: {
+			itemTitle() {
+				return this.item.text;
+			},
+			isGroup() {
+				return this.itemType === InspectorViewItemTypeDict.GROUP;
+			},
+			isSection() {
+				return this.itemType === InspectorViewItemTypeDict.SECTION;
+			},
+			isNode() {
+				return this.itemType === InspectorViewItemTypeDict.NODE;
+			},
+			hasNodeIcon() {
+				if (!main_core.Type.isStringFilled(this.item?.icon)) {
+					return false;
+				}
+				return ui_iconSet_api_vue.Outline[this.item.icon] ?? false;
+			},
+			hasGroupIcon() {
+				return main_core.Type.isStringFilled(this.item?.icon);
+			},
+			nodeIconName() {
+				if (main_core.Type.isStringFilled(this.item?.icon)) {
+					return ui_iconSet_api_vue.Outline[this.item.icon];
+				}
+				return ui_iconSet_api_vue.Outline.FILE;
+			},
+			collapseIconName() {
+				return this.collapsed ? ui_iconSet_api_vue.Outline.CHEVRON_RIGHT_L : ui_iconSet_api_vue.Outline.CHEVRON_DOWN_L;
+			},
+			typeClass() {
+				return `--${this.itemType}`;
+			}
+		},
+		template: `
+		<div class="inspector-scheme-view__collapsible-header" :class="typeClass">
+			<div
+				v-if="hasChildren"
+				class="inspector-scheme-view__collapsible-header__toggle-button"
+				@click="$emit('toggle')"
+			>
+				<BIcon :name="collapseIconName" :size="16" />
+			</div>
+			<template v-if="isGroup">
+				<div class="inspector-scheme-view__collapsible-item-group-title">
+					<BIcon v-if="hasGroupIcon" :name="item.icon" :size="24"/>
+					<span class="inspector-scheme-view__collapsible-group-item-title">{{ item.text }}</span>
+				</div>
+			</template>
+			<template v-else>
+				<div v-if="isNode" class="inspector-scheme-view__collapsible-header__icon">
+					<BIcon :name="nodeIconName" :size="20"/>
+				</div>
+				<span class="inspector-scheme-view__collapsible-item-title" :class="typeClass">{{ item.text }}</span>
+			</template>
+		</div>
+	`
+	};
+
+	const SupportedTags = new Set(['INPUT', 'TEXTAREA']);
+	const DragGhostClass = '--ghost';
+	const handlerState = new WeakMap();
+	function resolveDragText(binding) {
+		return main_core.Type.isStringFilled(binding?.value) ? binding.value : '';
+	}
+	function getInputTarget(target) {
+		if (SupportedTags.has(target.tagName)) {
+			return target;
+		}
+		return target.closest('input, textarea, [contenteditable="true"]');
+	}
+	function insertDraggedText(target, text) {
+		if (!SupportedTags.has(target.tagName)) {
+			return;
+		}
+		const input = target;
+		const start = input.selectionStart ?? input.value.length;
+		const end = input.selectionEnd ?? input.value.length;
+		input.focus();
+		input.setRangeText(text, start, end, 'end');
+	}
+	function createDragGhost(target) {
+		const ghost = target.cloneNode(true);
+		main_core.Dom.addClass(ghost, DragGhostClass);
+		main_core.Dom.style(ghost, {
+			position: 'fixed',
+			top: '-1000px',
+			left: '-1000px',
+			opacity: '0.85',
+			pointerEvents: 'none'
+		});
+		return ghost;
+	}
+	function cleanupDrag(el) {
+		const state = handlerState.get(el);
+		if (!state) {
+			return;
+		}
+		main_core.Event.unbind(document, 'dragover', state.onDocumentDragOver);
+		main_core.Event.unbind(document, 'drop', state.onDocumentDrop);
+		main_core.Event.unbind(document, 'dragend', state.onDocumentDragEnd);
+		if (state.dragGhost) {
+			main_core.Dom.remove(state.dragGhost);
+		}
+		handlerState.set(el, {
+			...state,
+			dragGhost: null
+		});
+	}
+	function attachHandlers(el, binding) {
+		const state = {
+			dragGhost: null,
+			getDragText: () => resolveDragText(binding),
+			onDragStart: null,
+			onDragEnd: null,
+			onDocumentDragOver: null,
+			onDocumentDrop: null,
+			onDocumentDragEnd: null
+		};
+		state.onDragStart = event => {
+			const dataTransfer = event?.dataTransfer;
+			if (!dataTransfer) {
+				return;
+			}
+			dataTransfer.effectAllowed = 'copyMove';
+			dataTransfer.setData('text/plain', state.getDragText());
+			state.dragGhost = createDragGhost(el);
+			if (state.dragGhost) {
+				main_core.Dom.append(state.dragGhost, document.body);
+				dataTransfer.setDragImage(state.dragGhost, 0, 0);
+			}
+			main_core.Event.bind(document, 'dragover', state.onDocumentDragOver);
+			main_core.Event.bind(document, 'drop', state.onDocumentDrop);
+			main_core.Event.bind(document, 'dragend', state.onDocumentDragEnd);
+		};
+		state.onDragEnd = () => cleanupDrag(el);
+		state.onDocumentDragEnd = () => cleanupDrag(el);
+		state.onDocumentDragOver = event => {
+			event.preventDefault();
+			const target = event?.target;
+			const inputTarget = main_core.Type.isElementNode(target) ? getInputTarget(target) : null;
+			event.dataTransfer.dropEffect = inputTarget ? 'copy' : 'move';
+		};
+		state.onDocumentDrop = event => {
+			const target = event?.target;
+			if (!main_core.Type.isElementNode(target)) {
+				return;
+			}
+			const inputTarget = getInputTarget(target);
+			if (!inputTarget) {
+				return;
+			}
+			event.preventDefault();
+			insertDraggedText(inputTarget, state.getDragText());
+			cleanupDrag(el);
+		};
+		main_core.Dom.attr(el, 'draggable', 'true');
+		main_core.Event.bind(el, 'dragstart', state.onDragStart);
+		main_core.Event.bind(el, 'dragend', state.onDragEnd);
+		handlerState.set(el, state);
+	}
+	function detachHandlers(el) {
+		const state = handlerState.get(el);
+		if (!state) {
+			return;
+		}
+		cleanupDrag(el);
+		main_core.Event.unbind(el, 'dragstart', state.onDragStart);
+		main_core.Event.unbind(el, 'dragend', state.onDragEnd);
+		handlerState.delete(el);
+	}
+	const dragInspectorSchemeDataItem = {
+		mounted(el, binding) {
+			attachHandlers(el, binding);
+		},
+		updated(el, binding) {
+			const state = handlerState.get(el);
+			if (state) {
+				state.getDragText = () => resolveDragText(binding);
+			}
+		},
+		beforeUnmount(el) {
+			detachHandlers(el);
+		}
+	};
+
+	// @vue/component
+	const InspectorSchemeDataItemView = {
+		name: 'InspectorSchemeDataItemView',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		directives: {
+			dragInspectorSchemeDataItem
+		},
+		props: {
+			item: {
+				/** @type InspectorViewItemData */
+				type: Object,
+				required: true
+			}
+		},
+		computed: {
+			itemTitle() {
+				return this.item.text;
+			},
+			exampleValue() {
+				return this.item.exampleValue ?? '';
+			},
+			hasExampleValue() {
+				return this.exampleValue !== undefined && this.exampleValue !== null && this.exampleValue !== '';
+			},
+			dataType() {
+				return this.item.dataType ?? '';
+			},
+			isClipboardCopyAvailable() {
+				return BX.clipboard?.isCopySupported() ?? false;
+			},
+			Outline: () => ui_iconSet_api_vue.Outline
+		},
+		methods: {
+			onCopyClick() {
+				BX.clipboard?.copy(this.item.value ?? '');
+				ui_notification.UI.Notification.Center.notify({
+					content: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_COPY_NOTIFICATION'),
+					autoHideDelay: 2000
+				});
+			}
+		},
+		template: `
+		<div class="inspector-scheme-view__data-item-row">
+			<div class="inspector-scheme-view__data-item-title-container">
+				<div
+					class="inspector-scheme-view__data-item-hoverable"
+					v-drag-inspector-scheme-data-item="item.value"
+				>
+					<div class="inspector-scheme-view__data-item-title"
+						 :title="itemTitle"
+					>
+						<BIcon
+							:name="Outline.DRAG_L"
+							:size="16"
+						/>
+						<span class="inspector-scheme-view__data-item-title-text">{{ itemTitle }}</span>
+					</div>
+				</div>
+				<div v-if="isClipboardCopyAvailable"
+					 class="inspector-scheme-view__data-item-copy-button"
+					 @click="onCopyClick"
+				>
+					<BIcon :name="Outline.COPY" :size="16"/>
+				</div>
+			</div>
+			<span class="inspector-scheme-view__data-item-example-value"
+					:title="exampleValue"
+			>
+				{{ exampleValue }}
+			</span>
+			<span 
+				class="inspector-scheme-view__data-item-type"
+				:title="dataType"
+			>
+				{{ dataType }}
+			</span>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorSchemeItemView = {
+		name: 'InspectorSchemeItemView',
+		components: {
+			InspectorSchemeCollapsibleItemView,
+			InspectorSchemeDataItemView
+		},
+		inject: {
+			loadDocumentFields: {
+				default: () => () => {}
+			}
+		},
+		props: {
+			item: {
+				/** @type InspectorViewItemBase */
+				type: Object,
+				required: true
+			}
+		},
+		data() {
+			return {
+				isCollapsed: this.item.type === 'document',
+				isLoading: false
+			};
+		},
+		computed: {
+			itemType() {
+				return this.item.type;
+			},
+			isData() {
+				return this.itemType === InspectorViewItemTypeDict.DATA;
+			},
+			isGroup() {
+				return this.itemType === InspectorViewItemTypeDict.GROUP;
+			},
+			isDocumentType() {
+				return this.itemType === 'document';
+			},
+			hasChildren() {
+				if (this.isDocumentType) {
+					return true;
+				}
+				return main_core.Type.isArray(this.item.items) && this.item.items.length > 0;
+			},
+			childItems() {
+				return this.item?.items ?? [];
+			},
+			rootClasses() {
+				const baseClass = this.isGroup ? 'inspector-scheme-view__group' : 'inspector-scheme-view__item';
+				return [baseClass, {
+					'--expanded': this.hasChildren && !this.isCollapsed
+				}];
+			}
+		},
+		watch: {
+			childItems(newItems) {
+				if (this.isLoading && newItems.length > 0) {
+					this.isLoading = false;
+				}
+			}
+		},
+		methods: {
+			toggle() {
+				if (!this.hasChildren) {
+					return;
+				}
+				if (this.isDocumentType && this.isCollapsed) {
+					this.isLoading = true;
+					if (this.childItems.length === 0) {
+						this.fetchDocumentFields();
+					} else {
+						cancelAnimationFrame(this.loadingRafId);
+						this.loadingRafId = requestAnimationFrame(() => {
+							this.isLoading = false;
+						});
+					}
+				}
+				this.isCollapsed = !this.isCollapsed;
+			},
+			async fetchDocumentFields() {
+				try {
+					const fields = await this.loadDocumentFields(this.item.documentType);
+					if (!fields || fields.length === 0) {
+						this.isLoading = false;
+					}
+				} catch {
+					this.isLoading = false;
+				}
+			}
+		},
+		template: `
+		<li :class="rootClasses">
+			<InspectorSchemeDataItemView v-if="isData" :item="item"/>
+			<template v-else>
+				<InspectorSchemeCollapsibleItemView
+					:item="item"
+					:item-type="itemType"
+					:collapsed="isCollapsed"
+					:has-children="hasChildren"
+					@toggle="toggle"
+				/>
+				<ul class="inspector-scheme-view__item-list" v-if="!isCollapsed">
+					<slot name="loading" v-if="isLoading"/>
+					<template v-else>
+						<InspectorSchemeItemView
+							v-for="(item, itemIndex) in childItems"
+							:key="item.text || itemIndex"
+							:item="item"
+						>
+							<template #loading><slot name="loading"/></template>
+						</InspectorSchemeItemView>
+					</template>
+				</ul>
+			</template>
+		</li>
+	`
+	};
+
+	// @vue/component
+	const InspectorSchemeView = {
+		name: 'InspectorSchemeView',
+		components: {
+			InspectorSchemeItemView
+		},
+		props: {
+			data: {
+				/** @type { groups: Array<InspectorViewItemBase> } */
+				type: Object,
+				required: true
+			}
+		},
+		computed: {
+			groupList() {
+				return this.data.groups;
+			}
+		},
+		methods: {
+			makeGroupColorName(color) {
+				if (!color) {
+					return '';
+				}
+				return `--${color}`;
+			}
+		},
+		template: `
+		<div class="inspector-scheme-view">
+			<template v-for="(group, groupIndex) in groupList">
+				<ul class="inspector-scheme-view__item-list" :class="makeGroupColorName(group.color)">
+					<InspectorSchemeItemView
+						:key="group.text || groupIndex"
+						:item="group"
+					>
+						<template #loading><slot name="loading"/></template>
+					</InspectorSchemeItemView>
+				</ul>
+				<div v-if="groupIndex + 1 < groupList.length"
+					 class="inspector-scheme-view__item-list-group-divider"
+				>
+				</div>
+			</template>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorSchemeLoadingView = {
+		name: 'InspectorSchemeLoadingView',
+		mounted() {
+			this.loader = new ui_loader.Loader({
+				target: this.$refs.container,
+				type: 'BULLET',
+				size: 'XS'
+			});
+			this.loader.render();
+			this.loader.show();
+		},
+		beforeUnmount() {
+			this.loader?.hide();
+			this.loader = null;
+		},
+		template: `
+		<li class="inspector-scheme-view__item">
+			<div ref="container"></div>
+		</li>
+	`
+	};
+
+	// @vue/component
+	const InspectorCloseButton = {
+		name: 'InspectorCloseButton',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		computed: {
+			iconName: () => ui_iconSet_api_vue.Outline.CROSS_L
+		},
+		template: `
+		<div class="node-data-inspector-close-button">
+			<BIcon :name="iconName" :size="20"/>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorEmptyState = {
+		name: 'InspectorEmptyState',
+		components: {
+			HeadlineMd: ui_system_typography_vue.HeadlineMd,
+			TextLg: ui_system_typography_vue.TextLg
+		},
+		computed: {
+			title() {
+				return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_EMPTY_STATE_TITLE');
+			}
+		},
+		template: `
+		<div class="bizprocdesigner-inspector-empty-state">
+			<div class="bizprocdesigner-inspector-empty-state__image"></div>
+			<div class="bizprocdesigner-inspector-empty-state__text">
+				<HeadlineMd
+					align="center"
+					:className="'bizprocdesigner-inspector-empty-state__title'"
+				>
+					{{ title }}
+				</HeadlineMd>
+			</div>
+		</div>
+	`
+	};
+
+	const ROWS_COUNT_LIST = [10, 20];
+
+	// @vue/component
+	const NavigateGridView = {
+		name: 'NavigateGridView',
+		components: {
+			BMenu: ui_system_menu_vue.BMenu
+		},
+		props: {
+			totalRowsCount: {
+				type: Number,
+				required: true
+			}
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage
+			};
+		},
+		data() {
+			return {
+				isMenuShown: false
+			};
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useNodeDataInspectorStore, ['countRowsOnPage', 'currentPageNumber']),
+			menuOptions() {
+				return {
+					bindElement: this.$refs.pageCountDropdown,
+					cacheable: false,
+					items: ROWS_COUNT_LIST.map(count => {
+						return {
+							title: count,
+							onClick: () => {
+								this.setCountRowsOnPage(count);
+								this.setCurrentPageNumber(1);
+							}
+						};
+					})
+				};
+			},
+			lastPageNumber() {
+				return Math.ceil(this.totalRowsCount / this.countRowsOnPage);
+			}
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['setCountRowsOnPage', 'setCurrentPageNumber']),
+			onMovePrevPage() {
+				const pageNumber = Math.max(this.currentPageNumber - 1, 1);
+				this.setCurrentPageNumber(pageNumber);
+			},
+			onMoveNextPage() {
+				const pageNumber = Math.min(this.currentPageNumber + 1, this.lastPageNumber);
+				this.setCurrentPageNumber(pageNumber);
+			},
+			onMoveLastPage() {
+				this.setCurrentPageNumber(this.lastPageNumber);
+			}
+		},
+		template: `
+		<div class="editor-chart-inspector-grid-view-pagination">
+			<div class="editor-chart-inspector-grid-view-pagination__navigation">
+				<span class="editor-chart-inspector-grid-view-pagination__navigation_current-page">
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_CURRENT_PAGE') }}
+					<span class="editor-chart-inspector-grid-view-pagination__navigation_page-num">
+						{{ currentPageNumber }}
+					</span>
+				</span>
+				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
+				<span
+					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					@click="onMovePrevPage"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_PREV_PAGE') }}
+				</span>
+				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
+				<span
+					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					@click="onMoveNextPage"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_NEXT_PAGE') }}
+				</span>
+				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
+				<span
+					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					@click="onMoveLastPage"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_LAST_PAGE') }}
+				</span>
+			</div>
+			<div class="editor-chart-inspector-grid-view-pagination__rows-count">
+				<span class="editor-chart-inspector-grid-view-pagination__rows-count_label">
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_ROWS_COUNT') }}
+				</span>
+				<div
+					class="editor-chart-inspector-grid-view-pagination__rows-count_dropdown ui-system-input-container"
+					ref="pageCountDropdown"
+					@click="isMenuShown = true"
+				>
+					<input
+						:value="countRowsOnPage"
+						class="ui-system-input-value"
+						type="text"
+						readonly
+					/>
+					<div class="ui-icon-set --chevron-down-l ui-system-input-dropdown"></div>
+				</div>
+				<BMenu
+					v-if="isMenuShown"
+					:options="menuOptions"
+					@close="isMenuShown = false"
+				/>
+			</div>
+		</div>
+	`
+	};
+
+	const NodeEntityId = 'bizproc-node';
+
+	// @vue/component
+	const FilterGridView = {
+		name: 'FilterGridView',
+		props: {
+			/** @type { groups: Array<InspectorViewItemBase> } */
+			templateData: {
+				type: Object,
+				required: true
+			}
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			const dialogItemId = 0;
+			return {
+				getMessage,
+				dialogItemId
+			};
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useNodeDataInspectorStore, ['selectedGridViewGroup']),
+			dropdownValue() {
+				return this.selectedGridViewGroup?.title ?? '';
+			},
+			placeholderText() {
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PLACEHOLDER');
+			}
+		},
+		created() {
+			this.dialogItems = this.getDialogItems(this.templateData.groups);
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['selectGridViewGroup', 'resetGridView']),
+			getDialogItems(items) {
+				return items.map(({
+					id,
+					text,
+					items: children,
+					type
+				}) => {
+					const dialogItem = {
+						id: ++this.dialogItemId,
+						entityId: NodeEntityId,
+						title: text,
+						tabs: 'recents',
+						customData: {
+							values: children
+						}
+					};
+					const hasChildren = children?.some(child => Boolean(child.items));
+					if (hasChildren) {
+						dialogItem.children = this.getDialogItems(children);
+					}
+					if (!this.selectedGridViewGroup) {
+						this.selectGridViewGroup({
+							id: dialogItem.id,
+							title: dialogItem.title,
+							values: children
+						});
+					}
+					return dialogItem;
+				});
+			},
+			openDialog() {
+				const dialog = new ui_entitySelector.Dialog({
+					targetNode: this.$refs.filterGridDropdown,
+					width: 400,
+					height: 300,
+					multiple: false,
+					dropdownMode: true,
+					enableSearch: true,
+					cacheable: false,
+					showAvatars: false,
+					items: this.dialogItems,
+					events: {
+						'Item:onSelect': event => {
+							const item = event.getData().item;
+							const customData = item.getCustomData();
+							this.selectGridViewGroup({
+								id: item.id,
+								title: item.title,
+								values: customData.get('values')
+							});
+						},
+						'Item:onDeselect': () => {
+							this.resetGridView();
+						}
+					}
+				});
+				dialog.show();
+				const items = dialog.getItems();
+				const selectedItem = items.find(item => item.id === this.selectedGridViewGroup?.id);
+				selectedItem?.select(true);
+			}
+		},
+		template: `
+		<div
+			class="ui-system-input-container editor-chart-filter-grid-view-dropdown"
+			ref="filterGridDropdown"
+			@click="openDialog"
+		>
+			<input
+				class="ui-system-input-value"
+				type="text"
+				readonly
+				:placeholder="placeholderText"
+				:value="dropdownValue"
+				:title="dropdownValue"
+			/>
+			<div class="ui-icon-set --chevron-down-l ui-system-input-dropdown"></div>
+		</div>
+	`
+	};
+
+	class TemplateDataProvider extends main_core_events.EventEmitter {
+		#store;
+		constructor(store) {
+			super();
+			this.#store = store;
+			this.setEventNamespace('BizprocDesigner.Editor.Chart.TemplateDataProvider');
+		}
+		getTemplateItems() {
+			const rawTemplateItems = [{
+				type: TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE.CONSTANT,
+				object: this.#store.template.CONSTANTS ?? {}
+			}, {
+				type: TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE.VARIABLE,
+				object: this.#store.template.VARIABLES ?? {}
+			}].filter(o => Object.keys(o.object).length > 0);
+			return rawTemplateItems.map(item => this.#makeTemplateItemGroup(item.type, item.object));
+		}
+		getIncomingProperties(block, targetPortId) {
+			const ancestors = this.#store.getAllBlockAncestors(block, targetPortId);
+			return ancestors.reduce((acc, ancestor) => {
+				const templateDataNodeGroup = this.#createTemplateDataNodeGroup(ancestor.block, ancestor.block.activity);
+				if (templateDataNodeGroup) {
+					acc.push({
+						...templateDataNodeGroup,
+						relatedPortsIds: new Set(Object.values(ancestor.connections).flat())
+					});
+				}
+				const outgoingProperties = this.getOutgoingProperties(ancestor.block, {
+					isAncestorBlock: true
+				});
+				outgoingProperties?.forEach(outgoingProperty => {
+					const {
+						relatedPortsIds,
+						...rest
+					} = outgoingProperty;
+					const [portId] = relatedPortsIds;
+					acc.push({
+						nodeId: ancestor.block.id,
+						name: ancestor.block.node.title,
+						icon: ancestor.block.node.icon,
+						relatedPortsIds: new Set(ancestor.connections[portId]),
+						items: [rest]
+					});
+				});
+				return acc;
+			}, []);
+		}
+		getOutgoingProperties(block, options = {}) {
+			const {
+				isAncestorBlock,
+				activityData
+			} = options;
+			const {
+				Properties = {},
+				Children = []
+			} = activityData ?? block.activity ?? {};
+			if (block.type !== BLOCK_TYPES$1.COMPLEX && !isAncestorBlock) {
+				const templateDataNodeGroup = this.#createTemplateDataNodeGroup(block, block.activity);
+				if (templateDataNodeGroup) {
+					return [{
+						...templateDataNodeGroup,
+						name: block.activity.Properties.Title ?? '',
+						icon: '',
+						relatedPortsIds: ['o1']
+					}];
+				}
+				return null;
+			}
+			const outputNames = Object.keys(Properties.OutputNames ?? {});
+			if (outputNames.length === 0) {
+				return null;
+			}
+			return outputNames.reduce((acc, outputName) => {
+				const outputPortId = `o${Properties.OutputNames[outputName]}`;
+				const [activityName] = outputName.split(':');
+				const activity = Children.find(child => child.Name === activityName);
+				const templateDataNodeGroup = this.#createTemplateDataNodeGroup(block, activity);
+				if (templateDataNodeGroup) {
+					acc.push({
+						...templateDataNodeGroup,
+						name: activity.Properties.Title ?? '',
+						icon: '',
+						relatedPortsIds: [outputPortId]
+					});
+				}
+				return acc;
+			}, []);
+		}
+		#createTemplateDataNodeGroup(block, activity) {
+			const properties = activity?.ReturnProperties ?? [];
+			if (!Array.isArray(properties) || properties.length === 0) {
+				return null;
+			}
+			const items = properties.map(property => {
+				const propertyId = property?.Id ?? '';
+				const propertyName = property?.Name ?? propertyId;
+				if (!propertyName) {
+					return null;
+				}
+				const resolvedPropertyId = propertyId || propertyName;
+				if (property?.Type === PROPERTY_TYPES.DOCUMENT) {
+					return this.#processDocumentProperty(block, property, resolvedPropertyId, propertyName);
+				}
+				return {
+					id: resolvedPropertyId,
+					name: propertyName,
+					computeValue: this.#makeComputeValue(block.id, resolvedPropertyId),
+					type: property?.Type ?? TEMPLATE_DEFAULT_DATA_TYPE
+				};
+			}).filter(Boolean);
+			if (items.length === 0) {
+				return null;
+			}
+			return {
+				nodeId: block.id,
+				name: block.node.title,
+				icon: block.node.icon,
+				items
+			};
+		}
+		#processDocumentProperty(block, property, resolvedPropertyId, propertyName) {
+			const cachedFields = documentFieldsCache.get(property.Default);
+			if (!cachedFields) {
+				this.#prefetchDocumentFields(property.Default);
+			}
+			return {
+				name: propertyName,
+				type: PROPERTY_TYPES.DOCUMENT,
+				documentType: property.Default,
+				blockId: block.id,
+				resolvedPropertyId,
+				items: cachedFields ? cachedFields.map(field => ({
+					id: field.fieldKey,
+					name: field.name,
+					computeValue: this.#makeComputeValue(block.id, `${resolvedPropertyId}.${field.fieldKey}`),
+					type: field.type
+				})) : []
+			};
+		}
+		async #prefetchDocumentFields(documentType) {
+			try {
+				const fields = await documentFieldsCache.fetchFields(documentType);
+				if (fields.length > 0) {
+					this.emit('onDocumentFieldsLoaded');
+				}
+			} catch {/* empty */}
+		}
+		#makeTemplateItemGroup(type, dataObject) {
+			const items = Object.entries(dataObject).map(([propertyId, propertyData]) => ({
+				id: propertyId,
+				name: propertyData.Name,
+				computeValue: this.#makeComputeValue(type, propertyId),
+				type: propertyData.Type ?? ''
+			}));
+			return {
+				type,
+				items
+			};
+		}
+		#makeComputeValue(source, propertyId) {
+			const buildComputeValueWithPrefix = prefix => `{=${prefix}:${propertyId}}`;
+			if (source === TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE.CONSTANT) {
+				return buildComputeValueWithPrefix(COMPUTE_VALUE_PREFIXES.CONSTANT);
+			}
+			if (source === TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE.VARIABLE) {
+				return buildComputeValueWithPrefix(COMPUTE_VALUE_PREFIXES.VARIABLE);
+			}
+			return buildComputeValueWithPrefix(source);
+		}
+	}
+	function getTemplateDataProvider() {
+		if (!TemplateDataProvider.instance) {
+			TemplateDataProvider.instance = new TemplateDataProvider(diagramStore());
+		}
+		return TemplateDataProvider.instance;
+	}
+
+	const ViewMode = Object.freeze({
+		SCHEME: 'scheme',
+		GRID: 'grid'
+	});
+	const ViewModeConfigs = Object.freeze({
+		[ViewMode.SCHEME]: {
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_VIEW_MODE_SCHEME'),
+			key: ViewMode.SCHEME
+		},
+		[ViewMode.GRID]: {
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_VIEW_MODE_TABLE'),
+			key: ViewMode.GRID
+		}
+	});
+	const SchemeItemType = Object.freeze({
+		GROUP: 'group',
+		SECTION: 'section',
+		NODE: 'node',
+		DATA: 'data'
+	});
+	const SchemeViewGroupKey = Object.freeze({
+		GLOBAL: 'global',
+		INBOUND: 'inbound',
+		OUTBOUND: 'outbound'
+	});
+	const ViewGroup = SchemeViewGroupKey;
+	const SchemeViewGroupConfig = Object.freeze({
+		[ViewGroup.GLOBAL]: {
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_SCHEME_SECTION_GLOBAL'),
+			color: InspectorViewItemGroupColorDict.BLUE,
+			icon: ui_iconSet_api_core.Outline.PRODUCT
+		},
+		[ViewGroup.INBOUND]: {
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_SCHEME_SECTION_INBOUND'),
+			color: InspectorViewItemGroupColorDict.GREEN,
+			icon: ui_iconSet_api_core.Outline.LOWER_RIGHT_ARROW
+		},
+		[ViewGroup.OUTBOUND]: {
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_SCHEME_SECTION_OUTBOUND'),
+			color: InspectorViewItemGroupColorDict.GRAY,
+			icon: ui_iconSet_api_core.Outline.LOWER_LEFT_ARROW
+		}
+	});
+
+	const SchemeTemplateSectionTitle = Object.freeze({
+		CONSTANTS: main_core.Loc.getMessage('BIZPROCDESIGNER_SELECTOR_ITEM_CONSTANTS'),
+		VARIABLES: main_core.Loc.getMessage('BIZPROCDESIGNER_SELECTOR_ITEM_VARIABLES')
+	});
+	const GroupPortLabels = {
+		INCOMING: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BLOCK_RULES_INPUT_TITLE'),
+		OUTGOING: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BLOCK_RULES_OUTPUT_TITLE')
+	};
+	function mapTemplateGroupsToView(items, ports) {
+		const templateSections = (Array.isArray(items?.templateItems) ? items.templateItems : []).map(group => createTemplateSection(group)).filter(Boolean);
+		const incomingNodes = (Array.isArray(items?.incomingItems) ? items.incomingItems : []).map(group => createNodeItem(group)).filter(Boolean);
+		const areUntitledPorts = ports.every(port => !port.title);
+		const groupedIncomingNodes = areUntitledPorts ? incomingNodes : groupNodesByPort(incomingNodes, ports, GroupPortLabels.INCOMING);
+		const outgoingNodes = (Array.isArray(items?.outgoingItems) ? items.outgoingItems : []).map(group => createNodeItem(group)).filter(Boolean);
+		const groupedOutgoingNodes = areUntitledPorts ? outgoingNodes : groupNodesByPort(outgoingNodes, ports, GroupPortLabels.OUTGOING);
+		const groups = [createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.GLOBAL], templateSections, SchemeViewGroupKey.GLOBAL), createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.INBOUND], [...groupedIncomingNodes.values()], SchemeViewGroupKey.INBOUND), createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.OUTBOUND], [...groupedOutgoingNodes.values()], SchemeViewGroupKey.OUTBOUND)];
+		return groups.filter(Boolean);
+	}
+	function groupNodesByPort(nodes, ports, label) {
+		const groupedNodes = new Map();
+		nodes.forEach(node => {
+			node.relatedPortsIds.forEach(relatedPortId => {
+				if (!groupedNodes.has(relatedPortId)) {
+					groupedNodes.set(relatedPortId, {
+						id: relatedPortId,
+						items: []
+					});
+				}
+				const group = groupedNodes.get(relatedPortId);
+				group.items.push(node);
+			});
+		});
+		ports.forEach(port => {
+			const groupedNode = groupedNodes.get(port.id);
+			if (groupedNode) {
+				groupedNode.text = `${label} ${port.title}`;
+			}
+		});
+		return groupedNodes;
+	}
+	function createTemplateSection(group) {
+		const title = getTemplateGroupTitle(group?.type);
+		const items = mapTemplateItems(group?.items ?? []);
+		return createSection(title, items, group?.type);
+	}
+	function getTemplateGroupTitle(type) {
+		if (type === TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE.CONSTANT) {
+			return SchemeTemplateSectionTitle.CONSTANTS;
+		}
+		if (type === TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE.VARIABLE) {
+			return SchemeTemplateSectionTitle.VARIABLES;
+		}
+		return '';
+	}
+	function createNodeItem(nodeGroup) {
+		const nodeTitle = nodeGroup?.name ?? '';
+		const dataItems = mapTemplateItems(nodeGroup?.items ?? []);
+		if (!nodeTitle || dataItems.length === 0) {
+			return null;
+		}
+		return {
+			id: nodeGroup?.nodeId ?? '',
+			type: SchemeItemType.NODE,
+			text: nodeTitle,
+			icon: nodeGroup?.icon ?? '',
+			items: dataItems,
+			relatedPortsIds: nodeGroup?.relatedPortsIds ?? null
+		};
+	}
+	function createGroup(groupConfig, items, id) {
+		if (!Array.isArray(items) || items.length === 0) {
+			return null;
+		}
+		return {
+			id,
+			type: SchemeItemType.GROUP,
+			icon: groupConfig.icon,
+			color: groupConfig.color,
+			text: groupConfig.title,
+			items
+		};
+	}
+	function createSection(title, items, id) {
+		if (!title || !Array.isArray(items) || items.length === 0) {
+			return null;
+		}
+		return {
+			id,
+			type: SchemeItemType.SECTION,
+			text: title,
+			items
+		};
+	}
+	function mapTemplateItems(items) {
+		return (Array.isArray(items) ? items : []).map(item => {
+			if (item.items) {
+				return {
+					...item,
+					text: item.name,
+					items: item.items.map(i => createDataItem(i))
+				};
+			}
+			return createDataItem(item);
+		}).filter(Boolean);
+	}
+	function createDataItem(item) {
+		const title = item?.name ?? '';
+		if (!title) {
+			return null;
+		}
+		return {
+			type: SchemeItemType.DATA,
+			text: title,
+			dataType: DataTypeLabelMap[item?.type] ?? item?.type ?? '',
+			value: item?.computeValue ?? ''
+		};
+	}
+
+	// @vue/component
+	const NodeDataInspector = {
+		name: 'NodeDataInspector',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
+			NodeDataInspectorLayout,
+			InspectorSearch,
+			InspectorViewModeButton,
+			InspectorSchemeView,
+			InspectorGridView,
+			InspectorSchemeLoadingView,
+			InspectorCloseButton,
+			InspectorEmptyState,
+			NavigateGridView,
+			FilterGridView
+		},
+		provide() {
+			return {
+				loadDocumentFields: documentType => this.loadDocumentFields(documentType)
+			};
+		},
+		data() {
+			return {
+				searchValue: '',
+				viewMode: ViewMode.SCHEME,
+				providedItems: null
+			};
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useNodeDataInspectorStore, ['block', 'activityData', 'countRowsOnPage', 'currentPageNumber', 'selectedGridViewGroup']),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['ports']),
+			templateData() {
+				const items = this.providedItems;
+				if (!items) {
+					return {
+						groups: []
+					};
+				}
+				const mappedData = {
+					groups: mapTemplateGroupsToView(items, this.ports ?? [])
+				};
+				const normalizedSearchValue = main_core.Type.isStringFilled(this.searchValue) ? this.searchValue.trim().toLowerCase() : '';
+				if (!normalizedSearchValue) {
+					return mappedData;
+				}
+				return this.filterWorkflowData(mappedData, normalizedSearchValue);
+			},
+			viewModeConfigList() {
+				return Object.values(ViewModeConfigs);
+			},
+			isEmpty() {
+				return !this.templateData?.groups?.length;
+			},
+			Outline: () => ui_iconSet_api_vue.Outline,
+			ViewMode: () => ViewMode,
+			isGridVisible() {
+				return this.viewMode === ViewMode.GRID && this.templateData.groups.length > 0;
+			}
+		},
+		watch: {
+			block: {
+				immediate: true,
+				handler() {
+					this.scheduleProvidedItemsUpdate();
+				}
+			},
+			activityData() {
+				this.scheduleProvidedItemsUpdate();
+			}
+		},
+		created() {
+			const provider = getTemplateDataProvider();
+			this.onDocumentFieldsLoadedHandler = () => {
+				this.scheduleProvidedItemsUpdate();
+			};
+			provider.subscribe('onDocumentFieldsLoaded', this.onDocumentFieldsLoadedHandler);
+		},
+		beforeUnmount() {
+			cancelAnimationFrame(this.updateRafId);
+			const provider = getTemplateDataProvider();
+			provider.unsubscribe('onDocumentFieldsLoaded', this.onDocumentFieldsLoadedHandler);
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useAppStore, ['toggleDataInspectorPanel']),
+			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['resetGridView']),
+			async loadDocumentFields(documentType) {
+				const fields = await documentFieldsCache.fetchFields(documentType);
+				if (fields.length > 0) {
+					this.scheduleProvidedItemsUpdate();
+				}
+				return fields;
+			},
+			scheduleProvidedItemsUpdate() {
+				cancelAnimationFrame(this.updateRafId);
+				this.updateRafId = requestAnimationFrame(() => {
+					this.updateProvidedItems();
+				});
+			},
+			updateProvidedItems() {
+				if (!this.block) {
+					this.providedItems = null;
+					return;
+				}
+				const provider = getTemplateDataProvider();
+				this.providedItems = {
+					templateItems: provider.getTemplateItems(),
+					incomingItems: provider.getIncomingProperties(this.block),
+					outgoingItems: provider.getOutgoingProperties(this.block, {
+						activityData: this.activityData
+					})
+				};
+			},
+			filterWorkflowData(data, searchValue) {
+				const filteredGroups = (Array.isArray(data?.groups) ? data.groups : []).map(group => this.filterGroup(group, searchValue)).filter(Boolean);
+				return {
+					...data,
+					groups: filteredGroups
+				};
+			},
+			filterGroup(group, searchValue) {
+				const filteredItems = this.filterItems(group?.items, searchValue);
+				if (filteredItems.length === 0) {
+					return null;
+				}
+				return {
+					...group,
+					items: filteredItems
+				};
+			},
+			filterItems(items, searchValue) {
+				const normalizedItems = Array.isArray(items) ? items : [];
+				return normalizedItems.map(item => {
+					const itemText = main_core.Type.isStringFilled(item?.text) ? item.text.toLowerCase() : '';
+					const isTextMatch = itemText.includes(searchValue);
+					if (isTextMatch) {
+						return item;
+					}
+					const childItems = this.filterItems(item?.items, searchValue);
+					if (childItems.length > 0) {
+						return {
+							...item,
+							items: childItems
+						};
+					}
+					return null;
+				}).filter(Boolean);
+			},
+			onClose() {
+				this.toggleDataInspectorPanel();
+				this.resetGridView();
+			},
+			onViewModeConfigClick(config) {
+				this.viewMode = config;
+			}
+		},
+		template: `
+		<NodeDataInspectorLayout>
+			<template #title>
+				{{ $Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TITLE') }}
+			</template>
+			<template #header-controls>
+				<InspectorCloseButton
+					@click="onClose"
+				/>
+			</template>
+			<template #filter>
+				<FilterGridView
+					v-if="viewMode === ViewMode.GRID"
+					:templateData="templateData"
+				/>
+			</template>
+			<template #search>
+				<InspectorSearch
+					:modelValue="searchValue"
+					@update:modelValue="searchValue = $event"
+				/>
+			</template>
+			<template #view-mode>
+				<InspectorViewModeButton
+					v-for="{ key, title } in viewModeConfigList"
+					:key="key"
+					:title="title"
+					:isActive="viewMode === key"
+					@click="onViewModeConfigClick(key)"
+				/>
+			</template>
+			<template #data-viewer>
+				<InspectorEmptyState v-if="isEmpty"/>
+				<InspectorSchemeView
+					v-else-if="viewMode === ViewMode.SCHEME"
+					:data="templateData"
+				>
+					<template #loading>
+						<InspectorSchemeLoadingView/>
+					</template>
+				</InspectorSchemeView>
+				<InspectorGridView
+					v-else-if="isGridVisible"
+					:countRowsOnPage="countRowsOnPage"
+					:currentPageNumber="currentPageNumber"
+					:searchValue="searchValue"
+					:selectedGridViewGroup="selectedGridViewGroup"
+				>
+					<template #navigate-grid-view="{ totalRowsCount }">
+						<NavigateGridView
+							:totalRowsCount="totalRowsCount"
+						/>
+					</template>
+				</InspectorGridView>
+			</template>
+		</NodeDataInspectorLayout>
+	`
+	};
+
+	// @vue/component
+	const ToggleInspectorControl = {
+		name: 'ToggleInspectorControl',
+		components: {
+			ToggleButton: ui_vue3_components_button.Button
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useAppStore, ['isDataInspectorPanelShown']),
+			buttonStyle() {
+				return ui_vue3_components_button.AirButtonStyle.OUTLINE_ACCENT_2;
+			},
+			buttonText() {
+				return this.isDataInspectorPanelShown ? main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TOGGLE_BUTTON_HIDE') : main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TOGGLE_BUTTON_SHOW');
+			},
+			buttonIcon() {
+				return this.isDataInspectorPanelShown ? ui_iconSet_api_core.Outline.CROSSED_EYE : ui_iconSet_api_core.Outline.OBSERVER;
+			}
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useAppStore, ['toggleDataInspectorPanel']),
+			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['resetGridView']),
+			toggleInspector() {
+				this.toggleDataInspectorPanel();
+				this.resetGridView();
+			}
+		},
+		template: `
+		<ToggleButton
+			:style="buttonStyle"
+			:text="buttonText"
+			:leftIcon="buttonIcon"
+			wide
+			@click="toggleInspector"
+		/>
+	`
+	};
+
+	// @vue/component
+	const NodeSettingsRulesInspectorToggleButton = {
+		name: 'NodeSettingsRulesInspectorToggleButton',
+		components: {
+			NodeSettingsRulesInspectorToggleButtonLayout: NodeSettingsRulesInspectorToggleButton$1
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useAppStore, ['isDataInspectorPanelShown'])
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useAppStore, ['toggleDataInspectorPanel']),
+			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['resetGridView']),
+			onToggle() {
+				this.toggleDataInspectorPanel();
+				this.resetGridView();
+			}
+		},
+		template: `
+		<NodeSettingsRulesInspectorToggleButtonLayout
+			:isVisible="isDataInspectorPanelShown"
+			@click="onToggle"
+		/>
+	`
+	};
+
 	const REPLACE_TYPES_MAP = {
 		CreateStorageNode: 'services',
 		WriteDataStorageActivity: 'services',
 		ReadDataStorageActivity: 'services',
 		DeleteDataStorageActivity: 'services',
 		SetupTemplateActivity: 'services',
+		AiProcessingActivity: 'services',
 		IfElseBranchActivity: 'operators',
 		ForEachActivity: 'operators',
 		WhileActivity: 'operators'
@@ -11255,6 +13510,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					properties = {},
 					returnProperties = [],
 					colorIndex,
+					contentBlockColor = null,
 					icon = DEFAULT_ICON_NAME,
 					hasAuxPorts = false,
 					defaultSettings: {
@@ -11295,6 +13551,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						title,
 						type,
 						shouldShowAuxPorts: hasAuxPorts === true,
+						...(contentBlockColor !== null ? {
+							contentBlockColor
+						} : {}),
 						...(frameColorName !== null ? {
 							frameColorName
 						} : {}),
@@ -11916,134 +14175,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
-	function useDebugSessions() {
-		const sessions = ui_vue3.ref([]);
-		const isLoading = ui_vue3.ref(false);
-		const toastStore = useToastStore();
-		async function loadSessions() {
-			isLoading.value = true;
-			try {
-				const templateId = diagramStore().templateId;
-				if (!templateId || templateId === 0) {
-					toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TEMPLATE_NOT_FOUND));
-					return;
-				}
-				const response = await debugBarApi.loadSessions({
-					templateId,
-					limit: DEBUG_BAR_CONFIG.DEFAULT_LIMIT,
-					offset: DEBUG_BAR_CONFIG.DEFAULT_OFFSET
-				});
-				if (response) {
-					sessions.value = response;
-				} else {
-					toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.SESSIONS_LOAD_ERROR));
-				}
-			} catch (error) {
-				handleResponseError(error);
-			} finally {
-				isLoading.value = false;
-			}
-		}
-		async function deleteAllSessions() {
-			isLoading.value = true;
-			try {
-				const success = await debugBarApi.deleteAllSessions();
-				if (success) {
-					sessions.value = [];
-					return true;
-				}
-				toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.CLEAR_ERROR));
-				return false;
-			} catch (error) {
-				handleResponseError(error);
-				return false;
-			} finally {
-				isLoading.value = false;
-			}
-		}
-		return {
-			sessions,
-			isLoading,
-			loadSessions,
-			deleteAllSessions
-		};
-	}
-
-	function useDebugTraces() {
-		const traces = ui_vue3.ref([]);
-		const isLoadingTraces = ui_vue3.ref(false);
-		const isLoadingMoreTraces = ui_vue3.ref(false);
-		const currentTracesPage = ui_vue3.ref(1);
-		const hasMoreTraces = ui_vue3.ref(false);
-		const currentSessionId = ui_vue3.ref(null);
-		const toastStore = useToastStore();
-		async function loadTraces(sessionId) {
-			if (!sessionId) {
-				return;
-			}
-			currentSessionId.value = sessionId;
-			currentTracesPage.value = 1;
-			isLoadingTraces.value = true;
-			try {
-				const response = await debugBarApi.loadTraces({
-					debugSessionId: sessionId,
-					page: 1
-				});
-				if (response) {
-					traces.value = response;
-					hasMoreTraces.value = response.length >= DEBUG_BAR_CONFIG.DEFAULT_TRACES_PAGE_SIZE;
-				} else {
-					traces.value = [];
-					hasMoreTraces.value = false;
-					toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TRACES_ERROR));
-				}
-			} catch (error) {
-				handleResponseError(error);
-			} finally {
-				isLoadingTraces.value = false;
-			}
-		}
-		async function loadMoreTraces() {
-			if (!currentSessionId.value || isLoadingMoreTraces.value) {
-				return;
-			}
-			isLoadingMoreTraces.value = true;
-			const nextPage = currentTracesPage.value + 1;
-			try {
-				const response = await debugBarApi.loadTraces({
-					debugSessionId: currentSessionId.value,
-					page: nextPage
-				});
-				if (response && response.length > 0) {
-					traces.value = [...traces.value, ...response];
-					currentTracesPage.value = nextPage;
-					hasMoreTraces.value = response.length >= DEBUG_BAR_CONFIG.DEFAULT_TRACES_PAGE_SIZE;
-				} else {
-					hasMoreTraces.value = false;
-				}
-			} catch (error) {
-				handleResponseError(error);
-			} finally {
-				isLoadingMoreTraces.value = false;
-			}
-		}
-		function clearTraces() {
-			traces.value = [];
-			currentTracesPage.value = 1;
-			hasMoreTraces.value = false;
-			currentSessionId.value = null;
-		}
-		return {
-			traces,
-			isLoadingTraces,
-			isLoadingMoreTraces,
-			hasMoreTraces,
-			loadTraces,
-			loadMoreTraces,
-			clearTraces
-		};
-	}
-
 	const DebugSession = {
 		name: 'debug-session',
 		props: {
@@ -12199,6 +14330,134 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		</div>
 	`
 	};
+
+	function useDebugSessions() {
+		const sessions = ui_vue3.ref([]);
+		const isLoading = ui_vue3.ref(false);
+		const toastStore = useToastStore();
+		async function loadSessions() {
+			isLoading.value = true;
+			try {
+				const templateId = diagramStore().templateId;
+				if (!templateId || templateId === 0) {
+					toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TEMPLATE_NOT_FOUND));
+					return;
+				}
+				const response = await debugBarApi.loadSessions({
+					templateId,
+					limit: DEBUG_BAR_CONFIG.DEFAULT_LIMIT,
+					offset: DEBUG_BAR_CONFIG.DEFAULT_OFFSET
+				});
+				if (response) {
+					sessions.value = response;
+				} else {
+					toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.SESSIONS_LOAD_ERROR));
+				}
+			} catch (error) {
+				handleResponseError(error);
+			} finally {
+				isLoading.value = false;
+			}
+		}
+		async function deleteAllSessions() {
+			isLoading.value = true;
+			try {
+				const success = await debugBarApi.deleteAllSessions();
+				if (success) {
+					sessions.value = [];
+					return true;
+				}
+				toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.CLEAR_ERROR));
+				return false;
+			} catch (error) {
+				handleResponseError(error);
+				return false;
+			} finally {
+				isLoading.value = false;
+			}
+		}
+		return {
+			sessions,
+			isLoading,
+			loadSessions,
+			deleteAllSessions
+		};
+	}
+
+	function useDebugTraces() {
+		const traces = ui_vue3.ref([]);
+		const isLoadingTraces = ui_vue3.ref(false);
+		const isLoadingMoreTraces = ui_vue3.ref(false);
+		const currentTracesPage = ui_vue3.ref(1);
+		const hasMoreTraces = ui_vue3.ref(false);
+		const currentSessionId = ui_vue3.ref(null);
+		const toastStore = useToastStore();
+		async function loadTraces(sessionId) {
+			if (!sessionId) {
+				return;
+			}
+			currentSessionId.value = sessionId;
+			currentTracesPage.value = 1;
+			isLoadingTraces.value = true;
+			try {
+				const response = await debugBarApi.loadTraces({
+					debugSessionId: sessionId,
+					page: 1
+				});
+				if (response) {
+					traces.value = response;
+					hasMoreTraces.value = response.length >= DEBUG_BAR_CONFIG.DEFAULT_TRACES_PAGE_SIZE;
+				} else {
+					traces.value = [];
+					hasMoreTraces.value = false;
+					toastStore.addWarning(main_core.Loc.getMessage(DEBUG_BAR_ERROR_MESSAGES.TRACES_ERROR));
+				}
+			} catch (error) {
+				handleResponseError(error);
+			} finally {
+				isLoadingTraces.value = false;
+			}
+		}
+		async function loadMoreTraces() {
+			if (!currentSessionId.value || isLoadingMoreTraces.value) {
+				return;
+			}
+			isLoadingMoreTraces.value = true;
+			const nextPage = currentTracesPage.value + 1;
+			try {
+				const response = await debugBarApi.loadTraces({
+					debugSessionId: currentSessionId.value,
+					page: nextPage
+				});
+				if (response && response.length > 0) {
+					traces.value = [...traces.value, ...response];
+					currentTracesPage.value = nextPage;
+					hasMoreTraces.value = response.length >= DEBUG_BAR_CONFIG.DEFAULT_TRACES_PAGE_SIZE;
+				} else {
+					hasMoreTraces.value = false;
+				}
+			} catch (error) {
+				handleResponseError(error);
+			} finally {
+				isLoadingMoreTraces.value = false;
+			}
+		}
+		function clearTraces() {
+			traces.value = [];
+			currentTracesPage.value = 1;
+			hasMoreTraces.value = false;
+			currentSessionId.value = null;
+		}
+		return {
+			traces,
+			isLoadingTraces,
+			isLoadingMoreTraces,
+			hasMoreTraces,
+			loadTraces,
+			loadMoreTraces,
+			clearTraces
+		};
+	}
 
 	// @vue/component
 	const DebugSessionTraces = {
@@ -12500,6 +14759,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		#commonNodeSettingsStore = null;
 		#complexNodeSettingsStore = null;
 		#blockDiagram = null;
+		#nodeInspectorStore = null;
 		#diagramStore = null;
 		#bufferStore = null;
 		#highlightedBlocks = null;
@@ -12535,6 +14795,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					this.#highlightedBlocks.add(settingsBlockId);
 				}
 			});
+			this.#nodeInspectorStore = useNodeDataInspectorStore();
 		}
 		isCurrentBlock(blockId) {
 			return this.#commonNodeSettingsStore.isCurrentBlock(blockId) || this.#complexNodeSettingsStore.isShown && this.#complexNodeSettingsStore.isCurrentBlock(blockId);
@@ -12584,10 +14845,16 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 				const notReallyComplexBlock = ['ForEachActivity', 'WhileActivity', 'IfElseBranchActivity'];
 				if (block.type === BLOCK_TYPES$1.COMPLEX && !notReallyComplexBlock.includes(block.activity.Type)) {
-					await this.showComplexNodeSettings(block);
+					const isShown = await this.showComplexNodeSettings(block);
+					if (isShown) {
+						this.#nodeInspectorStore.setBlock(block);
+					}
 					return;
 				}
-				await this.showCommonNodeSettings(block);
+				const isCommonNodeSettingsShown = await this.showCommonNodeSettings(block);
+				if (isCommonNodeSettingsShown) {
+					this.#nodeInspectorStore.setBlock(block);
+				}
 			} finally {
 				this.#isShowingSettings = false;
 			}
@@ -12595,18 +14862,19 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		async showCommonNodeSettings(block) {
 			const shouldSwitch = await this.#shouldSwitchToBlock();
 			if (!shouldSwitch) {
-				return;
+				return false;
 			}
 			if (!this.#commonNodeSettingsStore.isVisible) {
 				this.#resetSettingsState();
 				this.#appStore.showRightPanel();
 			}
 			this.#commonNodeSettingsStore.showSettings(block);
+			return true;
 		}
 		async showComplexNodeSettings(block) {
 			const shouldSwitch = await this.#shouldSwitchToBlock();
 			if (!shouldSwitch) {
-				return;
+				return false;
 			}
 			if (!this.#complexNodeSettingsStore.isShown) {
 				this.#resetSettingsState();
@@ -12614,6 +14882,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.#complexNodeSettingsStore.toggleVisibility(true);
 			}
 			await this.#complexNodeSettingsStore.fetchNodeSettings(block);
+			return true;
 		}
 		#areComplexNodeSettingsDirty(block) {
 			const {
@@ -14284,6 +16553,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 
 	const MAX_AUX_COUNT = 5;
 	const DEFAULT_BLOCK_WIDTH = 200;
+	const SWITCH_NODE_ACTIVITY = 'SwitchNode';
+	const SWITCH_NODE_WIDTH = 180;
+	const SWITCH_NODE_MIN_RULES = 3;
 	// @vue/component
 	const BlockComplex = {
 		name: 'block-complex',
@@ -14332,8 +16604,17 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			auxPortsCount() {
 				return this.block.ports.filter(port => port.type === PORT_TYPES.aux).length;
 			},
+			isSwitchNode() {
+				return this.block.activity?.Type === SWITCH_NODE_ACTIVITY;
+			},
 			blockWidth() {
+				if (this.isSwitchNode) {
+					return SWITCH_NODE_WIDTH;
+				}
 				return this.block.dimensions?.width ?? DEFAULT_BLOCK_WIDTH;
+			},
+			minRuleItemsCount() {
+				return this.isSwitchNode ? SWITCH_NODE_MIN_RULES : undefined;
 			},
 			contextMenuItems() {
 				return this.blockMediator.getCommonBlockMenuOptions(this.block);
@@ -14415,6 +16696,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 									:title="blockMediator.getComplexBlockTitle(block)"
 									:disabled="isDisabled"
 									:deactivated="!isBlockActivated"
+									:minRuleItemsCount="minRuleItemsCount"
 								>
 									<template #header="{ title }">
 									</template>
@@ -14853,6 +17135,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
+	const SETUP_TEMPLATE_ACTIVITY = 'SetupTemplateActivity';
 	// @vue/component
 	const BlockService = {
 		name: 'BlockService',
@@ -14880,17 +17163,39 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		},
 		setup(props) {
+			const {
+				getMessage
+			} = useLoc();
 			return {
 				iconSet: ui_iconSet_api_vue.Outline,
 				portTypes: PORT_TYPES,
 				portPosition: ui_blockDiagram.PORT_POSITION,
 				blockMediator: new BlockMediator(),
-				blockLayoutSlotNames: BLOCK_LAYOUT_SLOT_NAMES
+				blockLayoutSlotNames: BLOCK_LAYOUT_SLOT_NAMES,
+				getMessage
 			};
 		},
 		computed: {
 			contextMenuItems() {
 				return this.blockMediator.getCommonBlockMenuOptions(this.block);
+			},
+			isSetupTemplateActivity() {
+				return this.block.activity?.Type === SETUP_TEMPLATE_ACTIVITY;
+			},
+			constantsCount() {
+				if (!this.isSetupTemplateActivity) {
+					return 0;
+				}
+				const items = parseItemsFromBlocksJson(this.block.activity?.Properties?.blocks);
+				return items.filter(item => item?.itemType === 'constant').length;
+			},
+			hasConstants() {
+				return this.constantsCount > 0;
+			},
+			constantsLabel() {
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_SERVICE_CONSTANTS_COUNT', {
+					'#count#': this.constantsCount
+				});
 			}
 		},
 		template: `
@@ -14899,7 +17204,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				<BlockContainer
 					:block="block"
 					:width="260"
-					:height="96"
+					:height="isSetupTemplateActivity ? 162 : 96"
 					:highlighted="isHighlighted && !isDragged"
 					:disabled="isDisabled"
 					:hoverable="!isMakeNewConnection"
@@ -14974,8 +17279,17 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 							<template #[blockLayoutSlotNames.DEFAULT]>
 								<BlockContent
 									:colorIndex="block.node.colorIndex"
+									:contentBlockColor="block.node.contentBlockColor"
 									:deactivated="!isBlockActivated"
-								/>
+									:class="{ 'editor-chart-block-service__content--large': isSetupTemplateActivity }"
+								>
+									<span
+										v-if="hasConstants"
+										class="editor-chart-block-service__constants-label"
+									>
+										{{ constantsLabel }}
+									</span>
+								</BlockContent>
 							</template>
 
 							<template #[blockLayoutSlotNames.STATUS]>
@@ -15346,24 +17660,43 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
+	const ACTIVITY_NAME = 'SetupTemplateActivity';
+
 	// @vue/components
 	const CommonNodeSettings = {
 		name: 'CommonNodeSettings',
 		components: {
 			CommonNodeSettingsForm,
+			CommonNodeSettingsPreview,
 			BlockIcon
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(useCommonNodeSettingsStore, ['isVisible', 'block']),
+			...ui_vue3_pinia.mapState(useCommonNodeSettingsStore, ['isVisible', 'block', 'ruleForm', 'isRuleSaving']),
 			...ui_vue3_pinia.mapState(diagramStore, ['documentType']),
-			...ui_vue3_pinia.mapState(useAppStore, ['isShownRightPanel'])
+			...ui_vue3_pinia.mapState(useAppStore, ['isShownRightPanel', 'isRulesPanelShown']),
+			isSetupTemplateActivity() {
+				return this.block.activity.Type === ACTIVITY_NAME;
+			}
 		},
 		methods: {
-			...ui_vue3_pinia.mapActions(useAppStore, ['hideRightPanel', 'setShowPreviewPanel']),
-			...ui_vue3_pinia.mapActions(useCommonNodeSettingsStore, ['hideSettings']),
+			...ui_vue3_pinia.mapActions(useAppStore, ['hideRightPanel', 'setShowPreviewPanel', 'toggleSettingsRulesPanel']),
+			...ui_vue3_pinia.mapActions(useCommonNodeSettingsStore, ['hideSettings', 'setRuleForm', 'setRuleSaving']),
 			onCloseSettings() {
 				this.hideSettings();
 				this.hideRightPanel();
+			},
+			onShowRules() {
+				this.toggleSettingsRulesPanel(true);
+			},
+			onSaveRule(isFormSubmitted) {
+				if (isFormSubmitted) {
+					this.toggleSettingsRulesPanel(false);
+					this.setRuleForm(null);
+				}
+				this.setRuleSaving(false);
+			},
+			onRender(form) {
+				this.setRuleForm(form);
 			}
 		},
 		template: `
@@ -15372,8 +17705,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			:block="block"
 			:documentType="documentType"
 			:panelAlreadyOpened="isShownRightPanel"
+			:ruleForm="ruleForm"
+			:isRulesPanelShown="isRulesPanelShown"
+			:isRuleSaving="isRuleSaving"
+			:isSetupTemplateActivity="isSetupTemplateActivity"
 			@close="onCloseSettings"
 			@showPreview="setShowPreviewPanel"
+			@render="onRender"
+			@submit="onSaveRule"
 		>
 			<template #header-icon>
 				<BlockIcon
@@ -15381,7 +17720,67 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					:iconColorIndex="block?.node?.colorIndex"
 				/>
 			</template>
+
+			<template
+				v-if="!isSetupTemplateActivity"
+				#data-inspector-toggle
+			>
+				<slot name="data-inspector-toggle" />
+			</template>
+
+			<template #common-node-settings-preview="{ title }">
+				<CommonNodeSettingsPreview
+					:title="title"
+					@showRules="onShowRules"
+				/>
+			</template>
 		</CommonNodeSettingsForm>
+	`
+	};
+
+	// @vue/component
+	const CommonNodeSettingsRules = {
+		name: 'CommonNodeSettingsRules',
+		components: {
+			CommonNodeSettingsRulesLayout,
+			SaveSettingsButton,
+			CancelSettingsButton
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useCommonNodeSettingsStore, ['isVisible', 'ruleForm', 'isRuleSaving'])
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useAppStore, ['toggleSettingsRulesPanel']),
+			...ui_vue3_pinia.mapActions(useCommonNodeSettingsStore, ['setRuleForm', 'setRuleSaving']),
+			onSave(form) {
+				this.setRuleSaving(true);
+			},
+			onCancel() {
+				this.toggleSettingsRulesPanel(false);
+				this.setRuleForm(null);
+			}
+		},
+		template: `
+		<CommonNodeSettingsRulesLayout
+			v-if="isVisible"
+			:ruleForm="ruleForm"
+			:class="{ '--loading' : !ruleForm }"
+			@close="onCancel"
+		>
+			<template #header-right>
+				<slot name="header-right" />
+			</template>
+
+			<template #actions="{ form }">
+				<SaveSettingsButton
+					:isSaving="isRuleSaving"
+					@click="onSave(form)"
+				/>
+				<CancelSettingsButton
+					@click="onCancel"
+				/>
+			</template>
+		</CommonNodeSettingsRulesLayout>
 	`
 	};
 
@@ -15884,7 +18283,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			AppLayoutEntity: AppLayout$1
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(useAppStore, ['isShownRightPanel', 'isShownPreviewPanel', 'isShownDebugBar']),
+			...ui_vue3_pinia.mapState(useAppStore, ['isShownRightPanel', 'isShownPreviewPanel', 'isShownDebugBar', 'isRulesPanelShown', 'isDataInspectorPanelShown']),
 			...ui_vue3_pinia.mapState(useCatalogStore, ['isExpandedCatalog'])
 		},
 		template: `
@@ -15893,6 +18292,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			:showPreviewPanel="isShownPreviewPanel"
 			:showDebugBar="isShownDebugBar"
 			:catalogExpanded="isExpandedCatalog"
+			:isRulesPanelShown="isRulesPanelShown"
+			:isDataInspectorPanelShown="isDataInspectorPanelShown"
 		>
 			<template #header>
 				<slot name="header"/>
@@ -15925,6 +18326,15 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			<template #settings>
 				<slot name="settings"/>
 			</template>
+
+			<template #settings-rules>
+				<slot name="settings-rules"/>
+			</template>
+
+			<template #settings-data-inspector>
+				<slot name="settings-data-inspector"/>
+			</template>
+
 		</AppLayoutEntity>
 	`
 	};
@@ -16004,7 +18414,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			ConnectionAux,
 			ToastWidget,
 			ToastWarning,
-			ToastErrorBlockNavigationButton
+			ToastErrorBlockNavigationButton,
+			NodeDataInspector,
+			ToggleInspectorControl,
+			CommonNodeSettingsRules,
+			NodeSettingsRulesInspectorToggleButton
 		},
 		provide() {
 			return {
@@ -16260,12 +18674,35 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			</template>
 
 			<template #settings>
-				<CommonNodeSettings/>
+				<CommonNodeSettings>
+					<template #data-inspector-toggle>
+						<ToggleInspectorControl />
+					</template>
+				</CommonNodeSettings>
 
 				<ComplexNodeSettings>
-					<NodeSettingsRules />
-					<NodeSettingsRelations />
+					<template #data-inspector-toggle>
+						<ToggleInspectorControl />
+					</template>
 				</ComplexNodeSettings>
+			</template>
+
+			<template #settings-rules>
+				<CommonNodeSettingsRules>
+					<template #header-right>
+						<NodeSettingsRulesInspectorToggleButton />
+					</template>
+				</CommonNodeSettingsRules>
+				<NodeSettingsRules>
+					<template #header-right>
+						<NodeSettingsRulesInspectorToggleButton />
+					</template>
+				</NodeSettingsRules>
+				<NodeSettingsRelations />
+			</template>
+
+			<template #settings-data-inspector>
+				<NodeDataInspector />
 			</template>
 		</AppLayout>
 	`
@@ -16299,5 +18736,5 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 
 	exports.App = App;
 
-})(this.BX.Bizprocdesigner.Editor = this.BX.Bizprocdesigner.Editor || {}, BX.Vue3, BX.Vue3.Pinia, BX.UI, BX.Bizprocdesigner, BX, BX, BX.Vue3.Components, BX.UI.IconSet, BX.Event, BX, BX.UI.IconSet, BX.UI, BX.UI.Vue3.Components, BX.UI, BX.Vue3.Directives, BX.UI.System.Typography.Vue, BX.Main, BX.UI.Vue3.Components, BX.UI.EntitySelector, BX, BX.UI.Dialogs, BX.UI.Feedback, BX.UI.System);
+})(this.BX.Bizprocdesigner.Editor = this.BX.Bizprocdesigner.Editor || {}, BX.Vue3, BX.Vue3.Pinia, BX.UI, BX.Bizprocdesigner, BX, BX, BX.Event, BX.UI.Notification, BX.UI.IconSet, BX.UI.IconSet, BX.UI, BX.Vue3.Components, BX.UI.Vue3.Components, BX.UI, BX.Vue3.Directives, BX.UI.System.Typography.Vue, BX.Main, BX.UI.Vue3.Components, BX.UI.EntitySelector, BX, BX.UI.Dialogs, BX.UI.System.Chip.Vue, BX.UI.System.Menu, BX.UI.System.Input, BX.UI.Feedback, BX.UI.System);
 //# sourceMappingURL=chart.bundle.js.map

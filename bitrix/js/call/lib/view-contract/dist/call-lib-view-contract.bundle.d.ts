@@ -1,14 +1,4 @@
 /* eslint-disable */
-/**
- * Carried by the blocking calls of the panel down to the picture-in-picture window, the only part
- * of the view that speaks a blocking out loud. A hold that reports the state of the transport
- * rather than a change of what the user may do - a button held while a track is being published -
- * passes `announce: false`: the user pressed it themselves and has nothing to be told.
- */
-type BlockButtonsOptions = {
-	announce?: boolean;
-};
-
 interface CallView {
 	speakerId: string;
 	speakerMuted: boolean;
@@ -64,14 +54,14 @@ interface CallView {
 	notifyUserLeft(userId: number): void;
 	setButtonActive(buttonName: string, isActive: boolean): void;
 	setButtonCounter(buttonName: string, counter: number): void;
-	blockButtons(buttons: string[], options?: BlockButtonsOptions): void;
-	unblockButtons(buttons: string[], options?: BlockButtonsOptions): void;
+	blockButtons(buttons: string[]): void;
+	unblockButtons(buttons: string[]): void;
 	blockAddUser(): void;
 	unblockAddUser(): void;
-	blockSwitchCamera(options?: BlockButtonsOptions): void;
-	unblockSwitchCamera(options?: BlockButtonsOptions): void;
-	blockSwitchMicrophone(options?: BlockButtonsOptions): void;
-	unblockSwitchMicrophone(options?: BlockButtonsOptions): void;
+	blockSwitchCamera(): void;
+	unblockSwitchCamera(): void;
+	blockSwitchMicrophone(): void;
+	unblockSwitchMicrophone(): void;
 	blockScreenSharing(): void;
 	blockHistoryButton(): void;
 	disableMediaSelection(): void;
@@ -86,12 +76,6 @@ interface CallView {
 	setLayout(newLayout: string): void;
 	setSize(size: string): void;
 	setTitle(title: string): void;
-	setAccessibleName(name: string, type: CallWindowNameTypeValue): void;
-	focusWindow(options?: {
-		force?: boolean;
-	}): void;
-	releaseFocusBeforeHide(): boolean;
-	restoreFocusAfterHide(): void;
 	setMaxWidth(maxWidth: number | null): void;
 	removeMaxWidth(): void;
 	setWindowFocusState(isActive: boolean): void;
@@ -128,7 +112,7 @@ interface CallView {
 	showCommonRecordStartModal(): void;
 	showCommonRecordStartNotify(userId: number, state?: string): void;
 	showCopilotErrorNotify(errorType: string): void;
-	showCopilotNotify(callId?: number, errorCode?: string, notifyText?: string | null): void;
+	showCopilotNotify(callId?: number, errorCode?: string): void;
 	showCopilotResultNotify(): void;
 	closeCopilotNotify(): void;
 	updateCopilotState(isActive: boolean): void;
@@ -141,14 +125,6 @@ interface CallView {
 	removeCallback(name: string, cb: Function): void;
 }
 
-type CallWindowNameTypeValue = typeof BX.Call.Lib.ViewContract.CallWindowNameType[keyof typeof BX.Call.Lib.ViewContract.CallWindowNameType];
-
 declare namespace BX.Call.Lib.ViewContract {
 	const CallViewName = "CallView";
-
-	const CallWindowNameType: Readonly<{
-		Private: "private";
-		Group: "group";
-		Conference: "conference";
-	}>;
 }

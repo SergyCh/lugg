@@ -60,6 +60,7 @@ $MESS["CRM_DEAL_NOT_RESPONSIBLE_IM_NOTIFY"] = "Sie sind nicht mehr verantwortlic
 $MESS["CRM_DEAL_NO_PERMISSIONS_TO_DELETE"] = "Sie haben nicht genügend Rechte, um den Auftrag \"#DEAL_NAME#\" zu löschen.";
 $MESS["CRM_DEAL_PROGRESS_IM_NOTIFY"] = "Status des Auftrags \"#title#\" wurde geändert von \"#start_status_title#\" auf \"#final_status_title#\"";
 $MESS["CRM_DEAL_PROGRESS_IM_NOTIFY_2"] = "Auftragsphase \"#title#\" geändert von \"#start_status_title#\" auf \"#final_status_title#\"";
+$MESS["CRM_DEAL_PROGRESS_IM_NOTIFY_SUBJECT"] = "#AUTHOR# hat die Auftragsphase geändert.";
 $MESS["CRM_DEAL_RESPONSIBLE_IM_NOTIFY"] = "Sie sind jetzt für den Auftrag \"#title#\" verantwortlich";
 $MESS["CRM_DEAL_UPDATE_CANCELED"] = "Auftrag wurde nicht aktualisiert, weil der Vorgang durch den Event-Handler \"#NAME#\" abgebrochen wurde";
 $MESS["CRM_ERROR_FIELD_INCORRECT"] = "Das Feld \"%FIELD_NAME%\" ist erforderlich.";

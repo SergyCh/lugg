@@ -2018,6 +2018,12 @@ export class Grid extends BX.Kanban.Grid
 
 	showResponseError(response)
 	{
+		if (response.errorCode === 'MODE_NOT_AVAILABLE')
+		{
+			this.handleModeNotAvailable();
+			return;
+		}
+
 		const errorText = response.error;
 
 		if (response.fatal)
@@ -2030,6 +2036,38 @@ export class Grid extends BX.Kanban.Grid
 				content: errorText,
 				autoHideDelay: 5000,
 			});
+		}
+	}
+
+	handleModeNotAvailable()
+	{
+		if (this._modeNotAvailableHandled)
+		{
+			return;
+		}
+
+		this._modeNotAvailableHandled = true;
+
+		BX.UI.Notification.Center.notify({
+			content: Loc.getMessage('CRM_KANBAN_MODE_ACTIVITIES_DISABLED'),
+			autoHideDelay: 5000,
+		});
+
+		const gridData = this.getData();
+		const entityTypeId = gridData.hasOwnProperty('entityTypeInt')
+			? Text.toInteger(gridData.entityTypeInt)
+			: 0;
+		const categoryId = gridData.params && gridData.params.hasOwnProperty('CATEGORY_ID')
+			? Text.toInteger(gridData.params.CATEGORY_ID)
+			: 0;
+
+		if (entityTypeId > 0 && BX.Crm.Router && BX.Crm.Router.Instance)
+		{
+			const listUri = BX.Crm.Router.Instance.getItemListUrl(entityTypeId, categoryId);
+			if (listUri)
+			{
+				window.location = listUri.toString();
+			}
 		}
 	}
 
@@ -3565,11 +3603,6 @@ export class Grid extends BX.Kanban.Grid
 				},
 			});
 		})
-
-		if (items.length <= 1)
-		{
-			return;
-		}
 
 		this.actionPanel.appendItem({
 			id: 'kanban_category',

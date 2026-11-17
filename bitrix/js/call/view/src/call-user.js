@@ -532,7 +532,7 @@ export class CallUser
 		}
 		this.elements.root = Dom.create('div', {
 			props: {className: 'bx-messenger-videocall-user'},
-			dataset: {userId: this.userModel.id, order: this.userModel.order, testid: `call-participant-${this.userModel.id}`},
+			dataset: {userId: this.userModel.id, order: this.userModel.order},
 			children: [
 				this.elements.videoBorder = Dom.create('div', {
 					props: {
@@ -584,7 +584,6 @@ export class CallUser
 									children: [
 										this.elements.name = Dom.create('span', {
 											props: {className: 'bx-messenger-videocall-user-name', title: (this.screenSharingUser ? BX.message('IM_CALL_USERS_SCREEN').replace('#NAME#', this.userModel.name) : this.userModel.name)},
-											dataset: {testid: 'call-participant-name'},
 											text: (this.screenSharingUser ? BX.message('IM_CALL_USERS_SCREEN').replace('#NAME#', this.userModel.name) : this.userModel.name),
 										}),
 										this.elements.changeNameIcon = Dom.create('div', {
@@ -1080,10 +1079,6 @@ export class CallUser
 			case 'microphoneState':
 				return this.updateMicrophoneState();
 			case 'cameraState':
-				if (!this.userModel.cameraState)
-				{
-					this.hideLastVideoFrame();
-				}
 				return this.updateCameraState();
 			case 'videoPaused':
 				return this.updateVideoPaused();
@@ -1405,13 +1400,7 @@ export class CallUser
 
 		if (this.elements.name)
 		{
-			const name = this.screenSharingUser
-				? BX.message('IM_CALL_USERS_SCREEN').replace('#NAME#', this.userModel.name)
-				: this.userModel.name
-			;
-
-			this.elements.name.innerText = name;
-			this.elements.name.title = name;
+			this.elements.name.innerText = this.screenSharingUser ? BX.message('IM_CALL_USERS_SCREEN').replace('#NAME#', this.userModel.name) : this.userModel.name;
 		}
 		if (this.userModel.avatar === '' && this.elements.avatar)
 		{
@@ -2157,11 +2146,6 @@ export class CallUser
 		}
 
 		this.videoFrameKeeper.showLastFrame(this.elements.videoContainer);
-	}
-
-	hideLastVideoFrame()
-	{
-		this.videoFrameKeeper?.hideLastFrame();
 	}
 
 	destroy()

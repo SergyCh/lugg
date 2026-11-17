@@ -26,8 +26,7 @@ export type BaseBlockElementType =
 	| BulletListBlockElementType
 	| CardBlockElementType
 	| InlineElementBlockType
-	| AiAssistantSearchBlockElementType
-	| FormBlockElementType;
+	| AiAssistantSearchBlockElementType;
 
 export type TitleBlockElementType = {
 	id: string,
@@ -191,12 +190,6 @@ export type RequestButtonType = {
 	design?: CardButtonDesignType,
 	actionId: string,
 	actionParams?: object,
-	/** transient client-side lock state during a form submit; never sent to the server */
-	disabled?: boolean,
-	/** transient client-side loader state during a form submit; never sent to the server */
-	hasLoader?: boolean,
-	/** client-only marker: disabled/hasLoader were set transiently by the submit lock */
-	isTransientDisabled?: boolean,
 }
 
 export type CardButtonDesignType = 'FILLED' | 'OUTLINE_ACCENT_2' | 'PLAIN_NO_ACCENT';
@@ -207,25 +200,6 @@ export type AiAssistantSearchBlockElementType = {
 	title: string,
 	text: string,
 }
-
-export type FormBlockElementType = {
-	id: string,
-	type: 'form',
-	elements: Array<FormFieldType>,
-	buttons: Array<Array<RequestButtonType>>,
-}
-
-export type FormFieldType = {
-	id: string,
-	type: FormFieldTypeValue,
-	label?: string | null,
-	placeholder?: string | null,
-	options?: Array<{ id: string, label: string }>,
-	disabled: boolean,
-	/** client-only marker: disabled was set transiently by the submit lock */
-	isTransientDisabled?: boolean,
-}
-export type FormFieldTypeValue = 'singleLineText' | 'multilineText' | 'select' | 'radio' | 'checkbox';
 
 export type InlineElementBlockType =
 	| { type: 'user', userId: string, name?: string, avatarUrl?: string }

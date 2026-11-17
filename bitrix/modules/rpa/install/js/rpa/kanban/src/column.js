@@ -77,6 +77,10 @@ export default class Column extends Kanban.Column
 	renderSubTitle(): HTMLElement
 	{
 		const subTitleNode = this.getSubTitleNode();
+		if (this.hasSettings())
+		{
+			Dom.append(this.renderSubTitleSettingsButton(), subTitleNode);
+		}
 		if(this.isEditable())
 		{
 			const tasks = this.getTasks();
@@ -194,7 +198,7 @@ export default class Column extends Kanban.Column
 			return;
 		}
 		this.getGrid().startProgress();
-		Ajax.runAction('rpa.item.getEditor', {
+		Ajax.runAction('rpa.Item.getEditor', {
 			analyticsLabel: 'rpaItemOpenQuickForm',
 			data: {
 				typeId: this.getGrid().getTypeId(),
@@ -373,6 +377,11 @@ export default class Column extends Kanban.Column
 	//endregion
 
 	//region settings
+	hasSettings(): boolean
+	{
+		return this.isEditable() && Type.isStringFilled(this.getData().settingsUrl);
+	}
+
 	renderSubTitleSettingsButton()
 	{
 		if(!this.layout.subTitleSettingsButton)
@@ -391,7 +400,7 @@ export default class Column extends Kanban.Column
 		const url = this.data.settingsUrl;
 		if(url)
 		{
-			Manager.openSlider(url).then((slider) =>
+			Manager.openSlider(url, { width: 702 }).then((slider) =>
 			{
 				const response = slider.getData().get('response');
 				if(response)
@@ -539,7 +548,7 @@ export default class Column extends Kanban.Column
 
 	addTaskUserHandler(task, value, selector)
 	{
-		Ajax.runAction('rpa.task.addUser', {
+		Ajax.runAction('rpa.Task.addUser', {
 			analyticsLabel: 'rpaTaskAddUser',
 			data: {
 				typeId: this.getGrid().getData().typeId,
@@ -625,7 +634,7 @@ export default class Column extends Kanban.Column
 				}
 				this.getGrid().startProgress();
 				const promise = new BX.Promise();
-				Ajax.runAction('rpa.task.delete', {
+				Ajax.runAction('rpa.Task.delete', {
 					analyticsLabel: 'rpaKanbanTaskDelete',
 					data: {
 						typeId: this.getGrid().getData().typeId,
@@ -829,7 +838,7 @@ export default class Column extends Kanban.Column
 		return new Promise((resolve, reject) =>
 		{
 			this.getGrid().startProgress();
-			Ajax.runAction('rpa.stage.getTasks', {
+			Ajax.runAction('rpa.Stage.getTasks', {
 				data: {
 					id: this.getId(),
 				}

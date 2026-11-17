@@ -2,6 +2,7 @@
  * @module call/callList/empty
  */
 jn.define('call/callList/emptyView', (require, exports, module) => {
+	const { Text3 } = require('ui-system/typography/text');
 	const { Color } = require('tokens');
 	const IS_IOS_PLATFORM = Application.getPlatform() === 'ios';
 
@@ -19,7 +20,7 @@ jn.define('call/callList/emptyView', (require, exports, module) => {
 						flex: 1,
 						justifyContent: 'flex-start',
 						alignItems: 'center',
-						paddingTop: '50%',
+						paddingTop: IS_IOS_PLATFORM ? '20%' : 80,
 					},
 				},
 				Image({
@@ -30,24 +31,21 @@ jn.define('call/callList/emptyView', (require, exports, module) => {
 					uri: emptyImageUri,
 					resizeMode: 'contain',
 				}),
-				Text({
+				Text3({
 					text: text.title,
 					style: {
 						marginTop: 14,
-						fontSize: 16,
 						fontWeight: text.description ? '500' : 'normal',
 						color: Color.base2.toHex(),
 					},
 				}),
-				text.description && Text({
+				text.description && Text3({
 					text: text.description,
 					style: {
 						marginTop: 8,
-						fontSize: 16,
 						color: Color.base3.toHex(),
 						textAlign: 'center',
 						maxWidth: 300,
-						lineHeight: 19,
 					},
 				}),
 				IS_IOS_PLATFORM && View(

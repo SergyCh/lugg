@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, date, ui_designTokens, ui_notification, main_popup, ui_datePicker, ui_buttons, ui_countdown, ui_hint, biconnector_errorMessage, ui_switcher, ui_system_input) {
+(function (exports, main_core, date, ui_designTokens, ui_notification, main_popup, ui_datePicker, ui_buttons, ui_countdown, ui_hint, ui_switcher, ui_system_input) {
 	'use strict';
 
 	const USER_OPTION_CATEGORY = 'biconnector';
@@ -559,9 +559,6 @@ this.BX = this.BX || {};
 				style: ui_buttons.AirButtonStyle.OUTLINE_ACCENT_2,
 				size: ui_buttons.ButtonSize.SMALL,
 				icon: 'o-refresh',
-				dataset: {
-					testid: 'biconnector-settings-clear-cache-btn'
-				},
 				onclick: () => {
 					this.#clearCache();
 				}
@@ -620,10 +617,11 @@ this.BX = this.BX || {};
 				});
 				this.#timeout = response.data.timeoutToNextClearCache;
 				this.#initCountdown();
-			} catch (response) {
+			} catch {
 				this.#setButtonSpinning(false);
 				BX.UI.Notification.Center.notify({
-					content: biconnector_errorMessage.resolveErrorHtml(response, main_core.Loc.getMessage('BICONNECTOR_SETTINGS_PANEL_CLEAR_CACHE_ERROR'))
+					content: main_core.Loc.getMessage('BICONNECTOR_SETTINGS_PANEL_CLEAR_CACHE_ERROR'),
+					autoHideDelay: 2000
 				});
 				this.#button.setDisabled(false);
 				this.#canClear = true;
@@ -682,10 +680,7 @@ this.BX = this.BX || {};
 			});
 			main_core.Dom.append(hint.getLayout(), content);
 			const switcherNode = main_core.Tag.render`
-			<div
-				class="biconnector-settings-card__switcher-control"
-				data-testid="biconnector-settings-dataset-typing-switcher"
-			></div>
+			<div class="biconnector-settings-card__switcher-control"></div>
 		`;
 			this.#switcher = new ui_switcher.Switcher({
 				node: switcherNode,
@@ -717,9 +712,10 @@ this.BX = this.BX || {};
 		async #save() {
 			try {
 				await SettingsApi.saveDatasetTyping(this.#componentName, this.#signedParameters, this.#enabled);
-			} catch (response) {
+			} catch {
 				BX.UI.Notification.Center.notify({
-					content: biconnector_errorMessage.resolveErrorHtml(response, main_core.Loc.getMessage('BICONNECTOR_SETTINGS_PANEL_SAVE_ERROR'))
+					content: main_core.Loc.getMessage('BICONNECTOR_SETTINGS_PANEL_SAVE_ERROR'),
+					autoHideDelay: 2000
 				});
 				this.#enabled = !this.#enabled;
 				this.#switcher?.check(this.#enabled, false);
@@ -872,5 +868,5 @@ this.BX = this.BX || {};
 	exports.SettingsApi = SettingsApi;
 	exports.SettingsPanel = SettingsPanel;
 
-})(this.BX.BIConnector = this.BX.BIConnector || {}, BX, BX, window, BX.UI.Notification, BX.Main, BX.UI.DatePicker, BX.UI, BX.UI, BX.UI, BX.BIConnector, BX.UI, BX.UI.System.Input);
+})(this.BX.BIConnector = this.BX.BIConnector || {}, BX, BX, BX, BX.UI.Notification, BX.Main, BX.UI.DatePicker, BX.UI, BX.UI, BX.UI, BX.UI, BX.UI.System.Input);
 //# sourceMappingURL=settings-panel.bundle.js.map

@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Bizproc\Public\Activity\Interface\ActivityContentBlockProviderInterface;
 use Bitrix\Bizproc\Activity\PropertiesDialog;
 use Bitrix\Bizproc\Api\Enum\ErrorMessage;
 use Bitrix\Bizproc\Api\Request\WorkflowTemplateService\SetConstantsRequest;
@@ -45,7 +46,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
-class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, IBPActivityExternalEventListener
+class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, IBPActivityExternalEventListener, ActivityContentBlockProviderInterface
 {
 	private const PARAM_BLOCKS = 'blocks';
 	private const PARAM_BLOCK_ITEMS = 'items';
@@ -70,6 +71,72 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 			'Title' => '',
 			self::PARAM_BLOCKS => null,
 		];
+	}
+
+	public static function getContentBlock(array $properties, ?\Bitrix\Bizproc\Activity\Dto\ContentBlockContext $context = null): ?\Bitrix\Bizproc\Activity\Dto\ContentBlock
+	{
+		$constantsCount = count(
+			self::extractBlockItemsByType($properties[self::PARAM_BLOCKS] ?? null, ItemType::Constant)
+		);
+		if ($constantsCount === 0)
+		{
+			return null;
+		}
+
+		return new \Bitrix\Bizproc\Activity\Dto\ContentBlock(
+			(string)Loc::getMessage(
+				'BIZPROC_SETUP_TEMPLATE_ACTIVITY_CONTENT_BLOCK_CONSTANTS',
+				['#count#' => $constantsCount],
+			),
+		);
+	}
+
+	/**
+	 * Leniently extracts raw block items of the given type from the blocks property value.
+	 *
+	 * Unlike validateAndParseBlocks(), performs no validation on purpose: the canvas label must
+	 * degrade gracefully on partially invalid data and stay cheap, since it runs per node on every
+	 * diagram render.
+	 *
+	 * @return list<array>
+	 */
+	private static function extractBlockItemsByType(mixed $rawBlocks, ItemType $type): array
+	{
+		try
+		{
+			$blocks = is_string($rawBlocks) ? Json::decode($rawBlocks) : $rawBlocks;
+		}
+		catch (\Bitrix\Main\ArgumentException)
+		{
+			return [];
+		}
+
+		if (!is_array($blocks))
+		{
+			return [];
+		}
+
+		$items = [];
+		foreach ($blocks as $block)
+		{
+			if (!is_array($block))
+			{
+				continue;
+			}
+
+			foreach ((array)($block[self::PARAM_BLOCK_ITEMS] ?? []) as $item)
+			{
+				if (
+					is_array($item)
+					&& ($item[self::PARAM_BLOCK_ITEMS_ITEM_TYPE] ?? null) === $type->value
+				)
+				{
+					$items[] = $item;
+				}
+			}
+		}
+
+		return $items;
 	}
 
 	public static function validateProperties($arTestProperties = [], CBPWorkflowTemplateUser $user = null): array
@@ -829,7 +896,7 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 			'text',
 			$blockPosition,
 			$itemPosition,
-			'BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_TITLE_ITEM',
+			'BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_NAME_ITEM',
 			$errors
 		);
 
@@ -864,6 +931,36 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 		];
 	}
 
+	/**
+	 * Fills in default values for setup-block constants that were not passed by the caller.
+	 *
+	 * Needed for scenario/auto-start flows (e.g. DayPlannerStarter) that submit setup without
+	 * constant values: required constants with a configured default must pass validation instead
+	 * of failing the "required & empty" check before defaults are applied in setConstants().
+	 * Scoped to block constants only, so template-only constants are not added to the input and
+	 * do not trigger the "unknown id" diff in validateConstants().
+	 */
+	private function appendBlockConstantsDefaults(array $constantValues, BlockCollection $blocks): array
+	{
+		foreach ($blocks as $block)
+		{
+			foreach ($block->items as $item)
+			{
+				if (!$item instanceof Constant)
+				{
+					continue;
+				}
+
+				if (!array_key_exists($item->id, $constantValues))
+				{
+					$constantValues[$item->id] = $item->default;
+				}
+			}
+		}
+
+		return $constantValues;
+	}
+
 	private function appendOtherTemplateConstantsDefaults(array $constantValues): array
 	{
 		$constants = (array)\CBPWorkflowTemplateLoader::getTemplateConstants($this->getWorkflowTemplateId());
@@ -883,7 +980,12 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 		return $allConstantValues;
 	}
 
-	private function validateConstants(array $constants, int $userId, BlockCollection $blocks): ErrorCollection
+	private function validateConstants(
+		array $constants,
+		int $userId,
+		BlockCollection $blocks,
+		bool $skipAccessValidation = false,
+	): ErrorCollection
 	{
 		$errors = [];
 		$constantIdList = [];
@@ -944,10 +1046,13 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 					$errors[] = new Error($error[self::ERROR_MESSAGE], $error[self::ERROR_CODE], $customDataError);
 				}
 
-				$accessValidationResult = (new AccessValidationService())
-					->isUserHasAccessToValue($fieldType->getTypeClass(), $userId, $value)
-				;
-				$errors = array_merge($errors, $accessValidationResult->getErrorCollection()->getValues());
+				if (!$skipAccessValidation)
+				{
+					$accessValidationResult = (new AccessValidationService())
+						->isUserHasAccessToValue($fieldType->getTypeClass(), $userId, $value)
+					;
+					$errors = array_merge($errors, $accessValidationResult->getErrorCollection()->getValues());
+				}
 			}
 		}
 
@@ -1129,7 +1234,7 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 			'text',
 			$blockPosition,
 			$itemPosition,
-			'BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_TITLE_ITEM',
+			'BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_NAME_ITEM',
 			$errors
 		);
 
@@ -1305,6 +1410,8 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 		$userId = $eventParameters[1] ?? null;
 		$templateId = $eventParameters[2] ?? null;
 		$constantValues = (array)($eventParameters[3] ?? []);
+		$skipAccessValidation = (bool)($eventParameters[4] ?? false);
+		$applyDefaults = (bool)($eventParameters[5] ?? false);
 		if (
 			$templateId !== $this->getWorkflowTemplateId()
 			|| $userId !== $this->getUserIdOnExecute()
@@ -1323,7 +1430,12 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 			return false;
 		}
 
-		$errors = $this->validateConstants($constantValues, $userId, $blocks);
+		if ($applyDefaults)
+		{
+			$constantValues = $this->appendBlockConstantsDefaults($constantValues, $blocks);
+		}
+
+		$errors = $this->validateConstants($constantValues, $userId, $blocks, $skipAccessValidation);
 		if (!$errors->isEmpty())
 		{
 			$this->sendValidationEvent($errors);

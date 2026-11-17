@@ -115,7 +115,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseRecentList: im_v2_component_list_items_base.BaseRecentList,
 			EmptyState
 		},
-		mixins: [im_v2_component_list_items_base.ItemContextMenuMixin],
 		props: {
 			folderId: {
 				type: Number,
@@ -201,7 +200,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			data-testid="folder-chat-list"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 		>
 			<template #empty-state>

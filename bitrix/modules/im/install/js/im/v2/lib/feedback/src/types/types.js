@@ -1,4 +1,6 @@
-import type { JsonObject } from 'main.core';
+import { type JsonObject } from 'main.core';
+
+import { type ImModelMessage } from 'im.v2.model';
 
 export type FormConfigType = {
 	id: string;
@@ -6,7 +8,7 @@ export type FormConfigType = {
 	presets: JsonObject;
 };
 
-type FormEntryType = {
+export type FormEntryType = {
 	zones: string[],
 	id: number,
 	sec: string,
@@ -15,7 +17,7 @@ type FormEntryType = {
 
 export type CopilotFormParams = {
 	userCounter: number,
-	text: string,
+	message: ImModelMessage,
 };
 
 export type AiAssistantFormParams = {

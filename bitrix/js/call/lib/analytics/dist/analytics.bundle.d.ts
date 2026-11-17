@@ -84,14 +84,10 @@ type AssociatedEntity = {
 
 type StartCallErrorParams = {
 	callType: string;
-	callId?: CallIdentifier;
 	errorCode: string;
 	errorMessage?: string;
 	isVpnActive: boolean;
-	isOffline?: boolean;
 };
-
-type CallIdentifier = string | number;
 
 type JoinCallParams = BaseCallTypeParams & {
 	status: string;
@@ -100,12 +96,6 @@ type JoinCallParams = BaseCallTypeParams & {
 	element?: string;
 	mediaParams?: Required<MediaParams>;
 	associatedEntity: AssociatedEntity;
-};
-
-type JoinCallErrorParams = Omit<CallErrorParams, 'callId'> & {
-	callId?: CallIdentifier;
-	isRoomClosed?: boolean;
-	isOffline?: boolean;
 };
 
 type CallErrorParams = BaseCallTypeParams & {
@@ -139,24 +129,16 @@ type FinishCallParams = BaseCallTypeParams & {
 
 type RecordStartParams = RecordWithErrorParams & {
 	recordType: string;
-	storageType?: AnalyticsStorageTypeValue;
 };
 
 type RecordWithErrorParams = BaseCallTypeParams & {
 	errorCode?: string;
 };
 
-type AnalyticsStorageTypeValue = typeof BX.Call.Lib.AnalyticsStorageType[keyof typeof BX.Call.Lib.AnalyticsStorageType];
-
-type RecordStateParams = RecordWithErrorParams & {
-	storageType?: AnalyticsStorageTypeValue;
-};
-
 type RecordStopParams = BaseCallTypeParams & {
 	subSection?: string;
 	element?: string;
 	recordTime?: number;
-	storageType?: AnalyticsStorageTypeValue;
 };
 
 type ToggleCameraParams = BaseCallTypeParams & {
@@ -227,7 +209,6 @@ declare namespace BX.Call.Lib {
 			aiOn: "ai_on";
 			turnOnAi: "turn_on_ai";
 			sync: "sync";
-			syncTabPromo: "synctabpromo";
 		}>;
 		static AnalyticsStatus: Readonly<{
 			success: "success";
@@ -254,7 +235,6 @@ declare namespace BX.Call.Lib {
 			callFollowup: "call_followup";
 			call: "call";
 			syncPage: "sync_page";
-			im: "im";
 		}>;
 		static AnalyticsElement: Readonly<{
 			answerButton: "answer_button";
@@ -278,13 +258,8 @@ declare namespace BX.Call.Lib {
 			taskCard: "task_card";
 			mainButton: "main_button";
 		}>;
-		static AnalyticsStorageType: Readonly<{
-			cloud: "cloud";
-			local: "local";
-		}>;
 		copilot: Copilot;
 		sync: Sync;
-		syncTabBanner: SyncTabBanner;
 		static getInstance(): Analytics;
 		safeDecode(str: string): string;
 		onScreenShareBtnClick({ callId, callType }: BaseCallTypeParams): void;
@@ -297,7 +272,7 @@ declare namespace BX.Call.Lib {
 		onStartCall(params: StartCallParams): void;
 		onStartCallError(params: StartCallErrorParams): void;
 		onJoinCall(params: JoinCallParams): void;
-		onJoinCallError(params: JoinCallErrorParams): void;
+		onJoinCallError(params: CallErrorParams): void;
 		onReconnect(params: ReconnectParams): void;
 		onReconnectError(params: CallErrorParams): void;
 		onInviteUser(params: InviteUserParams): void;
@@ -305,9 +280,9 @@ declare namespace BX.Call.Lib {
 		onFinishCall(params: FinishCallParams): void;
 		onRecordBtnClick(params: BaseCallTypeParams): void;
 		onRecordStart(params: RecordStartParams): void;
-		onRecordPaused(params: RecordStateParams): void;
-		onRecordResumed(params: RecordStateParams): void;
-		onRecordDelete(params: RecordStateParams): void;
+		onRecordPaused(params: RecordWithErrorParams): void;
+		onRecordResumed(params: RecordWithErrorParams): void;
+		onRecordDelete(params: RecordWithErrorParams): void;
 		onRecordStop(params: RecordStopParams): void;
 		onCloudRecordPopupShow(params: BaseCallParams & {
 			popupType: string;
@@ -366,14 +341,4 @@ declare namespace BX.Call.Lib {
 		onOpenSlotsClick(): void;
 		onBookingClick(): void;
 	}
-
-	class SyncTabBanner {
-		onBannerView(): void;
-		onButtonClick(): void;
-	}
-
-	const AnalyticsStorageType: Readonly<{
-		cloud: "cloud";
-		local: "local";
-	}>;
 }

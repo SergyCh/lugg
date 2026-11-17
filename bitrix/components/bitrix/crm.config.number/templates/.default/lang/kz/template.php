@@ -8,6 +8,6 @@ $MESS["CRM_NUMBER_NUMBER_DESC"] = "1-ден 7 символға дейін. Жа�
 $MESS["CRM_NUMBER_PREFIX"] = "Префикс:";
 $MESS["CRM_NUMBER_PREFIX_DESC"] = "1-ден 7 символға дейін (латын әріптері, сандар, сызықша, астын сызу белгісі). Префиксі бар нөмір мысалы: TEST_1234";
 $MESS["CRM_NUMBER_RANDOM"] = "Символдар саны:";
-$MESS["CRM_NUMBER_TEMPL"] = "Қалып:";
+$MESS["CRM_NUMBER_TEMPL"] = "Үлгі:";
 $MESS["CRM_NUMBER_TEMPLATE_EXAMPLE"] = "Мысал:";
 $MESS["CRM_NUMBER_WARNING"] = "Префикс:";

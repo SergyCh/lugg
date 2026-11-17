@@ -1,4 +1,0 @@
-<?
-$MESS["RPA_COMMAND_ADD_ITEM_EMPTY_STAGE"] = "找不到初始阶段";
-$MESS["RPA_COMMAND_ADD_ITEM_WRONG_STAGE"] = "新项目只能添加到#STAGE#阶段";
-?>

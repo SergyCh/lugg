@@ -9,7 +9,12 @@ jn.define('im/messenger/controller/selector/dialog/provider', (require, exports,
 
 	const { BaseSelectorProvider } = require('selector/providers/base');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
-	const { ChatSearchProvider: SearchProvider } = require('im/messenger/lib/chat-search');
+	const {
+		ChatSearchProvider: SearchProvider,
+		ChatSearchConfig,
+		DialogLocalSearchStrategy,
+		DefaultServerSearchStrategy,
+	} = require('im/messenger/lib/chat-search');
 	const { ChatTitle } = require('im/messenger/lib/element/chat-title');
 	const { ChatAvatar } = require('im/messenger/lib/element/chat-avatar');
 	const { DialogType } = require('im/messenger/const');
@@ -25,16 +30,7 @@ jn.define('im/messenger/controller/selector/dialog/provider', (require, exports,
 	{
 		/**
 		 * @param {String} context
-		 * @param {Object} options
-		 * @param {Boolean} options.allowMultipleSelection=false
-		 * @param {Boolean} options.withFavorite=false
-		 * @param {Boolean} options.withCurrentUser=true
-		 * @param {Boolean} options.onlyUsers=false
-		 * @param {Boolean} options.useNotes=false
-		 * @param {Array<string|number>} [options.initialDialogIds] - dialogIds that must appear in
-		 *     the recent list even if they are not in recentModel (e.g. chats hidden from recent
-		 *     but already present in the folder being edited). Without this, the native widget
-		 *     drops them from the final selection on close.
+		 * @param {DialogSelectorProviderOptions} options
 		 */
 		constructor(context, options = {})
 		{
@@ -48,26 +44,43 @@ jn.define('im/messenger/controller/selector/dialog/provider', (require, exports,
 			this.withCurrentUser = options?.withCurrentUser ?? true;
 			this.onlyUsers = options?.onlyUsers ?? false;
 			this.useNotes = options?.useNotes ?? false;
+			this.excludeGuests = options?.excludeGuests ?? false;
 			this.initialDialogIds = Type.isArray(options?.initialDialogIds)
 				? options.initialDialogIds.map((id) => String(id))
 				: [];
 
 			this.store = serviceLocator.get('core').getMessengerStore();
 
-			this.searchProvider = new SearchProvider({
-				filter: {
+			this.searchProvider = this.#createSearchProvider();
+
+			this.logger = getLoggerWithContext('dialog-selector-provider', this);
+		}
+
+		/**
+		 * @private
+		 * @return {ChatSearchProvider}
+		 */
+		#createSearchProvider()
+		{
+			return new SearchProvider({
+				localStrategy: new DialogLocalSearchStrategy({
 					exceptDialogTypes: [
 						DialogType.copilot,
 						DialogType.lines,
 						DialogType.comment,
 						DialogType.tasksTask,
 					],
-				},
+					excludeGuests: this.excludeGuests,
+				}),
+				serverStrategy: new DefaultServerSearchStrategy({
+					config: new ChatSearchConfig(),
+					dynamicOptions: this.excludeGuests
+						? () => ({ excludeGuests: true })
+						: undefined,
+				}),
 				loadSearchProcessed: this.#onLocalSearchComplete,
 				loadSearchComplete: this.#onServerSearchComplete,
 			});
-
-			this.logger = getLoggerWithContext('dialog-selector-provider', this);
 		}
 
 		loadRecent()
@@ -170,6 +183,15 @@ jn.define('im/messenger/controller/selector/dialog/provider', (require, exports,
 			{
 				dialogs = dialogs.filter((dialog) => {
 					return Number(dialog.dialogId) !== serviceLocator.get('core').getUserId();
+				});
+			}
+
+			if (this.excludeGuests)
+			{
+				dialogs = dialogs.filter((dialog) => {
+					const userHelper = UserHelper.createByUserId(Number(dialog.dialogId));
+
+					return !userHelper?.isGuest;
 				});
 			}
 

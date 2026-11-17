@@ -2,7 +2,7 @@ import { EventEmitter } from 'main.core.events';
 
 import { Core } from 'im.v2.application.core';
 import { LayoutManager } from 'im.v2.lib.layout';
-import { Layout } from 'im.v2.const';
+import { Layout, type SelectorEntityItem } from 'im.v2.const';
 
 import { type CreateChatFields, type PreselectedMemberItem, type OpenChatCreationParams } from './types/types';
 
@@ -69,7 +69,6 @@ export class CreateChatManager extends EventEmitter
 		{
 			this.setCreationStatus(false);
 		}
-
 		this.#parentChatId = parentChatId;
 		this.#preselectedMembers = preselectedMembers;
 		this.#includeCurrentUser = includeCurrentUser;
@@ -79,6 +78,25 @@ export class CreateChatManager extends EventEmitter
 			name: Layout.createChat,
 			entityId: chatTypeToCreate,
 		});
+	}
+
+	cancelChatCreation(): Promise
+	{
+		this.setCreationStatus(false);
+
+		return LayoutManager.getInstance().restoreOriginLayout();
+	}
+
+	completeChatCreation(newDialogId?: string): Promise
+	{
+		this.setCreationStatus(false);
+
+		if (!newDialogId)
+		{
+			return Promise.resolve();
+		}
+
+		return LayoutManager.getInstance().restoreOriginLayout(newDialogId);
 	}
 
 	isCreating(): boolean
@@ -155,7 +173,7 @@ export class CreateChatManager extends EventEmitter
 		this.setChatAvatar(null);
 	}
 
-	getChatMembers(): [[string, number | string]]
+	getChatMembers(): SelectorEntityItem[]
 	{
 		const mappedMembers = this.#preselectedMembers.map((item) => [item.type, item.id]);
 		if (this.#includeCurrentUser)
@@ -171,7 +189,7 @@ export class CreateChatManager extends EventEmitter
 		return this.#ownerId ?? Core.getUserId();
 	}
 
-	getUndeselectedItems(): [[string, number | string]]
+	getUndeselectedItems(): SelectorEntityItem[]
 	{
 		if (this.#includeCurrentUser)
 		{
@@ -187,4 +205,5 @@ export class CreateChatManager extends EventEmitter
 		this.#includeCurrentUser = true;
 		this.#preselectedMembers = [];
 	}
+
 }

@@ -8,7 +8,7 @@ const PRESET_TOOL_MAP: Record<string, string> = {
 
 export function getCallTool(): string
 {
-	const presetCode = Extension.getSettings('call.core').get('activePresetCode', '');
+	const presetCode = Extension.getSettings('call.core')?.activePresetCode ?? '';
 
 	return PRESET_TOOL_MAP[presetCode] ?? AnalyticsTool.im;
 }

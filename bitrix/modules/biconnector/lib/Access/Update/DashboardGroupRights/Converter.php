@@ -169,6 +169,11 @@ final class Converter
 							$db->query('CREATE TABLE ' . $newTableName . ' LIKE ' . $name);
 							$db->query('INSERT INTO ' . $newTableName . ' SELECT * FROM ' . $name);
 						}
+						elseif ($db->getType() === 'pgsql')
+						{
+							$db->query('CREATE TABLE ' . $newTableName . ' (LIKE ' . $name . ' INCLUDING ALL)');
+							$db->query('INSERT INTO ' . $newTableName . ' SELECT * FROM ' . $name);
+						}
 					}
 				}
 			}
@@ -482,7 +487,7 @@ final class Converter
 					"BICONNECTOR_NEW_USER_CONVERTED_GROUP_NAME",
 					['#GROUP_ID#' => $this->newGroupCounter],
 					$this->getDefaultLanguage(),
-				)
+				) ?? ''
 			)
 			->setCode("user_converted_group_{$this->newGroupCounter}")
 		;

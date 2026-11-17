@@ -1,7 +1,10 @@
-export type SystemButtonMetaDataCollection = Record<string, SystemButtonMetaData>
-export type SystemButtonMetaData = {
-	callback: (arg: object) => {},
+export type EventButtonMetaDataCollection = Record<string, EventButtonMetaData>
+export type EventButtonMetaData = {
+	callback: (arg: object) => void,
 }
-export type CustomButtonMetaData = {
+export type RequestButtonMetaData = {
 	callback: (arg: object) => Promise<any>,
+}
+export type UrlButtonMetaData = {
+	callback: () => void,
 }

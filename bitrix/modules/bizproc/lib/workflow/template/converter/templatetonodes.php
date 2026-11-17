@@ -7,6 +7,7 @@ use Bitrix\Bizproc\Activity\Dto\NodePorts;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
 use Bitrix\Bizproc\Runtime\ActivitySearcher\Searcher;
 use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Bizproc\Activity\ContentBlockResolver;
 
 final class TemplateToNodes
 {
@@ -91,6 +92,7 @@ final class TemplateToNodes
 					$iconMap[$id] = [
 						'CODE' => $presetActivity->getIcon(),
 						'COLOR' => $presetActivity->getColorIndex(),
+						'CONTENT_BLOCK_COLOR' => $presetActivity->getContentBlockColor(),
 					];
 					$auxCapabilityMap[$id] = $presetActivity->getNodeSettings()?->ports?->aux !== null;
 				}
@@ -100,6 +102,7 @@ final class TemplateToNodes
 				$iconMap[$class] = [
 					'CODE' => $activity->getIcon(),
 					'COLOR' => $activity->getColorIndex(),
+					'CONTENT_BLOCK_COLOR' => $activity->getContentBlockColor(),
 				];
 				$auxCapabilityMap[$class] = $activity->getNodeSettings()?->ports?->aux !== null;
 			}
@@ -148,6 +151,9 @@ final class TemplateToNodes
 						'updated' => $node['node']['updated'] ?? null,
 						'published' => $node['node']['published'] ?? null,
 						'shouldShowAuxPorts' => $shouldShowAuxPorts,
+						'contentBlockColor' => $activityType && isset($iconMap[$activityType]['CONTENT_BLOCK_COLOR'])
+							? $iconMap[$activityType]['CONTENT_BLOCK_COLOR']
+							: null,
 					],
 				];
 			},
@@ -200,9 +206,21 @@ final class TemplateToNodes
 
 	private function transformBlockActivities(array $activities): array
 	{
+		$contentBlocks = ContentBlockResolver::resolveForTemplate($activities);
+
 		foreach ($activities as &$activity)
 		{
 			$activity['ReturnProperties'] = $this->getActivityReturnProperties($activity);
+
+			$contentBlock = $contentBlocks[(string)($activity['Name'] ?? '')] ?? null;
+			if ($contentBlock !== null)
+			{
+				$activity['ContentBlock'] = $contentBlock->toArray();
+			}
+			else
+			{
+				unset($activity['ContentBlock']);
+			}
 		}
 
 		return $activities;

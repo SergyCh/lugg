@@ -9,7 +9,7 @@ jn.define('im/messenger/lib/element/dialog/message/base', (require, exports, mod
 	const { Color } = require('tokens');
 
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
-	const { OwnMessageStatus, BotCode, DialogType, ErrorCode } = require('im/messenger/const');
+	const { OwnMessageStatus, BotCode, BotType, DialogType, ErrorCode } = require('im/messenger/const');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { DateFormatter } = require('im/messenger/lib/date-formatter');
 	const { parser } = require('im/messenger/lib/parser');
@@ -24,7 +24,7 @@ jn.define('im/messenger/lib/element/dialog/message/base', (require, exports, mod
 	const { Attach } = require('im/messenger/lib/element/dialog/message/element/attach/attach');
 	const { Keyboard } = require('im/messenger/lib/element/dialog/message/element/keyboard/keyboard');
 	const { CommentInfo } = require('im/messenger/lib/element/dialog/message/element/comment-info/comment-info');
-	const { MessageHelper, DialogHelper } = require('im/messenger/lib/helper');
+	const { MessageHelper } = require('im/messenger/lib/helper');
 	const { UserPermission } = require('im/messenger/lib/permission-manager');
 	const { ReactionAssetsManager } = require('im/messenger/lib/reaction-assets-manager');
 
@@ -278,6 +278,16 @@ jn.define('im/messenger/lib/element/dialog/message/base', (require, exports, mod
 				this.title.color = Color.accentMainWarning.toHex();
 			}
 
+			const botStyle = this.getTitleBotStyle(user);
+			if (botStyle)
+			{
+				this.title.color = botStyle.color;
+				this.title.leftIcon = botStyle.icon;
+				this.title.leftIconColor = botStyle.color;
+
+				return this;
+			}
+
 			const hasVacation = serviceLocator.get('core').getStore().getters['usersModel/hasVacation'](authorId);
 			if (hasVacation)
 			{
@@ -297,6 +307,44 @@ jn.define('im/messenger/lib/element/dialog/message/base', (require, exports, mod
 			}
 
 			return this;
+		}
+
+		/**
+		 * @param {UsersModelState} user
+		 * @return {?{icon: string, color: string}}
+		 */
+		getTitleBotStyle(user)
+		{
+			if (!user?.bot)
+			{
+				return null;
+			}
+
+			if ([BotCode.copilot, BotCode.aiAssistant].includes(user.botData?.code))
+			{
+				return null;
+			}
+
+			if (user.network === true)
+			{
+				return {
+					icon: Icon.SMALL_EARTH.getIconName(),
+					color: Color.accentSoftElementGreen.toHex(),
+				};
+			}
+
+			if (user.botData?.type === BotType.support24)
+			{
+				return {
+					icon: Icon.SMALL_DIGITS_24.getIconName(),
+					color: Color.accentMainLink.toHex(),
+				};
+			}
+
+			return {
+				icon: Icon.SMALL_ROBOT.getIconName(),
+				color: Color.accentSoftElementViolet.toHex(),
+			};
 		}
 
 		/**
@@ -636,6 +684,11 @@ jn.define('im/messenger/lib/element/dialog/message/base', (require, exports, mod
 				return this;
 			}
 
+			if (!modelMessage?.authorId)
+			{
+				return this;
+			}
+
 			const isYourMessage = modelMessage.authorId === serviceLocator.get('core').getUserId();
 			if (isYourMessage)
 			{
@@ -697,14 +750,13 @@ jn.define('im/messenger/lib/element/dialog/message/base', (require, exports, mod
 				return this;
 			}
 
-			const dialogHelper = DialogHelper.createByChatId(modelMessage.chatId);
-			if (dialogHelper?.isBot)
+			if (messageHelper?.isBot)
 			{
 				const userModel = serviceLocator.get('core')
 					.getStore()
 					.getters['usersModel/getById'](modelMessage.authorId);
 				const canBotSetReactions = !Type.isNull(userModel) && UserPermission.canBotSetReactions(userModel);
-				this.showReaction = messageHelper?.isBot && canBotSetReactions;
+				this.showReaction = canBotSetReactions;
 			}
 
 			return this;
@@ -1019,6 +1071,7 @@ jn.define('im/messenger/lib/element/dialog/message/base', (require, exports, mod
 				timeColor: Color.chatOtherBase1_1.toHex(),
 				linkUnderlined: false,
 				backgroundQuoteColor: Color.chatOverallMessageTech.toHex(),
+				quoteExpandIconColor: Color.chatMyBase1_2.toHex(),
 			};
 
 			return this;

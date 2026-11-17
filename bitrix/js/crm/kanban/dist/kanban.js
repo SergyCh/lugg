@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.CRM = this.BX.CRM || {};
-(function (exports, crm_kanban_restriction, crm_toolbarComponent, main_core, main_kanban, main_popup, ui_designTokens, ui_fonts_opensans, ls, ui_entitySelector, ui_tour, ui_notification, crm_integration_analytics, pull_queuemanager, crm_autorun, ui_analytics, main_date, crm_activity_addingPopup, crm_badge, main_loader, main_sidepanel, ui_system_label, ui_hint, crm_activity_planner, currency_currencyCore, ui_buttons, crm_kanban_sort) {
+(function (exports, crm_kanban_restriction, crm_toolbarComponent, main_core, main_kanban, main_popup, ui_designTokens, ui_fonts_opensans, ls, ui_entitySelector, ui_tour, ui_notification, crm_integration_analytics, pull_queuemanager, crm_autorun, ui_analytics, main_date, crm_activity_addingPopup, crm_badge, main_loader, main_sidepanel, ui_system_label, ui_hint, crm_activity_planner, currency_currencyCore, ui_buttons, crm_dialog, crm_kanban_sort) {
 	'use strict';
 
 	const NAMESPACE$3 = main_core.Reflection.namespace('BX.CRM.Kanban.Actions');
@@ -1928,6 +1928,10 @@ this.BX.CRM = this.BX.CRM || {};
 			return main_core.Type.isString(response.error);
 		}
 		showResponseError(response) {
+			if (response.errorCode === 'MODE_NOT_AVAILABLE') {
+				this.handleModeNotAvailable();
+				return;
+			}
 			const errorText = response.error;
 			if (response.fatal) {
 				BX.Kanban.Utils.showErrorDialog(errorText, true);
@@ -1936,6 +1940,25 @@ this.BX.CRM = this.BX.CRM || {};
 					content: errorText,
 					autoHideDelay: 5000
 				});
+			}
+		}
+		handleModeNotAvailable() {
+			if (this._modeNotAvailableHandled) {
+				return;
+			}
+			this._modeNotAvailableHandled = true;
+			BX.UI.Notification.Center.notify({
+				content: main_core.Loc.getMessage('CRM_KANBAN_MODE_ACTIVITIES_DISABLED'),
+				autoHideDelay: 5000
+			});
+			const gridData = this.getData();
+			const entityTypeId = gridData.hasOwnProperty('entityTypeInt') ? main_core.Text.toInteger(gridData.entityTypeInt) : 0;
+			const categoryId = gridData.params && gridData.params.hasOwnProperty('CATEGORY_ID') ? main_core.Text.toInteger(gridData.params.CATEGORY_ID) : 0;
+			if (entityTypeId > 0 && BX.Crm.Router && BX.Crm.Router.Instance) {
+				const listUri = BX.Crm.Router.Instance.getItemListUrl(entityTypeId, categoryId);
+				if (listUri) {
+					window.location = listUri.toString();
+				}
 			}
 		}
 		showItemPlannerMenu(item) {
@@ -2993,9 +3016,6 @@ this.BX.CRM = this.BX.CRM || {};
 					}
 				});
 			});
-			if (items.length <= 1) {
-				return;
-			}
 			this.actionPanel.appendItem({
 				id: 'kanban_category',
 				text: main_core.Loc.getMessage('CRM_KANBAN_PANEL_CATEGORY2'),
@@ -4053,26 +4073,24 @@ this.BX.CRM = this.BX.CRM || {};
 			const badges = this.getBadges();
 			for (let i = 0; i < badges.length; i++) {
 				const badgeData = badges[i];
-				const badgeValueClass = 'crm-kanban-item-badges-item-value crm-kanban-item-badges-status';
-				const badgeValueStyle = `
-				background-color: ${badgeData.backgroundColor};
-				border-color: ${badgeData.backgroundColor};
-				color: ${badgeData.textColor};
-			`;
-				const badgeTextItem = main_core.Tag.render`
-				<div class="${badgeValueClass}" style="${badgeValueStyle}">${badgeData.textValue}</div>
+				const labelNode = new ui_system_label.Label({
+					value: badgeData.textValue,
+					style: badgeData.style
+				}).render();
+				const valueWrapper = main_core.Tag.render`
+				<div class="crm-kanban-item-badges-item-value">${labelNode}</div>
 			`;
 				const item = main_core.Tag.render`
 				<div class="crm-kanban-item-badges-item">
 					<div class="crm-kanban-item-badges-item-title">
 						<div class="crm-kanban-item-badges-item-title-text">${badgeData.fieldName}</div>
 					</div>
-					${badgeTextItem}
+					${valueWrapper}
 				</div>
 			`;
 				main_core.Dom.append(item, this.badgesWrapper);
 				if (main_core.Type.isStringFilled(badgeData?.hint)) {
-					const badge = new crm_badge.Badge(badgeTextItem);
+					const badge = new crm_badge.Badge(valueWrapper);
 					badge.init({
 						hint: badgeData.hint
 					});
@@ -5288,8 +5306,8 @@ this.BX.CRM = this.BX.CRM || {};
 		editorNodeSelectPopup = null;
 		editorLoaded = false;
 		editorOpen = false;
-		quickFormSaveButton = null;
-		quickFormCancelButton = null;
+		quickFormSaveButtonInstance = null;
+		quickFormCancelButtonInstance = null;
 		editorId = null;
 		editor = null;
 		loader = null;
@@ -5691,7 +5709,7 @@ this.BX.CRM = this.BX.CRM || {};
 								'ENABLE_COMMON_CONFIGURATION_UPDATE': true,
 								'ENABLE_CONFIG_SCOPE_TOGGLE': true,
 								'ENABLE_SETTINGS_FOR_ALL': true,
-								'ANALYTICS_CONFIG': analyticsConfig,
+								'POST_FORM_ANALYTICS_DATA': analyticsConfig,
 								'HOST_COLUMN_FOR_QUICK_EDITOR_ID': this.getId().toString()
 							}
 						}
@@ -5739,7 +5757,7 @@ this.BX.CRM = this.BX.CRM || {};
 						ENABLE_FIELDS_CONTEXT_MENU: "N",
 						FIELDS: formFields,
 						CONTEXT: context,
-						ANALYTICS_CONFIG: analyticsConfig,
+						POST_FORM_ANALYTICS_DATA: analyticsConfig,
 						HOST_COLUMN_FOR_QUICK_EDITOR_ID: this.getId().toString()
 					}, result => {
 						this.editorNodeContainer.innerHTML = result;
@@ -5805,7 +5823,7 @@ this.BX.CRM = this.BX.CRM || {};
 				}
 				BX.addCustomEvent(window, 'BX.Crm.EntityEditorAjax:onSubmitFailure', errors => {
 					if (this.editorOpen) {
-						this.quickFormSaveButton.classList.remove("ui-btn-wait");
+						this.quickFormSaveButtonInstance.setWaiting(false);
 						this.editorNode.classList.remove("crm-kanban-quick-form-wait");
 						var message = '';
 						var requiredFields = [];
@@ -5932,11 +5950,11 @@ this.BX.CRM = this.BX.CRM || {};
 			return this.editorOpen;
 		}
 		showQuickEditorLoader() {
-			this.quickFormSaveButton.classList.add("ui-btn-wait");
+			this.quickFormSaveButtonInstance.setWaiting(true);
 			this.editorNode.classList.add("crm-kanban-quick-form-wait");
 		}
 		hideQuickEditorLoader() {
-			this.quickFormSaveButton.classList.remove("ui-btn-wait");
+			this.quickFormSaveButtonInstance.setWaiting(false);
 			this.editorNode.classList.remove("crm-kanban-quick-form-wait");
 		}
 		closeQuickFormEditor() {
@@ -6041,7 +6059,7 @@ this.BX.CRM = this.BX.CRM || {};
 			{
 				this.editorNode = main_core.Dom.create("div", {
 					props: {
-						className: "crm-kanban-quick-form"
+						className: "crm-kanban-quick-form --ui-context-content-light"
 					},
 					style: {
 						height: "0px"
@@ -6052,37 +6070,32 @@ this.BX.CRM = this.BX.CRM || {};
 						}
 					})]
 				});
+				this.quickFormSaveButtonInstance = new ui_buttons.Button({
+					text: main_core.Loc.getMessage("CRM_KANBAN_POPUP_SAVE"),
+					size: ui_buttons.ButtonSize.SMALL,
+					useAirDesign: true,
+					style: ui_buttons.AirButtonStyle.FILLED,
+					onclick: () => {
+						this.processQuickEditor();
+						this.showQuickEditorLoader();
+					}
+				});
+				this.quickFormCancelButtonInstance = new ui_buttons.Button({
+					text: main_core.Loc.getMessage("CRM_KANBAN_CONFIRM_N"),
+					size: ui_buttons.ButtonSize.SMALL,
+					useAirDesign: true,
+					style: ui_buttons.AirButtonStyle.OUTLINE,
+					onclick: () => {
+						this.enabledAddButton();
+						this.hideQuickFormEditor();
+						this.cleanEditor();
+					}
+				});
 				this.editorNodeCreate = main_core.Dom.create("div", {
 					props: {
 						className: "crm-kanban-quick-form-buttons"
 					},
-					children: [this.quickFormSaveButton = main_core.Dom.create("input", {
-						attrs: {
-							type: "button",
-							value: main_core.Loc.getMessage("CRM_KANBAN_POPUP_SAVE"),
-							className: "ui-btn ui-btn-xs ui-btn-primary"
-						},
-						events: {
-							click: ev => {
-								this.processQuickEditor();
-								this.showQuickEditorLoader();
-								BX.PreventDefault(ev);
-							}
-						}
-					}), this.quickFormCancelButton = main_core.Dom.create("input", {
-						attrs: {
-							type: "button",
-							value: main_core.Loc.getMessage("CRM_KANBAN_CONFIRM_N"),
-							className: "ui-btn ui-btn-xs ui-btn-link"
-						},
-						events: {
-							click: () => {
-								this.enabledAddButton();
-								this.hideQuickFormEditor();
-								this.cleanEditor();
-							}
-						}
-					})]
+					children: [this.quickFormSaveButtonInstance.render(), this.quickFormCancelButtonInstance.render()]
 				});
 			}
 			var stageIdKey = this.getGrid().getTypeInfoParam('stageIdKey');
@@ -6933,45 +6946,23 @@ this.BX.CRM = this.BX.CRM || {};
 		 * @param {String} message
 		 * @param {Function} acceptFunc
 		 * @param {Object} params
-		 * @return {BX.PopupWindowManager}
 		 */
 		confirm(message, acceptFunc, params = {}) {
-			var dialog = main_popup.PopupManager.create("crm-kanban-confirm-dialog", null, {
-				titleBar: main_core.Loc.getMessage("CRM_KANBAN_CONFIRM_TITLE"),
-				content: "",
-				width: 400,
-				autoHide: false,
-				overlay: true,
-				closeByEsc: true,
-				closeIcon: true,
-				draggable: {
-					restrict: true
-				}
+			const dialog = BX.Crm.ConfirmationDialog.create('crm-kanban-confirm-dialog', {
+				title: main_core.Loc.getMessage('CRM_KANBAN_CONFIRM_TITLE'),
+				content: message,
+				acceptButtonTitle: main_core.Loc.getMessage('CRM_KANBAN_CONFIRM_Y'),
+				cancelButtonTitle: main_core.Loc.getMessage('CRM_KANBAN_CONFIRM_N')
 			});
-			dialog.setContent(message);
-			dialog.setButtons([, new main_popup.PopupWindowButton({
-				text: main_core.Loc.getMessage("CRM_KANBAN_CONFIRM_Y"),
-				className: "popup-window-button-accept",
-				events: {
-					click: function () {
-						acceptFunc();
-						this.popupWindow.close();
+			dialog.open().then(result => {
+				if (BX.prop.getBoolean(result, 'cancel', true)) {
+					if (params.grid instanceof BX.CRM.Kanban.Grid) {
+						params.grid.resetMultiSelectMode();
 					}
+					return;
 				}
-			}), new main_popup.PopupWindowButton({
-				text: main_core.Loc.getMessage("CRM_KANBAN_CONFIRM_N"),
-				className: "popup-window-button-cancel",
-				events: {
-					click: function () {
-						if (params.grid instanceof BX.CRM.Kanban.Grid) {
-							params.grid.resetMultiSelectMode();
-						}
-						this.popupWindow.close();
-					}
-				}
-			})]);
-			dialog.show();
-			return dialog;
+				acceptFunc();
+			});
 		}
 	};
 
@@ -7601,6 +7592,11 @@ this.BX.CRM = this.BX.CRM || {};
 			} = event.data;
 			const item = this.grid.getItem(params.item.id);
 			if (item) {
+				if (this.grid.getData().viewMode === ViewMode.MODE_ACTIVITIES) {
+					event.preventDefault();
+					void this.grid.loadNew([params.item.id], false, true, true, true);
+					return;
+				}
 				promises.push(Promise.resolve({
 					data: this.#getPullData('updateItem', params)
 				}));
@@ -7708,5 +7704,5 @@ this.BX.CRM = this.BX.CRM || {};
 	exports.StageLabels = StageLabels;
 	exports.ViewMode = ViewMode;
 
-})(this.BX.CRM.Kanban = this.BX.CRM.Kanban || {}, BX.CRM.Kanban, BX.Crm, BX, BX, BX.Main, BX, BX, BX, BX.UI.EntitySelector, BX.UI.Tour, BX, BX.Crm.Integration.Analytics, BX.Pull, BX.Crm.Autorun, BX.UI.Analytics, BX.Main, BX.Crm.Activity, BX.Crm, BX, BX.SidePanel, BX.UI.System.Label, BX.UI, BX, BX.Currency, BX.UI, BX.CRM.Kanban);
+})(this.BX.CRM.Kanban = this.BX.CRM.Kanban || {}, BX.CRM.Kanban, BX.Crm, BX, BX, BX.Main, window, BX, BX, BX.UI.EntitySelector, BX.UI.Tour, BX.UI.Notification, BX.Crm.Integration.Analytics, BX.Pull, BX.Crm.Autorun, BX.UI.Analytics, BX.Main, BX.Crm.Activity, BX.Crm, BX, BX.SidePanel, BX.UI.System.Label, BX.UI, BX, BX.Currency, BX.UI, BX.Crm, BX.CRM.Kanban);
 //# sourceMappingURL=kanban.js.map

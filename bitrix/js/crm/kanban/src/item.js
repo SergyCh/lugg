@@ -1103,15 +1103,13 @@ export class Item extends BX.Kanban.Item
 		{
 			const badgeData = badges[i];
 
-			const badgeValueClass = 'crm-kanban-item-badges-item-value crm-kanban-item-badges-status';
-			const badgeValueStyle = `
-				background-color: ${badgeData.backgroundColor};
-				border-color: ${badgeData.backgroundColor};
-				color: ${badgeData.textColor};
-			`;
+			const labelNode = (new Label({
+				value: badgeData.textValue,
+				style: badgeData.style,
+			})).render();
 
-			const badgeTextItem = Tag.render`
-				<div class="${badgeValueClass}" style="${badgeValueStyle}">${badgeData.textValue}</div>
+			const valueWrapper = Tag.render`
+				<div class="crm-kanban-item-badges-item-value">${labelNode}</div>
 			`;
 
 			const item = Tag.render`
@@ -1119,7 +1117,7 @@ export class Item extends BX.Kanban.Item
 					<div class="crm-kanban-item-badges-item-title">
 						<div class="crm-kanban-item-badges-item-title-text">${badgeData.fieldName}</div>
 					</div>
-					${badgeTextItem}
+					${valueWrapper}
 				</div>
 			`;
 
@@ -1127,7 +1125,7 @@ export class Item extends BX.Kanban.Item
 
 			if (Type.isStringFilled(badgeData?.hint))
 			{
-				const badge = new Badge(badgeTextItem);
+				const badge = new Badge(valueWrapper);
 				badge.init({
 					hint: badgeData.hint,
 				});

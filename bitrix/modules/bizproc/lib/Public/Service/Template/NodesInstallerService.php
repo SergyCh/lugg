@@ -31,6 +31,12 @@ class NodesInstallerService
 	private const INSTALLER_FILE_NAME = 'installer.php';
 	private const TEMPLATE_FILE_NAME = 'template.json';
 	private const TEMPLATE_LOC_FILE_NAME = 'template.json.php';
+	private const PROMPT_DIR_NAME = 'prompt';
+	private const PROMPT_FILE_NAME_RU = 'ru.json';
+	private const PROMPT_FILE_NAME_EN = 'en.json';
+	private const SYSTEM_PROMPT_PROPERTY = 'systemPrompt';
+	private const PROMPT_PLACEHOLDER_WRAPPER = '@@@';
+	private const RU_PROMPT_LANG_IDS = ['ru', 'kz', 'by'];
 	private const SHOULD_TRY_CACHE_TAG = 'bizproc_nodes_installer';
 	private const SHOULD_TRY_TTL = 86400; // 1 day
 
@@ -56,12 +62,26 @@ class NodesInstallerService
 		return $dir;
 	}
 
-	public function trySyncSection(string $sectionId, string $langId = LANGUAGE_ID): void
+	public function trySyncSection(string $sectionId, string $langId = LANGUAGE_ID, bool $force = false): void
 	{
-		if ($this->shouldTry($sectionId))
+		if (!$force && $this->wasTriedRecently($sectionId))
+		{
+			return;
+		}
+
+		if (!$this->lockDb($sectionId))
+		{
+			return;
+		}
+
+		try
 		{
 			$this->syncSection($sectionId, $langId);
-			$this->setTried($sectionId);
+			$this->markTried($sectionId);
+		}
+		finally
+		{
+			$this->lockDb($sectionId, release: true);
 		}
 	}
 
@@ -109,13 +129,21 @@ class NodesInstallerService
 	private function makeFilesData(array $template, MakeTemplatePackageDto $request): array
 	{
 		$files = [];
+		$prompts = $request->pullAiPrompts ? $this->pullSystemPrompts($template, $request) : [];
 		$messages = $this->pullMessages($template, $request);
 
-		$files[self::TEMPLATE_FILE_NAME] = $this->makeTemplateFileContents($template);
+		$files[self::TEMPLATE_FILE_NAME] = $this->makeJsonFileContents($template);
 
 		if (!empty($messages))
 		{
 			$files['lang/ru/' . self::TEMPLATE_LOC_FILE_NAME] = $this->makeLangFileContents($messages);
+		}
+
+		if (!empty($prompts))
+		{
+			$files[self::PROMPT_DIR_NAME . '/' . self::PROMPT_FILE_NAME_RU] =
+				$this->makeJsonFileContents($prompts)
+			;
 		}
 
 		$files[self::INSTALLER_FILE_NAME] = $this->makeInstallerFileContents($request);
@@ -135,7 +163,7 @@ class NodesInstallerService
 		return implode(PHP_EOL, $langFileContent);
 	}
 
-	private function makeTemplateFileContents(array $template): string
+	private function makeJsonFileContents(array $template): string
 	{
 		return Json::encode($template, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 	}
@@ -234,23 +262,73 @@ PHP;
 		return $messages;
 	}
 
-	private function shouldTry(string $sectionId): bool
+	private function pullSystemPrompts(array &$template, MakeTemplatePackageDto $request): array
 	{
-		$cache = Application::getInstance()->getManagedCache();
+		$promptPrefix = 'SYSTEMPROMPT_';
+		$prompts = [];
 
-		if ($cache->read(self::SHOULD_TRY_TTL, self::SHOULD_TRY_CACHE_TAG . $sectionId))
+		$getPromptCode = function () use (&$prompts, $promptPrefix): string
 		{
-			return false;
-		}
+			$i = 1;
 
-		return $this->lockDb($sectionId);
+			do
+			{
+				$code = $promptPrefix . $i;
+				++$i;
+			}
+			while (isset($prompts[$code]));
+
+			return $code;
+		};
+
+		$createPrompt = static function (string $text) use (&$prompts, $getPromptCode): string
+		{
+			$code = array_search($text, $prompts, true);
+			if ($code === false)
+			{
+				$code = $getPromptCode();
+			}
+			$prompts[$code] = $text;
+
+			return self::PROMPT_PLACEHOLDER_WRAPPER . $code . self::PROMPT_PLACEHOLDER_WRAPPER;
+		};
+
+		$pull = static function (array &$item) use (&$pull, $createPrompt): void
+		{
+			$properties = $item['Properties'] ?? null;
+			$systemPrompt = is_array($properties) ? ($properties[self::SYSTEM_PROMPT_PROPERTY] ?? null) : null;
+
+			if (is_string($systemPrompt))
+			{
+				$item['Properties'][self::SYSTEM_PROMPT_PROPERTY] = $createPrompt($systemPrompt);
+			}
+
+			foreach ($item as &$child)
+			{
+				if (is_array($child))
+				{
+					$pull($child);
+				}
+			}
+			unset($child);
+		};
+
+		$pull($template);
+		ksort($prompts);
+
+		return $prompts;
 	}
 
-	private function setTried(string $sectionId): void
+	private function wasTriedRecently(string $sectionId): bool
 	{
 		$cache = Application::getInstance()->getManagedCache();
-		$cache->set(self::SHOULD_TRY_CACHE_TAG . $sectionId, 1);
-		$this->lockDb($sectionId, true);
+
+		return (bool)$cache->read(self::SHOULD_TRY_TTL, self::SHOULD_TRY_CACHE_TAG . $sectionId);
+	}
+
+	private function markTried(string $sectionId): void
+	{
+		Application::getInstance()->getManagedCache()->set(self::SHOULD_TRY_CACHE_TAG . $sectionId, 1);
 	}
 
 	private function lockDb(string $sectionId, bool $release = false): bool
@@ -276,6 +354,16 @@ PHP;
 		{
 			$langFile = new IO\File($langDir->getPhysicalPath() . "/{$langId}/" . self::TEMPLATE_LOC_FILE_NAME);
 			if (!$langFile->isExists())
+			{
+				return; // template does not support this language
+			}
+		}
+
+		$promptDir = new IO\Directory($dir->getPhysicalPath() . '/' . self::PROMPT_DIR_NAME);
+		if ($promptDir->isExists())
+		{
+			$promptFile = new IO\File($promptDir->getPhysicalPath() . '/' . $this->getPromptFileName($langId));
+			if (!$promptFile->isExists())
 			{
 				return; // template does not support this language
 			}
@@ -341,6 +429,7 @@ PHP;
 		}
 
 		$template = $this->replaceMessages($dir, $template, $langId);
+		$template = $this->replaceSystemPrompts($dir, $template, $langId);
 
 		if (!$template)
 		{
@@ -363,7 +452,31 @@ PHP;
 		$template['ACTIVE'] = 'N';
 		$template['TYPE'] = WorkflowTemplateType::Nodes->value;
 
-		$this->upsertTpl($tpl?->getId() ?? 0, $template);
+		$isNewInstall = $tpl === null;
+		$templateId = $this->upsertTpl($tpl?->getId() ?? 0, $template);
+
+		if ($templateId === null)
+		{
+			return; // upsert failed, do not fire lifecycle hook
+		}
+
+		$this->invokeLifecycleHook(
+			$installerInstance,
+			$isNewInstall ? 'onInstall' : 'onUpdate',
+			$templateId,
+		);
+	}
+
+	private function invokeLifecycleHook(NodesInstaller $installer, string $method, int $templateId): void
+	{
+		try
+		{
+			$installer->$method($templateId);
+		}
+		catch (\Throwable $e)
+		{
+			Application::getInstance()->getExceptionHandler()->writeToLog($e);
+		}
 	}
 
 	private function createInstallerInstance(?IO\FileEntry $installerFile): ?NodesInstaller
@@ -418,16 +531,94 @@ PHP;
 		return $template;
 	}
 
-	private function upsertTpl(int $id, array $data): void
+	private function replaceSystemPrompts(IO\DirectoryEntry $dir, array $template, string $langId): array
+	{
+		$promptFileName = $this->getPromptFileName($langId);
+		$prompts = $this->loadSystemPromptFile(
+			$dir->getPath() . '/' . self::PROMPT_DIR_NAME . '/' . $promptFileName
+		);
+
+		if (empty($prompts))
+		{
+			return $template;
+		}
+
+		$replace = static function (array &$item) use (&$replace, $prompts): void
+		{
+			$properties = $item['Properties'] ?? null;
+			$systemPrompt = is_array($properties) ? ($properties[self::SYSTEM_PROMPT_PROPERTY] ?? null) : null;
+
+			if (
+				is_string($systemPrompt)
+				&& str_starts_with(
+					$systemPrompt,
+					self::PROMPT_PLACEHOLDER_WRAPPER
+				)
+				&& str_ends_with(
+					$systemPrompt,
+					self::PROMPT_PLACEHOLDER_WRAPPER
+				)
+			)
+			{
+				$wrapperLength = strlen(self::PROMPT_PLACEHOLDER_WRAPPER);
+				$code = substr(
+					$systemPrompt,
+					$wrapperLength,
+					-$wrapperLength
+				);
+				if (isset($prompts[$code]))
+				{
+					$item['Properties'][self::SYSTEM_PROMPT_PROPERTY] = $prompts[$code];
+				}
+			}
+
+			foreach ($item as &$child)
+			{
+				if (is_array($child))
+				{
+					$replace($child);
+				}
+			}
+			unset($child);
+		};
+
+		$replace($template);
+
+		return $template;
+	}
+
+	private function loadSystemPromptFile(string $path): array
+	{
+		$file = new File($path);
+		if (!$file->isExists())
+		{
+			return [];
+		}
+
+		try
+		{
+			$prompts = Json::decode($file->getContents());
+		}
+		catch (ArgumentException $e)
+		{
+			return [];
+		}
+
+		return is_array($prompts) ? $prompts : [];
+	}
+
+	private function upsertTpl(int $id, array $data): ?int
 	{
 		if ($id > 0)
 		{
-			WorkflowTemplateTable::update($id, $data);
+			$result = WorkflowTemplateTable::update($id, $data);
+
+			return $result->isSuccess() ? $id : null;
 		}
-		else
-		{
-			WorkflowTemplateTable::add($data);
-		}
+
+		$result = WorkflowTemplateTable::add($data);
+
+		return $result->isSuccess() ? (int)$result->getId() : null;
 	}
 
 	private function getNodesDir(): string
@@ -442,5 +633,17 @@ PHP;
 		$nodesDir = $request->outputDir ?? $this->getNodesDir();
 
 		return "{$nodesDir}/{$request->section}/{$request->code}";
+	}
+
+	/**
+	 * @param string $langId
+	 * @return string
+	 */
+	private function getPromptFileName(string $langId): string
+	{
+		return in_array(strtolower($langId), self::RU_PROMPT_LANG_IDS, true)
+			? self::PROMPT_FILE_NAME_RU
+			: self::PROMPT_FILE_NAME_EN
+		;
 	}
 }

@@ -13,7 +13,7 @@ $MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_VALIDATOR_IS_STRING'] = 'Поле `#name#
 $MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_VALIDATOR_REQUIRE'] = 'Поле `#name#` обязательное в блоке #blockPosition# в элементе #itemPosition#.';
 $MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_VALIDATOR_IS_BOOL'] = 'Поле `#name#` должно быть булевым в блоке #blockPosition# в элементе #itemPosition#';
 
-$MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_TITLE_ITEM'] = 'Название';
+$MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_NAME_ITEM'] = 'Заголовок';
 $MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_DESCRIPTION_ITEM'] = 'Описание';
 $MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_DELIMITER_ITEM'] = 'Разделитель';
 $MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_CONSTANT_MENU'] = 'Константа';
@@ -32,3 +32,5 @@ $MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_ICON_ITEM'] = 'Иконка';
 $MESS['BIZPROC_CONSTANT_EMPTY_PROP'] = 'Не заполнено обязательное поле: #PROPERTY#';
 $MESS['BIZPROC_CONSTANT_FIELD_TYPE_UNKNOWN'] = 'В константе указан неизвестный тип поля';
 $MESS['BIZPROC_CONSTANT_UNKNOWN_ID'] = 'Переданы невалидные ID констант: #constantIdList#';
+
+$MESS['BIZPROC_SETUP_TEMPLATE_ACTIVITY_CONTENT_BLOCK_CONSTANTS'] = 'Константы: #count#';

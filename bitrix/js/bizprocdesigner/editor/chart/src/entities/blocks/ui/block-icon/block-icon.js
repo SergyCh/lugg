@@ -22,6 +22,7 @@ const ICON_BG_COLOR_CLASS_NAMES = {
 	bgColor_6: '--background-color-6',
 	bgColor_7: '--background-color-7',
 	bgColor_8: '--background-color-8',
+	bgColor_9: '--background-color-9',
 };
 
 const ICON_COLORS = {

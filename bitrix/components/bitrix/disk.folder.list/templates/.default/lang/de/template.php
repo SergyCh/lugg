@@ -1,5 +1,6 @@
 <?php
 $MESS["DISK_FOLDER_BTN_CREATE_FOLDER"] = "Erstellen";
+$MESS["DISK_FOLDER_ERROR_EMPTY_NAME_CREATE_FOLDER"] = "Geben Sie einen Ordnernamen ein.";
 $MESS["DISK_FOLDER_LABEL_NAME_CREATE_FOLDER"] = "Name";
 $MESS["DISK_FOLDER_LIST_BIZPROC_LABEL"] = "Workflows aktivieren";
 $MESS["DISK_FOLDER_LIST_BIZPROC_TITLE_MODAL"] = "Workflows konfigurieren";

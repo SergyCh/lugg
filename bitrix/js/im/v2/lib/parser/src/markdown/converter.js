@@ -7,7 +7,7 @@ import { createMarkdownNonce } from './utils/nonce.js';
 import { applyBlockRules } from './rules/block-rules.js';
 import { applyInlineRules, applyCellInlineRules, restoreInlineCode } from './rules/inline-rules.js';
 import { applyHtmlRules } from './rules/html-rules.js';
-import { convertLists, ListTagProtector, ORDERED_MARKER_SOURCE } from './rules/list-rules.js';
+import { convertLists, ListTagProtector } from './rules/list-rules.js';
 import { convertTables, TableMarkerProtector } from './rules/table-rules.js';
 
 // Fast-path: skip the whole pipeline when the text carries no Markdown-significant shape.
@@ -15,12 +15,7 @@ import { convertTables, TableMarkerProtector } from './rules/table-rules.js';
 // ([USER=…], [URL=…], [DISK=…]) which has no Markdown to convert. Instead each real shape
 // is matched precisely: link/image via "](", setext-H1 via "={3}", list bullets/ordered
 // markers via the line-anchored alternation, rules/setext-H2/table separators via "-{3}".
-// The ordered branch reuses ORDERED_MARKER_SOURCE, so this probe cannot let through a
-// marker convertLists would refuse anyway.
-const MARKDOWN_TRIGGER = new RegExp(
-	`[\\t!#&*+<>\\\\_\`|~]|\\]\\(|^[ \\t]*(?:-|${ORDERED_MARKER_SOURCE})[ \\t]|-{3}|={3}`,
-	'm',
-);
+const MARKDOWN_TRIGGER = /[\t!#&*+<>\\_`|~]|\]\(|^[ \t]*(?:-|\d+\.)[ \t]|-{3}|={3}/m;
 
 class MarkdownConverter
 {
@@ -30,9 +25,8 @@ class MarkdownConverter
 	 *
 	 * @param {string} text
 	 * @param {{codeProtector: CodeProtector, mentionProtector: MentionProtector, escapeHandler: EscapeHandler}} protectors
-	 * @param {{ looseFence?: boolean }} [options] Forwarded to CodeProtector.protect; looseFence
-	 *   captures multi-line "loose" fenced code as one [code] block. Both #convert and decodeInline
-	 *   enable it, so the two paths render such a block identically.
+	 * @param {{ looseFence?: boolean }} [options] Forwarded to CodeProtector.protect; looseFence is
+	 *   inline-only (decodeInline) and captures multi-line "loose" fenced code as one [code] block.
 	 * @returns {string}
 	 */
 	static #protectBase(text: string, protectors: Object, options: Object = {}): string
@@ -96,13 +90,12 @@ class MarkdownConverter
 	 * <img>.
 	 *
 	 * Code blocks are the deliberate exception: fenced (```/~~~, including the
-	 * "loose" multi-line form whose closing fence sits mid-line - protected on
-	 * both paths, see #convert), indented and legacy [code]...[/code] are
-	 * INTENTIONALLY rendered as one block code box (bx-im-message-content-code),
-	 * never as inline code. This mirrors the legacy [code] behavior and keeps a
-	 * pasted multi-line block from fragmenting into orphaned backticks + per-line
-	 * inline boxes. Single/double/triple-backtick single-line spans stay inline
-	 * code as before.
+	 * "loose" multi-line form whose closing fence sits mid-line), indented and
+	 * legacy [code]...[/code] are INTENTIONALLY rendered as one block code box
+	 * (bx-im-message-content-code), never as inline code. This mirrors the legacy
+	 * [code] behavior and keeps a pasted multi-line block from fragmenting into
+	 * orphaned backticks + per-line inline boxes. Single/double/triple-backtick
+	 * single-line spans stay inline code as before.
 	 *
 	 * Used for list items / table cells / headings / quotes / rules content of the
 	 * Copilot rich-answer constructor (Parser.decodeInlineText).
@@ -176,7 +169,7 @@ class MarkdownConverter
 		const listTagProtector = new ListTagProtector();
 		const protectors = { codeProtector, mentionProtector, escapeHandler };
 
-		text = MarkdownConverter.#protectBase(text, protectors, { looseFence: true });
+		text = MarkdownConverter.#protectBase(text, protectors);
 
 		text = convertTables(text, tableOptions);
 		text = convertLists(text, tableOptions);

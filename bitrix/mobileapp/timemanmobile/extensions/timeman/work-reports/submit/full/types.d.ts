@@ -1,18 +1,13 @@
-import type { FullReportToSend } from '../../api/types';
-import { LayoutWidget, PageManager } from '../../../../../../../../../mobile/dev/janative/api';
+import { FullReportToSend } from '../../api/types';
 
-type SheetHostWidget = PageManager | LayoutWidget;
-
-type FullReportBoxOptions = {
-	parentWidget?: SheetHostWidget;
-};
-
-type FullReportBoxOpenOptions = FullReportBoxOptions & {
+type FullReportBoxOpenOptions = {
 	prepareRequest?: () => Promise<void>;
+	parentWidget?: object;
 	dateReport?: Date;
 };
 
-type FullReportBoxOpenReportOptions = FullReportBoxOptions & {
+type FullReportBoxOpenReportOptions = {
+	parentWidget?: object;
 	reportToSend?: FullReportToSend;
 	onSent?: () => void;
 	dateReport?: Date;
@@ -22,25 +17,8 @@ type FullReportBoxFetchOptions = {
 	prepareRequest?: (() => Promise<void>) | null;
 };
 
-type SendReportParams = {
-	layoutWidget: LayoutWidget;
-	reportId: number;
-	onSent?: () => void;
-};
-
-type OpenSheetOptions = {
-	title: string;
-	component: (layoutWidget: LayoutWidget) => LayoutComponent;
-	height: number;
-};
-
 export {
-	LayoutWidget,
-	SheetHostWidget,
-	FullReportBoxOptions,
 	FullReportBoxOpenOptions,
 	FullReportBoxFetchOptions,
 	FullReportBoxOpenReportOptions,
-	SendReportParams,
-	OpenSheetOptions,
 };

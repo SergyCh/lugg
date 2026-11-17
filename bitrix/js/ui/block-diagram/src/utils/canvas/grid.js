@@ -5,6 +5,7 @@ import {
 	createBufferFromTypedArray,
 	convHex,
 } from './helpers';
+import { GRID_SUBDIVISION } from '../snap-to-grid';
 import type { CanvasStyleZoomStep } from '../../composables';
 
 export type GridOptions = {
@@ -21,8 +22,10 @@ export const GRID_DEFAULT_SIZE: number = 64;
 // the cross-fade shows duplicated lines. The step above 1.0 keeps the grid
 // detailing on zoom in: the cross-fade runs in the 0.99 - 2 band, above zoom 2 a
 // single level stays.
+// The finest level equals the snap step, so a snapped block lands on a line the
+// canvas actually draws instead of somewhere between two of them.
 export const GRID_DEFAULT_ZOOM_STEPS: Array<CanvasStyleZoomStep> = [
-	{ zoom: 2, size: GRID_DEFAULT_SIZE / 5 },
+	{ zoom: 2, size: GRID_DEFAULT_SIZE / GRID_SUBDIVISION },
 	{ zoom: 0.99, size: GRID_DEFAULT_SIZE },
 	{ zoom: 0.5, size: GRID_DEFAULT_SIZE * 5 },
 	{ zoom: 0.25, size: GRID_DEFAULT_SIZE * 25 },
@@ -384,10 +387,18 @@ export class Grid
 		);
 	}
 
+	// The context is the canvas's and outlives the grid on a rebinding, so everything built on
+	// it goes back here rather than with the context being put out.
 	destroy(): void
 	{
 		this.#gl.deleteProgram(this.#program);
 		this.#gl.deleteShader(this.#vertexShader);
 		this.#gl.deleteShader(this.#fragmentShader);
+		this.#gl.deleteBuffer(this.#gridPositionBuffer);
+
+		this.#program = null;
+		this.#vertexShader = null;
+		this.#fragmentShader = null;
+		this.#gridPositionBuffer = null;
 	}
 }

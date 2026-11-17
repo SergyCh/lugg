@@ -11,20 +11,10 @@ import {
 } from '../../../shared/types';
 
 import { SchemeItemType, SchemeViewGroupConfig, SchemeViewGroupKey } from '../ui/node-data-inspector/const';
-import {
-	DataTypeLabelMap,
-	type InspectorViewItemBase,
-	type InspectorViewItemData,
-	type InspectorViewItemType,
-} from '../../../entities/node-data-inspector';
-import { type LastRunValue } from '../../../shared/stores/node-data-inspector-store';
-
-import { formatLastValue } from './format-last-value';
-
-type LastValuesMap = { [expression: string]: LastRunValue };
+import { DataTypeLabelMap, type InspectorViewItemBase, type InspectorViewItemData } from '../../../entities/node-data-inspector';
 
 type NodeItem = {
-	type: InspectorViewItemType,
+	type: $Values<typeof SchemeItemType>,
 	text: string,
 	icon: string,
 	items: Array<InspectorViewItemData>,
@@ -50,28 +40,23 @@ const GroupPortLabels = {
 export function mapTemplateGroupsToView(items: {
 	templateItems: Array<TemplateDataTemplateGroup>,
 	incomingItems: Array<TemplateDataNodeGroup>,
-	filterItems: Array<TemplateDataNodeGroup>,
 	outgoingItems: Array<TemplateDataNodeGroup>
-}, ports: Array<Port>, lastValues: ?LastValuesMap = null): Array
+}, ports: Array<Port>): Array
 {
 	const templateSections = (Array.isArray(items?.templateItems) ? items.templateItems : [])
-		.map((group) => createTemplateSection(group, lastValues))
+		.map((group) => createTemplateSection(group))
 		.filter(Boolean)
 	;
 	const incomingNodes = (Array.isArray(items?.incomingItems) ? items.incomingItems : [])
-		.map((group) => createNodeItem(group, lastValues))
+		.map((group) => createNodeItem(group))
 		.filter(Boolean)
 	;
 	const areUntitledPorts = ports.every((port) => !port.title);
 	const groupedIncomingNodes = areUntitledPorts
 		? incomingNodes
 		: groupNodesByPort(incomingNodes, ports, GroupPortLabels.INCOMING);
-	const filterNodes = (Array.isArray(items?.filterItems) ? items.filterItems : [])
-		.map((group) => createNodeItem(group, lastValues))
-		.filter(Boolean)
-	;
 	const outgoingNodes = (Array.isArray(items?.outgoingItems) ? items.outgoingItems : [])
-		.map((group) => createNodeItem(group, lastValues))
+		.map((group) => createNodeItem(group))
 		.filter(Boolean)
 	;
 	const groupedOutgoingNodes = areUntitledPorts
@@ -84,7 +69,6 @@ export function mapTemplateGroupsToView(items: {
 			[...groupedIncomingNodes.values()],
 			SchemeViewGroupKey.INBOUND,
 		),
-		createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.FILTER], filterNodes, SchemeViewGroupKey.FILTER),
 		createGroup(
 			SchemeViewGroupConfig[SchemeViewGroupKey.OUTBOUND],
 			[...groupedOutgoingNodes.values()],
@@ -123,10 +107,10 @@ function groupNodesByPort(nodes: Array<NodeItem>, ports: Array<Port>, label: str
 	return groupedNodes;
 }
 
-function createTemplateSection(group: TemplateDataTemplateGroup, lastValues: ?LastValuesMap): ?Object
+function createTemplateSection(group: TemplateDataTemplateGroup): ?Object
 {
 	const title = getTemplateGroupTitle(group?.type);
-	const items = mapTemplateItems(group?.items ?? [], lastValues);
+	const items = mapTemplateItems(group?.items ?? []);
 
 	return createSection(title, items, group?.type);
 }
@@ -146,10 +130,10 @@ function getTemplateGroupTitle(type: ?string): string
 	return '';
 }
 
-function createNodeItem(nodeGroup: TemplateDataNodeGroup, lastValues: ?LastValuesMap): NodeItem | null
+function createNodeItem(nodeGroup: TemplateDataNodeGroup): NodeItem | null
 {
 	const nodeTitle = nodeGroup?.name ?? '';
-	const dataItems = mapTemplateItems(nodeGroup?.items ?? [], lastValues);
+	const dataItems = mapTemplateItems(nodeGroup?.items ?? []);
 
 	if (!nodeTitle || dataItems.length === 0)
 	{
@@ -206,10 +190,7 @@ function createSection(
 	};
 }
 
-function mapTemplateItems(
-	items: TemplateDataGeneralGroup | Array<TemplateDataItem>,
-	lastValues: ?LastValuesMap,
-): Array<InspectorViewItemData>
+function mapTemplateItems(items: TemplateDataGeneralGroup | Array<TemplateDataItem>): Array<InspectorViewItemData>
 {
 	return (Array.isArray(items) ? items : [])
 		.map((item) => {
@@ -218,17 +199,17 @@ function mapTemplateItems(
 				return {
 					...item,
 					text: item.name,
-					items: mapTemplateItems(item.items, lastValues),
+					items: item.items.map((i) => createDataItem(i)),
 				};
 			}
 
-			return createDataItem(item, lastValues);
+			return createDataItem(item);
 		})
 		.filter(Boolean)
 	;
 }
 
-function createDataItem(item: TemplateDataItem, lastValues: ?LastValuesMap): ?InspectorViewItemData
+function createDataItem(item: TemplateDataItem): ?InspectorViewItemData
 {
 	const title = item?.name ?? '';
 
@@ -237,16 +218,10 @@ function createDataItem(item: TemplateDataItem, lastValues: ?LastValuesMap): ?In
 		return null;
 	}
 
-	const expression = item?.computeValue ?? '';
-	const lastValue = formatLastValue(lastValues?.[expression]);
-
 	return {
 		type: SchemeItemType.DATA,
 		text: title,
 		dataType: DataTypeLabelMap[item?.type] ?? item?.type ?? '',
-		value: expression,
-		exampleValue: lastValue.text,
-		exampleValueItems: lastValue.items,
-		exampleValueMoreCount: lastValue.moreCount,
+		value: item?.computeValue ?? '',
 	};
 }

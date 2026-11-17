@@ -1,4 +1,5 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Maximale Anzahl der Anfragen überschritten. Versuchen Sie es später erneut.";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "KI-Anbieter ist nicht ausgewählt.";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "KI-Prompt ist nicht angegeben.";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_RETURN_TYPE"] = "Antwortformat ist nicht korrekt.";

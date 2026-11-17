@@ -14,13 +14,26 @@ class FileHandlerOperationResult
 	private function __construct(
 		private readonly ?string $value = null,
 		private readonly ?ErrorCollection $errorCollection = null,
+		private readonly ?string $redirectUrl = null,
+		private readonly ?string $component = null,
+		private readonly array $headers = [],
 	)
 	{
 	}
 
-	public static function createSuccess(string $value): static
+	public static function createSuccess(
+		string $value,
+		?string $redirectUrl = null,
+		?string $component = null,
+		array $headers = [],
+	): static
 	{
-		return new static($value);
+		return new static(
+			value: $value,
+			redirectUrl: $redirectUrl,
+			component: $component,
+			headers: $headers,
+		);
 	}
 
 	public static function createError(ErrorCollection $errorCollection): static
@@ -58,5 +71,20 @@ class FileHandlerOperationResult
 		}
 
 		return $this->errorCollection;
+	}
+
+	public function getRedirectUrl(): ?string
+	{
+		return $this->redirectUrl;
+	}
+
+	public function getComponent(): ?string
+	{
+		return $this->component;
+	}
+
+	public function getHeaders(): array
+	{
+		return $this->headers;
 	}
 }

@@ -9,6 +9,9 @@ use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 
+/**
+ * @deprecated This class is deprecated.
+ */
 final class OpenAction extends BaseAction
 {
 
@@ -51,7 +54,7 @@ final class OpenAction extends BaseAction
 			. 'openFrom=grid'
 		;
 
-		if (!MarketAccessManager::getInstance()->isDashboardAvailableByType($rawFields['TYPE']))
+		if (!MarketAccessManager::getInstance()->isDashboardAvailableByType($rawFields['TYPE'] ?? ''))
 		{
 			$this->onclick = "BX.UI.InfoHelper.show(\"limit_benefit_market_active\")";
 

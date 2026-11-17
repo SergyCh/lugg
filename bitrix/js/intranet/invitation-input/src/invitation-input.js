@@ -2,6 +2,7 @@ import { Cache, Dom, Tag, Validation, Loc, Extension, Type } from 'main.core';
 import { MemoryCache } from 'main.core.cache';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { TagSelector } from 'ui.entity-selector';
+import 'phone_number';
 import './style.css';
 import type { InvitationProvider } from './provider/invitation-provider';
 import { InvitationToGroup } from './provider/invitation-to-group';
@@ -152,6 +153,24 @@ export class InvitationInput extends EventEmitter
 		const invitationProvider = new InvitationToPortal(this.#getPreparedUserList());
 
 		return this.#invite(invitationProvider);
+	}
+
+	inviteToPortalWithDeliveryResult(invitations: Array): Promise
+	{
+		const invitationProvider = new InvitationToPortal([]);
+
+		return invitationProvider.inviteWithDeliveryResult(invitations);
+	}
+
+	showError(message: string): void
+	{
+		this.#removeErrorBlock();
+		this.#addErrorBlockByMessage(message);
+	}
+
+	clearError(): void
+	{
+		this.#removeErrorBlock();
 	}
 
 	inviteToDepartment(departmentIds: Array<number>): Promise
@@ -322,7 +341,7 @@ export class InvitationInput extends EventEmitter
 			return Loc.getMessage('INTRANET_INVITATION_INPUT_VALIDATION_MESSAGE');
 		}
 
-		return Loc.getMessage('INTRANET_INVITATION_INPUT_VALIDATION_MESSAGE_WITH_PHONE');
+		return Loc.getMessage('INTRANET_INVITATION_INPUT_VALIDATION_MESSAGE_WITH_PHONE_MSGVER_1');
 	}
 
 	#getEmptyValidationMessage(): string
@@ -395,6 +414,7 @@ export class InvitationInput extends EventEmitter
 				{
 					this.#setErrorStateForTag(tag);
 					this.#invalidPhoneNumbersTagIds.push(tag.getId());
+					this.#addErrorBlockByMessage(this.#getDefaultValidationMessage());
 				}
 				tag.render();
 			}).catch(() => {});
@@ -539,7 +559,6 @@ export class InvitationInput extends EventEmitter
 	{
 		return Tag.render`
 			<div class="intranet-invitation-input-error__wrapper">
-				<span class="ui-icon-set --warning"></span>
 				<span class="intranet-invitation-input-error__text">${message}</span>
 			</div>
 		`;

@@ -6,6 +6,7 @@ use Bitrix\Disk\Internal\Service\UnifiedLink\UniqueCodeBackfiller;
 use Bitrix\Disk\Internals\Entity\ModelSynchronizer;
 use Bitrix\Disk\Internals\Error\Error;
 use Bitrix\Disk\Internals\ObjectNameService;
+use Bitrix\Disk\Internals\ObjectOptionsTable;
 use Bitrix\Disk\Internals\ObjectPathTable;
 use Bitrix\Disk\Internals\ObjectTable;
 use Bitrix\Disk\Internals\SharingTable;
@@ -86,6 +87,7 @@ abstract class BaseObject extends Internals\Model implements \JsonSerializable
 	protected $deleteUser;
 	/** @var string|null */
 	protected $uniqueCode;
+	protected ?array $objectOptions = null;
 
 	/**
 	 * Returns the fully qualified name of table class which belongs to current model.
@@ -540,6 +542,15 @@ abstract class BaseObject extends Internals\Model implements \JsonSerializable
 
 		$data['OBJECT_ID'] = $this->id;
 
+		$parent = $this->getParent();
+		if ($parent && SpecificFolder::isSpecificFolder($parent, [SpecificFolder::CODE_FOR_MAIL_ATTACHMENTS]))
+		{
+			// Invariant: links to objects inside the mail attachments folder always keep
+			// their settings locked. The client-supplied CAN_EDIT_SETTINGS is ignored so the
+			// flag cannot be reset on link re-creation or by passing an explicit value in the request.
+			$data['CAN_EDIT_SETTINGS'] = false;
+		}
+
 		$addResult = ExternalLink::add($data, $this->errorCollection);
 
 		if ($addResult)
@@ -555,6 +566,7 @@ abstract class BaseObject extends Internals\Model implements \JsonSerializable
 	 * Returns external links by file.
 	 * @param array $parameters Parameters.
 	 * @return ExternalLink[]
+	 * @deprecated
 	 */
 	public function getExternalLinks(array $parameters = array())
 	{
@@ -1680,6 +1692,80 @@ abstract class BaseObject extends Internals\Model implements \JsonSerializable
 	public function makeObjectEvent(string $category, array $data = []): ObjectEvent
 	{
 		return new ObjectEvent($this, $category, $data);
+	}
+
+	public function getObjectOptions(): array
+	{
+		if (is_null($this->objectOptions))
+		{
+			$options = [
+				ObjectOptionsTable::NAME_ALLOW_DOWNLOAD_ON_READ => true,
+				ObjectOptionsTable::NAME_ALLOW_MANAGE_PUBLIC_ACCESS_ON_READ => true,
+			];
+
+			$items = ObjectOptionsTable::getList([
+				'select' => ['NAME', 'VALUE'],
+				'filter' => ['=OBJECT_ID' => $this->getId()],
+			]);
+
+			$items = $items->fetchAll();
+
+			foreach ($items as $item)
+			{
+				if (array_key_exists($item['NAME'], $options) && $item['VALUE'])
+				{
+					$options[$item['NAME']] = json_decode($item['VALUE']);
+				}
+			}
+
+			$this->objectOptions = $options;
+		}
+
+		return $this->objectOptions;
+	}
+
+	public function isAllowManagePublicAccessOnRead(): bool
+	{
+		return (bool)$this->getObjectOptions()[ObjectOptionsTable::NAME_ALLOW_MANAGE_PUBLIC_ACCESS_ON_READ];
+	}
+
+	public function canManageExternalLink(SecurityContext $securityContext): bool
+	{
+		if (!$this->canRead($securityContext))
+		{
+			return false;
+		}
+
+		return $this->canUpdate($securityContext) || $this->isAllowManagePublicAccessOnRead();
+	}
+
+	public function setObjectOption($name, $value): self
+	{
+		$options = [
+			ObjectOptionsTable::NAME_ALLOW_DOWNLOAD_ON_READ,
+			ObjectOptionsTable::NAME_ALLOW_MANAGE_PUBLIC_ACCESS_ON_READ,
+		];
+		if (!in_array($name, $options))
+		{
+			throw new \Bitrix\Main\ArgumentException("Option is not allowed", "name");
+		}
+
+		$items = ObjectOptionsTable::getList([
+			'filter' => [
+				'=OBJECT_ID' => $this->getId(),
+				'=NAME' => $name,
+			],
+		]);
+		$item = $items->fetchObject();
+		if (!$item)
+		{
+			$item = new \Bitrix\Disk\Internals\EO_ObjectOptions();
+			$item->setObjectId($this->getId());
+			$item->setName($name);
+		}
+		$item->setValue(json_encode($value));
+		$item->save();
+		return $this;
 	}
 
 	/**

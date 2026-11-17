@@ -8,10 +8,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const MODULE_ID = 'im';
 	const CONTEXT_KEY = 'currentChat';
 	class ChatPageContextManager {
-		static #instance = null;
-		#unwatch = null;
+		static #instance;
 		static init() {
-			ChatPageContextManager.getInstance().subscribe();
+			ChatPageContextManager.getInstance();
 		}
 		static getInstance() {
 			if (!ChatPageContextManager.#instance) {
@@ -19,26 +18,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return ChatPageContextManager.#instance;
 		}
-		static reset() {
-			if (ChatPageContextManager.#instance) {
-				ChatPageContextManager.#instance.#dispose();
-			}
-			ChatPageContextManager.#instance = null;
+		constructor() {
+			this.#subscribe();
 		}
-		subscribe() {
+		#subscribe() {
 			const watcher = (state, getters) => {
 				const layout = getters['application/getLayout'];
 				const chat = layout.entityId ? getters['chats/get'](layout.entityId) : null;
 				return [layout.name, layout.entityId, chat?.inited ? '1' : '0', chat?.type ?? '', chat?.name ?? '', chat?.entityLink?.id ?? ''].join('|');
 			};
-			this.#unwatch?.();
-			this.#unwatch = im_v2_application_core.Core.getStore().watch(watcher, () => this.#syncContext());
+			im_v2_application_core.Core.getStore().watch(watcher, () => this.#syncContext());
 			this.#syncContext();
-		}
-		#dispose() {
-			this.#unwatch?.();
-			this.#unwatch = null;
-			ui_pageContext.PageContext.delete(MODULE_ID, CONTEXT_KEY);
 		}
 		#syncContext() {
 			const layout = im_v2_application_core.Core.getStore().getters['application/getLayout'];

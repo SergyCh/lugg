@@ -3,7 +3,7 @@
 $MESS['DISK_EDITOR_VIBEOFFICE_FAILOVER_RECOVERED'] = 'Соединение с документом восстановлено.';
 $MESS['DISK_EDITOR_VIBEOFFICE_FAILOVER_FAILED'] = 'Не удалось восстановить соединение с документом. Попробуйте перезагрузить страницу.';
 $MESS['DISK_EDITOR_VIBEOFFICE_SESSION_REVOKED'] = 'Доступ к документу был отозван.';
-$MESS['DISK_EDITOR_VIBEOFFICE_SESSION_EXPIRED'] = 'Редактирование завершено. Документ откроется для просмотра';
+$MESS['DISK_EDITOR_VIBEOFFICE_SESSION_EXPIRED'] = 'Сессия редактирования истекла. Страница будет перезагружена.';
 $MESS['DISK_EDITOR_VIBEOFFICE_ERR_API_JS_LOAD_FAILED'] = 'Не удалось загрузить редактор. Проверьте соединение и попробуйте перезагрузить страницу.';
 $MESS['DISK_EDITOR_VIBEOFFICE_ERR_EDITOR_CREATE_FAILED'] = 'Не удалось запустить редактор. Попробуйте перезагрузить страницу.';
 $MESS['DISK_EDITOR_VIBEOFFICE_ERR_INVALID_OPEN_CONFIG'] = 'Не удалось открыть документ: некорректная конфигурация редактора. Попробуйте открыть файл заново.';
@@ -15,8 +15,3 @@ $MESS['DISK_EDITOR_VIBEOFFICE_ERR_DS_ERROR'] = 'В работе редактор
 $MESS['DISK_EDITOR_VIBEOFFICE_ERR_GENERIC'] = 'При работе с документом произошла ошибка. Попробуйте перезагрузить страницу.';
 $MESS['DISK_EDITOR_VIBEOFFICE_VIEW_NON_ACTUAL_VERSION'] = 'Документ "#NAME#" был изменен. Автор изменений: #USER_NAME#. Чтобы получить актуальную версию документа, откройте его снова или нажмите <span data-refresh-btn>"Обновить"</span>.';
 $MESS['DISK_EDITOR_VIBEOFFICE_VIEW_NON_ACTUAL_VERSION_NO_NAME'] = 'Документ "#NAME#" был изменен. Чтобы получить актуальную версию документа, откройте его снова или нажмите <span data-refresh-btn>"Обновить"</span>.';
-$MESS['DISK_EDITOR_VIBEOFFICE_RENAME_FAILED'] = 'Не удалось переименовать документ';
-$MESS['DISK_EDITOR_VIBEOFFICE_CONFLICT'] = 'Документ изменён вне редактора. Изменения из этой вкладки сохранены в отдельной копии';
-$MESS['DISK_EDITOR_VIBEOFFICE_EDIT_RIGHTS_DENIED'] = 'Недостаточно прав, чтобы редактировать документ. Возможно, доступ изменился';
-$MESS['DISK_EDITOR_VIBEOFFICE_EDIT_TRANSITION_UNAVAILABLE'] = 'Сейчас перейти к редактированию нельзя';
-$MESS['DISK_EDITOR_VIBEOFFICE_RENAMED_TO'] = 'Документ переименован в "#NAME#"';

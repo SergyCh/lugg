@@ -13,15 +13,15 @@ import {
 	RightsSection,
 	AppearanceSection,
 	PrivacySection,
+	ChatMemberDiffManager,
 } from 'im.v2.component.content.chat-forms.elements';
 import { EmptyAvatarType } from 'im.v2.component.elements.avatar';
-import { PopupType, ChatType, EventType, SidebarDetailBlock, type UserRole, type ChatTypeItem } from 'im.v2.const';
+import { PopupType, ChatType, EventType, SidebarDetailBlock, type UserRole, type ChatTypeItem, type SelectorEntityItem } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { showExitUpdateChatConfirm } from 'im.v2.lib.confirm';
 import { type ImModelChat } from 'im.v2.model';
 import { ChatService } from 'im.v2.provider.service.chat';
 
-import { ChatMemberDiffManager } from '../../classes/chat-member-diff-manager';
 import { getCollapsedUsersElement, type TagSelectorElement } from '../../helpers/get-collapsed-users-element';
 
 type UserRoleItem = $Keys<typeof UserRole>;
@@ -117,7 +117,7 @@ export const ChannelUpdating = {
 	},
 	methods:
 	{
-		onMembersChange(currentTags: [string, number | string][])
+		onMembersChange(currentTags: SelectorEntityItem[])
 		{
 			this.chatMembers = currentTags;
 		},
@@ -133,21 +133,9 @@ export const ChannelUpdating = {
 		{
 			this.settings.description = description;
 		},
-		onManageUsersAddChange(newValue: UserRoleItem)
+		onRightChange({ name, value }: { name: string, value: UserRoleItem })
 		{
-			this.rights.manageUsersAdd = newValue;
-		},
-		onManageUsersDeleteChange(newValue: UserRoleItem)
-		{
-			this.rights.manageUsersDelete = newValue;
-		},
-		onManageUiChange(newValue: UserRoleItem)
-		{
-			this.rights.manageUi = newValue;
-		},
-		onManageMessagesChange(newValue: UserRoleItem)
-		{
-			this.rights.manageMessages = newValue;
+			this.rights[name] = value;
 		},
 		onChatTypeChange(isAvailableInSearch: boolean)
 		{
@@ -313,10 +301,7 @@ export const ChannelUpdating = {
 					:manageMessages="rights.manageMessages"
 					@ownerChange="onOwnerChange"
 					@managersChange="onManagersChange"
-					@manageUsersAddChange="onManageUsersAddChange"
-					@manageUsersDeleteChange="onManageUsersDeleteChange"
-					@manageUiChange="onManageUiChange"
-					@manageMessagesChange="onManageMessagesChange"
+					@rightChange="onRightChange"
 				/>
 			</template>
 		</div>

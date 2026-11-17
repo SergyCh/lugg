@@ -1,24 +1,45 @@
 jn.define('call/calls/controller', (require, exports, module) => {
 	const { AnalyticsEvent } = require('analytics');
-	const { Analytics, DialogType, EventType, ConnectionType } = require('call/const');
+	const {
+		Analytics,
+		DialogType,
+		EventType,
+		ConnectionType,
+		CallError,
+		CallStatus,
+	} = require('call/const');
 	const { CallLayout } = require('call/calls/layout');
 	const { PlainCall } = require('call/calls/plain');
 	const { PlainCallJwt } = require('call/calls/plain-jwt');
 	const { BitrixCallJwt } = require('call/calls/bitrix-jwt');
 	const { CallMenu } = require('call/calls/menu');
 	const { DeviceAccessError, CallJoinedElseWhereError, CallStub } = require('call/calls/engine');
+	const { stuckCallFinishTracker } = require('call/calls/stuck-call-finish-tracker');
 	const { CallSettingsManager } = require('call/settings-manager');
 	const { Notification } = require('im/messenger/lib/ui/notification');
 	const { Theme } = require('im/lib/theme');
 	const { Icon } = require('assets/icons');
 	const { Loc } = require('loc');
 	const { Tourist } = require('tourist');
-	const { Toast } = require('native/notify');
 
 	const pathToExtension = `${currentDomain}/bitrix/mobileapp/callmobile/extensions/call/calls/controller/`;
-	const DEFAULT_DEVICE = 'speaker';
+	const AUDIO_DEVICE = Object.freeze({
+		BLUETOOTH: 'bluetooth',
+		WIRED: 'wired',
+		RECEIVER: 'receiver',
+		SPEAKER: 'speaker',
+		NONE: 'none',
+	});
+
+	const DEFAULT_DEVICE = AUDIO_DEVICE.SPEAKER;
 
 	const CAMERA_BUTTON_CLICK_THROTTLE_DELAY = 500;
+	const ANSWER_CONNECTION_TIMEOUT_MS = 8000;
+
+	const IS_ANDROID = device.platform === 'android';
+	const IS_IOS = device.platform === 'iOS';
+
+	const LARGE_CALL_ERROR = 'largeCallsRejection';
 
 	class CallController
 	{
@@ -41,6 +62,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					if (this._currentCall != call)
 					{
 						BX.postComponentEvent('CallEvents::hasActiveCall', [!!call], 'communication');
+						window.callEngine?.setHasActiveCall?.(!!call);
+
 						this._currentCall = call;
 					}
 				},
@@ -54,6 +77,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			this.callInviteTime = null;
 			this.callDeclineTimeout = 35000;
+			this.answerConnectionTimeout = null;
+			this.poorConnectionWarningShown = false;
 
 			this.ignoreJoinAnalyticsEvent = false;
 			this.ignoreLeaveAnalyticsEvent = false;
@@ -65,6 +90,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.onCallUserMicrophoneStateHandler = this.onCallUserMicrophoneState.bind(this);
 			this.onCallUserScreenStateHandler = this.onCallUserScreenState.bind(this);
 			this.onCallUserVideoPausedHandler = this.onCallUserVideoPaused.bind(this);
+			this.onCallUserCameraStateHandler = this.onCallUserCameraState.bind(this);
 			this.onCallUsersLimitExceededHandler = this.onCallUsersLimitExceeded.bind(this);
 			this.onCallUserVoiceStartedHandler = this.onCallUserVoiceStarted.bind(this);
 			this.onCallUserVoiceStoppedHandler = this.onCallUserVoiceStopped.bind(this);
@@ -136,7 +162,11 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this._nativeAnsweredAction = null;
 			this.ignoreNativeCallAnswer = false;
 
+			this.answeredElsewhereCalls = new Set();
+
 			this.onProximitySensorDebounced = CallUtil.debounce(this.onProximitySensor.bind(this), 500);
+
+			this.guestIdentifiedSubscribed = false;
 			this.init();
 
 			this.isAppPaused = false;
@@ -151,6 +181,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			BX.addCustomEvent('onCallInvite', this.onCallInvite.bind(this));
 			// new incoming call (from CallEngine)
 			BX.addCustomEvent('CallEvents::incomingCall', this.onIncomingCall.bind(this));
+			BX.addCustomEvent('onPullEvent-call', this.onPullSelfAnswerElsewhere.bind(this));
 			BX.addCustomEvent(EventType.callMobile.chatUserChanged, this.onChatUserChanged.bind(this));
 
 			// try join existing call (from chat)
@@ -160,6 +191,12 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			BX.addCustomEvent('onAppPaused', this.onAppPaused.bind(this));
 			BX.addCustomEvent('ImRecent::counter::messages', this.onImMessagesCounter.bind(this));
 			BX.addCustomEvent(EventType.imMobile.setCurrentUser, this.onSetCurrentUser.bind(this));
+
+			if (!this.guestIdentifiedSubscribed)
+			{
+				BX.addCustomEvent(EventType.imMobile.guestIdentified, this.onGuestIdentified.bind(this));
+				this.guestIdentifiedSubscribed = true;
+			}
 
 			BX.PULL.subscribe({
 				type: 'server',
@@ -412,8 +449,18 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			if (!dialogId)
 			{
 				CallUtil.error('Can not start call. No userId or dialogId in event');
-				navigator.notification.alert(BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', 'E001'));
+				this.__createErrorControlToast(
+					BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', 'E001'),
+				);
 
+				return;
+			}
+
+			if (CallUtil.getIsLargeRoom(e.chatData.chatId)
+				&& !CallSettingsManager.isLargeMobileCallEnabled
+			)
+			{
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_LARGE_ROOM_NOT_SUPPORTED'));
 				return;
 			}
 
@@ -437,7 +484,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					userCounter: chatData.userCounter
 			};
 
-			this.startCall(dialogId, e.video, dialogData, userData);
+			const invitePeriod = e.invitePeriod || null;
+			this.startCall(dialogId, e.video, dialogData, userData, { invitePeriod, pendingToast: e.pendingToast });
 		}
 
 		maybeShowLocalVideo(show)
@@ -489,8 +537,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 		}
 
-		startCall(dialogId, isVideoEnabled, associatedDialogData = {}, userData = {})
+		startCall(dialogId, isVideoEnabled, associatedDialogData = {}, userData = {}, options = {})
 		{
+			const { invitePeriod, pendingToast } = options;
+			this.pendingToast = pendingToast ?? null;
 			console.log('CallController.startCall', dialogId, isVideoEnabled, associatedDialogData);
 			if (!CallUtil.isDeviceSupported())
 			{
@@ -564,7 +614,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			if (!isLegacyCall && !CallUtil.isJwtCallsSupported())
 			{
 				CallUtil.error(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'));
-				navigator.notification.alert(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'));
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'), true);
 				this.clearEverything();
 
 				return;
@@ -578,12 +628,13 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					this.maybeShowLocalVideo(isVideoEnabled);
 
 					return this.openCallView({
-						status: 'outgoing',
+						status: CallStatus.outgoing,
 						isGroupCall: isGroupChat,
 						associatedEntityName: associatedDialogData.name,
 						associatedEntityAvatar: associatedDialogData.avatar,
 						associatedEntityAvatarColor: associatedDialogData.avatarColor,
 						cameraState: isVideoEnabled,
+						isVideoCall: isVideoEnabled,
 						chatCounter: this.chatCounter,
 						copilotAvailable: CallUtil.isAIServiceEnabled(associatedDialogData.type === 'videoconf'),
 						copilotEnabled: false, // will be changed after the backend's response
@@ -608,6 +659,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						videoEnabled: Boolean(isVideoEnabled),
 						joinExisting: isGroupChat,
 						chatInfo: associatedDialogData,
+						invitePeriod,
 					};
 
 					return isLegacyCall
@@ -618,6 +670,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						console.log('startCall.BitrixDev.createCall.createResult', createResult);
 
 						this.currentCall = createResult.call;
+
 						this.bindCallEvents();
 						if (!this.callView)
 						{
@@ -678,7 +731,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 							this.ignoreJoinAnalyticsEvent = true;
 
 							this.callView.setState({
-								status: 'call',
+								status: CallStatus.call,
 							});
 
 							this.currentCall.setVideoEnabled(this.localVideoRequired);
@@ -700,16 +753,19 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						}
 						else if (error instanceof CallJoinedElseWhereError)
 						{
-							navigator.notification.alert(BX.message('MOBILE_CALL_ALREADY_JOINED'));
+							this.__createErrorControlToast(BX.message('MOBILE_CALL_ALREADY_JOINED'), true);
 							errorCode = error.name;
 						}
-						else if ('code' in error && error.code === 'ALREADY_FINISHED')
+						else if ('code' in error && error.code === CallError.alreadyFinished)
 						{
-							navigator.notification.alert('MOBILE_CALL_ALREADY_FINISHED');
+							this.__createErrorControlToast(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'), true);
 						}
 						else
 						{
-							navigator.notification.alert(BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', `${error.code}`));
+							this.__createErrorControlToast(
+								BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', String(error.code)),
+								true,
+							);
 						}
 
 						this.sendStartCallErrorAnalytics(errorCode);
@@ -726,12 +782,13 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				this.maybeShowLocalVideo(isVideoEnabled);
 
 				return this.openCallView({
-					status: 'outgoing',
+					status: CallStatus.outgoing,
 					isGroupCall: isGroupChat,
 					associatedEntityName: associatedDialogData.name,
 					associatedEntityAvatar: associatedDialogData.avatar,
 					associatedEntityAvatarColor: associatedDialogData.avatarColor,
 					cameraState: isVideoEnabled,
+					isVideoCall: isVideoEnabled,
 					chatCounter: this.chatCounter,
 					copilotAvailable: CallUtil.isAIServiceEnabled(false),
 					copilotEnabled: false,
@@ -752,6 +809,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					videoEnabled: Boolean(isVideoEnabled),
 					joinExisting: isGroupChat,
 					chatInfo: associatedDialogData,
+					invitePeriod,
 				};
 
 				return isLegacyCall
@@ -811,7 +869,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						);
 
 						this.callView.setState({
-							status: 'call',
+							status: CallStatus.call,
 						});
 
 						this.currentCall.answer({
@@ -830,12 +888,12 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					}
 					else if (error instanceof CallJoinedElseWhereError)
 					{
-						navigator.notification.alert(BX.message('MOBILE_CALL_ALREADY_JOINED'));
+						this.__createErrorControlToast(BX.message('MOBILE_CALL_ALREADY_JOINED'), true);
 						errorCode = error.name;
 					}
-					else if ('code' in error && error.code === 'ALREADY_FINISHED')
+					else if ('code' in error && error.code === CallError.alreadyFinished)
 					{
-						navigator.notification.alert('MOBILE_CALL_ALREADY_FINISHED');
+						this.__createErrorControlToast(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'), true);
 					}
 					else if (errorCode === 'user_is_busy')
 					{
@@ -843,7 +901,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					}
 					else
 					{
-						navigator.notification.alert(BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', `${error.code}`));
+						this.__createErrorControlToast(
+							BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', String(error.code)),
+							true,
+						);
 					}
 
 					if (errorCode !== 'user_is_busy')
@@ -888,9 +949,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 
 			isLegacyCall = CallUtil.isLegacyCall(provider, call?.scheme);
-			if (!isLegacyCall && !CallUtil.isJwtCallsSupported()) {
+			if (!isLegacyCall && !CallUtil.isJwtCallsSupported())
+			{
 				CallUtil.error(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'));
-				navigator.notification.alert(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'));
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'), true);
 				this.clearEverything();
 
 				return;
@@ -922,6 +984,12 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					: callEngine.getJwtCallWithId(callInfo.callUuid, callConfig);
 			}).then((result) => {
 				this.currentCall = result.call;
+
+				if (this.#isLargeCallBlocked(this.currentCall.connectionData?.roomType))
+				{
+					return Promise.reject(LARGE_CALL_ERROR);
+				}
+
 				device.setIdleTimerDisabled(true);
 				this.changeProximitySensorStatus(true);
 
@@ -931,7 +999,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				return this.openCallView({
 					status,
 					chatCounter: this.chatCounter,
-					isGroupCall: true, // it's impossible to join any other call but the group one
+					isGroupCall: isGroupChat,
 					associatedEntityName: this.currentCall.associatedEntity.name,
 					associatedEntityAvatar: this.currentCall.associatedEntity.avatar ? CallUtil.makeAbsolute(this.currentCall.associatedEntity.avatar) : '',
 					associatedEntityAvatarColor: this.currentCall.associatedEntity.avatarColor,
@@ -939,47 +1007,84 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					copilotEnabled: this.currentCall.isCopilotActive,
 				});
 			}).then(() => {
-				// call could have been finished by this moment
-				if (!this.currentCall)
-				{
-					this.clearEverything();
+				this.#runWithCurrentCallGuard(() => {
+					this.bindViewEvents();
+					this.callView.setUserStates(this.currentCall.getUsersStates());
 
-					return;
-				}
+					if (this.currentCall.associatedEntity.userCounter > this.getMaxActiveMicrophonesCount())
+					{
+						//this.currentCall.setMuted(true);
+						//this.callView.setMuted(true);
+						this.muteMicDevice(true);
+					}
 
-				this.bindViewEvents();
-				this.callView.setUserStates(this.currentCall.getUsersStates());
+					if (isLegacyCall)
+					{
+						CallUtil.getUsers(this.currentCall.id, this.getCallUsers(true)).then(
+							(userData) => this.callView.setUserData(userData),
+						);
+					}
+					this.callView.updateTotalUsersCount(callInfo.associatedEntity.userCounter);
+					this.bindCallEvents();
 
-				if (this.currentCall.associatedEntity.userCounter > this.getMaxActiveMicrophonesCount())
-				{
-					//this.currentCall.setMuted(true);
-					//this.callView.setMuted(true);
-					this.muteMicDevice(true);
-				}
-
-				if (isLegacyCall)
-				{
-					CallUtil.getUsers(this.currentCall.id, this.getCallUsers(true)).then(
-						(userData) => this.callView.setUserData(userData),
-					);
-				}
-				this.callView.updateTotalUsersCount(callInfo.associatedEntity.userCounter);
-				this.bindCallEvents();
-
-				this.currentCall.answer({
-					useVideo: isVideoEnabled,
+					this.currentCall.answer({
+						useVideo: isVideoEnabled,
+					});
 				});
 			})
 				.catch((error) => {
 					CallUtil.error(error);
 					let errorCode = error?.code;
-					if (errorCode && (errorCode === 'ALREADY_FINISHED') || error?.errorCode === 1)
+					if (
+						(errorCode && errorCode === CallError.alreadyFinished)
+						|| error?.errorCode === BX.Call.ErrorPreventingReconnection.CanNotCreateRoom
+						|| error?.errorCode === BX.Call.ErrorPreventingReconnection.RoomNotFound
+					)
 					{
-						navigator.notification.alert(BX.message('MOBILE_CALL_ALREADY_FINISHED'));
+						// Stuck call: the media room is gone. Finish it on the PHP side
+						// with silent=Y (no chat spam) and drop the recent card locally.
+						// Debounce via stuckCallFinishTracker: delay the REST so a
+						// concurrent Pull `Call::finish` can cancel it before it hits
+						// the server. Engine pull handler calls
+						// stuckCallFinishTracker.cancelPending(id, uuid) on arrival.
+						const finishData = { silent: 'Y' };
+						if (callInfo.callId)
+						{
+							finishData.callId = callInfo.callId;
+						}
+						if (callInfo.callUuid)
+						{
+							finishData.callUuid = callInfo.callUuid;
+						}
+						if (finishData.callId || finishData.callUuid)
+						{
+							stuckCallFinishTracker.scheduleFinish(
+								finishData.callId,
+								finishData.callUuid,
+								() => callEngine.getRestClient()
+									.callMethod('call.CallManager.finish', finishData)
+									.catch((e) => CallUtil.error('call.CallManager.finish failed', e)),
+							);
+
+							const callFields = {
+								id: callInfo.callId,
+								uuid: callInfo.callUuid,
+								provider,
+								associatedEntity: callInfo.associatedEntity,
+							};
+							BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.recent');
+							BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.messenger');
+						}
+
+						this.__createErrorControlToast(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'));
+					}
+					else if (error === LARGE_CALL_ERROR)
+					{
+						this.__createErrorControlToast(BX.message('MOBILE_CALL_LARGE_ROOM_NOT_SUPPORTED'));
 					}
 					else if (error instanceof CallJoinedElseWhereError)
 					{
-						navigator.notification.alert(BX.message('MOBILE_CALL_ALREADY_JOINED'));
+						this.__createErrorControlToast(BX.message('MOBILE_CALL_ALREADY_JOINED'));
 						errorCode = error.name;
 					}
 					else if (error instanceof DeviceAccessError)
@@ -989,7 +1094,9 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					}
 					else
 					{
-						navigator.notification.alert(BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', `${error.code}`));
+						this.__createErrorControlToast(
+							BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', String(error.code)),
+						);
 					}
 
 					const analyticsCallId = isLegacyCall
@@ -997,6 +1104,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						: callInfo.callUuid
 					;
 					this.sendJoinCallErrorAnalytics(errorCode, analyticsCallId);
+					this.clearEverything();
 				});
 		}
 
@@ -1008,6 +1116,26 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			if (!this.canCallBeAnswered(newCall, e.ignoreCallTimeout))
 			{
+				return;
+			}
+
+			// Mark is auto-cleared by TTL in onPullSelfAnswerElsewhere (~5s) — that's how
+			// race (initial invite right after self-answer) is told apart from a manual
+			// re-invite into the same callUuid: race lives in the TTL window, manual
+			// re-invite happens later when the mark is already gone.
+			if (
+				(newCall?.uuid && this.answeredElsewhereCalls.has(newCall.uuid))
+				|| (e.callUuid && this.answeredElsewhereCalls.has(e.callUuid))
+				|| (newCall?.id && this.answeredElsewhereCalls.has(String(newCall.id)))
+				|| (e.callId && this.answeredElsewhereCalls.has(String(e.callId)))
+			)
+			{
+				return;
+			}
+
+			if (e.isAlreadyInCall && !e.isActiveCallPlatformIsMobile)
+			{
+				CallUtil.warn('User alredy in call at another device');
 				return;
 			}
 
@@ -1139,7 +1267,16 @@ jn.define('call/calls/controller', (require, exports, module) => {
 								this.currentCall.repeatAnswerEvents();
 
 								CallUtil.warn('checking self state');
-								callEngine.getRestClient().callMethod('call.CallManager.getUserState', { callId: this.currentCall.id }).then((response) => {
+								const userStateParams = {};
+								if (this.currentCall.id)
+								{
+									userStateParams.callId = this.currentCall.id;
+								}
+								if (this.currentCall.uuid)
+								{
+									userStateParams.callUuid = this.currentCall.uuid;
+								}
+								callEngine.getRestClient().callMethod('call.CallManager.getUserState', userStateParams).then((response) => {
 									const data = response.data();
 									const myState = data.STATE;
 
@@ -1149,9 +1286,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 									}
 								}).catch((response) => {
 									CallUtil.error(response);
-									if (Application.isBackground())
+									const errorCode = response?.answer?.error;
+									if (errorCode === 'access_denied' || errorCode === 'call_not_found' || errorCode === 'unknown_call_user')
 									{
-										Application.isBackground();
+										this.clearEverything();
 									}
 								});
 							}
@@ -1176,6 +1314,18 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				isGroupCall: provider !== BX.Call.Provider.Plain,
 			}).then(() => {
 				CallUtil.warn('showIncomingCall success');
+
+				const call = this.currentCall;
+				if (this.hasIncomingCallHider(call))
+				{
+					call.scheduleIncomingCallHiding().then(() => {
+						if (this.currentCall?.uuid === call.uuid)
+						{
+							this.declineCall();
+						}
+					});
+				}
+
 				if (this.currentCall && e.autoAnswer)
 				{
 					CallUtil.warn('auto-answer A');
@@ -1215,28 +1365,53 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			const needToRequestToken = !isLegacyCall && !tokenManager.getTokenCached(this.currentCall.associatedEntity.chatId);
 			const callTokenPromise = needToRequestToken ? tokenManager.getToken(this.currentCall.associatedEntity.chatId) : Promise.resolve();
 
+			const call = this.currentCall;
+			if (this.hasIncomingCallHider(call))
+			{
+				this.currentCall.cancelIncomingCallHiding();
+			}
+
+			this.startAnswerConnectionTimeout();
+
 			callTokenPromise.then(() => {
+				if (!this.currentCall)
+				{
+					throw { code: CallError.alreadyFinished };
+				}
+
 				return isLegacyCall ? Promise.resolve() : CallUtil.getCallConnectionDataById(this.currentCall.uuid);
 			}).then((response) => {
-				if (!isLegacyCall)
+				this.#runWithCurrentCallGuard(() => {
+					if (!isLegacyCall)
+					{
+						this.currentCall.setConnectionData({
+							mediaServerUrl: response.result.mediaServerUrl,
+							roomData: response.result.roomData,
+							roomType: response.result.roomType,
+						});
+					}
+				});
+
+				if (this.#isLargeCallBlocked(response.result.roomType))
 				{
-					this.currentCall.setConnectionData({
-						mediaServerUrl: response.result.mediaServerUrl,
-						roomData: response.result.roomData,
-					});
+					return Promise.reject(LARGE_CALL_ERROR);
 				}
+
 				return this.requestDeviceAccess(useVideo);
 			}).then(() => {
-				if (!useVideo)
-				{
-					this.onCallLocalMediaStopped();
-					this.stopLocalVideoStream(false);
-				}
-				this.currentCall.answer({
-					useVideo,
-				});
-				this.callView.setState({
-					status: 'connecting',
+				this.#runWithCurrentCallGuard(() => {
+					if (!useVideo)
+					{
+						this.onCallLocalMediaStopped();
+						this.stopLocalVideoStream(false);
+					}
+
+					this.currentCall.answer({
+						useVideo,
+					});
+					this.callView.setState({
+						status: CallStatus.connecting,
+					});
 				});
 			}).catch((error) => {
 				CallUtil.error(error);
@@ -1254,11 +1429,60 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				}
 				else if (error instanceof CallJoinedElseWhereError)
 				{
-					navigator.notification.alert(BX.message('MOBILE_CALL_ALREADY_JOINED'));
+					this.__createErrorControlToast(BX.message('MOBILE_CALL_ALREADY_JOINED'), true);
+				}
+				else if (error === LARGE_CALL_ERROR)
+				{
+					this.__createErrorControlToast(BX.message('MOBILE_CALL_LARGE_ROOM_NOT_SUPPORTED'), true);
+				}
+				else if (
+					error?.errorCode === BX.Call.ErrorPreventingReconnection.CanNotCreateRoom
+					|| error?.errorCode === BX.Call.ErrorPreventingReconnection.RoomNotFound
+					|| error?.code === CallError.alreadyFinished
+				)
+				{
+					// Stuck call: media room is gone. Finish on PHP with silent=Y and
+					// drop the recent card locally. `call` may be a CallStub (only
+					// callId) or a PlainCallJwt (id + uuid) — pass whichever exists.
+					// Debounce via stuckCallFinishTracker: delay the REST so a
+					// concurrent Pull `Call::finish` can cancel it before it hits
+					// the server.
+					const callId = call?.id ?? call?.callId ?? null;
+					const callUuid = call?.uuid ?? null;
+					if (callId || callUuid)
+					{
+						const finishData = { silent: 'Y' };
+						if (callId)
+						{
+							finishData.callId = callId;
+						}
+						if (callUuid)
+						{
+							finishData.callUuid = callUuid;
+						}
+						stuckCallFinishTracker.scheduleFinish(callId, callUuid, () => callEngine.getRestClient()
+							.callMethod('call.CallManager.finish', finishData)
+							.catch((e) => CallUtil.error('call.CallManager.finish failed', e)));
+
+						const callFields = {
+							id: callId,
+							uuid: callUuid,
+							provider: call?.provider,
+							associatedEntity: call?.associatedEntity,
+						};
+						BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.recent');
+						BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.messenger');
+					}
+
+					this.__createErrorControlToast(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'), true);
 				}
 				else
 				{
-					navigator.notification.alert(BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', `${error.code}`));
+					console.log('errorss');
+					this.__createErrorControlToast(
+						BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', String(error.code)),
+						true,
+					);
 				}
 				this.clearEverything();
 			});
@@ -1328,7 +1552,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				this.maybeShowLocalVideo(params.video);
 
 				return this.openCallView({
-					status: params.viewStatus || 'incoming',
+					status: params.viewStatus || CallStatus.incoming,
 					isGroupCall: params.isGroupCall,
 					associatedEntityName: this.currentCall.associatedEntity.name,
 					associatedEntityAvatar: this.currentCall.associatedEntity.avatar ? CallUtil.makeAbsolute(this.currentCall.associatedEntity.avatar) : '',
@@ -1345,9 +1569,9 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				this.localVideoPromise = null;
 				if (!this.currentCall)
 				{
-					return Promise.reject(new Error('ALREADY_FINISHED'));
+					return Promise.reject(new Error(CallError.alreadyFinished));
 				}
-				if (params.viewStatus == 'incoming')
+				if (params.viewStatus == CallStatus.incoming)
 				{
 					media.audioPlayer().playSound('call_incoming', 10);
 				}
@@ -1380,9 +1604,9 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				{
 					CallUtil.showDeviceAccessConfirm(params.video, () => Application.openSettings());
 				}
-				else if (error.code && error.code == 'ALREADY_FINISHED')
+				else if (error.code && error.code == CallError.alreadyFinished)
 				{
-					return reject('ALREADY_FINISHED');
+					return reject(CallError.alreadyFinished);
 				}
 			});
 
@@ -1397,7 +1621,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			if (!CallUtil.isDeviceSupported())
 			{
-				navigator.notification.alert(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'));
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'));
 
 				return;
 			}
@@ -1518,6 +1742,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.on(BX.Call.Event.onUserMicrophoneState, this.onCallUserMicrophoneStateHandler)
 				.on(BX.Call.Event.onUserScreenState, this.onCallUserScreenStateHandler)
 				.on(BX.Call.Event.onUserVideoPaused, this.onCallUserVideoPausedHandler)
+				.on(BX.Call.Event.onUserCameraState, this.onCallUserCameraStateHandler)
 				.on(BX.Call.Event.onUsersLimitExceeded, this.onCallUsersLimitExceededHandler)
 				.on(BX.Call.Event.onUserVoiceStarted, this.onCallUserVoiceStartedHandler)
 				.on(BX.Call.Event.onUserVoiceStopped, this.onCallUserVoiceStoppedHandler)
@@ -1568,6 +1793,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.off(BX.Call.Event.onUserStateChanged, this.onCallUserStateChangedHandler)
 				.off(BX.Call.Event.onUserMicrophoneState, this.onCallUserMicrophoneStateHandler)
 				.off(BX.Call.Event.onUserScreenState, this.onCallUserScreenStateHandler)
+				.off(BX.Call.Event.onUserCameraState, this.onCallUserCameraStateHandler)
 				.off(BX.Call.Event.onUsersLimitExceeded, this.onCallUsersLimitExceededHandler)
 				.off(BX.Call.Event.onUserVoiceStarted, this.onCallUserVoiceStartedHandler)
 				.off(BX.Call.Event.onUserVoiceStopped, this.onCallUserVoiceStoppedHandler)
@@ -1686,15 +1912,25 @@ jn.define('call/calls/controller', (require, exports, module) => {
 								[env.userId]: localUserData,
 							});
 						}
+						else
+						{
+							CallUtil.getUser(this.currentCall?.id, env.userId).then((userData) => {
+								this.callView.setUserData({
+									[env.userId]: userData,
+								});
+							});
+						}
 
 						if (showLocalVideo && this.localVideoStream)
 						{
 							this.callView.setVideoStreams([{id: env.userId, stream: this.localVideoStream, mirrorLocalVideo: (MediaDevices.cameraDirection === 'front')}]);
 						}
 
-						if (CallUtil.getSdkAudioManager().currentDevice !== 'bluetooth')
+						if (CallUtil.getSdkAudioManager().currentDevice !== AUDIO_DEVICE.BLUETOOTH)
 						{
-							this.selectedAudioDeviceOnIncoming = viewProps.isVideoCall ? DEFAULT_DEVICE : 'receiver';
+							this.selectedAudioDeviceOnIncoming = viewProps.isVideoCall !== false
+								? DEFAULT_DEVICE
+								: AUDIO_DEVICE.RECEIVER;
 							CallUtil.getSdkAudioManager().selectAudioDevice(this.selectedAudioDeviceOnIncoming);
 							this.callView.setSoundOutputDevice(CallUtil.getSdkAudioManager().currentDevice);
 						}
@@ -1702,6 +1938,12 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 						BX.postComponentEvent('CallEvents::viewOpened', []);
 						BX.postWebEvent('CallEvents::viewOpened', {});
+
+						if (this.pendingToast && this.rootWidget)
+						{
+							Notification.showToastWithParams(this.pendingToast, this.rootWidget);
+							this.pendingToast = null;
+						}
 
 						resolve();
 					})
@@ -1855,6 +2097,85 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 		}
 
+		async onGuestIdentified(data)
+		{
+			const dialogId = data?.dialogId;
+
+			if (!dialogId)
+			{
+				// TODO: replace console.warn with project logger when available
+				console.warn('[CallController] guestIdentified: invalid payload', data);
+
+				return;
+			}
+
+			if (this.currentCall?.associatedEntity?.id === dialogId)
+			{
+				return;
+			}
+
+			let call = callEngine.getCallWithDialogId(dialogId);
+
+			if (call === undefined)
+			{
+				// Engine is empty for a guest — query the server for an active call in this chat.
+				let response;
+				try
+				{
+					response = await BX.ajax.runAction('call.Call.tryJoinCall', {
+						data: {
+							entityType: 'chat',
+							entityId: String(dialogId),
+							provider: BX.Call.Provider.Bitrix,
+							callType: BX.Call.Type.Instant,
+						},
+					});
+				}
+				catch (error)
+				{
+					// TODO: replace console.warn with project logger when available
+					console.warn('[CallController] guestIdentified: tryJoinCall request failed', error);
+
+					return;
+				}
+
+				const responseData = response?.data;
+				if (!responseData?.success)
+				{
+					// TODO: replace console.warn with project logger when available
+					console.warn('[CallController] guestIdentified: no active call for dialog', dialogId);
+
+					return;
+				}
+
+				call = callEngine.instantiateCall(
+					responseData.call,
+					responseData.connectionData,
+					responseData.users,
+					responseData.logToken,
+					responseData.userData,
+				);
+			}
+
+			if (!call?.associatedEntity)
+			{
+				// TODO: replace console.warn with project logger when available
+				console.warn('[CallController] guestIdentified: call without associatedEntity', dialogId);
+
+				return;
+			}
+
+			const callInfo = {
+				isVideoEnabled: true,
+				callId: call.id,
+				callUuid: call.uuid,
+				associatedEntity: call.associatedEntity,
+				mustCreate: false,
+			};
+
+			this.joinCall(callInfo);
+		}
+
 		onAppActive()
 		{
 			this.isAppPaused = false;
@@ -1946,16 +2267,16 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		showActiveVpnNotification()
 		{
-			const activeVpnToast = new Toast(
+			Notification.showToastWithParams(
 				{
 					message: Loc.getMessage('CALLMOBILE_MESSAGE_VPN_IS_ACTIVE'),
 					time: 10,
 					position: 'top',
 					offset: 15,
 					backgroundColor: '#e79b2b',
-				}, this.rootWidget);
-
-			activeVpnToast.show();
+				},
+				this.rootWidget,
+			);
 		}
 
 		isVpnACtive()
@@ -1981,6 +2302,120 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			{
 				this.showActiveVpnNotification();
 			}
+		}
+
+		startConnectionQualityCheck()
+		{
+			try
+			{
+				if (
+					this.connectionQualityCheckTimeout
+					|| typeof DeviceMetricsCollector === 'undefined'
+				)
+				{
+					return;
+				}
+
+				this.connectionQualityStatsCollector = new DeviceMetricsCollector();
+				this.connectionQualityStatsCollector.startCollection({
+					disconnectsTimeIntervalsInSeconds: [60, 300],
+				});
+				this.connectionQualityCheckTimeout = setTimeout(() => {
+					try
+					{
+						const stats = this.connectionQualityStatsCollector.getStats();
+						if (CallUtil.isConnectionStatsPoor(stats))
+						{
+							this.showPoorConnectionToast();
+						}
+					}
+					catch (e)
+					{
+						CallUtil.error('connectionQualityCheck error', e);
+					}
+					finally
+					{
+						this.stopConnectionQualityCheck();
+					}
+				}, 500);
+			}
+			catch (e)
+			{
+				CallUtil.error('startConnectionQualityCheck error', e);
+			}
+		}
+
+		stopConnectionQualityCheck()
+		{
+			if (this.connectionQualityCheckTimeout)
+			{
+				clearTimeout(this.connectionQualityCheckTimeout);
+				this.connectionQualityCheckTimeout = null;
+			}
+
+			if (
+				this.connectionQualityStatsCollector
+				&& typeof this.connectionQualityStatsCollector.stopCollection === 'function'
+			)
+			{
+				this.connectionQualityStatsCollector.stopCollection();
+			}
+
+			this.connectionQualityStatsCollector = null;
+		}
+
+		startAnswerConnectionTimeout()
+		{
+			if (this.poorConnectionWarningShown)
+			{
+				return;
+			}
+
+			this.stopAnswerConnectionTimeout();
+
+			this.answerConnectionTimeout = setTimeout(() => {
+				this.answerConnectionTimeout = null;
+				this.showPoorConnectionToast();
+			}, ANSWER_CONNECTION_TIMEOUT_MS);
+		}
+
+		stopAnswerConnectionTimeout()
+		{
+			if (!this.answerConnectionTimeout)
+			{
+				return;
+			}
+
+			clearTimeout(this.answerConnectionTimeout);
+			this.answerConnectionTimeout = null;
+		}
+
+		showPoorConnectionToast()
+		{
+			if (this.poorConnectionWarningShown)
+			{
+				return;
+			}
+
+			this.poorConnectionWarningShown = true;
+			this.stopAnswerConnectionTimeout();
+
+			const toastParams = {
+				message: Loc.getMessage('CALLMOBILE_MESSAGE_POOR_CONNECTION_HINT'),
+				time: 10,
+				position: 'top',
+				offset: 15,
+				backgroundColor: '#e79b2b',
+			};
+
+			if (this.rootWidget)
+			{
+				Notification.showToastWithParams(toastParams, this.rootWidget);
+
+				return;
+			}
+
+			Notification.showToastWithParams(toastParams);
 		}
 
 		onActiveCallNotificationSwitchMicrophoneStatusPress()
@@ -2147,11 +2582,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			if (this.callWithLegacyMobile)
 			{
-				navigator.notification.alert(
-					BX.message('MOBILE_CALL_NO_CAMERA_WITH_LEGACY_APP'),
-					() => {},
-					BX.message('MOBILE_CALL_ERROR'),
-				);
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_NO_CAMERA_WITH_LEGACY_APP'));
 
 				return;
 			}
@@ -2256,6 +2687,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onAnswerButtonClick(useVideo)
 		{
+			console.log('CallController.onAnswerButtonClick');
 			CallUtil.log('onAnswerButtonClick');
 
 			this.sendJoinCallAnalytics(
@@ -2280,6 +2712,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onHangupButtonClick()
 		{
+			this.stopAnswerConnectionTimeout();
+
 			if (this.currentCall)
 			{
 				const analytics = new AnalyticsEvent()
@@ -2312,6 +2746,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onDeclineButtonClick()
 		{
+			this.stopAnswerConnectionTimeout();
+
 			this.sendJoinCallAnalytics(Analytics.AnalyticsStatus.decline);
 
 			this.declineCall();
@@ -2419,41 +2855,55 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			if (this.callView)
 			{
 				CallUtil.setUserData(e.userData);
-				this.callView.setUserData(e.userData);
+				// skipUpdate: the user model is created synchronously by setUserStates and the
+				// render is flushed once by the (debounced) updateDisplayedUsers below. Without it,
+				// a live mass-join fired one extra empty force-render per joined user.
+				this.callView.setUserData(e.userData, { skipUpdate: true });
 				this.callView.setUserStates({ [e.userId]: BX.Call.UserState.Idle });
 				this.onCallUserStateChanged(e.userId, BX.Call.UserState.Connected);
 
-				const currentUsers = this.getCallUsers(true).length;
-				this.callView.updateTotalUsersCount(currentUsers);
+				this.callView.updateTotalUsersCount(this.currentCall?.associatedEntity?.userCounter);
 			}
 		}
 
 		onCallUsersJoined(users)
 		{
-			if (this.callView)
+			if (!this.callView || !Array.isArray(users) || users.length === 0)
 			{
-				users.forEach((user) => {
-					CallUtil.setUserData({
-						[user.id]: {
-							name: user.userName,
-							avatar_hr: user.avatarImage,
-							avatar: user.avatarImage,
-						},
-					});
-
-				})
-				// this.callView.setUserData(users);
-				this.callView.addAllUsers(users);
-
-				users.forEach((user) => {
-					this.onCallUserStateChanged(user.id, BX.Call.UserState.Connected, null, false, false);
-				})
-
-				this.callView.updateDisplayedUsers();
+				return;
 			}
 
-			const currentUsers = this.getCallUsers(true).length;
-			this.callView.updateTotalUsersCount(currentUsers);
+			const mergedUserDataMap = users.reduce((acc, user) => {
+				acc[user.id] = {
+					name: user.name,
+					avatar_hr: user.avatar_hr,
+					avatar: user.avatar,
+				};
+				return acc;
+			}, {});
+
+			CallUtil.setUserData(mergedUserDataMap);
+
+			this.callView.applyUsersJoined(users, {
+				totalUsersCount: this.currentCall?.associatedEntity?.userCounter,
+			});
+
+			// Group-level side effects from onCallUserStateChanged(Connected) — once per batch.
+			media.audioPlayer().stopPlayingSound();
+
+			if (!this.callStartTime)
+			{
+				this.stopAnswerConnectionTimeout();
+				this.callStartTime = Date.now();
+				callInterface.indicator().setMode('active');
+				this.startCallTimer();
+			}
+
+			if (this._nativeAnsweredAction)
+			{
+				this._nativeAnsweredAction.fullfill();
+				this._nativeAnsweredAction = null;
+			}
 		}
 
 		onCallUserStateChanged(userId, state, prevState, isLegacyMobile, canChangeUI)
@@ -2470,6 +2920,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			if (state === BX.Call.UserState.Connected && !this.callStartTime)
 			{
+				this.stopAnswerConnectionTimeout();
 				this.callStartTime = Date.now();
 				callInterface.indicator().setMode('active');
 				this.startCallTimer();
@@ -2511,9 +2962,17 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 		}
 
+		onCallUserCameraState(userId, cameraState)
+		{
+			if (this.callView && !cameraState)
+			{
+				this.callView.setVideoStream(userId, null);
+			}
+		}
+
 		onCallUsersLimitExceeded()
 		{
-			navigator.notification.alert(BX.message('MOBILE_CALL_USERS_LIMIT_EXCEEDED'));
+			this.__createErrorControlToast(BX.message('MOBILE_CALL_USERS_LIMIT_EXCEEDED'));
 		}
 
 		onCallUserVoiceStarted(userId)
@@ -2578,7 +3037,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			CallUtil.error('onCallFailure');
 			this.clearEverything();
-			navigator.notification.alert(errorMessage);
+			this.__createErrorControlToast(errorMessage, true);
 		}
 
 		onCallStreamReceived(userId, stream, showChangesInUI = true)
@@ -2681,10 +3140,111 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		declineCall()
 		{
+			const declinePromise = this.currentCall
+				? this.currentCall.decline(603)
+				: Promise.resolve();
+
+			this.clearEverything();
+
+			return declinePromise;
+		}
+
+		// Closes the incoming card when the same user answered on another device.
+		// Reacts at controller level (not inside the call object) so the close fires even if
+		// Call::answer / Call::usersAnswered arrives in the race window between
+		// engine creating the call object and controller subscribing via bindCallEvents().
+		onPullSelfAnswerElsewhere(command, params)
+		{
+			if (command !== 'Call::answer' && command !== 'Call::usersAnswered')
+			{
+				return;
+			}
+
+			if (this.currentCall?.ready)
+			{
+				return;
+			}
+
+			const eventCallId = params?.call?.ID || params?.call?.id || params?.callId;
+			const eventCallUuid = params?.call?.UUID || params?.call?.uuid || params?.callUuid;
+
+			if (!eventCallId && !eventCallUuid)
+			{
+				return;
+			}
+
+			// If currentCall is already set, react only to events for that very call.
+			// If it's not set yet (Pull beat controller.onIncomingCall), fall through —
+			// we'll mark the elsewhere answer by event ids so the upcoming onIncomingCall skips.
 			if (this.currentCall)
 			{
-				this.currentCall.decline(603);
+				const currentCallId = this.currentCall.id;
+				const currentCallUuid = this.currentCall.uuid;
+				const matchesCurrentCall = (currentCallUuid && eventCallUuid && currentCallUuid === eventCallUuid)
+					|| (currentCallId && eventCallId && String(currentCallId) === String(eventCallId));
+				if (!matchesCurrentCall)
+				{
+					return;
+				}
 			}
+
+			const myInstanceId = this.currentCall?.instanceId;
+			const candidates = command === 'Call::usersAnswered'
+				? (Array.isArray(params?.senders) ? params.senders : [])
+				: [params];
+
+			// Without a local instanceId yet (currentCall not created here), any self-answer
+			// with a non-empty callInstanceId is by definition elsewhere.
+			const elsewhere = candidates.some((entry) =>
+				Number(entry?.senderId) === Number(env.userId)
+				&& entry?.callInstanceId
+				&& (!myInstanceId || entry.callInstanceId !== myInstanceId),
+			);
+			if (!elsewhere)
+			{
+				return;
+			}
+
+			// Record by both forms — onIncomingCall checks newCall.uuid, but for legacy/classic
+			// calls the upstream identifier might come as id only.
+			// TTL ~5s separates race (initial invite right after self-answer, comes in <1s)
+			// from manual re-invite into the same callUuid (user-driven, much later).
+			const markKeys = [];
+			if (eventCallUuid)
+			{
+				this.answeredElsewhereCalls.add(eventCallUuid);
+				markKeys.push(eventCallUuid);
+			}
+			if (eventCallId)
+			{
+				const idKey = String(eventCallId);
+				this.answeredElsewhereCalls.add(idKey);
+				markKeys.push(idKey);
+			}
+			setTimeout(() => {
+				markKeys.forEach((key) => this.answeredElsewhereCalls.delete(key));
+			}, 7000);
+
+			if (!this.currentCall)
+			{
+				const nativeCall = ('callservice' in window) ? callservice.currentCall() : null;
+				const nativeCallId = nativeCall?.params?.call?.ID || nativeCall?.params?.call?.id;
+				const nativeCallUuid = nativeCall?.params?.call?.UUID || nativeCall?.params?.call?.uuid;
+				const matchesNativeCall = nativeCall?.params?.type === 'internal'
+					&& (
+						(eventCallUuid && nativeCallUuid === eventCallUuid)
+						|| (eventCallId && String(nativeCallId) === String(eventCallId))
+					);
+
+				if (matchesNativeCall)
+				{
+					this.nativeCall = nativeCall;
+					this.clearEverything();
+				}
+
+				return;
+			}
+
 			this.clearEverything();
 		}
 
@@ -2813,7 +3373,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				this.callView.checkScreenshareAfterReconnect();
 				this.callView.setState({ isReconnecting: false });
 
-				e.reconnectedUsers?.forEach((user) => {
+				e?.reconnectedUsers?.forEach((user) => {
 					this.callView.setUserState(user.userId, user.state, false);
 				});
 
@@ -2877,17 +3437,40 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			try
 			{
 				await MediaDevices.requestCameraAccess();
-				await this.currentCall?.setVideoEnabled(state);
-				this.callView?.setCameraState(state);
-				this.changeProximitySensorStatus(this.canProximitySensorBeEnabled, null, state);
 			}
 			catch (err)
 			{
-				navigator.notification.alert(
-					BX.message('MOBILE_CALL_MICROPHONE_CAN_NOT_ACCESS_CAMERA'),
-					() => {},
-					BX.message('MOBILE_CALL_MICROPHONE_ACCESS_DENIED'),
-				);
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_MICROPHONE_CAN_NOT_ACCESS_CAMERA'));
+				throw err;
+			}
+
+			try
+			{
+				await this.currentCall?.setVideoEnabled(state);
+				this.callView?.setCameraState(state);
+
+				let audioDeviceForProximity = null;
+				if (IS_ANDROID && this.selectedAudioDeviceOnIncoming)
+				{
+					CallUtil.getSdkAudioManager().selectAudioDevice(this.selectedAudioDeviceOnIncoming);
+					this.callView?.setSoundOutputDevice(this.selectedAudioDeviceOnIncoming);
+					audioDeviceForProximity = this.selectedAudioDeviceOnIncoming;
+				}
+
+				this.changeProximitySensorStatus(this.canProximitySensorBeEnabled, audioDeviceForProximity, state);
+			}
+			catch (err)
+			{
+				const message = err instanceof Error
+					? `${err.name}: ${err.message}`
+					: (typeof err === 'string' ? err : JSON.stringify(err)) || 'Unknown error';
+
+				console.log('switchCameraDeviceState -> error message', message);
+				if (!message.includes('C++ addTrack failed'))
+				{
+					this.__createErrorControlToast(message);
+				}
+
 				this.changeProximitySensorStatus(this.canProximitySensorBeEnabled, null, false);
 				throw err;
 			}
@@ -2898,29 +3481,77 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			//const avatar = params.avatarUrl ? CallUtil.makeAbsolute(params.avatarUrl) : '';
 			//Avatar not added yet because currently Toast can't support more than one color image
 
-			const callControlToast = new Toast(
+			Notification.showToastWithParams(
 				{
 					message: params.message,
 					time: 5,
 					position: 'top',
 					offset: 10,
 					backgroundColor: '#085DC1',
-				}, this.rootWidget);
-
-			callControlToast.show();
+				},
+				this.rootWidget,
+			);
 		}
 
 		__createHintControlToast(params)
 		{
-			const hintControlToast = new Toast(
-			{
-				message: params.message,
-				time: 5,
-				offset: 10,
-				position: 'top',
-			}, this.rootWidget);
+			Notification.showToastWithParams(
+				{
+					message: params.message,
+					time: 5,
+					position: 'top',
+					offset: 10,
+				},
+				this.rootWidget,
+			);
+		}
 
-			hintControlToast.show();
+		__createErrorControlToast(message, global = false)
+		{
+			if (!message)
+			{
+				return;
+			}
+
+			const toastParams = {
+				message,
+				position: 'top',
+				offset: 10,
+				time: 5,
+			};
+
+			if (global || !this.rootWidget)
+			{
+				Notification.showErrorToast(toastParams);
+
+				return;
+			}
+
+			Notification.showErrorToast(toastParams, this.rootWidget);
+		}
+
+		#isLargeCallBlocked(roomType)
+		{
+			return roomType === BX.Call.RoomType.Large
+				&& !CallSettingsManager.isLargeMobileCallEnabled;
+		}
+
+		#runWithCurrentCallGuard(callback)
+		{
+			try
+			{
+				callback.call(this);
+			}
+			catch (error)
+			{
+				// if we're here, it's probably because of call is finished elsewhere
+				if (!this.currentCall)
+				{
+					this.clearEverything();
+				}
+
+				throw { code: CallError.alreadyFinished };
+			}
 		}
 
 		onAllParticipantsAudioMuted(params){
@@ -3138,6 +3769,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallConnected()
 		{
+			this.stopAnswerConnectionTimeout();
+
 			if (!(this.currentCall instanceof PlainCall) && !(this.currentCall instanceof PlainCallJwt))
 			{
 				const cameraEnabled = this.currentCall.isVideoEnabled();
@@ -3146,7 +3779,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				if (!CallUtil.havePermissionToBroadcast('cam') && cameraEnabled)
 				{
 					this.switchCameraDeviceState(false);
-					this.__createHintControlToast({message: Loc.getMessage('CALLMOBILE_ADMIN_NOT_ALLOWED_TURN_ON_CAM_HINT', {
+					this.__createHintControlToast({
+						message: Loc.getMessage('CALLMOBILE_ADMIN_NOT_ALLOWED_TURN_ON_CAM_HINT', {
 							'#NAME#': this.lastCalledChangeSettingsUserName,
 						}),
 					});
@@ -3155,7 +3789,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				if (!CallUtil.havePermissionToBroadcast('mic') && !microphoneMuted)
 				{
 					this.muteMicDevice(true);
-					this.__createHintControlToast({message: Loc.getMessage('CALLMOBILE_ADMIN_NOT_ALLOWED_TURN_ON_MIC_HINT', {
+					this.__createHintControlToast({
+						message: Loc.getMessage('CALLMOBILE_ADMIN_NOT_ALLOWED_TURN_ON_MIC_HINT', {
 							'#NAME#': this.lastCalledChangeSettingsUserName,
 						}),
 					});
@@ -3179,9 +3814,9 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		chooseAudioDevice()
 		{
-			if (CallUtil.getSdkAudioManager().currentDevice === 'bluetooth')
+			if (CallUtil.getSdkAudioManager().currentDevice === AUDIO_DEVICE.BLUETOOTH)
 			{
-				this.callView.setSoundOutputDevice(CallUtil.getSdkAudioManager().currentDevice);
+				this.callView?.setSoundOutputDevice(CallUtil.getSdkAudioManager().currentDevice);
 				return;
 			}
 			if (this.selectedAudioDeviceOnIncoming)
@@ -3193,7 +3828,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				CallUtil.getSdkAudioManager().selectAudioDevice(DEFAULT_DEVICE);
 			}
 
-			this.callView.setSoundOutputDevice(CallUtil.getSdkAudioManager().currentDevice);
+			this.callView?.setSoundOutputDevice(CallUtil.getSdkAudioManager().currentDevice);
 		}
 
 		onRecorderStatusChanged({ status, error })
@@ -3213,6 +3848,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 		{
 			if (this.currentCall?.associatedEntity.id === chatInfo.dialogId)
 			{
+				// TODO: create updater fields in plain, plain-jwt, bitrix-jwt, etc
+				this.currentCall.associatedEntity.userCounter = chatInfo.userCount;
 				this.callView.updateTotalUsersCount(chatInfo.userCount);
 			}
 		}
@@ -3253,19 +3890,32 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onNativeCallEnded(nativeAction)
 		{
+			let actionPromise = Promise.resolve();
+
 			if (this.nativeCall && this.nativeCall.connected)
 			{
 				this.onHangupButtonClick();
 			}
+			else if (this.currentCall?.joinStatus === BX.Call.JoinStatus.Remote)
+			{
+				// Call was answered on another device, just clean up without declining
+				this.clearEverything();
+			}
 			else
 			{
-				this.declineCall();
+				actionPromise = this.declineCall();
 			}
 
-			// todo: remove if (nativeAction) :)
 			if (nativeAction)
 			{
-				setTimeout(() => nativeAction.fullfill(), 500);
+				const fulfillAction = () => nativeAction.fullfill();
+				const safetyTimeout = new Promise((resolve) => {
+					setTimeout(resolve, 500);
+				});
+
+				Promise.race([actionPromise, safetyTimeout])
+					.catch(() => {})
+					.then(fulfillAction);
 			}
 		}
 
@@ -3334,6 +3984,11 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			if (this.nativeCall)
 			{
+				this.nativeCall
+					.off('answered', this.onNativeCallAnsweredHandler)
+					.off('ended', this.onNativeCallEndedHandler)
+					.off('muted', this.onNativeCallMutedHandler)
+					.off('videointent', this.onNativeCallVideoIntentHandler);
 				this.nativeCall.finish();
 				this.nativeCall = null;
 			}
@@ -3364,11 +4019,15 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.callStartTime = null;
 			this.callViewPromise = null;
 			this.callAnswered = false;
+			this.poorConnectionWarningShown = false;
+			this.stopAnswerConnectionTimeout();
+			this.stopConnectionQualityCheck();
 			this.stopCallTimer();
 			media.audioPlayer().stopPlayingSound();
 			device.setIdleTimerDisabled(false);
 			this.changeProximitySensorStatus(false);
 			this.callWithLegacyMobile = false;
+			this.selectedAudioDeviceOnIncoming = null;
 
 			this.startCallPromise = null;
 			this.localVideoPromise = null;
@@ -3446,7 +4105,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			{
 				isVideoEnabled = this.currentCall.isVideoEnabled();
 			}
-			if (audioDevice != 'receiver' || isVideoEnabled)
+			if (audioDevice != AUDIO_DEVICE.RECEIVER || isVideoEnabled)
 			{
 				device.setProximitySensorEnabled(false);
 				return;
@@ -3506,9 +4165,31 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		checkOutputDevice()
 		{
-			if (this.callView && this.callView.state.soundOutputDevice !== CallUtil.getSdkAudioManager().currentDevice)
+			const setDevice = this.callView?.getSoundOutputDevice();
+			if (IS_IOS
+				&& CallUtil.getSdkAudioManager().currentDevice === AUDIO_DEVICE.BLUETOOTH
+				&& (setDevice === AUDIO_DEVICE.RECEIVER || setDevice === AUDIO_DEVICE.WIRED)
+			)
 			{
-				this.callView.setSoundOutputDevice(CallUtil.getSdkAudioManager().currentDevice);
+				this.__createHintControlToast({ message: BX.message('CALLMOBILE_MESSAGE_SWITCH_BP_DEVICE') });
+			}
+
+			const currentSdkDevice = CallUtil.getSdkAudioManager().currentDevice;
+
+			if (IS_ANDROID
+				&& this.selectedAudioDeviceOnIncoming
+				&& currentSdkDevice !== this.selectedAudioDeviceOnIncoming
+				&& currentSdkDevice !== AUDIO_DEVICE.BLUETOOTH
+				&& currentSdkDevice !== AUDIO_DEVICE.WIRED)
+			{
+				CallUtil.getSdkAudioManager().selectAudioDevice(this.selectedAudioDeviceOnIncoming);
+
+				return;
+			}
+
+			if (this.callView && this.callView.state.soundOutputDevice !== currentSdkDevice)
+			{
+				this.callView.setSoundOutputDevice(currentSdkDevice);
 			}
 		}
 
@@ -3607,6 +4288,20 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			callInterface.indicator().setMode('active');
 			callInterface.indicator().imageUrl = `${pathToExtension}img/blank.png`;
 			callInterface.indicator().show();
+		}
+
+		hasIncomingCallHider(call)
+		{
+			if (!call)
+			{
+				return false;
+			}
+			const isLegacyCall = CallUtil.isLegacyCall(call.provider, call?.scheme);
+
+			return !isLegacyCall
+				&& call.provider === BX.Call.Provider.Bitrix
+				&& call.cancelIncomingCallHiding
+				&& call.scheduleIncomingCallHiding;
 		}
 	}
 

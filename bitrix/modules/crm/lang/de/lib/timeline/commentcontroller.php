@@ -1,4 +1,5 @@
 <?php
+$MESS["CRM_ACTIVITY_PROVIDER_REQUEST_NOTIFY_SUBJECT"] = "#AUTHOR# hat Sie erwähnt in einem Kommentar zu:";
 $MESS["CRM_COMMENT_IM_MENTION_POST"] = "Hat Sie im Kommentar zu \"#ENTITY_TITLE#\" erwähnt, Kommentartext: \"#COMMENT#\"";
 $MESS["CRM_COMMENT_IM_MENTION_POST_F"] = "Hat Sie im Kommentar zu \"#ENTITY_TITLE#\" erwähnt, Kommentartext: \"#COMMENT#\"";
 $MESS["CRM_COMMENT_IM_MENTION_POST_M"] = "Hat Sie im Kommentar zu \"#ENTITY_TITLE#\" erwähnt, Kommentartext: \"#COMMENT#\"";

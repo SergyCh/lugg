@@ -2,7 +2,7 @@ import { Type, type JsonObject } from 'main.core';
 import { BuilderModel, type Store, type GetterTree, type ActionTree, type MutationTree } from 'ui.vue3.vuex';
 
 import { Core } from 'im.v2.application.core';
-import { FakeDraftMessagePrefix, RecentType, type RecentTypeItem } from 'im.v2.const';
+import { FakeDraftMessagePrefix, RecentType, type RecentTypeItem, ParentChatScope } from 'im.v2.const';
 import { RecentManager } from 'im.v2.lib.recent';
 import { MessageManager } from 'im.v2.lib.message';
 
@@ -12,6 +12,7 @@ import { type ImModelMessage } from '../registry';
 import { type RecentItem as ImModelRecentItem } from '../type/recent-item';
 import { recentFieldsConfig } from './format/field-config';
 import { CallsModel } from './nested-modules/calls';
+import { FoldersModel } from './nested-modules/folders/folders';
 import {
 	type RawSetPayload,
 	type SetPayload,
@@ -23,12 +24,15 @@ import {
 	type SetDraftPayload,
 } from './types/payload-types.js';
 
+const HIDE_EXCLUDED_SECTIONS = [RecentType.openChannel];
+
 type RecentStore = Store<RecentState>;
 
 type RecentState = {
 	collection: { [dialogId: string]: ImModelRecentItem },
 	recentIndex: IndexByParentAndType,
 	unreadIndex: IndexByParentAndType,
+	hiddenChats: Set<string>,
 };
 
 type IndexByParentAndType = {
@@ -39,8 +43,6 @@ type IndexByParentAndType = {
 
 export class RecentModel extends BuilderModel
 {
-	static ROOT_PARENT_ID = 0;
-
 	getName(): string
 	{
 		return 'recent';
@@ -50,6 +52,7 @@ export class RecentModel extends BuilderModel
 	{
 		return {
 			calls: CallsModel,
+			folders: FoldersModel,
 		};
 	}
 
@@ -59,6 +62,7 @@ export class RecentModel extends BuilderModel
 			collection: {},
 			recentIndex: {},
 			unreadIndex: {},
+			hiddenChats: new Set(),
 		};
 	}
 
@@ -67,6 +71,7 @@ export class RecentModel extends BuilderModel
 		return {
 			dialogId: '0',
 			messageId: 0,
+			ownMessageId: 0,
 			draft: {
 				text: '',
 				date: null,
@@ -84,13 +89,12 @@ export class RecentModel extends BuilderModel
 		};
 	}
 
-	// eslint-disable-next-line max-lines-per-function
 	getGetters(): GetterTree
 	{
 		return {
 			/** @function recent/getCollection */
 			getCollection: (state: RecentState) => (payload: GetPayload & { unread?: boolean }): ImModelRecentItem[] => {
-				const { type, unread = false, parentChatId = RecentModel.ROOT_PARENT_ID } = payload;
+				const { type, unread = false, parentChatId = ParentChatScope.topLevel } = payload;
 				const index = unread ? state.unreadIndex : state.recentIndex;
 
 				const parentGroup = index[parentChatId];
@@ -117,21 +121,19 @@ export class RecentModel extends BuilderModel
 			getSortedCollection: () => (payload: GetPayload & { unread?: boolean }): ImModelRecentItem[] => {
 				const collection: ImModelRecentItem[] = this.store.getters['recent/getCollection'](payload);
 
-				return [...collection].sort((a, b) => {
-					const dateA = RecentManager.getSortDate(a.dialogId);
-					const dateB = RecentManager.getSortDate(b.dialogId);
-
-					if (dateA?.getTime() === dateB?.getTime())
-					{
-						return a.dialogId > b.dialogId ? 1 : -1;
-					}
-
-					return dateB - dateA;
-				});
+				return [...collection].sort(this.#compareByDate);
 			},
 			/** @function recent/getSortedUnreadCollection */
 			getSortedUnreadCollection: () => (payload: GetPayload): ImModelRecentItem[] => {
 				return this.store.getters['recent/getSortedCollection']({ ...payload, unread: true });
+			},
+			/** @function recent/getCollectionByIds */
+			getCollectionByIds: (state: RecentState) => (dialogIds: string[]): ImModelRecentItem[] => {
+				const collection = dialogIds
+					.map((dialogId: string) => state.collection[dialogId])
+					.filter((item: ?ImModelRecentItem) => Boolean(item) && !state.hiddenChats.has(item.dialogId));
+
+				return [...collection].sort(this.#compareByDate);
 			},
 			/** @function recent/get */
 			get: (state: RecentState) => (dialogId: string): ?ImModelRecentItem => {
@@ -152,9 +154,19 @@ export class RecentModel extends BuilderModel
 
 				return this.#getMessage(element.messageId);
 			},
+			/** @function recent/getOwnMessage */
+			getOwnMessage: (state: RecentState) => (dialogId: string): ?ImModelMessage => {
+				const element = state.collection[dialogId];
+				if (!element)
+				{
+					return null;
+				}
+
+				return this.#getMessage(element.ownMessageId);
+			},
 			/** @function recent/hasInCollection */
 			hasInCollection: (state: RecentState) => (payload: GetPayload & { dialogId: string }): boolean => {
-				const { dialogId, type, parentChatId = RecentModel.ROOT_PARENT_ID } = payload;
+				const { dialogId, type, parentChatId = ParentChatScope.topLevel } = payload;
 
 				const parentGroup = state.recentIndex[parentChatId];
 				if (!parentGroup)
@@ -180,7 +192,7 @@ export class RecentModel extends BuilderModel
 		return {
 			/** @function recent/setCollection */
 			setCollection: async (store: RecentStore, payload: RawSetPayload & { unread?: boolean }) => {
-				const { type, items, unread = false, parentChatId = RecentModel.ROOT_PARENT_ID } = payload;
+				const { type, items, unread = false, parentChatId = ParentChatScope.topLevel } = payload;
 
 				const itemIds = await Core.getStore().dispatch('recent/set', items);
 
@@ -190,8 +202,10 @@ export class RecentModel extends BuilderModel
 				const needToAddRootItem = RecentManager.isTypeWithNestedChats(type) && parentChatId > 0;
 				if (needToAddRootItem)
 				{
-					store.commit('setIndex', { ...setPayload, parentChatId: RecentModel.ROOT_PARENT_ID });
+					store.commit('setIndex', { ...setPayload, parentChatId: ParentChatScope.topLevel });
 				}
+
+				this.#restoreHiddenOnReappear(store, type, itemIds);
 			},
 			/** @function recent/setUnreadCollection */
 			setUnreadCollection: async (store: RecentStore, payload: RawSetPayload) => {
@@ -199,7 +213,7 @@ export class RecentModel extends BuilderModel
 			},
 			/** @function recent/clearCollection */
 			clearCollection: async (store: RecentStore, payload: RawClearPayload & { unread?: boolean }) => {
-				const { type, unread = false, parentChatId = RecentModel.ROOT_PARENT_ID } = payload;
+				const { type, unread = false, parentChatId = ParentChatScope.topLevel } = payload;
 
 				store.commit('clearCollection', { parentChatId, type, unread });
 			},
@@ -212,9 +226,15 @@ export class RecentModel extends BuilderModel
 				store: RecentStore,
 				payload: RawClearPayload & { dialogId: string, unread?: boolean },
 			) => {
-				const { dialogId, type, unread = false, parentChatId = RecentModel.ROOT_PARENT_ID } = payload;
+				const { dialogId, type, unread = false, parentChatId = ParentChatScope.topLevel } = payload;
 
 				store.commit('clearByDialogId', { dialogId, type, unread, parentChatId });
+
+				const needToClearRootItem = RecentManager.isTypeWithNestedChats(type) && parentChatId > 0;
+				if (needToClearRootItem)
+				{
+					store.commit('clearByDialogId', { dialogId, type, unread, parentChatId: ParentChatScope.topLevel });
+				}
 			},
 			/** @function recent/set */
 			set: (store: RecentStore, payload: RawRecentItemsPayload): string[] => {
@@ -340,6 +360,11 @@ export class RecentModel extends BuilderModel
 				}
 
 				store.commit('removeFromCollections', { dialogId });
+				store.commit('setHiddenStatus', { ids: [existingItem.dialogId], hidden: true });
+			},
+			/** @function recent/setHiddenStatus */
+			setHiddenStatus: (store: RecentStore, payload: { ids: string[], hidden: boolean }) => {
+				store.commit('setHiddenStatus', payload);
 			},
 			/** @function recent/delete */
 			delete: (store: RecentStore, payload: { dialogId: string | number }) => {
@@ -417,10 +442,23 @@ export class RecentModel extends BuilderModel
 					state.collection[dialogId] = { ...currentElement, ...fields };
 				});
 			},
+			setHiddenStatus: (state: RecentState, payload: { ids: string[], hidden: boolean }) => {
+				const { ids, hidden } = payload;
+				ids.forEach((dialogId) => {
+					if (hidden)
+					{
+						state.hiddenChats.add(dialogId);
+					}
+					else
+					{
+						state.hiddenChats.delete(dialogId);
+					}
+				});
+			},
 			removeFromCollections: (state: RecentState, payload: { dialogId: string }) => {
 				const { dialogId } = payload;
 
-				const collections = this.#getAllCollections(state, [RecentType.openChannel]);
+				const collections = this.#getAllCollections(state, HIDE_EXCLUDED_SECTIONS);
 
 				collections.forEach((idSet) => idSet.delete(dialogId));
 			},
@@ -461,6 +499,16 @@ export class RecentModel extends BuilderModel
 		}
 
 		return Boolean(fields.invitation);
+	}
+
+	#restoreHiddenOnReappear(store: RecentStore, type: RecentTypeItem, itemIds: string[]): void
+	{
+		if (HIDE_EXCLUDED_SECTIONS.includes(type))
+		{
+			return;
+		}
+
+		store.commit('setHiddenStatus', { ids: itemIds, hidden: false });
 	}
 
 	#getAllCollections(state: RecentState, excludeTypes: RecentTypeItem[] = []): Set<string>[]
@@ -526,5 +574,18 @@ export class RecentModel extends BuilderModel
 			&& !Type.isStringFilled(payload.text)
 			&& existingItem.messageId.toString().startsWith(FakeDraftMessagePrefix)
 		;
+	}
+
+	#compareByDate(a: ImModelRecentItem, b: ImModelRecentItem): number
+	{
+		const dateA = RecentManager.getSortDate(a.dialogId);
+		const dateB = RecentManager.getSortDate(b.dialogId);
+
+		if (dateA?.getTime() === dateB?.getTime())
+		{
+			return a.dialogId > b.dialogId ? 1 : -1;
+		}
+
+		return dateB - dateA;
 	}
 }

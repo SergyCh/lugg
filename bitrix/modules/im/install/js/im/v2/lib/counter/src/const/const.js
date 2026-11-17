@@ -1,17 +1,10 @@
 import { Core } from 'im.v2.application.core';
-import { ChatType, type ChatTypeItem } from 'im.v2.const';
 
-type ClearHandlerByChatTypeMap = {
-	[chatType: ChatTypeItem]: Array<(type: ChatTypeItem) => void>
-}
-
-export const CounterClearHandlersByChatType: ClearHandlerByChatTypeMap = {
-	[ChatType.taskComments]: [
-		(type) => Core.getStore().dispatch('counters/clearByRecentType', { recentType: type }),
-		(type) => Core.getStore().dispatch('chats/clearMarkedChatsByType', { type }),
-		(type) => Core.getStore().dispatch('messages/anchors/removeAllAnchorsByChatType', { type }),
-	],
-};
+export const RecentTypeClearHandlers = [
+	(recentType, parentChatId) => Core.getStore().dispatch('chats/clearMarkedChatsByRecentType', { recentType, parentChatId }),
+	(recentType, parentChatId) => Core.getStore().dispatch('counters/clearByRecentType', { recentType, parentChatId }),
+	(recentType, parentChatId) => Core.getStore().dispatch('messages/anchors/removeAllAnchorsByRecentType', { recentType, parentChatId }),
+];
 
 export const CounterClearActions = [
 	() => Core.getStore().dispatch('counters/clear'),

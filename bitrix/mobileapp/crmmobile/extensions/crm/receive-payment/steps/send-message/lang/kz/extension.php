@@ -11,5 +11,5 @@ $MESS["M_RP_SM_SENDING_VIA_BITRIX24"] = "Битрикс24 арқылы жібе�
 $MESS["M_RP_SM_SENDING_VIA_SMS_SERVICE"] = "СМС-сервис арқылы жіберу";
 $MESS["M_RP_SM_SMS_SERVICE_MENU_TITLE"] = "СМС-сервисті таңдау";
 $MESS["M_RP_SM_SMS_SERVICE_SETTINGS_TITLE"] = "Тағы сервис қосу";
-$MESS["M_RP_SM_TEMPLATE_BASED_MESSAGE_WILL_BE_SENT"] = "Хабарлама қалып бойынша жіберіледі.";
+$MESS["M_RP_SM_TEMPLATE_BASED_MESSAGE_WILL_BE_SENT"] = "Хабарлама үлгі бойынша жіберіледі.";
 $MESS["M_RP_SM_TITLE"] = "Төлемді қабылдау";

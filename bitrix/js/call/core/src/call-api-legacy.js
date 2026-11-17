@@ -6,7 +6,6 @@ import Util from './util';
 import { RoomType } from './engine/types';
 import { Hardware } from './call_hardware';
 import { CallStreamManager, STREAM_MANAGER_SUPERSEDED } from './media-stream-manager';
-import { NetworkQualityEvaluator } from './network-quality-evaluator.js';
 
 import {
 	ClientPlatform,
@@ -31,19 +30,15 @@ import {
 import { createMessage } from './sdk/mappers';
 import { JoinResponseError } from './sdk/errors';
 import { Track } from './sdk/models';
-import { calcBitrateSumFromArray, fillDefaultValueMonitoringMetrics, sendMonitoringData } from './sdk/helpers/monitoring';
-import { isNoiseSuppressionInputTrackOff, buildMediaConstraints, getStreamQualityFromHeight } from './sdk/helpers/media';
+import { calcBitrateSumFromArray, fillDefaultValueMonitoringMetrics, checkMetricsFeatureAndExecutionCallback, sendMonitoringData } from './sdk/helpers/monitoring';
+import { isNoiseSuppressionInputTrackOff, buildMediaConstraints } from './sdk/helpers/media';
 import { selectAudioQueueOperation, isOwnInflightPublication, addBoundedInflightCid, isCurrentPublication, selectDisableAudioReconciliation } from './sdk/helpers/audio-queue';
 import { deviceMismatch } from './sdk/helpers/device';
 import { removeUdpFromSdp } from './sdk/helpers/sdp';
-import { isRepublishAllowed } from './utils/is-republish-allowed';
 
 // Distinct result from getLocalAudio when the microphone capture was superseded by a newer request.
 // Returned per-call so each caller reads the status of its own capture, never a shared instance field.
 const GET_LOCAL_AUDIO_SUPERSEDED = Symbol('GetLocalAudioSuperseded');
-
-// How long a single microphone capture may hold the device switch before the switch stops waiting for it.
-const SWITCH_AUDIO_DEVICE_LOCK_TIMEOUT = 15000;
 
 export {
 	ClientPlatform,
@@ -171,9 +166,6 @@ export class CallLegacy
 		audioDeviceId: '',
 		switchActiveAudioDeviceInProgress: null,
 		switchActiveAudioDevicePending: null,
-		switchActiveAudioDeviceTimeout: null,
-		switchActiveAudioDeviceGeneration: 0,
-		switchActiveAudioDeviceStream: null,
 		videoDeviceId: '',
 		switchActiveVideoDeviceInProgress: null,
 		switchActiveVideoDevicePending: null,
@@ -191,7 +183,6 @@ export class CallLegacy
 		videoQueue: VIDEO_QUEUE.INITIAL,
 		audioQueue: AUDIO_QUEUE.INITIAL,
 		videoStreamSetupErrorList: {},
-		nqe: null, // Network Quality Evaluator instance.
 	};
 
 	constructor() {
@@ -226,10 +217,9 @@ export class CallLegacy
 			framesReceived: 0,
 		};
 
-		this.globalLogHandler = (event) => {
+		Event.EventEmitter.subscribe('BX.Call.Logger:sendLog', (event) => {
 			this.setLog(event.data);
-		};
-		Event.EventEmitter.subscribe('BX.Call.Logger:sendLog', this.globalLogHandler);
+		});
 
 		this.initConnectionEvent();
 
@@ -281,37 +271,10 @@ export class CallLegacy
 			return;
 		}
 
-		this.observedConnection = connection;
-		this.connectionChangeHandler = () =>
+		connection.addEventListener('change', () =>
 		{
 			this.onChangeConnection(connection);
-		};
-		connection.addEventListener('change', this.connectionChangeHandler);
-	}
-
-	// Detaches the handlers the constructor put on global emitters and stops
-	// the self-restarting monitoring timers so a short-lived instance (e.g.
-	// a zombie-room close session) can be garbage collected instead of
-	// living and reporting as long as the page.
-	releaseGlobalSubscriptions()
-	{
-		if (this.globalLogHandler)
-		{
-			Event.EventEmitter.unsubscribe('BX.Call.Logger:sendLog', this.globalLogHandler);
-			this.globalLogHandler = null;
-		}
-
-		if (this.observedConnection && this.connectionChangeHandler)
-		{
-			this.observedConnection.removeEventListener('change', this.connectionChangeHandler);
-		}
-		this.observedConnection = null;
-		this.connectionChangeHandler = null;
-
-		clearInterval(this.monitoringInterval);
-		this.monitoringInterval = null;
-		clearTimeout(this.monitoringTimeout);
-		this.monitoringTimeout = null;
+		});
 	}
 
 	clearMonitoringEvents()
@@ -371,64 +334,6 @@ export class CallLegacy
 		});
 	}
 
-	#onAutoQuality(currentQuality, previousQuality)
-	{
-		// currentQuality is a numeric level (STREAM_QUALITY.LOW..STREAM_QUALITY.HIGH) coming from NQE
-		if (typeof currentQuality !== 'number' || !Number.isInteger(currentQuality) || currentQuality < STREAM_QUALITY.LOW || currentQuality > STREAM_QUALITY.HIGH)
-		{
-			return;
-		}
-
-		// NQE logging.
-		this.setLog(`NQE: auto-quality changed from ${previousQuality} to ${currentQuality}`, LOG_LEVEL.INFO);
-
-		// Monitoring events.
-		if (previousQuality !== null && currentQuality < previousQuality)
-		{
-			this.addMonitoringEvents({
-				name: MONITORING_EVENTS_NAME_LIST.AUTO_QUALITY_DEGRADED,
-				withCounter: true,
-			});
-		}
-		else if (previousQuality !== null && currentQuality > previousQuality)
-		{
-			this.addMonitoringEvents({
-				name: MONITORING_EVENTS_NAME_LIST.AUTO_QUALITY_IMPROVED,
-				withCounter: true,
-			});
-		}
-
-		// Prepare params for changing both incoming and outgoing streams quality.
-		// Collect users with subscribed camera tracks.
-		const users = {
-			userId: this.#privateProperties.mainStream?.userId || null,
-			otherUsers: [],
-		};
-
-		Object.entries(this.#privateProperties.remoteParticipants || {}).forEach(([userId, participant]) => {
-			try {
-				const track = participant?.getTrack?.(MediaStreamsKinds.Camera);
-				const subscribed = track && (track.subscribed === true || track.subscribed === 1 || track.subscribed === '1' || track.subscribed === 'true');
-				if (track && subscribed && !participant.isMutedVideo && !participant.isLocalVideoMute) {
-					users.otherUsers.push(Number(userId) || userId);
-				}
-			} catch (e) {
-				// defensive: ignore malformed participant entries.
-			}
-		});
-
-		// Change quality for both incoming and outgoing streams.
-		// The setVideoQualityForStreams handles:
-		// - defaultRemoteStreamsQuality (for incoming streams)
-		// - Hardware.maxLocalStreamQualityHeight (for local capture resolution)
-		// - mediaServer.updateVideoEncodings() (for outgoing stream)
-		this.setVideoQualityForStreams({
-			users,
-			videoQuality: currentQuality,
-			auto: true,
-		});
-	}
-
 	setClearValuesForCurrentMonitoringEventsObject()
 	{
 		this.currentMonitoringEventsObject.events = [];
@@ -474,7 +379,7 @@ export class CallLegacy
 	{
 		this.setClearValuesForCurrentMonitoringEventsObject();
 
-		if (this.#privateProperties.monitoringServerUrl)
+		if (Util.isMetricsEnabled())
 		{
 			this.monitoringInterval = setInterval(() => {
 				const { countVideoTracks, countAudioTracks } = this.getCountRemoteTracks();
@@ -502,7 +407,7 @@ export class CallLegacy
 
 	sendLogMonitoringRtcStats()
 	{
-		if (this.#privateProperties.monitoringServerUrl)
+		if (Util.isMetricsEnabled())
 		{
 			const isRtcStatsNotEmpty = !!Object.keys(this.currentMonitoringRtcStatsObject);
 
@@ -537,7 +442,7 @@ export class CallLegacy
 			}
 		}
 
-		if (this.#privateProperties.monitoringLogsServerUrl && this.currentMonitoringEventsObject.logs.length)
+		if (Util.isMetricsLogsEnabled() && this.currentMonitoringEventsObject.logs.length)
 		{
 			const otplLogsStructure =
 				{
@@ -609,18 +514,22 @@ export class CallLegacy
 		{
 			eventName = MONITORING_EVENTS_NAME_LIST.LOCAL_SCREEN_STREAM_PUBLICATION_FAILED;
 		}
-		if (this.#privateProperties.monitoringServerUrl)
-		{
+		checkMetricsFeatureAndExecutionCallback(() => {
 			this.addMonitoringEvents({
 				name: eventName,
 				withCounter: true,
 			});
-		}
+		});
 	}
 
 	async connect(options) {
 		this.setLog(`Connecting to the call (desktop: ${Util.isDesktop()})`, LOG_LEVEL.INFO);
 		this.#privateProperties.callState = CALL_STATE.PROGRESSING;
+
+		if (Util.isMetricsEnabled() || Util.isMetricsLogsEnabled())
+		{
+			this.startAggregateMonitoringEvents();
+		}
 
 		for (let key in options) {
 			this.#privateProperties[`${key}`] = options[key]
@@ -689,11 +598,6 @@ export class CallLegacy
 			return;
 		}
 
-		if (this.#privateProperties.monitoringServerUrl || this.#privateProperties.monitoringLogsServerUrl)
-		{
-			this.startAggregateMonitoringEvents();
-		}
-
 		this.#privateProperties.abortController.signal.addEventListener('abort', this.beforeDisconnectBound);
 		this.#privateProperties.socketConnect?.close(CloseCode.Reconnect);
 
@@ -735,18 +639,14 @@ export class CallLegacy
 		const reconnectionDelay = this.#privateProperties.lastReconnectionReason !== ReconnectionReason.JoinResponseError
 			? this.#privateProperties.fastReconnectionDelay
 			: this.#privateProperties.reconnectionDelay;
-		// Not every entry point into the reconnection is guarded by isReconnecting: a pending timer of the
-		// previous attempt would run connect() a second time, with its own join request and socket.
-		clearTimeout(this.#privateProperties.reconnectionTimeout);
 		this.#privateProperties.reconnectionTimeout = setTimeout(this.connect.bind(this), reconnectionDelay);
 
-		if (this.#privateProperties.monitoringServerUrl)
-		{
+		checkMetricsFeatureAndExecutionCallback(() => {
 			this.addMonitoringEvents({
 				name: MONITORING_EVENTS_NAME_LIST.USER_RECONNECTED,
 				withCounter: true,
 			});
-		}
+		});
 
 		this.triggerEvents('Reconnecting', [data]);
 	};
@@ -905,10 +805,9 @@ export class CallLegacy
 					}
 					else
 					{
-						// Every failure of this request is a join failure: a transport failure of the request
-						// itself already arrives as a coded JoinResponseError. The fast reconnection delay
-						// belongs to a lost transport (closed socket, missed ping), not here.
-						this.#privateProperties.lastReconnectionReason = ReconnectionReason.JoinResponseError;
+						this.#privateProperties.lastReconnectionReason = error.code
+							? ReconnectionReason.JoinResponseError
+							: ReconnectionReason.NetworkError;
 
 						// don't write error.name and error.message to analytics now,
 						// because we don't watch failed reconnecting requests now
@@ -1031,9 +930,6 @@ export class CallLegacy
 			this.setLog(`${connectedEvent} to the call ${this.#privateProperties.roomId} on the mediaserver after ${this.#privateProperties.reconnectionAttempt} attempts`, LOG_LEVEL.INFO);
 			this.#privateProperties.isReconnecting = false;
 			this.#privateProperties.reconnectionAttempt = 0;
-			// The join succeeded, so the reason of the previous failure must not outlive it: kept here, it
-			// would hand the join delay to the next reconnection of a lost transport, which asks for the fast one.
-			this.#privateProperties.lastReconnectionReason = null;
 
 			if (data.joinResponse.oneToOneType)
 			{
@@ -1053,13 +949,12 @@ export class CallLegacy
 				Util.setUserPermissionsByRoomPermissions(data.joinResponse.roomState);
 			}
 
-			if (this.#privateProperties.monitoringServerUrl)
-			{
+			checkMetricsFeatureAndExecutionCallback(() => {
 				if (isReconnect && this.monitoringEvents.length)
 				{
 					this.sendMonitoringEvents();
 				}
-			}
+			});
 
 			const participantsToDelete = { ...this.#privateProperties.remoteParticipants };
 			Object.values(data.joinResponse.otherParticipants).forEach((p) => {
@@ -1369,8 +1264,7 @@ export class CallLegacy
 					const isLocalVideoMuted = this.#privateProperties.localTracks[MediaStreamsKinds.Camera]
 						&& this.#privateProperties.localTracks[MediaStreamsKinds.Camera].muted;
 
-					if (this.#privateProperties.monitoringServerUrl)
-					{
+					checkMetricsFeatureAndExecutionCallback(() => {
 						if (participant.participantSid === this.#privateProperties.localParticipantSid)
 						{
 							this.addValidatedMonitoringMetric({
@@ -1378,7 +1272,7 @@ export class CallLegacy
 								metricValue: participant.score,
 							});
 						}
-					}
+					});
 
 					if (
 						participant.participantSid === this.#privateProperties.localParticipantSid
@@ -1532,13 +1426,12 @@ export class CallLegacy
 
 			this.#privateProperties.peerConnectionFailed = true;
 
-			if (this.#privateProperties.monitoringServerUrl)
-			{
+			checkMetricsFeatureAndExecutionCallback(() => {
 				this.addMonitoringEvents({
 					name: MONITORING_EVENTS_NAME_LIST.PEER_CONNECTION_REFUSED,
 					withCounter: true,
 				});
-			}
+			});
 			this.#beforeDisconnect({ destroySocket: true });
 			if (this.#privateProperties.canReconnect)
 			{
@@ -1737,13 +1630,12 @@ export class CallLegacy
 
 		const timeout = setTimeout(() => {
 			this.setLog(`Track ${track.sid} with kind ${track.source} for a participant with id ${participant.userId} (sid: ${participant.sid}) was not received, trying to subscribe to it`, LOG_LEVEL.WARNING);
-			if (this.#privateProperties.monitoringServerUrl)
-			{
+			checkMetricsFeatureAndExecutionCallback(() => {
 				this.addMonitoringEvents({
 					name: MONITORING_EVENTS_NAME_LIST.TRACK_SUBSCRIPTION_DELAY,
 					withCounter: true,
 				});
-			}
+			});
 
 			if (tries > 0)
 			{
@@ -1753,13 +1645,12 @@ export class CallLegacy
 			else
 			{
 				this.setLog(`Subscription to track ${track.sid} with kind ${track.source} for a participant with id ${participant.userId} (sid: ${participant.sid}) failed`, LOG_LEVEL.ERROR);
-				if (this.#privateProperties.monitoringServerUrl)
-				{
+				checkMetricsFeatureAndExecutionCallback(() => {
 					this.addMonitoringEvents({
 						name: MONITORING_EVENTS_NAME_LIST.TRACK_SUBSCRIPTION_FAILED,
 						withCounter: true,
 					});
-				}
+				});
 
 				if (!participant.hasFailedSubscription(track.source))
 				{
@@ -1953,32 +1844,9 @@ export class CallLegacy
 					}
 				});
 			} else if (source === MediaStreamsKinds.Screen) {
-				const sender = this.#getSender(source);
-				const hasKnownSid = Boolean(this.#privateProperties.localTracks[source]?.sid);
-				if (sender && hasKnownSid)
-				{
-					await sender.replaceTrack(MediaStreamTrack);
-					this.setLog(`Publishing a track with kind ${MediaStreamKind} via replace track succeeded`, LOG_LEVEL.INFO);
-					// The sharing case of #onLocalMediaRendererAdded is subscribed to this event, so it is
-					// what rebuilds the local preview around the new track and clears waitingLocalScreenShare.
-					this.triggerEvents('PublishSucceed', [source]);
-
-					return;
-				}
-
-				if (sender)
-				{
-					// Sender alive but sid unknown - reuse transceiver and re-signal to obtain a fresh sid
-					await sender.replaceTrack(MediaStreamTrack);
-					this.setLog(`Re-signaling screen publication to restore a lost sid`, LOG_LEVEL.INFO);
-				}
-				else
-				{
-					this.sender.addTransceiver(MediaStreamTrack, {
-						direction: 'sendonly'
-					});
-				}
-
+				this.sender.addTransceiver(MediaStreamTrack, {
+					direction: 'sendonly'
+				});
 				const width = MediaStreamTrack.getSettings().width
 				const height = MediaStreamTrack.getSettings().height
 
@@ -1994,30 +1862,12 @@ export class CallLegacy
 					}
 				});
 			} else if (source === MediaStreamsKinds.ScreenAudio) {
-				const sender = this.#getSender(source);
-				const hasKnownSid = Boolean(this.#privateProperties.localTracks[source]?.sid);
-				if (sender && hasKnownSid)
-				{
-					await sender.replaceTrack(MediaStreamTrack);
-					this.setLog(`Publishing a track with kind ${MediaStreamKind} via replace track succeeded`, LOG_LEVEL.INFO);
-					// No PublishSucceed for this kind: every subscriber of the event ignores sharing audio,
-					// only the sharing video track has a local renderer to rebuild.
-
-					return;
-				}
-
-				if (sender)
-				{
-					// Sender alive but sid unknown - reuse transceiver and re-signal to obtain a fresh sid
-					await sender.replaceTrack(MediaStreamTrack);
-					this.setLog(`Re-signaling screen audio publication to restore a lost sid`, LOG_LEVEL.INFO);
-				}
-				else
-				{
-					this.sender.addTransceiver(MediaStreamTrack, {
-						direction: 'sendonly'
-					});
-				}
+				this.sender.addTransceiver(MediaStreamTrack, {
+					direction: 'sendonly'
+				});
+				this.sender.addTransceiver(MediaStreamTrack, {
+					direction: 'sendonly'
+				});
 
 				this.#addPendingPublication(MediaStreamTrack.id, source);
 
@@ -2052,7 +1902,16 @@ export class CallLegacy
 
 	#getMaxEncodingsByVideoWidth(width)
 	{
+		const aspectRation = 16 / 9;
+		let maxWidth = Math.ceil(Hardware.maxLocalStreamQualityHeight * aspectRation);
+
+		if (maxWidth <= width)
+		{
+			width = maxWidth;
+		}
+
 		// https://source.chromium.org/chromium/chromium/src/+/main:third_party/webrtc/video/config/simulcast.cc;l=76;
+
 		if (width >= 960)
 		{
 			return 3;
@@ -2061,7 +1920,6 @@ export class CallLegacy
 		{
 			return 2;
 		}
-
 		return 1;
 	}
 
@@ -2071,20 +1929,14 @@ export class CallLegacy
 		const rids = ['q', 'h', 'f'];
 		const encodings = [];
 
-		const aspectRation = 16 / 9;
-		const maxWidthLimited = Math.ceil(Hardware.maxLocalStreamQualityHeight * aspectRation);
-		const maxEncodingsLimited = maxWidthLimited < width
-			? this.#getMaxEncodingsByVideoWidth(maxWidthLimited)
-			: maxEncodings;
-
 		for (let i = 0; i < 3; i++)
 		{
 			const rid = rids[i];
 			encodings.push({
 				rid,
-				active: i < maxEncodingsLimited,
+				active: i < maxEncodings,
 				maxBitrate: this.#privateProperties.defaultSimulcastBitrate[rid],
-				scaleResolutionDownBy: 2 ** Math.max(0, (maxEncodings - 1 - i)),
+				scaleResolutionDownBy: 2 ** Math.max(0, (maxEncodings - 1 - i))
 			});
 		}
 
@@ -2160,23 +2012,10 @@ export class CallLegacy
 			return;
 		}
 
-		if (!isRepublishAllowed(MediaStreamKind, Hardware.isCameraOn))
-		{
-			this.setLog(`Skip republishing a track with kind ${MediaStreamKind}: camera is turned off by user`, LOG_LEVEL.INFO);
-
-			return;
-		}
-
 		this.#updateRepublicationState(MediaStreamKind, true);
 		this.setLog(`Start republishing a track with kind ${MediaStreamKind}`, LOG_LEVEL.INFO);
 		try {
 			await this.unpublishTrack(MediaStreamKind);
-
-			if (this.#abortRepublishing(MediaStreamKind))
-			{
-				return;
-			}
-
 			const track = await this.getTrack(MediaStreamKind);
 			if (track === GET_LOCAL_AUDIO_SUPERSEDED) {
 				// A newer microphone capture superseded this republish; it owns the device now. Cancel
@@ -2186,11 +2025,6 @@ export class CallLegacy
 				return;
 			}
 			if (track) {
-				if (this.#abortRepublishing(MediaStreamKind))
-				{
-					return;
-				}
-
 				await this.publishTrack(MediaStreamKind, track);
 				return;
 			}
@@ -2203,20 +2037,6 @@ export class CallLegacy
 		this.#updateRepublicationState(MediaStreamKind);
 		this.#releaseStream(MediaStreamKind);
 		this.onPublishFailed(MediaStreamKind);
-	}
-
-	#abortRepublishing(mediaStreamKind): boolean
-	{
-		if (isRepublishAllowed(mediaStreamKind, Hardware.isCameraOn))
-		{
-			return false;
-		}
-
-		this.setLog(`Abort republishing a track with kind ${mediaStreamKind}: camera is turned off by user`, LOG_LEVEL.INFO);
-		this.#updateRepublicationState(mediaStreamKind);
-		this.#releaseStream(mediaStreamKind);
-
-		return true;
 	}
 
 	#updateRepublicationState(mediaStreamKind, addTry): void
@@ -2304,9 +2124,6 @@ export class CallLegacy
 			quality = this.#privateProperties.defaultRemoteStreamsQuality;
 		}
 
-		const qualityFromHeight = getStreamQualityFromHeight();
-		quality = Math.min(quality, qualityFromHeight);
-
 		return quality;
 	}
 
@@ -2321,10 +2138,10 @@ export class CallLegacy
 			const participant = this.#privateProperties.remoteParticipants[users.userId];
 			if (participant)
 			{
-				const qualityFromHeight = getStreamQualityFromHeight();
 				const quality = kind === MediaStreamsKinds.Camera
-					? Math.min(qualityFromHeight, STREAM_QUALITY.HIGH)
+					? STREAM_QUALITY.HIGH
 					: this.#privateProperties.defaultRemoteStreamsQuality;
+
 				this.#privateProperties.mainStream = { userId: users.userId, kind };
 				this.#setStreamQualityFoParticipant(participant, quality);
 			}
@@ -2503,7 +2320,6 @@ export class CallLegacy
 		this.#destroyPeerConnection();
 
 		clearTimeout(this.#privateProperties.reconnectionTimeout);
-		this.#resetAudioDeviceSwitch();
 
 		for (let trackId in this.#privateProperties.pendingPublications)
 		{
@@ -2587,7 +2403,23 @@ export class CallLegacy
 
 	setVideoQualityForStreams(params)
 	{
-		switch (params.videoQuality)
+		this.#privateProperties.defaultRemoteStreamsQuality = params.videoQuality;
+
+		this.#changeRoomStreamsQuality(params);
+
+		if (this.#privateProperties.defaultRemoteStreamsQuality === STREAM_QUALITY.NO_VIDEO)
+		{
+			this.disableVideo({calledFrom: 'setVideoQuality'});
+			Hardware.maxLocalStreamQualityHeight = LOCAL_STREAM_QUALITY_HEIGHT.NO_VIDEO;
+			return;
+		}
+
+		if (params.isCameraWasEnabledBeforeQualityChanged && this.#privateProperties.defaultRemoteStreamsQuality !== STREAM_QUALITY.NO_VIDEO)
+		{
+			this.triggerEvents('TurnOnCamera');
+		}
+
+		switch (this.#privateProperties.defaultRemoteStreamsQuality)
 		{
 			case STREAM_QUALITY.HIGH:
 				Hardware.maxLocalStreamQualityHeight = LOCAL_STREAM_QUALITY_HEIGHT.HIGH;
@@ -2600,34 +2432,11 @@ export class CallLegacy
 				break;
 		}
 
-		this.#changeRoomStreamsQuality(params.users, MediaStreamsKinds.Camera);
-
-		if (params.videoQuality === STREAM_QUALITY.NO_VIDEO)
+		const sender = this.#getSender(MediaStreamsKinds.Camera);
+		if (sender)
 		{
-			this.disableVideo({calledFrom: 'setVideoQuality'});
-			Hardware.maxLocalStreamQualityHeight = LOCAL_STREAM_QUALITY_HEIGHT.NO_VIDEO;
-			return;
+			this.#updateVideoEncodings(sender);
 		}
-
-		if (params.isCameraWasEnabledBeforeQualityChanged && params.videoQuality !== STREAM_QUALITY.NO_VIDEO)
-		{
-			this.triggerEvents('TurnOnCamera');
-		}
-
-		// Only a manual quality change updates the NQE target; auto changes come from the NQE itself.
-		if (!params.auto && this.#privateProperties.nqe && params.videoQuality !== STREAM_QUALITY.NO_VIDEO)
-		{
-			this.#privateProperties.nqe.setManualTarget(params.videoQuality);
-			this.setLog(`NQE: manual target set to ${params.videoQuality}`, LOG_LEVEL.INFO);
-		}
-
-		this.getLocalVideo().then((videoTrack) => {
-			const sender = this.#getSender(MediaStreamsKinds.Camera);
-			if (sender && videoTrack)
-			{
-				this.#updateVideoEncodings(sender, videoTrack);
-			}
-		});
 	}
 
 	resetMainStream(users) {
@@ -2977,13 +2786,12 @@ export class CallLegacy
 				{
 					CallStreamManager.stopStream(MediaStreamsKinds.Camera);
 				}
-				if (this.#privateProperties.monitoringServerUrl)
-				{
+				checkMetricsFeatureAndExecutionCallback(() => {
 					this.addMonitoringEvents({
 						name: MONITORING_EVENTS_NAME_LIST.USER_CAMERA_DISABLED,
 						withCounter: true,
 					});
-				}
+				});
 
 				this.triggerEvents('PublishEnded', [MediaStreamsKinds.Camera]);
 			};
@@ -3592,13 +3400,12 @@ export class CallLegacy
 
 				if (monitoringEvent)
 				{
-					if (this.#privateProperties.monitoringServerUrl)
-					{
+					checkMetricsFeatureAndExecutionCallback(() => {
 						this.addMonitoringEvents({
 							name: monitoringEvent,
 							withCounter: true,
 						});
-					}
+					});
 				}
 
 				const stream = await this.#getUserMedia(options, true);
@@ -3635,13 +3442,12 @@ export class CallLegacy
 		{
 			this.setLog(`Getting display media failed: ${error}`, LOG_LEVEL.ERROR);
 
-			if (this.#privateProperties.monitoringServerUrl)
-			{
+			checkMetricsFeatureAndExecutionCallback(() => {
 				this.addMonitoringEvents({
 					name: MONITORING_EVENTS_NAME_LIST.LOCAL_SCREEN_STREAM_RECEIVING_FAILED,
 					withCounter: true,
 				});
-			}
+			});
 
 			return null;
 		}
@@ -3666,10 +3472,7 @@ export class CallLegacy
 			{
 				return GET_LOCAL_AUDIO_SUPERSEDED;
 			}
-			// The slot was free when this capture started, but the await is long enough for a switch to put
-			// its stream back into it, or for another capture to land there. Whoever holds the slot by now
-			// keeps it, and the stream that lost is stopped instead of being dropped on the floor.
-			this.#restoreMicrophoneStream(media);
+			this.#privateProperties.microphoneStream = media;
 		}
 		else if (MediaStreamKind === MediaStreamsKinds.Screen && !this.#privateProperties.screenStream)
 		{
@@ -3775,183 +3578,6 @@ export class CallLegacy
 		}
 	}
 
-	#releaseAudioDeviceSwitchLock(promise): boolean
-	{
-		if (this.#privateProperties.switchActiveAudioDeviceInProgress !== promise)
-		{
-			return false;
-		}
-
-		this.#privateProperties.switchActiveAudioDeviceInProgress = null;
-
-		return true;
-	}
-
-	// A switch handed over to a newer one keeps running - its capture can still land much later. The id it
-	// took at the start stops matching from that moment on, which is how the late arrival learns that the
-	// microphone is no longer its to publish to, and that its stream is no longer the one to put back. Only
-	// a newer owner cancels: a capture the watchdog stopped waiting for with nobody behind it keeps its id
-	// and publishes itself when it lands.
-	#cancelAudioDeviceSwitch(switchId: number): void
-	{
-		if (this.#privateProperties.switchActiveAudioDeviceGeneration === switchId)
-		{
-			this.#privateProperties.switchActiveAudioDeviceGeneration++;
-		}
-	}
-
-	#isAudioDeviceSwitchCancelled(switchId: number): boolean
-	{
-		return this.#privateProperties.switchActiveAudioDeviceGeneration !== switchId;
-	}
-
-	// Armed around the capture of every switch, including each link of a pending chain, so that what is given
-	// up on is a single capture that never settles and not a long but perfectly healthy chain of switches.
-	// Settling the switch is part of the job: a capture that never returns leaves the promise pending, and
-	// enableAudio awaits that very promise after it has already taken audioQueue - every later mute/unmute
-	// would then end on the "queue is busy" early return, and setMicrophoneId would never report its result.
-	#armAudioDeviceSwitchWatchdog(
-		switchId: number,
-		deviceId: string,
-		prevStream: ?MediaStream,
-		settle: (value?: any) => void,
-	): number
-	{
-		const watchdog = setTimeout(() => {
-			this.#privateProperties.switchActiveAudioDeviceTimeout = null;
-			const message = `Switching an audio device to ${deviceId} did not finish in time, releasing the lock`;
-			this.setLog(message, LOG_LEVEL.WARNING);
-
-			this.#privateProperties.switchActiveAudioDeviceInProgress = null;
-
-			const pendingDeviceId = this.#privateProperties.switchActiveAudioDevicePending;
-			this.#privateProperties.switchActiveAudioDevicePending = null;
-
-			if (pendingDeviceId)
-			{
-				// The parked switch takes the microphone out of the slot itself, so it has to be there for it
-				// to take - and the capture given up on is cancelled, because the device it was to publish is
-				// no longer the one chosen. This switch ends here rather than on the parked one: the device it
-				// was asked for is not the device that will be applied, so its caller is told it is over.
-				this.#cancelAudioDeviceSwitch(switchId);
-				this.#restoreMicrophoneStream(prevStream);
-				this.#applyMicrophoneMuteIntent();
-				settle();
-				this.switchActiveAudioDevice(pendingDeviceId).catch(() => {
-					// the switch reports its own failure
-				});
-
-				return;
-			}
-
-			// Nobody is waiting for the microphone, so the capture this switch stopped waiting for is still
-			// the only claim on it: leave the slot free and the switch uncancelled, and it publishes itself
-			// whenever it lands.
-			this.#applyMicrophoneMuteIntent(prevStream);
-			settle();
-		}, SWITCH_AUDIO_DEVICE_LOCK_TIMEOUT);
-
-		this.#privateProperties.switchActiveAudioDeviceTimeout = watchdog;
-
-		return watchdog;
-	}
-
-	#disarmAudioDeviceSwitchWatchdog(watchdog: ?number): void
-	{
-		if (!watchdog)
-		{
-			return;
-		}
-
-		clearTimeout(watchdog);
-		// A capture that lands after its own watchdog has fired must not disarm the watchdog of the switch
-		// running by then.
-		if (this.#privateProperties.switchActiveAudioDeviceTimeout === watchdog)
-		{
-			this.#privateProperties.switchActiveAudioDeviceTimeout = null;
-		}
-	}
-
-	#resetAudioDeviceSwitch(): void
-	{
-		clearTimeout(this.#privateProperties.switchActiveAudioDeviceTimeout);
-		this.#privateProperties.switchActiveAudioDeviceTimeout = null;
-		this.#privateProperties.switchActiveAudioDeviceInProgress = null;
-		this.#privateProperties.switchActiveAudioDevicePending = null;
-		this.#privateProperties.switchActiveAudioDeviceGeneration++;
-
-		// While a switch is capturing, the microphone it took out of the call is held by nothing else:
-		// microphoneStream is empty, so releaseStream finds nothing, and the stream is a clone of its own
-		// (see #getUserMedia), so StreamManager cannot reach it either. Left alone it keeps the device
-		// captured until the tab is reloaded, with the browser still showing the recording indicator.
-		const stream = this.#privateProperties.switchActiveAudioDeviceStream;
-		this.#privateProperties.switchActiveAudioDeviceStream = null;
-		this.#releaseMicrophoneStream(stream);
-	}
-
-	// The single place that decides who owns the microphone slot: a stream goes in only while the slot is
-	// free, so neither a switch putting its previous stream back nor a capture landing late can overwrite
-	// the device somebody newer has already published. The stream that is not taken is released.
-	#restoreMicrophoneStream(stream): void
-	{
-		if (!stream || stream === this.#privateProperties.microphoneStream)
-		{
-			return;
-		}
-
-		if (this.#privateProperties.microphoneStream)
-		{
-			this.#releaseMicrophoneStream(stream);
-
-			return;
-		}
-
-		this.#privateProperties.microphoneStream = stream;
-	}
-
-	// A stream that stays out of the slot has to be stopped explicitly: it is a clone of its own (see
-	// #getUserMedia), so neither StreamManager nor #releaseStream can ever reach it and the device would
-	// stay captured until the tab is reloaded.
-	#releaseMicrophoneStream(stream): void
-	{
-		if (!stream || stream === this.#privateProperties.microphoneStream)
-		{
-			return;
-		}
-
-		stream.getTracks?.().forEach((track) => {
-			track.onended = null;
-			track.stop();
-		});
-	}
-
-	// A mute can arrive while a device is being switched, and disableAudio cannot act on it: microphoneStream
-	// is nulled for the duration of the capture, so it takes the "has no track" branch and neither disables
-	// the track nor pauses the publication. Re-apply the current intent to whatever is left publishing - on
-	// success, on a failed capture and on a superseded one alike - or the old device keeps transmitting while
-	// the UI, the other participants and the server all show the microphone off.
-	#applyMicrophoneMuteIntent(publishingStream: ?MediaStream = null): void
-	{
-		if (!Hardware.isMicrophoneMuted && !this.#privateProperties.mediaMutedBySystem)
-		{
-			return;
-		}
-
-		const localTrack = this.#privateProperties.microphoneStream?.getAudioTracks()[0]
-			?? publishingStream?.getAudioTracks()[0];
-		if (localTrack)
-		{
-			localTrack.enabled = false;
-		}
-
-		const publishedTrack = this.#privateProperties.localTracks[MediaStreamsKinds.Microphone];
-		if (publishedTrack?.sid && !this.#privateProperties.microphonePausedOnServer)
-		{
-			publishedTrack.muted = true;
-			this.pauseTrack(MediaStreamsKinds.Microphone, true);
-		}
-	}
-
 	async switchActiveAudioDevice(deviceId, force) {
 		if (this.#privateProperties.switchActiveAudioDeviceInProgress && !force)
 		{
@@ -3962,18 +3588,11 @@ export class CallLegacy
 
 		let error = null;
 		let fulfilled = false;
-		const switchId = ++this.#privateProperties.switchActiveAudioDeviceGeneration;
 		this.setLog(`Start switching an audio device to ${deviceId}`, LOG_LEVEL.INFO);
 
 		const promise = new Promise(async (resolve, reject) => {
 			this.#privateProperties.audioDeviceId = deviceId;
-			// The slot stands empty while a capture is in flight, and the watchdog leaves it empty for a
-			// capture it stopped waiting for. The stream that capture took out of the call is the one still
-			// publishing, so a switch starting on an empty slot takes it over: whoever publishes next is the
-			// one that has to stop it, or nothing but a hangup ever does and the device stays captured.
-			const prevStream = this.#privateProperties.microphoneStream
-				?? this.#privateProperties.switchActiveAudioDeviceStream;
-			let watchdog = null;
+			const prevStream = this.#privateProperties.microphoneStream;
 
 			try
 			{
@@ -3988,52 +3607,23 @@ export class CallLegacy
 					return;
 				}
 
-				watchdog = this.#armAudioDeviceSwitchWatchdog(switchId, deviceId, prevStream, resolve);
-				const prevTrack = prevStream?.getAudioTracks()[0];
-				// Releasing the stream reference is what makes getLocalAudio capture the new device. The
-				// previous track is not stopped until the new one is published, so a capture that delivers
-				// nothing leaves the call transmitting from the old device instead of silencing it.
+				const prevTrack = this.#privateProperties.microphoneStream?.getAudioTracks()[0];
 				this.#privateProperties.microphoneStream = null;
-				// Out of the slot means out of reach of releaseStream - keep the stream where a hangup can
-				// still find it, or the device stays captured when the call ends mid-capture. A switch that
-				// starts on an empty slot has nothing of its own to put here, and must not erase what an
-				// earlier switch is still holding: the watchdog leaves the slot free exactly like that.
-				if (prevStream)
-				{
-					this.#privateProperties.switchActiveAudioDeviceStream = prevStream;
-				}
 				let prevTrackEnabledState = true;
 				let prevTrackId = '';
 				if (prevTrack)
 				{
 					prevTrackEnabledState = prevTrack.enabled;
 					prevTrackId = prevTrack.id;
+					prevTrack.stop();
 				}
 				const audioTrack = await this.getLocalAudio();
-				if (this.#isAudioDeviceSwitchCancelled(switchId))
-				{
-					// A newer switch owns the microphone by now - either one that started while this capture
-					// was running, or the one the watchdog took out of pending. Publishing here would take the
-					// sender away from the device chosen since, and putting prevStream back would overwrite a
-					// newer capture with a stale stream. The recorded audioDeviceId survives, so the next
-					// publication still applies the device (see enableAudio / deviceMismatch).
-					this.setLog('Switching an audio device cancelled: a newer switch owns the microphone', LOG_LEVEL.WARNING);
-
-					return;
-				}
 				if (audioTrack === GET_LOCAL_AUDIO_SUPERSEDED)
 				{
-					// A newer device switch superseded this capture; leave it to apply its own device. The
-					// previous stream is released rather than put back: the winner brings its own, and the
-					// supersede has already silenced the track this one would restore.
+					// A newer device switch superseded this capture; leave it to apply its own device.
 					this.setLog('Switching an audio device cancelled: superseded by a newer switch', LOG_LEVEL.INFO);
-					this.#releaseMicrophoneStream(prevStream);
 
 					return;
-				}
-				if (!audioTrack)
-				{
-					throw new Error('capturing a new audio track failed');
 				}
 				audioTrack.source = MediaStreamsKinds.Microphone;
 				// A mute may have arrived while the new device was captured. disableAudio could not pause
@@ -4042,18 +3632,19 @@ export class CallLegacy
 				// while the UI shows mute.
 				const muteIntent = Boolean(Hardware.isMicrophoneMuted || this.#privateProperties.mediaMutedBySystem);
 				audioTrack.enabled = muteIntent ? false : prevTrackEnabledState;
-				if ((this.isAudioPublished() || sender.track?.id !== audioTrack.id || audioTrack.id !== prevTrackId))
+				if ((this.isAudioPublished() || sender.track.id !== audioTrack.id || audioTrack.id !== prevTrackId))
 				{
 					this.setLog('Have sender for audio, start replacing track', LOG_LEVEL.INFO);
 					await sender.replaceTrack(audioTrack);
 				}
-				if (prevTrack)
+				if (muteIntent)
 				{
-					// The previous device is released only once the new track has taken its place in the
-					// sender. The capture can never hand the published track back - #getUserMedia returns a
-					// clone, so its track is a new object with an id of its own - and microphoneStream holds
-					// the new stream by now, so nothing can reach the previous track.
-					prevTrack.stop();
+					const publishedTrack = this.#privateProperties.localTracks[MediaStreamsKinds.Microphone];
+					if (publishedTrack?.sid && !this.#privateProperties.microphonePausedOnServer)
+					{
+						publishedTrack.muted = true;
+						this.pauseTrack(MediaStreamsKinds.Microphone, true);
+					}
 				}
 				this.setLog('Switching an audio device succeeded', LOG_LEVEL.INFO);
 			}
@@ -4061,39 +3652,23 @@ export class CallLegacy
 			{
 				error = e;
 				this.setLog(`Switching an audio device failed: ${e}`, LOG_LEVEL.ERROR);
-				if (!this.#isAudioDeviceSwitchCancelled(switchId))
+				if (!this.#privateProperties.microphoneStream)
 				{
-					this.#restoreMicrophoneStream(prevStream);
+					this.#privateProperties.microphoneStream = prevStream;
 				}
 			}
 			finally
 			{
-				this.#disarmAudioDeviceSwitchWatchdog(watchdog);
-				// Identity alone is not enough: the switch the watchdog started after this one takes the very
-				// same stream out of the slot and records it here, so a capture that lands after being handed
-				// over would clear a field that is no longer its own - and a hangup would then find nothing to
-				// stop, leaving the device captured until the tab is reloaded.
-				const ownsSwitchStream = !this.#isAudioDeviceSwitchCancelled(switchId)
-					&& this.#privateProperties.switchActiveAudioDeviceStream === prevStream;
-				if (ownsSwitchStream)
+				if (this.#privateProperties.switchActiveAudioDevicePending)
 				{
-					this.#privateProperties.switchActiveAudioDeviceStream = null;
-				}
-				this.#applyMicrophoneMuteIntent();
-
-				// A switch a newer one has taken over does not take the queue over either: whoever holds the
-				// lock by now runs the parked device itself.
-				const pendingDeviceId = this.#isAudioDeviceSwitchCancelled(switchId)
-					? null
-					: this.#privateProperties.switchActiveAudioDevicePending;
-				if (pendingDeviceId)
-				{
+					const deviceId = this.#privateProperties.switchActiveAudioDevicePending;
 					this.#privateProperties.switchActiveAudioDevicePending = null;
-					resolve(this.switchActiveAudioDevice(pendingDeviceId, true));
+					resolve(this.switchActiveAudioDevice(deviceId , true));
 				}
 				else
 				{
 					fulfilled = true;
+					this.#privateProperties.switchActiveAudioDeviceInProgress = null;
 					return error ? reject(error) : resolve();
 				}
 			}
@@ -4102,17 +3677,6 @@ export class CallLegacy
 		if (!force && !fulfilled)
 		{
 			this.#privateProperties.switchActiveAudioDeviceInProgress = promise;
-
-			// The lock is released by whichever comes first: the switch settling, or the watchdog armed around
-			// its capture. Without the watchdog a capture that never settles holds the lock forever, and every
-			// later switch is only written into switchActiveAudioDevicePending and never run.
-			promise
-				.finally(() => {
-					this.#releaseAudioDeviceSwitchLock(promise);
-				})
-				.catch(() => {
-					// the rejection belongs to the caller of switchActiveAudioDevice
-				});
 		}
 
 		return promise;
@@ -4314,7 +3878,7 @@ export class CallLegacy
 			console.log.apply(this, a.concat(Array.prototype.slice.call(arguments)));
 		}
 
-		if (this.#privateProperties.monitoringLogsServerUrl)
+		if (Util.isMetricsLogsEnabled())
 		{
 			return this.#sendLog(data, level);
 		}
@@ -4377,7 +3941,7 @@ export class CallLegacy
 
 	#sendLog(logData, level)
 	{
-		if (this.#privateProperties.monitoringLogsServerUrl)
+		if (Util.isMetricsLogsEnabled())
 		{
 			return this.prepareMetricsLogs({logData, level});
 		}
@@ -4435,12 +3999,11 @@ export class CallLegacy
 				reconnectionReasonInfo: `Handling a remote answer failed: ${e}`,
 			});
 
-			if (this.#privateProperties.monitoringServerUrl)
-			{
+			checkMetricsFeatureAndExecutionCallback(() => {
 				this.addMonitoringEvents({
 					name: MONITORING_EVENTS_NAME_LIST.PEER_CONNECTION_ISSUES_HANDLING_ANSWER,
 				});
-			}
+			});
 		}
 		finally
 		{
@@ -4503,12 +4066,11 @@ export class CallLegacy
 				reconnectionReason: 'HANDLING_OFFER',
 				reconnectionReasonInfo: `Handling a remote offer failed: ${e}`,
 			});
-			if (this.#privateProperties.monitoringServerUrl)
-			{
+			checkMetricsFeatureAndExecutionCallback(() => {
 				this.addMonitoringEvents({
 					name: MONITORING_EVENTS_NAME_LIST.PEER_CONNECTION_ISSUES_HANDLING_OFFER,
 				});
-			}
+			});
 		}
 	}
 
@@ -4558,13 +4120,12 @@ export class CallLegacy
 		catch (e)
 		{
 			this.setLog(`Adding an ICE candidate failed: ${e}`, LOG_LEVEL.ERROR);
-			if (this.#privateProperties.monitoringServerUrl)
-			{
+			checkMetricsFeatureAndExecutionCallback(() => {
 				this.addMonitoringEvents({
 					name: MONITORING_EVENTS_NAME_LIST.PEER_CONNECTION_ISSUES_ADDING_ICE_CANDIDATE,
 					value: 3,
 				});
-			}
+			});
 		}
 	}
 
@@ -4672,7 +4233,7 @@ export class CallLegacy
 				}
 				else
 				{
-					this.#addPendingSubscription(remoteParticipant, track);
+					this.#addPendingSubscription(participant, track);
 				}
 			});
 		}
@@ -5180,16 +4741,6 @@ export class CallLegacy
 
 		this.#peerConnectionAbortController = new AbortController();
 
-		const nqeParams = Util.getNqeParams();
-		if (nqeParams.autoBalanceEnabled)
-		{
-			this.#privateProperties.nqe = new NetworkQualityEvaluator(nqeParams);
-		}
-		else
-		{
-			this.#privateProperties.nqe = null;
-		}
-
 		const config = {};
 		if (this.#privateProperties.iceServers)
 		{
@@ -5276,13 +4827,11 @@ export class CallLegacy
 					const reportsWithoutCodecs = {};
 					const remoteReports = {};
 					const reportsWithoutRemoteInfo = {};
+					let audioReport = null;
 					let isQualityLimitationSent = false;
 					const totalBitrateOut = [];
 
 					stats.forEach((rawReport) => {
-						// Intentionally mutate a shallow copy of RTCStatsReport.
-						// Safe because browser creates a fresh report object for each getStats() call
-						// and we only use it within this callback scope.
 						const report = { ...rawReport };
 						statsOutput.push(report);
 
@@ -5301,11 +4850,6 @@ export class CallLegacy
 								return;
 							}
 
-							if (reportsWithoutRemoteInfo[reportId] && Type.isBoolean(reportsWithoutRemoteInfo[reportId].active))
-							{
-								report.active = reportsWithoutRemoteInfo[reportId].active;
-							}
-
 							if (!this.#privateProperties.outgoingTracksReports[reportId])
 							{
 								this.#privateProperties.outgoingTracksReports[reportId] = {};
@@ -5315,8 +4859,7 @@ export class CallLegacy
 							const packetsLostData = Util.calcLocalPacketsLost(reportsWithoutRemoteInfo[reportId], prevReport, report);
 							const { currentPercentPacketLost } = packetsLostData;
 
-							if (this.#privateProperties.monitoringServerUrl)
-							{
+							checkMetricsFeatureAndExecutionCallback(() => {
 								this.addValidatedMonitoringMetric({
 									additionalData: {
 										currentReportPacketsSent: reportsWithoutRemoteInfo[reportId]?.packetsSent,
@@ -5327,22 +4870,21 @@ export class CallLegacy
 									metricKey: MONITORING_METRICS.PACKET_LOST_SEND,
 									metricValue: currentPercentPacketLost,
 								});
-							}
+							});
 
 							if (!packetLostEventAdded && currentPercentPacketLost > this.#privateProperties.packetLostThreshold)
 							{
 								packetLostEventAdded = true;
-								if (this.#privateProperties.monitoringServerUrl)
-								{
+								checkMetricsFeatureAndExecutionCallback(() => {
 									this.addMonitoringEvents({
 										name: MONITORING_EVENTS_NAME_LIST.HIGH_PACKET_LOSS_SEND,
 										withCounter: true,
 									});
-								}
+								});
 							}
 
 							prevReport.packetsLostData = packetsLostData;
-							prevReport.packetsLost = packetsLostData.totalPacketsLost;
+							prevReport.packetsLost = { ...packetsLostData };
 							prevReport.packetsLostExtended = Util.formatPacketsLostData(packetsLostData);
 
 							delete reportsWithoutRemoteInfo[reportId];
@@ -5378,11 +4920,6 @@ export class CallLegacy
 									: MediaStreamsKinds.Camera;
 							}
 
-							if (remoteReports[reportId] && Type.isBoolean(report.active))
-							{
-								remoteReports[reportId].active = report.active;
-							}
-
 							totalBitrateOut.push({
 								bitrate: report.bitrate,
 								kind: report.kind,
@@ -5391,8 +4928,7 @@ export class CallLegacy
 
 							if (report.qualityLimitationReason && report.qualityLimitationReason !== 'none' && !isQualityLimitationSent)
 							{
-								if (this.#privateProperties.monitoringServerUrl)
-								{
+								checkMetricsFeatureAndExecutionCallback(() => {
 									if (report.qualityLimitationReason === 'cpu')
 									{
 										this.addMonitoringEvents({
@@ -5408,7 +4944,7 @@ export class CallLegacy
 											withCounter: true,
 										});
 									}
-								}
+								});
 
 								isQualityLimitationSent = true;
 								const limitations = Object.entries(report.qualityLimitationDurations).reduce(
@@ -5427,8 +4963,7 @@ export class CallLegacy
 						}
 					});
 
-					if (this.#privateProperties.monitoringServerUrl)
-					{
+					checkMetricsFeatureAndExecutionCallback(() => {
 						const bitrateSumOut = calcBitrateSumFromArray({ bitrateArray: totalBitrateOut });
 						const formattedBitrateOut = Number.parseFloat((bitrateSumOut / 1_000_000).toFixed(2));
 
@@ -5444,7 +4979,7 @@ export class CallLegacy
 								metricValue: bitrateSumOut,
 							});
 						}
-					}
+					});
 
 					statsAll.publisher = statsOutput;
 				});
@@ -5468,12 +5003,8 @@ export class CallLegacy
 						framesLoss: [],
 					};
 
-					stats.forEach((rawReport) =>
+					stats.forEach((report) =>
 					{
-						// Intentionally mutate a shallow copy of RTCStatsReport.
-						// Safe because browser creates a fresh report object for each getStats() call
-						// and we only use it within this callback scope.
-						const report = { ...rawReport };
 
 						if (report.type === 'inbound-rtp' && report.kind === 'video')
 						{
@@ -5497,8 +5028,9 @@ export class CallLegacy
 						if (needCheckPacketLosts)
 						{
 							const packetsLostData = Util.calcRemotePacketsLost(report, this.#privateProperties.reportsForIncomingTracks[report.trackIdentifier]);
-							report.packetsLostData = packetsLostData;
+
 							report.packetsLostExtended = Util.formatPacketsLostData(packetsLostData);
+
 
 							this.#privateProperties.reportsForIncomingTracks[report.trackIdentifier] = report;
 
@@ -5552,8 +5084,7 @@ export class CallLegacy
 						}
 					});
 
-					if (this.#privateProperties.monitoringServerUrl)
-					{
+					checkMetricsFeatureAndExecutionCallback(() => {
 						const { countVideoTracks, countAudioTracks } = this.getCountRemoteTracks();
 
 						const round = (number, decimal) => Math.round(number * Math.pow(10, decimal)) / Math.pow(10, decimal);
@@ -5650,7 +5181,7 @@ export class CallLegacy
 						{
 							this.addMonitoringEvents({name: MONITORING_EVENTS_NAME_LIST.HIGH_PACKET_LOSS_RECEIVE, withCounter: true} )
 						}
-					}
+					});
 
 					statsAll.subscriber = statsOutput;
 					if (participantsWithLargeDataLoss.size || this.#privateProperties.prevParticipantsWithLargeDataLoss.size)
@@ -5664,23 +5195,10 @@ export class CallLegacy
 					this.#privateProperties.prevParticipantsWithLargeDataLoss = participantsWithLargeDataLoss;
 				});
 
-				if (this.#privateProperties.nqe)
-				{
-					const action = this.#privateProperties.nqe.processStats(statsAll.publisher, statsAll.subscriber);
-					if (action === 'downgrade' || action === 'upgrade')
-					{
-						const currentQuality = this.#privateProperties.nqe.getCurrentQuality();
-						const previousQuality = this.#privateProperties.nqe.getPreviousQuality();
-						this.#onAutoQuality(currentQuality, previousQuality);
-					}
-				}
-
 				this.triggerEvents('CallStatsReceived', [statsAll]);
 			}
 			catch (e)
 			{
-				this.#privateProperties.nqe?.resetPendingWindow();
-
 				// if we're here it's almost okay
 				// we tried to get stats during reconnection
 			}
@@ -5798,10 +5316,9 @@ export class CallLegacy
 
 	#sendLeave()
 	{
-		if (this.#privateProperties.monitoringServerUrl)
-		{
+		checkMetricsFeatureAndExecutionCallback(() => {
 			this.sendMonitoringEvents(false);
-		}
+		});
 		if (this.#privateProperties.socketConnect?.readyState === 1)
 		{
 			this.#sendSignal({
@@ -5921,10 +5438,7 @@ class Participant
 				}
 			};
 
-			if (this.#socketConnect?.readyState === 1)
-			{
-				this.#socketConnect.send(JSON.stringify(signal));
-			}
+			this.#socketConnect.send(JSON.stringify(signal));
 		}
 	}
 }

@@ -19,15 +19,9 @@ jn.define('im/messenger/lib/element/dialog/message/block/message', (require, exp
 	const { Video } = require('im/messenger/lib/element/dialog/message/element/video/video');
 	const { MessageHelper } = require('im/messenger/lib/helper');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
-	const { Feature } = require('im/messenger/lib/feature');
 	const { CustomMessage } = require('im/messenger/lib/element/dialog/message/custom/message');
 
 	const AI_ASSISTANT_COLOR_TOKEN = 'ai-assistant';
-
-	// A `form` element the client must not render (server FEAT flag isMessageFormBlockAvailable off)
-	// is downgraded to this unknown type, so native falls back to the existing unsupported-block
-	// stub — the same path old builds without native form support already use.
-	const UNSUPPORTED_BLOCK_ELEMENT_TYPE = 'unsupported';
 
 	const AI_ASSISTANT_GRADIENT = {
 		colors: [
@@ -146,12 +140,10 @@ jn.define('im/messenger/lib/element/dialog/message/block/message', (require, exp
 				background: cloned?.background ?? null,
 			};
 
-			this.#gateUnsupportedFormBlock();
 			this.#resolveBlockColors();
 			this.#addUnsupportedBlockStub();
 			this.#addSourceButton();
 			this.#convertCardButtons();
-			this.#convertFormButtons();
 			this.#prepareMediaList();
 			this.#applyBackground();
 		}
@@ -296,77 +288,15 @@ jn.define('im/messenger/lib/element/dialog/message/block/message', (require, exp
 
 				return {
 					...block,
-					buttons: block.buttons.map((row) => {
-						return row.map((button) => ({
+					buttons: block.buttons.map((row, rowIndex) => {
+						return row.map((button, buttonIndex) => ({
 							...button,
+							id: `${block.id}-${rowIndex}-${buttonIndex}`,
 							text: button.title || '',
 							design: BlockMessage.#resolveButtonDesign(button.design),
 							height: Indent.S.getName(),
 							disabled: button.isDisabled ?? false,
 							hasLoader: button.isLoading ?? false,
-						}));
-					}),
-				};
-			});
-		}
-
-		/**
-		 * Defensive gate for the interactive form block (Feature.isMessageFormBlockAvailable).
-		 * The server create path is already gated on the backend; this guards messages that
-		 * still carry a `form` element (e.g. restored from the local DB cache or sent while the
-		 * flag differed). With the flag off, the form element is downgraded to an unknown type,
-		 * so native renders the existing unsupported-block stub instead of the form UI. Other
-		 * block element types and card buttons are untouched.
-		 */
-		#gateUnsupportedFormBlock()
-		{
-			if (Feature.isMessageFormBlockAvailable || !Type.isArrayFilled(this.block?.elements))
-			{
-				return;
-			}
-
-			this.block.elements = this.block.elements.map((element) => {
-				if (element.type !== BlockElementType.form)
-				{
-					return element;
-				}
-
-				return { ...element, type: UNSUPPORTED_BLOCK_ELEMENT_TYPE };
-			});
-		}
-
-		#convertFormButtons()
-		{
-			if (!Type.isArrayFilled(this.block?.elements))
-			{
-				return;
-			}
-
-			this.block.elements = BlockMessage.convertFormButtons(this.block.elements);
-		}
-
-		/**
-		 * Resolves the design tokens of form buttons for the native payload.
-		 * Form fields and buttons keep the server ids as is:
-		 * the stable button id is required to resolve the submit action.
-		 *
-		 * @param {Array<BaseBlockElementType>} elements
-		 * @return {Array<BaseBlockElementType>}
-		 */
-		static convertFormButtons(elements)
-		{
-			return elements.map((element) => {
-				if (element.type !== BlockElementType.form || !Type.isArrayFilled(element.buttons))
-				{
-					return element;
-				}
-
-				return {
-					...element,
-					buttons: element.buttons.map((row) => {
-						return row.map((button) => ({
-							...button,
-							design: BlockMessage.#resolveButtonDesign(button.design),
 						}));
 					}),
 				};

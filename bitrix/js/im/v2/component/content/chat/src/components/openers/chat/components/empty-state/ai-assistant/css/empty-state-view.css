@@ -4,7 +4,6 @@
 
 	--bx-im-ai-assistant-empty-state-view-title-text-align: start;
 	--bx-im-ai-assistant-empty-state-view-title-margin-bottom: 0;
-	--bx-im-ai-assistant-empty-state-view-textarea-margin-bottom: var(--ui-space-stack-md);
 }
 
 .bx-im-ai-assistant-empty-state-view {
@@ -27,7 +26,7 @@
 
 .bx-im-ai-assistant-empty-state-view__textarea {
 	width: 100%;
-	margin-bottom: var(--bx-im-ai-assistant-empty-state-view-textarea-margin-bottom);
+	margin-bottom: 16px;
 }
 
 .bx-im-ai-assistant-empty-state-view__suggestions {

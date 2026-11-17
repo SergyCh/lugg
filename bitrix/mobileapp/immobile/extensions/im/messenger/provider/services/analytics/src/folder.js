@@ -7,11 +7,6 @@ jn.define('im/messenger/provider/services/analytics/src/folder', (require, expor
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
 
-	// The project folder is coded as 'collab' inside the app; analytics reports it as a project.
-	const ANALYTICS_TYPE_BY_FOLDER_CODE = {
-		collab: Analytics.Type.Dialog.project,
-	};
-
 	/**
 	 * @class FolderAnalytics
 	 */
@@ -73,7 +68,7 @@ jn.define('im/messenger/provider/services/analytics/src/folder', (require, expor
 
 			new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(AnalyticsHelper.getCategoryByChat(dialog))
+				.setCategory(AnalyticsHelper.getCategoryByChatType(dialog.type))
 				.setEvent(Analytics.Event.addToFolder)
 				.setSection(AnalyticsHelper.getSectionCode())
 				.setSubSection(subSection)
@@ -117,9 +112,8 @@ jn.define('im/messenger/provider/services/analytics/src/folder', (require, expor
 		sendOpenFolder({ folderId })
 		{
 			const folder = this.store.getters['folderModel/getById'](folderId);
-			const systemFolderCode = (folder && folder.type === 'system') ? folder.code : null;
-			const type = systemFolderCode
-				? (ANALYTICS_TYPE_BY_FOLDER_CODE[systemFolderCode] ?? systemFolderCode)
+			const type = (folder && folder.type === 'system' && folder.code)
+				? folder.code
 				: Analytics.Type.userFolder
 			;
 

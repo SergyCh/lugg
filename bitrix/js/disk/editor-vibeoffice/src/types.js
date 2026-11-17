@@ -27,6 +27,42 @@ export type CurrentUser = {
 	infoToken: ?string,
 };
 
+export type PanelButtonUniqIds = {
+	edit: ?string,
+	setupSharing: ?string,
+};
+
+export type PresenceParticipant = {
+	id: number,
+	name: string,
+	avatar: ?string,
+};
+
+export type PresenceRoster = {
+	scope: string,
+	revision: number,
+	participants: PresenceParticipant[],
+};
+
+export type PresenceActions = {
+	enter: string,
+	heartbeat: string,
+	leave: string,
+};
+
+// Presence is opt-in. A disabled response contains only `enabled: false`; the remaining
+// fields are emitted only for an authenticated internal editor session.
+export type PresenceConfig = {
+	enabled: boolean,
+	presenceContext?: string,
+	heartbeatInterval?: number,
+	actions?: PresenceActions,
+	pullConfig?: Object,
+	moduleId?: string,
+	command?: string,
+	scope?: string,
+};
+
 // The open-config (DTO-EDITORCONFIG) is proxied verbatim from the platform and fed to
 // `createEditor({ openConfig })` as-is. The wrapper never reshapes or re-signs it.
 export type OpenConfig = {
@@ -53,23 +89,22 @@ export type EditorOptions = {
 	element: HTMLElement | string,
 	targetNode: HTMLElement,
 	editorNode: HTMLElement,
-	// the description of the opening, made by the server together with this page: the wrapper answers
-	// the requests of the editor for the access settings and for the rename by it
-	headerComposition: ?Object,
+	userBoxNode: HTMLElement,
 	documentSession: DocumentSession,
 	object: BaseObject,
 	attachedObject: AttachedObject,
 	currentUser: CurrentUser,
+	panelButtonUniqIds: ?PanelButtonUniqIds,
+	linkToEdit: ?string,
 	linkToView: ?string,
 	linkToDownload: ?string,
-	// absent when the opening carries no transition to editing
-	linkToEdit: ?string,
 	historyEnabled: ?boolean,
-	initialNotice: ?boolean,
 	texts: ?Object,
-	// Existing Disk object pull channel for viewer updates and exact editor conflict facts.
+	// Existing Disk object pull channel (object_{id}); used only to receive the live
+	// `contentUpdated` host notification for an already-open VIEW (mirrors OnlyOffice).
 	pullConfig: ?Object,
 	publicChannel: ?string,
+	presenceConfig: ?PresenceConfig,
 };
 
 // `contentUpdated` server command on the object pull channel. Emitted host-side by
@@ -83,12 +118,6 @@ export type ContentUpdatedMessage = {
 	updatedBy: ?{
 		infoToken: ?string,
 	},
-};
-
-export type ConflictMessage = {
-	object: { id: number },
-	event: string,
-	documentSessionIds: Array<number>,
 };
 
 // Public facade returned by `@vibeoffice/helper createEditor`. Kept structural so the

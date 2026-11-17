@@ -1,40 +1,48 @@
 import 'ui.design-tokens.air';
 import { Extension } from 'main.core';
 
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { NavigationMenuItem } from 'im.v2.const';
 
 import { CompactNavigationItem } from './compact-navigation-item';
 
 import '../css/compact-navigation.css';
 
-const CompactNavigationItems = [
-	NavigationMenuItem.notification,
-	NavigationMenuItem.copilot,
-	NavigationMenuItem.openlines,
-	NavigationMenuItem.openlinesV2,
-];
-
-type NavigationItem = {
-	id: string,
-	text: string,
-	entityId: number | null,
-}
-
 // @vue/component
 export const CompactNavigation = {
 	name: 'CompactNavigation',
 	components: { CompactNavigationItem },
 	computed: {
-		availableNavigationItems(): string[]
+		copilotAvailable(): boolean
+		{
+			return !FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available)
+				&& FeatureManager.isFeatureAvailable(Feature.copilotAvailable);
+		},
+		openLinesAvailable(): boolean
 		{
 			const settings = Extension.getSettings('im.v2.component.list.items.recent-compact');
-			const items: NavigationItem[] = settings.get('navigationItems', []);
 
-			return items.map((item) => item.id);
+			return settings.get('openLinesAvailable', false);
 		},
-		preparedNavigationItems(): string[]
+		preparedNavigationItems(): $Values<typeof NavigationMenuItem>[]
 		{
-			return CompactNavigationItems.filter((item) => this.availableNavigationItems.includes(item));
+			const items = [NavigationMenuItem.notification];
+
+			if (this.copilotAvailable)
+			{
+				items.push(NavigationMenuItem.copilot);
+			}
+
+			if (this.openLinesAvailable)
+			{
+				items.push(
+					FeatureManager.isFeatureAvailable(Feature.openLinesV2)
+						? NavigationMenuItem.openlinesV2
+						: NavigationMenuItem.openlines,
+				);
+			}
+
+			return items;
 		},
 	},
 	template: `

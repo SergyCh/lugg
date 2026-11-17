@@ -50,6 +50,7 @@ foreach (($arResult['documents'] ?? []) as $document)
 	$documents[] = [
 		'documentType' => $document['documentType'] ?? [],
 		'documentId' => $document['documentId'] ?? null,
+		'categoryId' => $document['categoryId'] ?? null,
 	];
 }
 

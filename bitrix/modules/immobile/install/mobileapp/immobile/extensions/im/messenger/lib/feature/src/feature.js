@@ -3,8 +3,10 @@
  */
 jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 	const { Feature: MobileFeature } = require('feature');
+	const { Type } = require('type');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { NativeFeatureWrapper } = require('im/messenger/lib/src/native-feature');
+	const { UserType } = require('im/messenger/const');
 
 	const dynamicProperties = {
 		localStorageEnable: true,
@@ -174,6 +176,11 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return MessengerParams.getImFeatures().collabAvailable;
 		}
 
+		static get isCollabPreviewSourceAvailable()
+		{
+			return MessengerParams.getImFeatures().collabPreviewSourceEnabled;
+		}
+
 		static get isCollabCreationAvailable()
 		{
 			return MessengerParams.getImFeatures().collabCreationAvailable;
@@ -208,6 +215,12 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 		{
 			return Feature.isBitrixGptV2Available
 				&& Feature.nativeFeature.isFeatureEnabled('bitrix_gpt_brand_v1');
+		}
+
+		static get isAvatarRadialGradientEnabled()
+		{
+			return Feature.isBitrixGptV2Available
+				&& Feature.nativeFeature?.isFeatureEnabled('avatar_radial_gradient');
 		}
 
 		static showUnsupportedWidget(options = {}, parentWidget = PageManager)
@@ -302,6 +315,29 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			);
 		}
 
+		/**
+		 * CAP-01: Reply with any media type (files, images, video notes, etc.).
+		 *
+		 * Gates the file/media reply path: when false, media is sent without reply_id (degradation),
+		 * and reply-with-media menu scenarios are hidden.
+		 * Regular text/sticker reply is NOT affected.
+		 *
+		 * Requires both:
+		 *   - CAP-01 native flag 'chat_reply_with_media' — native build support for media reply link.
+		 *   - Server FEAT-01 flag isReplyWithMediaAvailable from getImFeatures()
+		 *     (backend Option im/reply_with_media_available).
+		 *
+		 * Double-gating: old native builds without 'chat_reply_with_media' return false even when
+		 * the server FEAT-01 flag is enabled, preventing broken reply link on legacy clients.
+		 */
+		static get isReplyWithMediaAvailable()
+		{
+			return (
+				Feature.nativeFeature.isFeatureEnabled('chat_reply_with_media')
+				&& MessengerParams.getImFeatures().isReplyWithMediaAvailable === true
+			);
+		}
+
 		static get isPinPanelNewAPIAvailable()
 		{
 			return Application.getApiVersion() >= 60 && Feature.nativeFeature.isFeatureEnabled('chat-multi-pin');
@@ -330,6 +366,11 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 		static get isRecentLikeAvailable()
 		{
 			return Feature.nativeFeature.isFeatureEnabled('chat-recent-like');
+		}
+
+		static get isRecentContextMenuSupported()
+		{
+			return Feature.nativeFeature.isFeatureEnabled('chat_recent_context_menu');
 		}
 
 		static get isAsyncRecentOperationsAvailable()
@@ -451,14 +492,13 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 
 		static get isCopilotReasoningAvailable()
 		{
-			return MessengerParams.getImFeatures().isCopilotReasoningAvailable && this.isAssistantButtonsSupported;
+			return this.isAssistantButtonsSupported;
 		}
 
 		static get isAiAssistantMCPSelectorAvailable()
 		{
 			return this.isAssistantButtonsSupported
-				&& MessengerParams.getImFeatures().aiAssistantMcpSelectorAvailable
-				&& MessengerParams.isAiAssistantMcpSelectorAvailable();
+				&& MessengerParams.getImFeatures().aiAssistantMcpSelectorAvailable;
 		}
 
 		static get isMarkdownParserEnabled()
@@ -496,19 +536,49 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return MessengerParams.getTasksRecentListAvailable();
 		}
 
+		static get isAiAssistantFeedbackAvailable()
+		{
+			return MessengerParams.getImFeatures().isAiAssistantFeedbackAvailable;
+		}
+
+		static get isAiAssistantRegenerateAvailable()
+		{
+			return MessengerParams.getImFeatures().isAiAssistantRegenerateAvailable;
+		}
+
+		static get isCopilotDraftChatAvailable()
+		{
+			return MessengerParams.getImFeatures().isCopilotDraftChatAvailable;
+		}
+
 		static get isCopilotMCPButtonAvailable()
 		{
-			return MessengerParams.getCopilotMCPButtonAvailable();
+			return MessengerParams.getImFeatures().aiAssistantMcpSelectorAvailable;
 		}
 
 		static get isSearchModeButtonAvailable()
 		{
-			return MessengerParams.getSearchModeButtonAvailable();
+			const features = MessengerParams.getImFeatures();
+
+			return features.isCopilotForceSearchAvailable
+				&& features.isCopilotWebSearchEnabledByAdmin;
 		}
 
 		static get isAgentButtonAvailable()
 		{
-			return MessengerParams.getAgentButtonAvailable();
+			return MessengerParams.getImFeatures().isAiAssistantAgentModeAvailable;
+		}
+
+		static get isAssistantMarketButtonAvailable()
+		{
+			return this.isAssistantButtonsSupported
+				&& Feature.nativeFeature?.isFeatureEnabled('chat_mention_actions')
+				&& MessengerParams.isMarketAvailable();
+		}
+
+		static get isVibecodeButtonAvailable()
+		{
+			return MessengerParams.getVibecodeButtonAvailable();
 		}
 
 		static get isNativeStickerMessageSupported()
@@ -521,15 +591,14 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return Feature.nativeFeature?.isFeatureEnabled('ws_empty_filter') ?? false;
 		}
 
-		static get isRecentFilterAvailable()
+		static get isWelcomeScreenLayoutComponentSupported()
 		{
-			return MessengerParams.isRecentFilterAvailable();
+			return Feature.nativeFeature?.isFeatureEnabled('welcome_screen_layout_component') ?? false;
 		}
 
 		static get isAddingUserByMentionAvailable()
 		{
-			return MessengerParams.getImFeatures().isAddingUserByMentionAvailable
-			&& Feature.nativeFeature?.isFeatureEnabled('chat_mention_actions');
+			return Feature.nativeFeature?.isFeatureEnabled('chat_mention_actions');
 		}
 
 		static get isBannerButtonNewlineSupported()
@@ -542,12 +611,12 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return Feature.nativeFeature?.isFeatureEnabled('footnote_message_id') ?? false;
 		}
 
-		static get isBuilderMessageAvailable()
+		static get isBlockMessageAvailable()
 		{
-			return MessengerParams.getImFeatures().isMessageBuilderAvailable && this.isBuilderMessageSupported;
+			return this.isBlockMessageSupported;
 		}
 
-		static get isBuilderMessageSupported()
+		static get isBlockMessageSupported()
 		{
 			return Feature.nativeFeature.isFeatureEnabled('chat_builder');
 		}
@@ -585,19 +654,34 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return Feature.isChatDialogExpandingQuoteSupported;
 		}
 
+		static get isChatWithGuestsAvailable()
+		{
+			return MessengerParams.getImFeatures().isChatWithGuestsAvailable;
+		}
+
 		static get isNestedChatAvailable()
 		{
 			return MessengerParams.getImFeatures().isNestedChatAvailable;
 		}
 
-		static get isExternalChatMessageForwardingAvailable()
+		static get isMessageActionsSupported()
 		{
-			return MessengerParams.isExternalChatMessageForwardingAvailable();
+			return Feature.nativeFeature?.isFeatureEnabled('chat_message_actions_v1') ?? false;
 		}
 
 		static get isSystemMessageStyleSupported()
 		{
 			return Feature.nativeFeature?.isFeatureEnabled('chat_additional_styles') ?? false;
+		}
+
+		static get isRecentMultiBadgeAvailable()
+		{
+			return Feature.nativeFeature.isFeatureEnabled('chat_recent_multi_badge');
+		}
+
+		static get isChatRecentSubtitleAvatarSupported()
+		{
+			return Feature.nativeFeature.isFeatureEnabled('chat_recent_subtitle_avatar');
 		}
 
 		static get isChatFoldersAvailable()
@@ -607,9 +691,17 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 				return false;
 			}
 
-			return MessengerParams.getImFeatures().isChatFoldersAvailable === true
-				&& Feature.isTabsWidgetApiV3Supported
-			;
+			if (MessengerParams.getUserInfo()?.type === UserType.guest)
+			{
+				return false;
+			}
+
+			return Feature.isTabsWidgetApiV3Supported;
+		}
+
+		static get isAttachChatToProjectAvailable()
+		{
+			return MessengerParams.getImFeatures().isAttachChatToProjectAvailable === true;
 		}
 	}
 

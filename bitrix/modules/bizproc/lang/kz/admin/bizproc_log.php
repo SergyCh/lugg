@@ -1,11 +1,11 @@
 <?php
 $MESS["BPABL_BACK"] = "Оралу";
-$MESS["BPABL_DESCRIPTION"] = "Бизнес-процесс қалыбының сипаттамасы";
+$MESS["BPABL_DESCRIPTION"] = "Бизнес-процесс үлгісінің сипаттамасы";
 $MESS["BPABL_ERROR"] = "Қате";
 $MESS["BPABL_ID"] = "Бизнес-процестің коды";
 $MESS["BPABL_INVALID_WF"] = "Бизнес-процесс табылмады";
 $MESS["BPABL_LOG"] = "Бизнес-процессті орындау тарихы";
-$MESS["BPABL_NAME"] = "Бизнес-процесс қалыбының атауы";
+$MESS["BPABL_NAME"] = "Бизнес-процесс үлгісінің атауы";
 $MESS["BPABL_NO_PERMS"] = "Сізде құжаттың осы бизнес-процесіне қолжетімділік жоқ";
 $MESS["BPABL_RES2ADMINMODE"] = "Кеңейтілген режим";
 $MESS["BPABL_RES2SIMPLEMODE"] = "Қалыпты режим";

@@ -88,5 +88,6 @@ $arActivityDescription = (new ActivityDescription(
 			),
 		),
 	)
+	->setAdditionalResult(['FilterReturnPropertiesMap'])
 	->toArray()
 ;

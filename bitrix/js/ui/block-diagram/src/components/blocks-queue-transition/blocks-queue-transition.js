@@ -1,6 +1,6 @@
 import './blocks-queue-transition.css';
-import { toValue } from 'ui.vue3';
-import { useBlockDiagram, useCanvas, useHighlightedBlocks } from '../../composables';
+import { onUnmounted, toValue, watch } from 'ui.vue3';
+import { useBlockDiagram, useCanvas, useTransientHighlightedBlocks } from '../../composables';
 import { matchesTransitionEl } from '../../utils';
 import { ANIMATED_TYPES } from '../../constants';
 
@@ -24,7 +24,28 @@ export const BlocksQueueTransition = {
 			hooks,
 		} = useBlockDiagram();
 		const canvas = useCanvas();
-		const highlighted = useHighlightedBlocks();
+		const transientHighlightedBlocks = useTransientHighlightedBlocks();
+
+		// The temporary highlight is set on enter here, so it is dropped here too — and with the
+		// lifetime of this component, not of the diagram state. Sync flush keeps the drop in the
+		// same tick as the stop() that ends the queue, so no code that runs right after it sees
+		// a block still highlighted by a queue that is already over.
+		watch(
+			() => toValue(isAnimate),
+			(animating: boolean): void => {
+				if (animating === false)
+				{
+					transientHighlightedBlocks.clear();
+				}
+			},
+			{ flush: 'sync' },
+		);
+
+		// The other way a queue ends is this component going away mid-queue: the watcher above never
+		// fires then, so drop the highlight here as well and let nothing of it outlive the component.
+		onUnmounted(() => {
+			transientHighlightedBlocks.clear();
+		});
 
 		// Совпадает ли завершившийся переход с текущим элементом очереди. Логика
 		// сопоставления вынесена в чистую matchesTransitionEl; здесь только достаём
@@ -59,8 +80,8 @@ export const BlocksQueueTransition = {
 				return;
 			}
 
-			highlighted.clear();
-			highlighted.add(current.item.id);
+			transientHighlightedBlocks.clear();
+			transientHighlightedBlocks.add(current.item.id);
 			// Наводим камеру по уже готовому объекту блока из очереди, без линейного
 			// поиска по id (O(N) на каждый блок).
 			canvas.goToBlock(current.item);

@@ -116,7 +116,7 @@ jn.define('call/callList/listView', (require, exports, module) => {
 				onClick: () => {
 					if (this.state.isLongTapMenuOpened)
 					{
-						return;
+						this.handleLongTapMenuClose();
 					}
 
 					this.props.onItemClick?.(item);

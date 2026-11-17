@@ -8,10 +8,13 @@ type RecentChat = RawChat & { dialogId: string };
 
 export type RecentUpdateParams = {
 	dialogId: string,
+	chatId: number,
+	parentChatId: number,
 	additionalMessages: RawMessage[],
 	chat: RecentChat,
+	chats?: {[chatId: string]: RecentChat},
 	counter: number,
-	lastActivityDate: string,
+	lastActivityDate: ?string,
 	message: RawMessage,
 	files: RawFile[],
 	users: RawUser[],

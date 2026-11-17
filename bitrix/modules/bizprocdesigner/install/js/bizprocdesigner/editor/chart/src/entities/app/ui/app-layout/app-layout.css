@@ -88,7 +88,9 @@
 	background: var(--ui-color-palette-white-base);
 	box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.1);
 	border-radius: 8px;
+	/* @chef-ignore */
 	scrollbar-width: thin;
+	/* @chef-ignore */
 	scrollbar-color: var(--ui-color-base-30) var(--ui-color-base-02);
 }
 
@@ -119,11 +121,14 @@
 	background: var(--ui-color-palette-white-base);
 	box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.1);
 	border-radius: 8px;
+	/* @chef-ignore */
 	scrollbar-width: thin;
+	/* @chef-ignore */
 	scrollbar-color: var(--ui-color-base-30) var(--ui-color-base-02);
 }
 
 .editor-chart-app-layout__settings::scrollbar-thumb:hover {
+	/* @chef-ignore */
 	scrollbar-width: thin;
 }
 
@@ -190,5 +195,112 @@
 }
 
 .fade-preview-panel-leave-to {
+	opacity: 0;
+}
+
+.node-settings-rules-section.--opened + .node-data-inspector-panel-section .node-data-inspector-panel {
+	z-index: 22;
+	top: 75px;
+	right: 582px;
+}
+
+.editor-chart-app-layout__settings-rules {
+	position: absolute;
+	bottom: 8px;
+	right: 8px;
+	height: calc(100% - 60px);
+	width: 580px;
+	background: var(--ui-color-palette-white-base);
+	border-radius: 8px;
+	z-index: 25;
+	box-sizing: border-box;
+	font-family: var(--ui-font-family-primary, var(--ui-font-family-system));
+	display: flex;
+	flex-direction: column;
+}
+
+.editor-chart-app-layout__settings-rules-overlay {
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	top: 0;
+	left: 0;
+	z-index: 20;
+	background: rgba(10, 45, 95, 0.25);
+}
+
+.slide-rules-panel-enter-active,
+.slide-rules-panel-leave-active {
+	transition: all 0.2s ease;
+}
+
+.slide-rules-panel-enter-from,
+.slide-rules-panel-leave-to {
+	opacity: 0;
+	transform: translateY(100%);
+}
+
+.slide-rules-panel-enter-to,
+.slide-rules-panel-leave-from {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.editor-chart-app-layout__settings-data-inspector {
+	position: absolute;
+	z-index: 14;
+	right: 478px;
+	top: 52px;
+	bottom: 52px;
+	width: 596px;
+	background: var(--ui-color-palette-white-base);
+	box-shadow: 0 2px 2px 0 rgba(0,0,0,0.1);
+	border-bottom-left-radius: 8px;
+	border-top-left-radius: 8px;
+	/* @chef-ignore */
+	scrollbar-width: thin;
+	/* @chef-ignore */
+	scrollbar-color: var(--ui-color-base-30) var(--ui-color-base-02);
+	transition: transform 0.1s ease;
+}
+
+.editor-chart-app-layout__settings-data-inspector.--shifted {
+	z-index: 22;
+	transform: translate(-107px, 25px);
+}
+
+.editor-chart-app-layout__settings-data-inspector::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 16px;
+	height: 100%;
+	background: linear-gradient(270deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 90%);
+	pointer-events: none;
+}
+
+.editor-chart-app-layout__settings-data-inspector-overlay {
+	position: absolute;
+	background-color: rgba(10, 45, 95, 0.2);
+	top: 0;
+	bottom: 0;
+	right: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 13;
+}
+
+.fade-inspector-panel-enter-active,
+.fade-inspector-panel-leave-active {
+	transition: opacity 0.2s ease;
+}
+
+.fade-inspector-panel-enter-from {
+	opacity: 0;
+}
+
+.fade-inspector-panel-leave-to {
 	opacity: 0;
 }

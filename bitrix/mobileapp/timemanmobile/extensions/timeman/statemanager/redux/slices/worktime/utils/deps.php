@@ -2,6 +2,8 @@
 
 return [
 	'extensions' => [
-		'timeman:statemanager/redux/slices/worktime/meta',
+		'utils/function',
+		'statemanager/redux/store',
+		'timeman/statemanager/redux/slices/worktime',
 	],
 ];

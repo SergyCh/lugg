@@ -64,7 +64,8 @@ export const BxLinkProcessor = {
 		}
 		else if (command === DesktopBxLink.collab)
 		{
-			void Messenger.openCollab(params.dialogId);
+			const { dialogId, compactMode, recentType } = params;
+			void Messenger.openCollab(dialogId, { compactMode: Encoder.decodeParamsJson(compactMode), recentType });
 		}
 		else if (command === DesktopBxLink.channel)
 		{
@@ -82,6 +83,11 @@ export const BxLinkProcessor = {
 		else if (command === DesktopBxLink.chatCreation)
 		{
 			void Messenger.openChatCreation(params.chatType);
+		}
+		else if (command === DesktopBxLink.chatUpdate)
+		{
+			const { dialogId } = params;
+			void Messenger.openChatUpdate(dialogId);
 		}
 		else if (command === DesktopBxLink.openLayout)
 		{

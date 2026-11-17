@@ -994,6 +994,8 @@ export class CompactEventForm extends EventEmitter
 
 		this.plannerFeatureEnabled = Boolean(params.plannerFeatureEnabled);
 
+		this.eventType = params.eventType || null;
+
 		this.setSections(params.sections, params.trackingUserList);
 	}
 
@@ -1260,6 +1262,7 @@ export class CompactEventForm extends EventEmitter
 				trackingUsersList: this.trackingUsersList,
 				isCollabUser: this.isCollabUser,
 				isCollabContext: this.getCurrentSection().isCollab(),
+				isNewProjectsOn: Util.getCalendarContext()?.util?.config?.isNewProjectsOn,
 			}),
 			mode,
 			zIndex: this.zIndex,
@@ -1991,6 +1994,7 @@ export class CompactEventForm extends EventEmitter
 			hide_guests: this.userPlannerSelector.hideGuests ? 'Y' : 'N',
 			requestUid: BX.Calendar.Util.registerRequestId(),
 			private_event: entry.isPrivate() ? 'Y' : 'N',
+			event_type: this.eventType || '',
 		};
 
 		let checkCurrentUsersAccessibility = !entry.id || this.checkCurrentUsersAccessibility();
@@ -2347,6 +2351,7 @@ export class CompactEventForm extends EventEmitter
 				meetingNotify: this.userPlannerSelector.getInformValue() ? 'Y' : 'N',
 				hideGuests: this.userPlannerSelector.hideGuests ? 'Y' : 'N',
 				attendeesEntityList: this.userPlannerSelector.getEntityList(),
+				eventType: this.eventType,
 			},
 			jumpToControl,
 		});

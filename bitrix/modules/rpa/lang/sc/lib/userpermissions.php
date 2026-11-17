@@ -1,5 +1,0 @@
-<?
-$MESS["RPA_PERMISSION_ANY"] = "任何";
-$MESS["RPA_PERMISSION_DEPARTMENT"] = "个人及部门";
-$MESS["RPA_PERMISSION_SELF"] = "个人";
-?>

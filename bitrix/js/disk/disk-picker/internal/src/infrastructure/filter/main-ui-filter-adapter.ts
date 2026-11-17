@@ -10,7 +10,6 @@ import {
 	FilterFieldId,
 	readInitialFilterValues,
 } from '../../lib/filter-adapter/filter-adapter';
-import { useSessionStore } from '../../model/session/session';
 
 type FilterApi = {
 	setFields?: (fields: { [key: string]: any }) => void,
@@ -21,10 +20,6 @@ type StandardFilter = {
 	getFilterFieldsValues?: () => { [key: string]: any },
 	getApi?: () => FilterApi,
 	resetFilter?: () => any,
-	popup?: {
-		isShown?: () => boolean,
-	},
-	closePopup?: () => void,
 };
 
 type CustomEventBus = {
@@ -77,7 +72,6 @@ export class MainUiFilterAdapter
 	#deps: SearchDeps;
 	#bus: CustomEventBus | null = null;
 	#handler: ((...args: any[]) => void) | null = null;
-	#unsubscribeSession: (() => void) | null = null;
 	#debounceTimer: ReturnType<typeof setTimeout> | null = null;
 	#suppressing: boolean = false;
 	#previous: NormalizedFilterValues;
@@ -94,20 +88,6 @@ export class MainUiFilterAdapter
 
 	subscribe(): void
 	{
-		if (!this.#unsubscribeSession)
-		{
-			const session = useSessionStore(this.#pinia);
-			let previousSearchOpen = session.searchOpen;
-			this.#unsubscribeSession = session.$subscribe((_mutation, state) => {
-				const searchCollapsed = previousSearchOpen && !state.searchOpen;
-				previousSearchOpen = state.searchOpen;
-				if (searchCollapsed)
-				{
-					this.#closePopup();
-				}
-			}, { flush: 'sync' });
-		}
-
 		const bus = getCustomEventBus();
 		if (!bus || this.#handler)
 		{
@@ -140,9 +120,6 @@ export class MainUiFilterAdapter
 		}
 		this.#handler = null;
 		this.#bus = null;
-
-		this.#unsubscribeSession?.();
-		this.#unsubscribeSession = null;
 	}
 
 	// Clears the visible FIND and suppresses exactly the apply it generates, so a
@@ -210,30 +187,6 @@ export class MainUiFilterAdapter
 			this.#debounceTimer = null;
 			this.#process();
 		}, SEARCH_DEBOUNCE_MS);
-	}
-
-	#closePopup(): void
-	{
-		const filter = getFilterById(this.#filterId);
-		const popup = filter?.popup;
-		if (
-			!popup
-			|| !Type.isFunction(popup.isShown)
-			|| !popup.isShown()
-			|| !Type.isFunction(filter.closePopup)
-		)
-		{
-			return;
-		}
-
-		try
-		{
-			filter.closePopup();
-		}
-		catch (error)
-		{
-			console.error('DiskPicker: failed to close the standard filter popup', error);
-		}
 	}
 
 	#process(): void

@@ -67,19 +67,18 @@ $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_MESSAGE_1"] = "Hello! I was asked this qu
 {=A9700_4393_6634_9720:Message}
 ------------------------------------------------------
 I don't possess any relevant information on the subject. I suggest we add it to the knowledge base.";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "ID";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "AI processing result";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_2"] = "Symbolic code";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_3"] = "Element ID";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_4"] = "Workflow";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_5"] = "Template";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_6"] = "Created by";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_7"] = "Date created";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "Agent started by";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "Group chat";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "AI processing error";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "No MCP errors detected";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_10"] = "Chat bot";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_11"] = "Agent started by";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_12"] = "Group chat";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_13"] = "Chat bot";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_STORAGETITLE_1"] = "Knowledge base search agent system data [{=Workflow:TemplateId}]";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_1"] = "Create storage";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_2"] = "Write data";

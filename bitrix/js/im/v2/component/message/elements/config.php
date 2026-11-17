@@ -15,6 +15,7 @@ return [
 		'im.v2.component.elements.avatar',
 		'im.v2.component.elements.chat-title',
 		'im.v2.component.elements.keyboard',
+		'im.v2.component.elements.media-gallery',
 		'im.v2.component.elements.player',
 		'im.v2.component.elements.popup',
 		'im.v2.component.elements.progressbar',
@@ -39,6 +40,7 @@ return [
 		'main.sidepanel',
 		'ui.icon-set.api.vue',
 		'ui.icons.disk',
+		'ui.lottie',
 		'ui.reaction.item',
 		'ui.reaction.item.vue',
 		'ui.reaction.picker',
@@ -46,6 +48,7 @@ return [
 		'ui.system.chip.vue',
 		'ui.system.menu',
 		'ui.vue3',
+		'ui.vue3.components.button',
 	],
 	'skip_core' => false,
 ];

@@ -18,6 +18,7 @@ $MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_ERROR_TEMPLATE_NOT_FOUND"] = "Dokumentv
 $MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_ERROR_UNABLE_TO_CREATE_DOC"] = "Dokument konnte nicht erstellt werden.";
 $MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_ERROR_UNABLE_TO_CREATE_DOC_ACTIVITY"] = "Aktivität für Dokument konnte nicht erstellt werden.";
 $MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_ERROR_UNABLE_TO_CREATE_DOC_RELATION"] = "Dokument konnte nicht verknüpft werden.";
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_ERROR_UNABLE_TO_SUBSCRIBE'] = 'Dokumentereignisse konnten nicht abonniert werden.';
 $MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_ERROR_UNAVAILABLE"] = "Automatisierungsregel ist nicht verfügbar.";
 $MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_ERROR_UPDATE_FAILED"] = "Dokument konnte nicht aktualisiert werden.";
 $MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_FILE"] = "Unterschreiben Sie diese Datei statt Vorlage";

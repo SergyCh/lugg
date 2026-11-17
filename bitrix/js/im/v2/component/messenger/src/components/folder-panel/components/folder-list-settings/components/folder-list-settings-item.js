@@ -54,7 +54,6 @@ export const FolderListSettingsItem = {
 				[RecentType.collab]: isCollabV2Available
 					? 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_COLLAB_V2'
 					: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_COLLAB',
-				[RecentType.vibecodeApp]: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_VIBECODE_APP',
 				[RecentType.openlines]: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_OPENLINES',
 			};
 

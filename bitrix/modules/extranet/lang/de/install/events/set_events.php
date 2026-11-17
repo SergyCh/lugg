@@ -24,6 +24,51 @@ Diese Nachricht wurde automatisch erstellt.
 ";
 $MESS["EXTRANET_INVITATION_NAME"] = "Einladung eines neuen Sitebenutzers.";
 $MESS["EXTRANET_INVITATION_SUBJECT"] = "#SITE_NAME#: Sie wurden eingeladen";
+$MESS["EXTRANET_PROJECT_FROM_ARCHIVE_DESC"] = "#WG_ID#: Projekt-ID
+#WG_NAME#: Projektname
+#MEMBER_EMAIL#: E-Mail des Projektteilnehmers
+#MEMBER_NAME#: Vorname des Projektteilnehmers
+#MEMBER_LAST_NAME#: Nachname des Projektteilnehmers
+#SITE_NAME#: Name der Website";
+$MESS["EXTRANET_PROJECT_FROM_ARCHIVE_MESSAGE"] = "Nachricht von #SITE_NAME#
+------------------------------------------
+
+Hallo #MEMBER_NAME#!
+
+Das Projekt '#WG_NAME#' [#WG_ID#] wurde aus dem Archiv auf #SITE_NAME# wiederhergestellt.
+---------------------------------------------------------------------------
+
+Dieses Projekt kann jetzt bearbeitet werden.
+
+Nutzen Sie diesen Link, um auf das Projekt zuzugreifen:
+https://#SERVER_NAME#/extranet/workgroups/group/#WG_ID#/
+
+Diese Nachricht wurde von einem Roboter gesendet.";
+$MESS["EXTRANET_PROJECT_FROM_ARCHIVE_NAME"] = "Projekt aus dem Archiv wiederhergestellt";
+$MESS["EXTRANET_PROJECT_FROM_ARCHIVE_SUBJECT"] = "#SITE_NAME#: Projekt '#WG_NAME#' aus dem Archiv wiederhergestellt";
+$MESS["EXTRANET_PROJECT_TO_ARCHIVE_DESC"] = "#WG_ID#: Projekt-ID
+#WG_NAME#: Projektname
+#MEMBER_EMAIL#: E-Mail des Projektteilnehmers
+#MEMBER_NAME#: Vorname des Projektteilnehmers
+#MEMBER_LAST_NAME#: Nachname des Projektteilnehmers
+#SITE_NAME#: Name der Website";
+$MESS["EXTRANET_PROJECT_TO_ARCHIVE_MESSAGE"] = "Nachricht von #SITE_NAME#
+------------------------------------------
+
+Hallo #MEMBER_NAME#!
+
+Das Projekt '#WG_NAME#' [#WG_ID#] wurde ins Archiv auf #SITE_NAME# verschoben.
+---------------------------------------------------------------------------
+
+Dieses Projekt kann jetzt nur gelesen werden.
+
+Nutzen Sie diesen Link, um das Projekt anzuzeigen:
+https://#SERVER_NAME#/extranet/workgroups/group/#WG_ID#/
+
+
+Diese Nachricht wurde von einem Roboter gesendet.";
+$MESS["EXTRANET_PROJECT_TO_ARCHIVE_NAME"] = "Projekt ins Archiv verschoben";
+$MESS["EXTRANET_PROJECT_TO_ARCHIVE_SUBJECT"] = "#SITE_NAME#: Projekt '#WG_NAME#' ins Archiv verschoben";
 $MESS["EXTRANET_WG_FROM_ARCHIVE_DESC"] = "#WG_ID# - Arbeitsgruppen-ID
 #WG_NAME# - Arbeitsguppenname
 #MEMBER_EMAIL# - E-Mail-Ardressen der Arbeitgruppenmitglieder

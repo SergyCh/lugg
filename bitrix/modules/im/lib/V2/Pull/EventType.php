@@ -23,7 +23,7 @@ enum EventType: string
 	case ChatMute = 'chatMuteNotify';
 	case RecentUpdate = 'recentUpdate';
 	case ReadAll = 'readAllChats';
-	case ReadAllByType = 'readAllChatsByType';
+	case ReadAllByRecentSection = 'readAllChatsByRecentSection';
 	case StickerPackAdd = 'stickerPackAdd';
 	case StickerAdd = 'stickerAdd';
 	case StickerPackDelete = 'stickerPackDelete';
@@ -43,13 +43,15 @@ enum EventType: string
 	case ReadAllNotifications = 'notifyReadAll';
 	case UnreadNotifications = 'notifyUnread';
 	case ReadChildren = 'readChildren';
-	case BuilderBlockAppend = 'builderBlockAppend';
-	case BuilderBlockUpdate = 'builderBlockUpdate';
-	case BuilderBlockDelete = 'builderBlockDelete';
+	case MessageBlockElementAppend = 'messageBlockElementAppend';
+	case MessageBlockElementUpdate = 'messageBlockElementUpdate';
+	case MessageBlockElementDelete = 'messageBlockElementDelete';
 	case FolderCreate = 'folderCreate';
 	case FolderUpdate = 'folderUpdate';
 	case FolderDelete = 'folderDelete';
 	case FolderSort = 'folderSort';
 	case FolderChatAdd = 'folderChatAdd';
 	case FolderChatDelete = 'folderChatDelete';
+	case UserLogout = 'userLogout';
+	case SettingsUpdate = 'settingsUpdate';
 }

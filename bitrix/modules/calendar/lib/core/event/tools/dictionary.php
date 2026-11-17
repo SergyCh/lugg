@@ -30,9 +30,11 @@ class Dictionary
 		'shared' => '#shared#',
 		'shared_crm' => '#shared_crm#',
 		'resource_booking' => '#resourcebooking#',
+		// @deprecated
 		'collab' => '#collab#',
 		'shared_collab' => '#shared_collab#',
 		'booking' => '#booking#',
+		'call_sync' => '#call_sync#',
 	];
 
 	public const MEETING_STATUS = [

@@ -25,6 +25,7 @@ const MESSAGE_TYPE = {
 	declined: 'DECLINED',
 	busy: 'BUSY',
 	missed: 'MISSED',
+	cancelled: 'CANCELLED',
 }
 
 // @vue/component
@@ -82,6 +83,7 @@ export const CallMessage = {
 				case MESSAGE_TYPE.declined:
 				case MESSAGE_TYPE.busy:
 				case MESSAGE_TYPE.missed:
+				case MESSAGE_TYPE.cancelled:
 					result.push('bx-call-message__icon--danger');
 					break;
 				default:
@@ -110,6 +112,10 @@ export const CallMessage = {
 		hasActiveAnotherCall(): boolean
 		{
 			return CallManager.getInstance().hasActiveAnotherCall(this.dialogId);
+		},
+		hasActiveCallInDialog(): boolean
+		{
+			return CallManager.getInstance().hasActiveCallInDialog(this.dialogId);
 		},
 		dialog(): ImModelChat
 		{
@@ -154,6 +160,11 @@ export const CallMessage = {
 				clearTimeout(this.hintTimeout);
 				this.hintTimeout = setTimeout(() => this.showHint = false, 10000);
 
+				return;
+			}
+
+			if (!this.hasActiveCallInDialog)
+			{
 				return;
 			}
 

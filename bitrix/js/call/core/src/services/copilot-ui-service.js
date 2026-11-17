@@ -22,7 +22,7 @@ export class CopilotUiService extends EventEmitter
 	 * @param {Function} [config.onTariffGate] — called when the tariff gate fires
 	 * @param {*} [config.callStore]
 	 */
-	constructor({ viewPort, container, CopilotPopupClass, onTariffGate, callStore, copilotModelName = null })
+	constructor({ viewPort, container, CopilotPopupClass, onTariffGate, callStore })
 	{
 		super();
 		this.setEventNamespace('BX.Call.CopilotUiService');
@@ -33,7 +33,6 @@ export class CopilotUiService extends EventEmitter
 		this.CopilotPopupClass = CopilotPopupClass;
 		this.onTariffGate = onTariffGate ?? null;
 		this.callStore = callStore ?? null;
-		this.copilotModelName = copilotModelName;
 	}
 
 	/**
@@ -72,8 +71,8 @@ export class CopilotUiService extends EventEmitter
 				{
 					this.viewPort
 						?.showConfirmModal({
-							title: Loc.getMessage('CALL_AI_RECORD_STOP_TITLE_MSGVER_1'),
-							message: Loc.getMessage('CALL_AI_RECORD_STOP_MESSAGE_MSGVER_1'),
+							title: Loc.getMessage('CALL_AI_RECORD_STOP_TITLE'),
+							message: Loc.getMessage('CALL_AI_RECORD_STOP_MESSAGE'),
 							yesButtonText: Loc.getMessage('CALL_AI_RECORD_STOP_YES_BUTTON'),
 							noButtonText: Loc.getMessage('CALL_AI_RECORD_STOP_NO_BUTTON'),
 						})
@@ -153,11 +152,7 @@ export class CopilotUiService extends EventEmitter
 	{
 		if ((isCopilotActive || force) && provider !== Provider.Plain && this.viewPort)
 		{
-			const notifyText = this.copilotModelName
-				? Loc.getMessage('CALL_COPILOT_POPUP_NOTIFY_TEXT').replace('#MODEL_NAME#', this.copilotModelName)
-				: null;
-
-			this.viewPort.showCopilotNotify(callId, errorCode, notifyText);
+			this.viewPort.showCopilotNotify(callId, errorCode);
 
 			if (this.callStore)
 			{

@@ -2,8 +2,8 @@
 $MESS["CRM_ALL"] = "Барлығы";
 $MESS["CRM_COLUMN_NUMERATOR_LIST_ID"] = "ID";
 $MESS["CRM_COLUMN_NUMERATOR_LIST_NAME"] = "Нөмірлеуіш атауы";
-$MESS["CRM_COLUMN_NUMERATOR_LIST_TEMPLATE"] = "Нөмір қалыбы";
-$MESS["CRM_COLUMN_NUMERATOR_LIST_TEMPLATE_NAME"] = "Нөмірлеуішті қолданатын қалыптар";
+$MESS["CRM_COLUMN_NUMERATOR_LIST_TEMPLATE"] = "Нөмір үлгісі";
+$MESS["CRM_COLUMN_NUMERATOR_LIST_TEMPLATE_NAME"] = "Нөмірлеуішті қолданатын үлгілер";
 $MESS["CRM_COLUMN_NUMERATOR_LIST_TYPE"] = "Түрі";
 $MESS["CRM_MODULE_NOT_INSTALLED"] = "Crm модулі орнатылмаған.";
 $MESS["CRM_NUMERATOR_LIST_CREATE_NUMERATOR"] = "Нөмірлеуішті жасау";

@@ -1,4 +1,0 @@
-<?
-$MESS["RPA_COMMAND_ITEM_TASKS_NOT_COMPLETED"] = "无法移动分配任务，因为其仍未完成";
-$MESS["RPA_COMMAND_ITEM_USER_HAS_TASKS"] = "分配任务必须完成";
-?>

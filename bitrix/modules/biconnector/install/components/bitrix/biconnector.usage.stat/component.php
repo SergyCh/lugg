@@ -63,7 +63,7 @@ if (isset($_GET['over_limit']) && $_GET['over_limit'] === 'Y')
 }
 if ($isBiBuilderService)
 {
-	$filter['SERVICE_ID'] = 'superset';
+	$filter['=SERVICE_ID'] = 'superset';
 }
 else
 {

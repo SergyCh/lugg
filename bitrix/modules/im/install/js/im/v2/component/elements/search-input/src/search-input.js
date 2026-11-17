@@ -1,3 +1,7 @@
+import { type JsonObject } from 'main.core';
+import { type EventEmitter } from 'main.core.events';
+import { BIcon, Outline } from 'ui.icon-set.api.vue';
+
 import { EventType } from 'im.v2.const';
 import { Utils } from 'im.v2.lib.utils';
 import { EscEventAction } from 'im.v2.lib.esc-manager';
@@ -5,14 +9,14 @@ import { Spinner, SpinnerSize, SpinnerColor } from 'im.v2.component.elements.loa
 
 import './search-input.css';
 
-import type { JsonObject } from 'main.core';
-import type { EventEmitter } from 'main.core.events';
+const ICON_SIZE = 24;
 
 // @vue/component
 export const SearchInput = {
 	name: 'SearchInput',
 	components: {
 		Spinner,
+		BIcon,
 	},
 	props: {
 		placeholder: {
@@ -52,6 +56,8 @@ export const SearchInput = {
 	{
 		SpinnerSize: () => SpinnerSize,
 		SpinnerColor: () => SpinnerColor,
+		Outline: () => Outline,
+		ICON_SIZE: () => ICON_SIZE,
 		isEmptyQuery(): boolean
 		{
 			return this.query.length === 0;
@@ -148,6 +154,8 @@ export const SearchInput = {
 		{
 			this.query = '';
 			this.hasFocus = false;
+			// move focus away from input to prevent auto-focus after pressing Esc
+			this.$refs.searchContainer.focus();
 			this.$emit('queryChange', this.query);
 			this.$emit('closeByEsc');
 		},
@@ -167,8 +175,15 @@ export const SearchInput = {
 		},
 	},
 	template: `
-		<div class="bx-im-search-input__scope bx-im-search-input__container" :class="{'--has-focus': hasFocus}">
-			<div v-if="!isLoading" class="bx-im-search-input__search-icon"></div>
+		<div 
+			class="bx-im-search-input__scope bx-im-search-input__container" 
+			ref="searchContainer"
+			tabindex="-1"
+			:class="{'--has-focus': hasFocus}"
+		>
+			<div v-if="!isLoading" class="bx-im-search-input__search-icon">
+				<BIcon :name="Outline.SEARCH" :size="ICON_SIZE" />
+			</div>
 			<Spinner 
 				v-if="withLoader && isLoading" 
 				:size="SpinnerSize.XXS" 

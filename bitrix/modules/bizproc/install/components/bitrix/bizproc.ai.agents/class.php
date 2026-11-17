@@ -5,14 +5,17 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
+use Bitrix\Main\Config\Option;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Web\Uri;
 
+use Bitrix\Bizproc\Api\Enum\Template\WorkflowTemplateSection;
 use Bitrix\Bizproc\Internal\Service\Feature\AiAgentsFeature;
 use Bitrix\Bizproc\Internal\Grid\AiAgents\AiAgentsGrid;
 use Bitrix\Bizproc\Internal\Grid\AiAgents\AiAgentsGridHelper;
+use Bitrix\Bizproc\Public\Service\AiAgent\RegionAvailabilityServiceInterface;
 
 Loc::loadMessages(__FILE__);
 
@@ -97,6 +100,8 @@ class BizprocAiAgentsComponent extends \Bitrix\Bizproc\Automation\Component\Base
 		$result['IS_AI_AGENTS_AVAILABLE_BY_TARIFF'] = $this->aiAgentFeature->isAvailable();
 		$result['AI_AGENTS_TARIFF_SLIDER_CODE'] = $this->aiAgentFeature->getTariffSliderCode();
 
+		$result['IS_BP_EDITOR_OPEN'] = Option::get('bizproc', 'designer_v2', 'N') === 'Y';
+
 		return $result;
 	}
 
@@ -112,10 +117,15 @@ class BizprocAiAgentsComponent extends \Bitrix\Bizproc\Automation\Component\Base
 
 	public function executeComponent(): void
 	{
+		if (!ServiceLocator::getInstance()->get(RegionAvailabilityServiceInterface::class)->isAvailable())
+		{
+			return;
+		}
+
 		if ($this->loadModules())
 		{
 			(new \Bitrix\Bizproc\Public\Service\Template\NodesInstallerService())
-				->trySyncSection('AI_AGENT')
+				->trySyncSection(WorkflowTemplateSection::AiAgent->value)
 			;
 
 			$this->arResult = $this->prepareData();

@@ -7,11 +7,13 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 	const { clone } = require('utils/object');
 	const { ShareDialogCache } = require('im/messenger/cache/share-dialog');
 	const { MessengerParams } = require('im/messenger/lib/params');
+	const { MessageStatus } = require('im/messenger/const');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 	const { RecentDataProvider } = require('im/messenger/provider/data');
 	const { ChatRecentUpdateManager } = require('im/messenger/provider/pull/lib/recent/chat/update-manager');
 	const { Feature } = require('im/messenger/lib/feature');
+	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 
 	const { BasePullHandler } = require('im/messenger/provider/pull/base');
 	const { NewMessageManager } = require('im/messenger/provider/pull/lib/new-message-manager');
@@ -26,6 +28,14 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 			super({ logger: getLoggerWithContext('pull-handler--recent-v2', RecentPullHandler) });
 
 			this.shareDialogCache = new ShareDialogCache();
+		}
+
+		/**
+		 * @return {RecentRepository}
+		 */
+		get recentRepository()
+		{
+			return serviceLocator.get('core').getRepository().recent;
 		}
 
 		/**
@@ -74,6 +84,9 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 			}
 			this.logger.info('handleMessageDeleteV2:', params, extra);
 
+			this.recentRepository.setSections(params.dialogId, params.recentConfig?.sections)
+				.catch((error) => this.logger.error('handleMessageDeleteV2: setSections error', error));
+
 			const hasNewLastMessage = Boolean(params.newLastMessage);
 			if (hasNewLastMessage)
 			{
@@ -103,6 +116,84 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 					unread: params.active,
 				},
 			]);
+
+			const markedId = params.active ? Number(params.markedId ?? 0) : 0;
+			await this.store.dispatch('dialoguesModel/update', {
+				dialogId: params.dialogId,
+				fields: { markedId },
+			});
+
+			await this.recentRepository.setSections(params.dialogId, params.recentConfig?.sections);
+		}
+
+		/**
+		 * @param {object} params
+		 * @param {PullExtraParams} extra
+		 */
+		async handleReadMessage(params, extra)
+		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
+
+			await this.recentRepository.setSections(params.dialogId, params.recentConfig?.sections);
+		}
+
+		/**
+		 * @param {object} params
+		 * @param {PullExtraParams} extra
+		 */
+		async handleReadMessageChat(params, extra)
+		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
+
+			await this.recentRepository.setSections(params.dialogId, params.recentConfig?.sections);
+		}
+
+		/**
+		 * @param {object} params
+		 * @param {PullExtraParams} extra
+		 */
+		async handleUnreadMessage(params, extra)
+		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
+
+			await this.recentRepository.setSections(params.dialogId, params.recentConfig?.sections);
+		}
+
+		/**
+		 * @param {object} params
+		 * @param {PullExtraParams} extra
+		 */
+		async handleUnreadMessageChat(params, extra)
+		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
+
+			await this.recentRepository.setSections(params.dialogId, params.recentConfig?.sections);
+		}
+
+		/**
+		 * @param {object} params
+		 * @param {PullExtraParams} extra
+		 */
+		async handleChatMuteNotify(params, extra)
+		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
+
+			await this.recentRepository.setSections(params.dialogId, params.recentConfig?.sections);
 		}
 
 		/**
@@ -150,15 +241,28 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 				return;
 			}
 
-			await this.store.dispatch('recentModel/delete', { id: params.dialogId });
+			// Section-aware hide: removes the chat from the hidden sections, fully removes
+			// it from recent + announces the close only if it is gone from every section
+			// (checked across ROOT and the chat's own parentChatId). Data is not touched.
+			await serviceLocator.get('chat-deletion-manager').hide({
+				dialogId: params.dialogId,
+				sections: params.recentConfigToHide?.sections,
+				parentChatId: params.parentChatId,
+			});
+
 			this.#saveShareDialogCache();
 		}
 
 		/**
 		 * @param {ChatUserLeavePullHandlerParams} params
+		 * @param {PullExtraParams} extra
 		 */
-		async handleChatUserLeave(params)
+		async handleChatUserLeave(params, extra)
 		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
 			this.logger.info('handleChatUserLeave:', params);
 
 			const { dialogId, userId } = params;
@@ -188,33 +292,8 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 			}
 		}
 
-		/**
-		 * @param {ChatDeletePullHandlerParams} params
-		 * @param {PullExtraParams} extra
-		 */
-		async handleChatDelete(params, extra)
-		{
-			if (this.interceptEvent(extra))
-			{
-				return;
-			}
-			this.logger.info('handleChatDelete:', params, extra);
-
-			if (params.userId === MessengerParams.getUserId())
-			{
-				return;
-			}
-
-			try
-			{
-				const recentProvider = new RecentDataProvider();
-				await recentProvider.delete({ dialogId: params.dialogId });
-			}
-			catch (error)
-			{
-				this.logger.error('handleChatDelete delete chat error', error);
-			}
-		}
+		// No handleChatDelete here: chat deletion (recent + chat data) is owned by
+		// ChatDeletionManager via DialogPullHandler. Leave handling stays below.
 
 		/**
 		 * @param {UserInvitePullHandlerParams} params
@@ -414,12 +493,21 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 			const manager = new ChatRecentUpdateManager(params);
 			manager.setLastMessageInfo();
 
-			const recentItem = manager.getPreparedRecentItem();
+			const sections = params.recentConfig?.sections;
+			const isMetaOnly = Type.isNull(params.lastActivityDate);
+			const shouldUpdateRecentModel = !isMetaOnly || Boolean(this.getRecent(params.dialogId));
 
-			await this.store.dispatch('recentModel/setChat', {
-				itemList: [recentItem],
-				parentChatId: manager.getParentChatId(),
-			});
+			if (shouldUpdateRecentModel && Type.isArrayFilled(sections))
+			{
+				const recentItem = manager.getPreparedRecentItem();
+				await this.store.dispatch('recentModel/setByRecentConfigTabs', {
+					sections,
+					itemList: recentItem,
+					parentChatId: manager.getParentChatId(),
+				});
+			}
+
+			await this.recentRepository.setSections(params.dialogId, sections);
 		}
 
 		/**
@@ -456,51 +544,51 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {MessagePullHandlerBuilderBlockAppendParams} params
+		 * @param {MessagePullHandlerBlockAppendParams} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleBuilderBlockAppend(params, extra)
+		async handleMessageBlockElementAppend(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleBuilderBlockAppend:', params);
+			this.logger.info('handleMessageBlockElementAppend:', params);
 
-			await this.#updateRecentBuilderText(params);
+			await this.#updateRecentBlockText(params);
 		}
 
 		/**
-		 * @param {MessagePullHandlerBuilderBlockUpdateParams} params
+		 * @param {MessagePullHandlerBlockUpdateParams} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleBuilderBlockUpdate(params, extra)
+		async handleMessageBlockElementUpdate(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleBuilderBlockUpdate:', params);
+			this.logger.info('handleMessageBlockElementUpdate:', params);
 
-			await this.#updateRecentBuilderText(params);
+			await this.#updateRecentBlockText(params);
 		}
 
 		/**
-		 * @param {MessagePullHandlerBuilderBlockDeleteParams} params
+		 * @param {MessagePullHandlerBlockDeleteParams} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleBuilderBlockDelete(params, extra)
+		async handleMessageBlockElementDelete(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
-			this.logger.info('handleBuilderBlockDelete:', params);
+			this.logger.info('handleMessageBlockElementDelete:', params);
 
-			await this.#updateRecentBuilderText(params);
+			await this.#updateRecentBlockText(params);
 		}
 
 		/**
@@ -547,6 +635,9 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 				itemList: recentItem,
 				parentChatId: messageManager.getParentChatId(),
 			});
+
+			const dialogId = String(recentItem.id);
+			await this.recentRepository.setSections(dialogId, sections);
 		}
 
 		/**
@@ -597,17 +688,64 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 				text: ChatMessengerCommon.purifyText(newLastMessage.text, newLastMessage.params),
 				date: newLastMessage.date,
 				author_id: newLastMessage.author_id,
+				chat_id: newLastMessage.chat_id,
 				id: newLastMessage.id,
 				file: (newLastMessage.file || newLastMessage.params.FILE_ID) ?? false,
 				unread: newLastMessage.unread ?? false,
 			};
 
-			await this.store.dispatch('recentModel/update', [{
+			const recentUpdate = {
 				id: dialogId,
 				message,
 				lastActivityDate: currentRecentItem.lastActivityDate,
-			}]);
+			};
+
+			const mainCollabChatId = this.#getMainCollabChatId(dialogId);
+			if (mainCollabChatId !== null && Number(newLastMessage.chat_id) === mainCollabChatId)
+			{
+				recentUpdate.ownMessage = Number.isInteger(newLastMessage.id) && newLastMessage.id > 0
+					? this.#prepareOwnMessageFromRaw(newLastMessage)
+					: null;
+			}
+
+			await this.store.dispatch('recentModel/update', [recentUpdate]);
 			this.#saveShareDialogCache();
+		}
+
+		/**
+		 * @param {DialogId} dialogId
+		 * @return {number|null}
+		 */
+		#getMainCollabChatId(dialogId)
+		{
+			if (!Feature.isCollabPreviewSourceAvailable)
+			{
+				return null;
+			}
+
+			const dialogHelper = DialogHelper.createByDialogId(dialogId);
+			if (!dialogHelper || !dialogHelper.isCollab)
+			{
+				return null;
+			}
+
+			const chatId = Number(dialogHelper.chatId);
+
+			return chatId > 0 ? chatId : null;
+		}
+
+		/**
+		 * @param {NewLastMessageDataMessageDeleteV2Params|RawMessage} rawMessage
+		 * @return {object}
+		 */
+		#prepareOwnMessageFromRaw(rawMessage)
+		{
+			const ownMessage = { ...rawMessage };
+			ownMessage.status = ownMessage.author_id === MessengerParams.getUserId() ? MessageStatus.received : '';
+			ownMessage.senderId = ownMessage.author_id;
+			ownMessage.text = ChatMessengerCommon.purifyText(ownMessage.text, ownMessage.params);
+
+			return ownMessage;
 		}
 
 		/**
@@ -663,7 +801,7 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 		/**
 		 * @param {{ messageId: number, text: string }} params
 		 */
-		async #updateRecentBuilderText(params)
+		async #updateRecentBlockText(params)
 		{
 			const { messageId, text } = params;
 
@@ -713,24 +851,44 @@ jn.define('im/messenger/provider/pull/recent', (require, exports, module) => {
 			}
 
 			const recentParams = params;
+			message.text = ChatMessengerCommon.purifyText(recentParams.text, recentParams.params);
+			message.params = recentParams.params;
+			message.file = recentParams.params && recentParams.params.FILE_ID
+				? recentParams.params.FILE_ID.length > 0
+				: false
+			;
+			message.attach = recentParams.params && recentParams.params.ATTACH
+				? recentParams.params.ATTACH.length > 0
+				: false
+			;
+
+			const recentUpdate = {
+				id: params.dialogId,
+				lastActivityDate: recentItem.lastActivityDate,
+			};
+
+			let hasChange = false;
 			if (recentItem.message.id === message.id)
 			{
-				message.text = ChatMessengerCommon.purifyText(recentParams.text, recentParams.params);
-				message.params = recentParams.params;
-				message.file = recentParams.params && recentParams.params.FILE_ID
-					? recentParams.params.FILE_ID.length > 0
-					: false
-				;
-				message.attach = recentParams.params && recentParams.params.ATTACH
-					? recentParams.params.ATTACH.length > 0
-					: false
-				;
+				recentUpdate.message = message;
+				hasChange = true;
+			}
 
-				await this.store.dispatch('recentModel/update', [{
-					id: params.dialogId,
-					message,
-					lastActivityDate: recentItem.lastActivityDate,
-				}]);
+			const mainCollabChatId = this.#getMainCollabChatId(params.dialogId);
+			const currentOwnId = recentItem.ownMessage?.id;
+			if (
+				mainCollabChatId !== null
+				&& Number(params.chatId) === mainCollabChatId
+				&& currentOwnId === message.id
+			)
+			{
+				recentUpdate.ownMessage = { ...recentItem.ownMessage, ...message };
+				hasChange = true;
+			}
+
+			if (hasChange)
+			{
+				await this.store.dispatch('recentModel/update', [recentUpdate]);
 			}
 		}
 

@@ -28,6 +28,7 @@ $MESS["BIZPROC_API_ENUM_ERRORS_OVER_LIMITED"] = "Automatisierungslimit überschr
 $MESS["BIZPROC_API_ENUM_ERRORS_PARAM_REQUIRED"] = "Das erforderliche Feld '#NAME#' ist leer.";
 $MESS["BIZPROC_API_ENUM_ERRORS_RESULT_NO_RIGHTS_VIEW"] = "Sie haben nicht genügend Rechte, um Ergebnis anzuzeigen.";
 $MESS["BIZPROC_API_ENUM_ERRORS_ROBOTS_NO_ACCESS"] = "Sie haben nicht genügend Rechte, um Automatisierungsregeln zu stoppen.";
+$MESS["BIZPROC_API_ENUM_ERRORS_SCRIPT_START_NOT_SUPPORTED"] = "Starten eines smarten Skripts über REST wird nicht unterstützt.";
 $MESS["BIZPROC_API_ENUM_ERRORS_START_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um Workflow zu starten. Bitte wenden Sie sich an Ihren Vorgesetzten oder Bitrix24 Administrator.";
 $MESS["BIZPROC_API_ENUM_ERRORS_TASK_NOT_FOUND"] = "Aufgabe wurde nicht gefunden.";
 $MESS["BIZPROC_API_ENUM_ERRORS_TEMPLATE_NOT_FOUND"] = "Workflow-Vorlage mit ID #ID# wurde nicht gefunden.";

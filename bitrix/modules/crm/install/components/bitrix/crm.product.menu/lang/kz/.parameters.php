@@ -1,8 +1,8 @@
 <?php
-$MESS["CRM_PATH_TO_PRODUCT_EDIT"] = "Тауарды редакциялау парақшасына жол қалыбы";
-$MESS["CRM_PATH_TO_PRODUCT_LIST"] = "Тауарлар тізімі парақшасына жол қалыбы";
-$MESS["CRM_PATH_TO_PRODUCT_SHOW"] = "Тауарды қарау парақшасына жол қалыбы";
-$MESS["CRM_PATH_TO_SECTION_LIST"] = "Бөлімдер тізімі парақшасына жол қалыбы";
+$MESS["CRM_PATH_TO_PRODUCT_EDIT"] = "Тауарды редакциялау парақшасына жол үлгісі";
+$MESS["CRM_PATH_TO_PRODUCT_LIST"] = "Тауарлар тізімі парақшасына жол үлгісі";
+$MESS["CRM_PATH_TO_PRODUCT_SHOW"] = "Тауарды қарау парақшасына жол үлгісі";
+$MESS["CRM_PATH_TO_SECTION_LIST"] = "Бөлімдер тізімі парақшасына жол үлгісі";
 $MESS["CRM_PRODUCT_ID"] = "Тауардың идентификаторы ";
 $MESS["CRM_PRODUCT_MENU_TYPE"] = "Түр";
 $MESS["CRM_PRODUCT_MENU_TYPE_EDIT"] = "Тауарды редакциялау";

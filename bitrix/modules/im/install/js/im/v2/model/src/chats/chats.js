@@ -2,7 +2,7 @@ import { Type, type JsonObject } from 'main.core';
 import { BuilderModel, type GetterTree, type ActionTree, type MutationTree } from 'ui.vue3.vuex';
 
 import { Core } from 'im.v2.application.core';
-import { Color, ChatType, UserRole, type ChatTypeItem } from 'im.v2.const';
+import { Color, ChatType, UserRole, type RecentTypeItem, ParentChatScope } from 'im.v2.const';
 import { Utils } from 'im.v2.lib.utils';
 import { formatFieldsWithConfig } from 'im.v2.model';
 
@@ -14,6 +14,11 @@ import { InputActionsModel } from './nested-modules/input-actions';
 
 type ChatState = {
 	collection: {[dialogId: string]: ImModelChat},
+};
+
+type ClearMarkedPayload = {
+	recentType: RecentTypeItem,
+	parentChatId: number,
 };
 
 /* eslint-disable no-param-reassign */
@@ -86,7 +91,11 @@ export class ChatsModel extends BuilderModel
 				manageUsersAdd: UserRole.none,
 				manageUsersDelete: UserRole.none,
 				manageMessages: UserRole.member,
+				manageGuestInvites: UserRole.none,
+				manageDelete: UserRole.none,
 			},
+			// Phase 0 (task 718250): superadmin project chat access
+			hasManageCapability: false,
 			tariffRestrictions: {
 				isHistoryLimitExceeded: false,
 			},
@@ -102,17 +111,18 @@ export class ChatsModel extends BuilderModel
 		return {
 			/** @function chats/get */
 			get: (state: ChatState) => (dialogId: string, getBlank: boolean = false) => {
-				if (!state.collection[dialogId] && getBlank)
+				const collectionItem = state.collection[dialogId];
+				if (!collectionItem && getBlank)
 				{
 					return this.getElementState();
 				}
 
-				if (!state.collection[dialogId] && !getBlank)
+				if (!collectionItem && !getBlank)
 				{
 					return null;
 				}
 
-				return state.collection[dialogId];
+				return collectionItem;
 			},
 			/** @function chats/getByChatId */
 			getByChatId: (state: ChatState) => (chatId: number | string, getBlank: boolean = false) => {
@@ -131,30 +141,23 @@ export class ChatsModel extends BuilderModel
 			},
 			/** @function chats/getQuoteId */
 			getQuoteId: (state: ChatState) => (dialogId: string) => {
-				if (!state.collection[dialogId])
+				const collectionItem = state.collection[dialogId];
+				if (!collectionItem)
 				{
 					return 0;
 				}
 
-				return state.collection[dialogId].quoteId;
-			},
-			/** @function chats/isUser */
-			isUser: (state: ChatState) => (dialogId: string) => {
-				if (!state.collection[dialogId])
-				{
-					return false;
-				}
-
-				return state.collection[dialogId].type === ChatType.user;
+				return collectionItem.quoteId;
 			},
 			/** @function chats/getLastReadId */
 			getLastReadId: (state: ChatState) => (dialogId: string): number => {
-				if (!state.collection[dialogId])
+				const collectionItem = state.collection[dialogId];
+				if (!collectionItem)
 				{
 					return 0;
 				}
 
-				const { lastReadId } = state.collection[dialogId];
+				const { lastReadId } = collectionItem;
 				const lastReadIdMessage = Core.getStore().getters['messages/getById'](lastReadId);
 				if (!lastReadIdMessage)
 				{
@@ -165,12 +168,13 @@ export class ChatsModel extends BuilderModel
 			},
 			/** @function chats/getInitialMessageId */
 			getInitialMessageId: (state: ChatState) => (dialogId: string): number => {
-				if (!state.collection[dialogId])
+				const collectionItem = state.collection[dialogId];
+				if (!collectionItem)
 				{
 					return 0;
 				}
 
-				const { lastReadId, markedId } = state.collection[dialogId];
+				const { lastReadId, markedId } = collectionItem;
 				if (markedId === 0)
 				{
 					return lastReadId;
@@ -178,33 +182,60 @@ export class ChatsModel extends BuilderModel
 
 				return Math.min(lastReadId, markedId);
 			},
-			/** @function chats/isSupport */
-			isSupport: (state: ChatState) => (dialogId: string): boolean => {
-				if (!state.collection[dialogId])
-				{
-					return false;
-				}
-
-				return state.collection[dialogId].type === ChatType.support24Question;
-			},
-			/** @function chats/isSelfChat */
-			isSelfChat: () => (dialogId: string): boolean => {
-				return Core.getUserId().toString() === dialogId;
-			},
 			/** @function chats/getBackgroundId */
 			getBackgroundId: (state: ChatState) => (dialogId: string): string => {
-				if (!state.collection[dialogId])
+				const collectionItem = state.collection[dialogId];
+				if (!collectionItem)
 				{
 					return '';
 				}
 
-				return state.collection[dialogId].backgroundId;
+				return collectionItem.backgroundId;
 			},
-			/** @function chats/getCollectionByChatType */
-			getCollectionByChatType: (state: ChatState) => (type: ChatTypeItem): ImModelChat[] => {
+			/** @function chats/getCollectionByParentChatId */
+			getCollectionByParentChatId: (state: ChatState) => (parentChatId: number): ImModelChat[] => {
+				if (parentChatId === ParentChatScope.all)
+				{
+					return Object.values(state.collection);
+				}
+
 				return Object.values(state.collection).filter((item) => {
-					return item.type === type;
+					return item.parentChatId === parentChatId;
 				});
+			},
+			/** @function chats/getParent */
+			getParent: () => (dialogId: string): ?ImModelChat => {
+				const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
+				if (!chat || chat.parentChatId === 0)
+				{
+					return null;
+				}
+
+				return Core.getStore().getters['chats/getByChatId'](chat.parentChatId);
+			},
+			/** @function chats/isUser */
+			isUser: (state: ChatState) => (dialogId: string): boolean => {
+				const collectionItem = state.collection[dialogId];
+				if (!collectionItem)
+				{
+					return false;
+				}
+
+				return collectionItem.type === ChatType.user;
+			},
+			/** @function chats/isSupport */
+			isSupport: (state: ChatState) => (dialogId: string): boolean => {
+				const collectionItem = state.collection[dialogId];
+				if (!collectionItem)
+				{
+					return false;
+				}
+
+				return collectionItem.type === ChatType.support24Question;
+			},
+			/** @function chats/isSelfChat */
+			isSelfChat: () => (dialogId: string): boolean => {
+				return Core.getUserId().toString() === dialogId;
 			},
 		};
 	}
@@ -285,9 +316,9 @@ export class ChatsModel extends BuilderModel
 
 				store.commit('delete', { dialogId: payload.dialogId });
 			},
-			/** @function chats/clearMarkedChatsByType */
-			clearMarkedChatsByType: (store, payload: { type: ChatTypeItem }) => {
-				store.commit('clearMarkedChatsByType', payload);
+			/** @function chats/clearMarkedChatsByRecentType */
+			clearMarkedChatsByRecentType: (store, payload: ClearMarkedPayload) => {
+				store.commit('clearMarkedChatsByRecentType', payload);
 			},
 			/** @function chats/clearMarkedChats */
 			clearMarkedChats: (store) => {
@@ -301,7 +332,7 @@ export class ChatsModel extends BuilderModel
 					return;
 				}
 
-				this.store.dispatch('counters/setMuteStatus', { chatId: existingItem.chatId, status: true })
+				this.store.dispatch('counters/setMuteStatus', { chatId: existingItem.chatId, status: true });
 
 				store.commit('update', {
 					actionName: 'mute',
@@ -317,7 +348,7 @@ export class ChatsModel extends BuilderModel
 					return;
 				}
 
-				this.store.dispatch('counters/setMuteStatus', { chatId: existingItem.chatId, status: false })
+				this.store.dispatch('counters/setMuteStatus', { chatId: existingItem.chatId, status: false });
 
 				store.commit('update', {
 					actionName: 'unmute',
@@ -398,16 +429,31 @@ export class ChatsModel extends BuilderModel
 				state.collection[payload.dialogId] = payload.fields;
 			},
 			update: (state: ChatState, payload) => {
-				state.collection[payload.dialogId] = { ...state.collection[payload.dialogId], ...payload.fields };
+				const existingItem = state.collection[payload.dialogId];
+				const updatedItem = { ...existingItem, ...payload.fields };
+				// permissions must be merged deeply: a partial update missing some keys
+				// (e.g. manageGuestInvites/manageSettings) must not overwrite the whole object
+				if (existingItem?.permissions && payload.fields.permissions)
+				{
+					updatedItem.permissions = { ...existingItem.permissions, ...payload.fields.permissions };
+				}
+				state.collection[payload.dialogId] = updatedItem;
 			},
 			delete: (state: ChatState, payload) => {
 				delete state.collection[payload.dialogId];
 			},
-			clearMarkedChatsByType: (state: ChatState, payload: { type: ChatTypeItem }) => {
-				const { type } = payload;
-				const items = this.store.getters['chats/getCollectionByChatType'](type);
+			clearMarkedChatsByRecentType: (state: ChatState, payload: ClearMarkedPayload) => {
+				const { recentType, parentChatId } = payload;
+				const items = this.store.getters['chats/getCollectionByParentChatId'](parentChatId);
 
 				items.forEach((item: ImModelChat) => {
+					const recentSections = Core.getStore().getters['counters/getRecentSectionsByChatId'](item.chatId);
+
+					if (!recentSections.includes(recentType))
+					{
+						return;
+					}
+
 					state.collection[item.dialogId].markedId = 0;
 				});
 			},

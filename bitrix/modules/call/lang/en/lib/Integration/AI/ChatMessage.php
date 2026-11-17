@@ -17,7 +17,7 @@ $MESS["CALL_NOTIFY_COPILOT_EFFICIENCY_75"] = "good";
 $MESS["CALL_NOTIFY_COPILOT_EFFICIENCY_100"] = "excellent";
 $MESS["CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_B24"] = "CoPilot is not available until the administrator accepts the updated Terms of Service.";
 $MESS["CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_B24_ADMIN"] = "CoPilot is not available until the administrator accepts the updated Terms of Service.";
-$MESS["CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_BOX"] = "You have to accept Bitrix24 CoPilot Additional Terms. [URL=#LINK#]Learn more[/URL]";
+$MESS["CALL_NOTIFY_COPILOT_ERROR_AGREEMENT_RESTRICTION_BOX"] = "You have to accept the Bitrix24 AI Tools Terms of Use. [URL=#LINK#]Learn more[/URL]";
 $MESS["CALL_NOTIFY_COPILOT_ERROR_ERROR_LIMIT_BAAS"] = "Insufficient credits to use CoPilot Follow-Up. Please [URL=#LINK#]buy CoPilot credits[/URL] to continue.";
 $MESS["CALL_NOTIFY_COPILOT_ERROR_SETTINGS_RESTRICTION"] = "CoPilot Follow-Up in video calls is disabled in the Bitrix24 settings.";
 $MESS["CALL_NOTIFY_COPILOT_ERROR_TARIFF_RESTRICTION"] = "CoPilot Follow-Up is not available on your plan. Please upgrade to one of the major plans.";

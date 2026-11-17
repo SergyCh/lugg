@@ -1,30 +1,78 @@
-import { Loc } from 'main.core';
-import { Switcher } from 'ui.vue3.components.switcher';
+import { Type, Loc } from 'main.core';
+import { Switcher } from 'ui.switcher';
 import { TextXl } from 'ui.system.typography.vue';
-
-import { SWITCHER_OPTIONS } from '../consts';
 
 export const PrivateAccessFullSettingsSwitcher = {
 	name: 'PrivateAccessFullSettingsSwitcher',
-	components: { Switcher, TextXl },
+	components: { TextXl },
 	props: {
 		isActive: { type: Boolean, required: true },
 	},
 	emits: ['toggle'],
-	setup()
+	data()
 	{
-		return { SWITCHER_OPTIONS };
+		return {
+			switcher: null,
+		};
+	},
+	watch: {
+		isActive(next)
+		{
+			if (!this.switcher)
+			{
+				return;
+			}
+
+			this.switcher.check(next);
+		},
+	},
+	mounted()
+	{
+		this.initSwitcher();
+	},
+	beforeUnmount()
+	{
+		this.destroySwitcher();
+	},
+	methods: {
+		initSwitcher()
+		{
+			if (this.switcher || !this.$refs.switcherNode)
+			{
+				return;
+			}
+
+			this.switcher = new Switcher({
+				node: this.$refs.switcherNode,
+				checked: this.isActive,
+				size: 'small',
+				showStateTitle: false,
+				useAirDesign: true,
+				handlers: {
+					toggled: () => {
+						this.$emit('toggle', this.switcher.isChecked());
+					},
+				},
+			});
+		},
+		destroySwitcher()
+		{
+			if (!this.switcher)
+			{
+				return;
+			}
+
+			if (Type.isFunction(this.switcher.destroy))
+			{
+				this.switcher.destroy();
+			}
+
+			this.switcher = null;
+		},
 	},
 	template: `
 		<div class="access-private-switcher__wrapper">
-			<Switcher
-				class="access-private-block__switcher"
-				data-testid="disk-sharing-access-private-switcher"
-				:isChecked="isActive"
-				:options="SWITCHER_OPTIONS"
-				@check="$emit('toggle', true)"
-				@uncheck="$emit('toggle', false)"
-			/>
+			<div class="access-private-block__switcher" ref="switcherNode"></div>
 			<TextXl
 				tag="p"
 				className="access-private-block__title"

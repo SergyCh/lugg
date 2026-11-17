@@ -39,4 +39,5 @@ $MESS["IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_FOUR_DAYS_TEXT"] = "Әріп�
 $MESS["IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_FOUR_DAYS_TITLE"] = "Коллабта әлі ешкім жоқ";
 $MESS["IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_ONE_DAY_TEXT"] = "Коллаб дайын, әріптестеріңіз, мердігерлеріңіз немесе клиенттеріңізді шақыру ғана қалды. Бұл қарапайым және жылдам!";
 $MESS["IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_ONE_DAY_TITLE"] = "Команданы шақырыңыз, <br> бастау үшін";
+$MESS["IM_CONTENT_COPILOT_DISCLAIMER_MSGVER_1"] = "#COPILOT_NAME# қателесуі мүмкін. [link]Толығырақ[/link]";
 $MESS["IM_CONTENT_DROP_AREA"] = "Файлдарды осы аймаққа ауыстырыңыз";

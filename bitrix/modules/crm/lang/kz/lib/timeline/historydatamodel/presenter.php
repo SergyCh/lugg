@@ -1,2 +1,2 @@
 <?php
-$MESS["CRM_TIMELINE_PRESENTER_CAPTION"] = "Қалып негізінде";
+$MESS["CRM_TIMELINE_PRESENTER_CAPTION"] = "Үлгі негізінде";

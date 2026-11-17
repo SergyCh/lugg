@@ -20,6 +20,7 @@ use Bitrix\Im\V2\Common\ContextCustomer;
 use Bitrix\Im\V2\Entity\User\User;
 use Bitrix\Im\V2\Entity\User\UserBot;
 use Bitrix\Im\V2\Entity\User\UserCollection;
+use Bitrix\Im\V2\Entity\User\UserGuest;
 use Bitrix\Im\V2\Integration\AI\RoleManager;
 use Bitrix\Im\V2\Integration\HumanResources\Department\Department;
 use Bitrix\Im\V2\Integration\Socialnetwork\Group;
@@ -57,6 +58,7 @@ class RecentProvider extends BaseProvider
 		Chat::IM_TYPE_CHANNEL,
 		Chat::IM_TYPE_OPEN_CHANNEL,
 		Chat::IM_TYPE_COLLAB,
+		Chat::IM_TYPE_OPEN_COLLAB,
 		Chat::IM_TYPE_PRIVATE,
 	];
 
@@ -175,6 +177,13 @@ class RecentProvider extends BaseProvider
 			return [];
 		}
 
+		// Default items come from department/workgroup helpers and bypass getIntranetFilter,
+		// so the guest visibility scope would not apply here — gate guests to an empty default.
+		if ($this->getContext()->getUser() instanceof UserGuest)
+		{
+			return [];
+		}
+
 		return match (true)
 		{
 			!$this->getContext()->getUser()->isExtranet() => Department::getInstance()->getColleagues(),
@@ -285,7 +294,7 @@ class RecentProvider extends BaseProvider
 		if ($this->searchOptions->isChatContext())
 		{
 			$targetChat = Chat::getInstance($this->searchOptions->getContextChatId());
-			$chatMembers = $targetChat->getRelationsByUserIds($userIds)->getUserIds();
+			$chatMembers = $targetChat->getRelationsByUserIds($userIds)->filterActiveMembers()->getUserIds();
 		}
 
 		foreach ($items as $item)
@@ -630,9 +639,19 @@ class RecentProvider extends BaseProvider
 			$query->whereNotIn('ID', $this->searchOptions->getExcludeIds());
 		}
 
-		ServiceLocator::getInstance()->get(ParentChainFilterFactory::class)
-			->forUser($this->getContext()->getUserId(), TreeOrigin::forChat())
-			->apply($query);
+		if ($this->searchOptions->isRecentSectionMode() || $this->searchOptions->getParentId() !== null)
+		{
+			$this->applyRecentSectionScope($query);
+		}
+
+		// Root section search already excludes nested chats, so ancestor-chain access
+		// checks would only add redundant joins without changing the result set.
+		if ($this->shouldApplyParentChainFilter())
+		{
+			ServiceLocator::getInstance()->get(ParentChainFilterFactory::class)
+				->forUser($this->getContext()->getUserId(), TreeOrigin::forChat())
+				->apply($query);
+		}
 
 		$chatTypeCondition = $this->searchOptions->getChatTypeCondition() ?? new TypeCondition(include: []);
 		$query->where((new TypeFilter($chatTypeCondition, 'TYPE', 'ENTITY_TYPE'))->toConditionTree());
@@ -647,6 +666,29 @@ class RecentProvider extends BaseProvider
 		}
 
 		return $query;
+	}
+
+	private function applyRecentSectionScope(Query $query): void
+	{
+		$parentId = $this->searchOptions->getParentId();
+		if ($parentId === 0)
+		{
+			$query->where(
+				Query::filter()
+					->logic('or')
+					->whereNull('PARENT_ID')
+					->where('PARENT_ID', 0)
+			);
+		}
+		elseif ($parentId !== null)
+		{
+			$query->where('PARENT_ID', $parentId);
+		}
+	}
+
+	private function shouldApplyParentChainFilter(): bool
+	{
+		return $this->searchOptions->getParentId() !== 0;
 	}
 
 	private function getRelationFilter(): ConditionTree
@@ -664,7 +706,7 @@ class RecentProvider extends BaseProvider
 		return Query::filter()
 			->logic('or')
 			->where($relationFilter)
-			->whereIn('TYPE', [Chat::IM_TYPE_OPEN, Chat::IM_TYPE_OPEN_CHANNEL])
+			->whereIn('TYPE', [Chat::IM_TYPE_OPEN, Chat::IM_TYPE_OPEN_CHANNEL, Chat::IM_TYPE_OPEN_COLLAB])
 		;
 	}
 
@@ -723,6 +765,16 @@ class RecentProvider extends BaseProvider
 		}
 
 		$query->where($this->getIntranetFilter());
+
+		if ($this->searchOptions->shouldExcludeGuests())
+		{
+			$query->where(
+				Query::filter()
+					->logic('or')
+					->whereNot('EXTERNAL_AUTH_ID', UserGuest::AUTH_ID)
+					->whereNull('EXTERNAL_AUTH_ID')
+			);
+		}
 
 		$raw = $query->fetchAll();
 
@@ -839,6 +891,13 @@ class RecentProvider extends BaseProvider
 	private function getIntranetFilter(): ConditionTree
 	{
 		$filter = Query::filter();
+
+		$currentUser = User::getCurrent();
+		if ($currentUser instanceof UserGuest)
+		{
+			return $filter->whereIn('ID', $currentUser->getCommonChatPartnersQuery());
+		}
+
 		if (!Loader::includeModule('intranet'))
 		{
 			return $filter->where($this->getRealUserOrBotCondition());

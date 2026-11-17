@@ -1,9 +1,17 @@
-import { Event } from 'main.core';
+import { Event, Type } from 'main.core';
 import { toValue, ref, computed } from 'ui.vue3';
-import { useBlockDiagram } from './block-diagram';
-import { CURSOR_TYPES } from '../constants';
 
-type ResizeHandler = (event: MouseEvent) => void;
+import { useBlockDiagram } from './block-diagram';
+import { useBlockPlacement } from './block-placement';
+import { useDisplacedBlocks } from './displaced-blocks';
+import { useGestureRunner } from './gesture';
+import { replaceSelection } from './highlighted-blocks';
+import { getBoundsByStartEdge, getSizeByEndEdge } from '../utils';
+import { type PlacementRect } from '../utils';
+import { CURSOR_TYPES } from '../constants';
+import { type DiagramBlockId, type Point } from '../types';
+
+type ResizeHandler = (point: Point, isSnapRequested: boolean) => void;
 
 // eslint-disable-next-line max-lines-per-function
 export function useResizableBlock(options): {...}
@@ -11,16 +19,16 @@ export function useResizableBlock(options): {...}
 	const {
 		cursorType,
 		resizingBlock,
-		blockDiagramTop,
-		blockDiagramLeft,
-		transformX,
-		transformY,
-		zoom,
+		transformMouseEventToPoint,
+		snapValue,
 		updateBlock,
-		startAutoScroll,
-		stopAutoScroll,
-		updateMousePosition,
+		getBlockById,
+		blocksRectMap,
+		updateBlockRectById,
+		highlitedBlockIds,
 	} = useBlockDiagram();
+	const { resolvePlacementDelta } = useBlockPlacement();
+	const { mark: markDisplacedBlocks } = useDisplacedBlocks();
 	const {
 		block,
 		minWidth,
@@ -41,8 +49,12 @@ export function useResizableBlock(options): {...}
 	let prevBlockWidth = 0;
 	let prevBlockHeight = 0;
 	let activeResizeHandlers: ResizeHandler[] = [];
-	let lastResizeEvent: MouseEvent | null = null;
-	let isAutoScrollStarted = false;
+	// Whether the edge the commit works with was put on the grid: the rule rounds its own corrections
+	// the same way only when it is told the operation snaps.
+	let isLastFrameSnapped = false;
+	// The handle the press landed on: the gesture opens on its cursor and its edge handlers.
+	let pressedCursorType = CURSOR_TYPES.EW_RESIZE;
+	let pressedResizeHandlers: ResizeHandler[] = [];
 
 	const sizeBlockStyle = computed(() => {
 		if (toValue(isResize))
@@ -67,8 +79,7 @@ export function useResizableBlock(options): {...}
 		};
 	});
 
-	// While resizing the model block keeps its old size, so slot content has to read the
-	// staged geometry to stay in step with the frame it lives in.
+	// While resizing the model block keeps its old size, so slot content reads the staged one.
 	const blockDimensions = computed(() => {
 		const staged = toValue(resizingBlock);
 
@@ -122,6 +133,7 @@ export function useResizableBlock(options): {...}
 		Event.bind(toValue(leftBottomCornerRef), 'mousedown', onMouseDownLeftBottomCorner);
 	}
 
+	// The gesture itself is torn down by the core, which owns the unmount of this very instance.
 	function onUnmounted(): void
 	{
 		Event.unbind(toValue(rightSideRef), 'mousedown', onMouseDownRightSide);
@@ -133,40 +145,210 @@ export function useResizableBlock(options): {...}
 		Event.unbind(toValue(rightBottomCornerRef), 'mousedown', onMouseDownRightBottomCorner);
 		Event.unbind(toValue(leftTopCornerRef), 'mousedown', onMouseDownLeftTopCorner);
 		Event.unbind(toValue(leftBottomCornerRef), 'mousedown', onMouseDownLeftBottomCorner);
+	}
 
-		// Autoscroll and the staged geometry belong to the whole diagram, so only the instance
-		// that owns the gesture may wind it down: under render optimization neighbour blocks
-		// are culled and unmounted exactly while the camera pans for this gesture.
-		if (!toValue(isResize))
+	// A handle belongs to one block, so the gesture leads that block alone whatever was selected
+	// before the press.
+	function resolveTargets(): Array<DiagramBlockId>
+	{
+		return [toValue(block).id];
+	}
+
+	// Edge under the cursor in canvas coordinates, rounded before snapping so that even an
+	// unsnapped edge leaves the model with whole-pixel geometry at any zoom.
+	function getEdge(value: number, isSnapRequested: boolean): number
+	{
+		return snapValue(Math.round(value), isSnapRequested);
+	}
+
+	function resizeTopSide(point: Point, isSnapRequested: boolean): void
+	{
+		const edgeY = getEdge(point.y, isSnapRequested);
+		const { position, size } = getBoundsByStartEdge(
+			edgeY,
+			prevBlockY + prevBlockHeight,
+			toValue(minHeight),
+		);
+
+		resizingBlock.value.position.y = position;
+		resizingBlock.value.dimensions.height = size;
+	}
+
+	function resizeRightSide(point: Point, isSnapRequested: boolean): void
+	{
+		const edgeX = getEdge(point.x, isSnapRequested);
+
+		resizingBlock.value.dimensions.width = getSizeByEndEdge(edgeX, prevBlockX, toValue(minWidth));
+	}
+
+	function resizeBottomSide(point: Point, isSnapRequested: boolean): void
+	{
+		const edgeY = getEdge(point.y, isSnapRequested);
+
+		resizingBlock.value.dimensions.height = getSizeByEndEdge(edgeY, prevBlockY, toValue(minHeight));
+	}
+
+	function resizeLeftSide(point: Point, isSnapRequested: boolean): void
+	{
+		const edgeX = getEdge(point.x, isSnapRequested);
+		const { position, size } = getBoundsByStartEdge(
+			edgeX,
+			prevBlockX + prevBlockWidth,
+			toValue(minWidth),
+		);
+
+		resizingBlock.value.position.x = position;
+		resizingBlock.value.dimensions.width = size;
+	}
+
+	// The pointer is taken through the live camera, which already holds the travel of the
+	// autoscroll - hence `client` rather than the point the core has shifted itself.
+	function applyFrame(point: Point, isSnapRequested: boolean, source: string, client: Point): boolean
+	{
+		const canvasPoint = transformMouseEventToPoint({ clientX: client.x, clientY: client.y });
+
+		isLastFrameSnapped = isSnapRequested;
+
+		for (const resize of activeResizeHandlers)
+		{
+			resize(canvasPoint, isSnapRequested);
+		}
+
+		return true;
+	}
+
+	// The pre-gesture geometry comes back because `onClose` throws the working copy away; the write
+	// below guards an order of teardown that ever puts a render in between.
+	function revert(): void
+	{
+		const staged = toValue(resizingBlock);
+
+		if (staged === null)
 		{
 			return;
 		}
 
-		// The block is gone, so the staged geometry is dropped without reaching the model.
-		teardownGesture();
+		staged.position.x = prevBlockX;
+		staged.position.y = prevBlockY;
+		staged.dimensions.width = prevBlockWidth;
+		staged.dimensions.height = prevBlockHeight;
 	}
 
-	function teardownGesture(): void
+	// The areas the gesture has added to the block, in model coordinates - the staged geometry less the
+	// one the press found. The rule judges the bounds it is given as they stand, so the whole staged
+	// rect would answer for overlaps the resize did not make: a block already lying on its neighbour
+	// could then not even be shrunk, because any size still leaving part of that overlap reads exactly
+	// like a block stretched onto it. Asked about the added areas alone, the rule refuses an overlap
+	// this gesture creates or deepens and says nothing about one it inherited.
+	function grownPlacementRects(): PlacementRect[]
 	{
-		stopAutoScroll();
-		Event.unbind(document, 'mousemove', onMouseMove);
-		Event.unbind(document, 'mouseup', endResize);
-		cursorType.value = 'default';
-		isResize.value = false;
-		resizingBlock.value = null;
-		activeResizeHandlers = [];
-		lastResizeEvent = null;
-		isAutoScrollStarted = false;
+		const { position, dimensions } = toValue(resizingBlock);
+		const blockId = toValue(block).id;
+		const left = position.x;
+		const top = position.y;
+		const right = left + dimensions.width;
+		const bottom = top + dimensions.height;
+		const prevRight = prevBlockX + prevBlockWidth;
+		const prevBottom = prevBlockY + prevBlockHeight;
+		const grown: PlacementRect[] = [];
+
+		if (left < prevBlockX)
+		{
+			grown.push({ id: blockId, x: left, y: top, width: prevBlockX - left, height: bottom - top });
+		}
+
+		if (right > prevRight)
+		{
+			grown.push({ id: blockId, x: prevRight, y: top, width: right - prevRight, height: bottom - top });
+		}
+
+		if (top < prevBlockY)
+		{
+			grown.push({ id: blockId, x: left, y: top, width: right - left, height: prevBlockY - top });
+		}
+
+		if (bottom > prevBottom)
+		{
+			grown.push({ id: blockId, x: left, y: prevBottom, width: right - left, height: bottom - prevBottom });
+		}
+
+		return grown;
 	}
 
-	function startResize(event: MouseEvent, curType: string, resizeHandlers: ResizeHandler[]): void
+	function commit(): boolean
 	{
-		event.stopPropagation();
-		cursorType.value = curType;
-		// Geometry is staged in its own objects. Sharing position/dimensions with the model
-		// block turns every resize step into a deep mutation of props.blocks, which makes
-		// useWatchProps rebuild the intersections index; under render optimization that
-		// unmounts the block mid-gesture and onUnmounted then tears the gesture down.
+		// A click on a handle without a move stages nothing: the command would ask the consumer to
+		// save an unchanged block.
+		if (!isGeometryStaged())
+		{
+			return false;
+		}
+
+		const placementDelta = resolvePlacementDelta(
+			grownPlacementRects(),
+			{ followsGrid: isLastFrameSnapped },
+		);
+
+		// The rule answers with the shift that would make the new bounds an allowed neighbour, but a
+		// resize has no right to move the block it is sizing: any answer other than "stay" - a shift or
+		// no free room at all - means those bounds lie over a block they may not, and the whole gesture
+		// is given up, so the model never comes to hold a forbidden overlap.
+		if (placementDelta === null || placementDelta.x !== 0 || placementDelta.y !== 0)
+		{
+			revert();
+			// A block that came back to its own size looks exactly like a gesture that never
+			// happened, so the size it was brought back to is marked - the outline points at the
+			// geometry the rule left standing, not at a gesture given up with nothing to show.
+			// The same refusal reads as `--displaced` here and as `--placement-refused` in the node
+			// drag on purpose: a drag leaves the pointer far from the block it gave up, which needs
+			// the louder signal, while a resize ends on the very edge the user is holding.
+			markDisplacedBlocks([toValue(block).id]);
+
+			return false;
+		}
+
+		updateResizableBlock();
+
+		return true;
+	}
+
+	// After the gesture the measured rect is brought to the model geometry: a consumer may refuse
+	// the resize. The entry is updated, never created - geometry purged on purpose stays purged.
+	function alignToModel(): void
+	{
+		const blockId = toValue(block).id;
+		const modelBlock = getBlockById(blockId);
+
+		if (modelBlock === null || !Type.isObjectLike(toValue(blocksRectMap)?.[blockId]))
+		{
+			return;
+		}
+
+		const { position, dimensions } = toValue(modelBlock);
+
+		if (!Type.isObjectLike(position) || !Type.isObjectLike(dimensions))
+		{
+			return;
+		}
+
+		// A non-finite coordinate would turn every port of the node into NaN and take all its
+		// connections off the canvas.
+		const rect = { x: position.x, y: position.y, width: dimensions.width, height: dimensions.height };
+
+		if (Object.values(rect).some((value) => !Number.isFinite(value)))
+		{
+			return;
+		}
+
+		updateBlockRectById(blockId, rect);
+	}
+
+	function onOpen(): void
+	{
+		cursorType.value = pressedCursorType;
+		// Geometry is staged in its own objects: shared with the model block, every resize step
+		// would be a deep mutation of props.blocks, which rebuilds the intersections index and
+		// unmounts the block mid-gesture under render optimization.
 		resizingBlock.value = {
 			...toValue(block),
 			position: { ...toValue(block).position },
@@ -177,148 +359,43 @@ export function useResizableBlock(options): {...}
 		prevBlockWidth = toValue(block).dimensions.width;
 		prevBlockHeight = toValue(block).dimensions.height;
 		isResize.value = true;
-		activeResizeHandlers = resizeHandlers;
-
-		Event.bind(document, 'mousemove', onMouseMove);
-		Event.bind(document, 'mouseup', endResize);
+		isLastFrameSnapped = false;
+		activeResizeHandlers = pressedResizeHandlers;
 	}
 
-	function endResize(event: MouseEvent): void
+	function onClose(): void
 	{
+		cursorType.value = 'default';
+		isResize.value = false;
+		resizingBlock.value = null;
+		activeResizeHandlers = [];
+	}
+
+	const gesture = useGestureRunner({
+		// A handle is 4 px wide, so a press on it is unambiguous: there is no click on the
+		// selection to tell the gesture from.
+		threshold: 0,
+		resolveTargets,
+		applyFrame,
+		revert,
+		commit,
+		alignToModel,
+		onOpen,
+		onClose,
+	});
+
+	function startResize(event: MouseEvent, curType: string, resizeHandlers: ResizeHandler[]): void
+	{
+		// The press stops here whatever the gesture decides about it: otherwise it would reach the
+		// root of the block, which starts a node drag, and the canvas, which starts a frame.
 		event.stopPropagation();
+		// A handle belongs to one block, so the selection collapses to it whatever the guards of
+		// the gesture say.
+		replaceSelection(highlitedBlockIds, [toValue(block).id]);
+		pressedCursorType = curType;
+		pressedResizeHandlers = resizeHandlers;
 
-		// A click on a handle without a move stages nothing: emitting the command anyway would
-		// mark the document dirty and wake autosave for an unchanged block.
-		if (isGeometryStaged())
-		{
-			// The staged geometry is dropped as soon as the command is out, so the consumer has
-			// to apply update:blocks synchronously: until the model catches up the block is drawn
-			// with its pre-gesture position and size.
-			updateResizableBlock();
-		}
-
-		teardownGesture();
-	}
-
-	function applyResize(): void
-	{
-		if (!toValue(isResize) || !lastResizeEvent)
-		{
-			return;
-		}
-
-		for (const resize of activeResizeHandlers)
-		{
-			resize(lastResizeEvent);
-		}
-	}
-
-	function onMouseMove(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		lastResizeEvent = event;
-
-		if (isAutoScrollStarted)
-		{
-			updateMousePosition(event);
-		}
-		else
-		{
-			// Autoscroll moves the camera, so the same cursor point maps to a new world point.
-			// It waits for the first move on purpose: started on mousedown it would resize a
-			// block whose handle sits in the edge threshold on a plain click, with no move at
-			// all. start() takes the cursor position from the event, so no extra update here.
-			isAutoScrollStarted = true;
-			startAutoScroll(event, applyResize);
-		}
-
-		applyResize();
-	}
-
-	function resizeTopSide(event: MouseEvent): void
-	{
-		let newY = event.clientY / toValue(zoom);
-		newY += toValue(transformY);
-		newY -= toValue(blockDiagramTop) / toValue(zoom);
-
-		let newHeight = event.clientY / toValue(zoom);
-		newHeight += toValue(transformY);
-		newHeight -= toValue(blockDiagramTop) / toValue(zoom);
-		newHeight -= prevBlockY + prevBlockHeight;
-		newHeight = Math.abs(newHeight);
-
-		const fixedPositionY = prevBlockY + prevBlockHeight - toValue(minHeight);
-
-		resizingBlock.value.position.y = newHeight < toValue(minHeight) || newY >= fixedPositionY
-			? fixedPositionY
-			: newY;
-
-		resizingBlock.value.dimensions.height = newHeight < toValue(minHeight) || newY >= fixedPositionY
-			? toValue(minHeight)
-			: newHeight;
-	}
-
-	function resizeRightSide(event: MouseEvent): void
-	{
-		let cursorX = event.clientX / toValue(zoom);
-		cursorX += toValue(transformX);
-		cursorX -= toValue(blockDiagramLeft) / toValue(zoom);
-
-		let newWidth = prevBlockX;
-		newWidth -= event.clientX / toValue(zoom);
-		newWidth -= toValue(transformX);
-		newWidth -= toValue(blockDiagramLeft) / toValue(zoom);
-		newWidth = Math.abs(newWidth);
-
-		resizingBlock.value.dimensions.width = newWidth < toValue(minWidth) || cursorX <= prevBlockX
-			? toValue(minWidth)
-			: newWidth;
-	}
-
-	function resizeBottomSide(event: MouseEvent): void
-	{
-		let cursorX = event.clientY / toValue(zoom);
-		cursorX += toValue(transformY);
-		cursorX -= toValue(blockDiagramTop) / toValue(zoom);
-
-		let newHeight = event.clientY / toValue(zoom);
-		newHeight -= prevBlockY;
-		newHeight += toValue(transformY);
-		newHeight -= toValue(blockDiagramTop) / toValue(zoom);
-		newHeight = Math.abs(newHeight);
-
-		resizingBlock.value.dimensions.height = newHeight < toValue(minHeight) || cursorX <= prevBlockY
-			? toValue(minHeight)
-			: newHeight;
-	}
-
-	function resizeLeftSide(event: MouseEvent): void
-	{
-		let newX = event.clientX / toValue(zoom);
-		newX += toValue(transformX);
-		newX -= toValue(blockDiagramLeft) / toValue(zoom);
-
-		let newWidth = event.clientX / toValue(zoom);
-		newWidth += toValue(transformX);
-		newWidth -= toValue(blockDiagramLeft) / toValue(zoom);
-		newWidth -= (prevBlockX + prevBlockWidth);
-		newWidth = Math.abs(newWidth);
-
-		const fixedPositionX = prevBlockX + prevBlockWidth - toValue(minWidth);
-
-		resizingBlock.value.position.x = newWidth < toValue(minWidth) || newX >= fixedPositionX
-			? fixedPositionX
-			: newX;
-
-		resizingBlock.value.dimensions.width = newWidth < toValue(minWidth) || newX >= fixedPositionX
-			? toValue(minWidth)
-			: newWidth;
+		gesture.start(event);
 	}
 
 	function onMouseDownRightSide(event: MouseEvent): void

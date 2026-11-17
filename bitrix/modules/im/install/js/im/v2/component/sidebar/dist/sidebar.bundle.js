@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, im_v2_const, im_v2_lib_localStorage, im_v2_lib_logger, main_core, im_v2_lib_sidebar, im_v2_application_core, im_v2_lib_rest, im_v2_lib_user, im_v2_lib_permission, im_v2_lib_feature, im_v2_component_entitySelector, ui_system_menu, im_v2_provider_service_chat, im_v2_lib_utils, im_v2_lib_menu, im_v2_lib_layout, im_v2_lib_analytics, im_v2_lib_confirm, im_v2_lib_notifier, im_v2_lib_chat, im_v2_lib_copilot, ui_vue3_directives_hint, im_v2_lib_counter, ui_icons, ui_viewer, ui_vue3_directives_lazyload, im_v2_lib_entityCreator, im_v2_component_elements_button, ui_notification, ui_label, im_v2_component_elements_avatar, im_v2_lib_textHighlighter, im_v2_lib_market, main_date, im_v2_lib_dateFormatter, im_v2_component_elements_chatTitle, im_v2_component_elements_toggle, im_v2_component_elements_autoDelete, im_v2_lib_autoDelete, im_v2_lib_channel, ui_iconSet_api_vue, ui_iconSet_api_core, im_v2_component_elements_copilotRolesDialog, im_v2_lib_promo, ui_promoVideoPopup, im_v2_component_elements_popup, im_v2_lib_helpdesk, ui_manual, im_v2_component_elements_loader, im_v2_component_elements_searchInput, im_v2_provider_service_disk, im_v2_component_elements_player, im_v2_lib_call, im_v2_provider_service_message, im_v2_lib_parser, im_public) {
+(function (exports, im_v2_const, im_v2_lib_localStorage, im_v2_lib_logger, main_core, im_v2_lib_sidebar, im_v2_application_core, im_v2_lib_rest, im_v2_lib_user, im_v2_lib_guest, im_v2_lib_permission, im_v2_lib_feature, ui_iconSet_api_vue, im_v2_component_entitySelector, main_core_events, ui_buttons, ui_system_dialog, im_v2_provider_service_chat, ui_system_menu, im_v2_lib_analytics, im_v2_lib_chat, im_v2_lib_confirm, im_v2_lib_copilot, im_v2_lib_layout, im_v2_lib_menu, im_v2_lib_notifier, im_v2_lib_utils, ui_vue3_directives_hint, im_v2_lib_counter, im_v2_lib_parser, im_v2_lib_collab, ui_icons, ui_viewer, ui_vue3_directives_lazyload, im_v2_lib_entityCreator, im_v2_component_elements_button, ui_notification, ui_label, im_v2_component_elements_avatar, im_v2_lib_textHighlighter, im_v2_lib_market, main_date, im_v2_lib_dateFormatter, im_v2_component_elements_chatTitle, im_v2_component_elements_toggle, im_v2_component_elements_autoDelete, im_v2_lib_autoDelete, im_v2_lib_channel, im_v2_provider_service_guestInvitation, ui_iconSet_api_core, im_v2_component_elements_copilotRolesDialog, im_v2_lib_promo, ui_promoVideoPopup, im_v2_component_elements_popup, im_v2_lib_helpdesk, ui_manual, im_v2_component_elements_loader, im_v2_component_elements_searchInput, im_v2_provider_service_disk, im_v2_component_elements_player, im_v2_lib_call, im_v2_provider_service_message, im_public) {
 	'use strict';
 
 	function getChatId(dialogId) {
@@ -489,11 +489,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		getInitialQuery() {
 			return {
-				[im_v2_const.RestMethod.imV2ChatMemberTail]: {
-					dialogId: this.dialogId,
-					limit: REQUEST_ITEMS_LIMIT$9
-				}
+				[im_v2_const.RestMethod.imV2ChatMemberTail]: this.getBaseQueryParams()
 			};
+		}
+		getBaseQueryParams() {
+			const queryParams = {
+				dialogId: this.dialogId,
+				limit: REQUEST_ITEMS_LIMIT$9
+			};
+
+			// Collab members are grouped by role on the server; other chat types keep the flat list.
+			if (this.needGroupSort()) {
+				queryParams.withGroupSort = true;
+			}
+			return queryParams;
 		}
 		loadFirstPage() {
 			const membersCount = this.getMembersCountFromModel();
@@ -508,15 +517,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return this.requestPage(queryParams);
 		}
 		getQueryParams() {
-			const queryParams = {
-				dialogId: this.dialogId,
-				limit: REQUEST_ITEMS_LIMIT$9
-			};
+			const queryParams = this.getBaseQueryParams();
 			const nextCursor = this.store.getters['sidebar/members/getNextCursor'](this.chatId);
 			if (nextCursor) {
 				queryParams.cursor = nextCursor;
 			}
 			return queryParams;
+		}
+		needGroupSort() {
+			const chat = this.store.getters['chats/get'](this.dialogId, true);
+			return chat.type === im_v2_const.ChatType.collab;
 		}
 		async requestPage(queryParams) {
 			let restResult = {};
@@ -525,6 +535,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				restResult = response.data();
 			} catch (error) {
 				console.error('SidebarMain: Im.DialogUsersList: page request error', error);
+
+				// Surface the failure to the panel so it can show an error state with a retry button.
+				// Already loaded members stay in the model, so retry re-requests only the failed page.
+				throw error;
 			}
 			return this.updateModels(restResult);
 		}
@@ -692,12 +706,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		const {
 			type
-		} = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
-		if (type === im_v2_const.ChatType.collab || type === im_v2_const.ChatType.lines) {
+		} = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId, true);
+		if (isCollabChat(type) || type === im_v2_const.ChatType.lines) {
 			return false;
 		}
-		const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
-		return permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.extend, dialogId);
+		return im_v2_lib_permission.PermissionManager.getInstance().canManageUsersAdd(dialogId);
+	}
+	function isGuestLinkCopyAllowed(dialogId) {
+		return im_v2_lib_guest.GuestManager.getInstance().isGuestLinkAvailable(dialogId);
+	}
+	function isCollabChat(type) {
+		const isCollabV2 = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCollabV2Available);
+		return !isCollabV2 && type === im_v2_const.ChatType.collab;
 	}
 
 	let SharedLink$1 = class SharedLink {
@@ -708,24 +728,34 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.dialogId = dialogId;
 		}
 		getInitialQuery() {
-			if (!isSharedLinkCopyAllowed(this.dialogId)) {
-				return null;
-			}
-			return {
-				[im_v2_const.RestMethod.imV2ChatSharedLinkGetIndividual]: {
+			const query = {};
+			if (isSharedLinkCopyAllowed(this.dialogId)) {
+				query[im_v2_const.RestMethod.imV2ChatSharedLinkGetIndividual] = {
 					dialogId: this.dialogId
-				}
-			};
+				};
+			}
+			if (isGuestLinkCopyAllowed(this.dialogId)) {
+				query[im_v2_const.RestMethod.imV2GuestLinkGenerate] = {
+					dialogId: this.dialogId
+				};
+			}
+			return query;
 		}
 		getResponseHandler() {
 			return response => {
-				if (!this.getInitialQuery()) {
-					return Promise.resolve();
+				const updateStorePromise = [];
+				if (!response) {
+					return Promise.all(updateStorePromise);
 				}
-				if (!response[im_v2_const.RestMethod.imV2ChatSharedLinkGetIndividual]) {
-					return Promise.reject(new Error('SidebarChat service error: no response'));
+				const individualResponse = response[im_v2_const.RestMethod.imV2ChatSharedLinkGetIndividual];
+				if (individualResponse) {
+					updateStorePromise.push(this.updateModels(individualResponse));
 				}
-				return this.updateModels(response[im_v2_const.RestMethod.imV2ChatSharedLinkGetIndividual]);
+				const guestResponse = response[im_v2_const.RestMethod.imV2GuestLinkGenerate];
+				if (guestResponse) {
+					updateStorePromise.push(this.updateModels(guestResponse));
+				}
+				return Promise.all(updateStorePromise);
 			};
 		}
 		updateModels(resultData) {
@@ -941,9 +971,85 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	const EVENT_NAMESPACE = 'BX.Messenger.v2.Component.DetachFromCollabV2Popup';
+	class DetachFromCollabV2Popup extends main_core_events.EventEmitter {
+		#dialog;
+		constructor(context) {
+			super();
+			this.setEventNamespace(EVENT_NAMESPACE);
+			this.context = context;
+			this.#initDialog();
+		}
+		show() {
+			this.#dialog.show();
+		}
+		#hide() {
+			this.#dialog.hide();
+		}
+		#initDialog() {
+			const params = {
+				title: main_core.Loc.getMessage('IM_SIDEBAR_MENU_DETACH_FROM_COLLAB_V2_POPUP_TITLE'),
+				closeByEsc: false,
+				hasOverlay: true,
+				closeByClickOutside: false,
+				content: this.#getContainer(),
+				centerButtons: [this.#getConfirmButton(), this.#getCancelButton()]
+			};
+			this.#dialog = new ui_system_dialog.Dialog(params);
+		}
+		#getContainer() {
+			return main_core.Tag.render`
+			<div class="bx-im-detach-from-collab-v2-popup__container bx-im-messenger__scope">
+				<div class="bx-im-detach-from-collab-v2-popup__text">
+					${main_core.Loc.getMessage('IM_SIDEBAR_MENU_DETACH_FROM_COLLAB_V2_POPUP_TEXT')}
+				</div>
+			</div>
+		`;
+		}
+		#getConfirmButton() {
+			return new ui_buttons.Button({
+				text: main_core.Loc.getMessage('IM_SIDEBAR_MENU_DETACH_FROM_COLLAB_V2_POPUP_ACCESS_CONFIRM'),
+				useAirDesign: true,
+				size: ui_buttons.ButtonSize.LARGE,
+				wide: true,
+				onclick: async () => {
+					this.#hide();
+					this.#detachToParent();
+				}
+			});
+		}
+		#getCancelButton() {
+			return new ui_buttons.Button({
+				text: main_core.Loc.getMessage('IM_SIDEBAR_MENU_DETACH_FROM_COLLAB_V2_POPUP_ACCESS_CANCEL'),
+				useAirDesign: true,
+				style: ui_buttons.AirButtonStyle.OUTLINE,
+				size: ui_buttons.ButtonSize.LARGE,
+				wide: true,
+				onclick: () => this.#hide()
+			});
+		}
+		#detachToParent() {
+			main_core_events.EventEmitter.emit(im_v2_const.EventType.recent.closeNestedList, {
+				dialogId: this.#getParentDialogId()
+			});
+			void new im_v2_provider_service_chat.ChatService().detachToParent(this.context.dialogId);
+		}
+		#getParentDialogId() {
+			const {
+				parentChatId
+			} = im_v2_application_core.Core.getStore().getters['chats/get'](this.context.dialogId);
+			const {
+				dialogId: parentDialogId
+			} = im_v2_application_core.Core.getStore().getters['chats/getByChatId'](parentChatId);
+			return parentDialogId;
+		}
+	}
+
 	class MainMenu extends im_v2_lib_menu.RecentMenu {
 		static events = {
-			onAddToChatShow: 'onAddToChatShow'
+			onAddToChatShow: 'onAddToChatShow',
+			onAttachToCollabV2Show: 'onAttachToCollabV2Show',
+			onDetachFromCollabV2Show: 'onDetachFromCollabV2Show'
 		};
 		constructor(applicationContext) {
 			super(applicationContext);
@@ -958,9 +1064,32 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getMenuItems() {
-			return [this.getPinMessageItem(), this.getEditItem(), this.getAddMembersToChatItem(), this.getOpenProfileItem(), this.getOpenUserCalendarItem(), this.getChatsWithUserItem(), this.getCopyInviteLinkItem(), this.getCopyDialogIdItem(), this.getHideItem(), this.getLeaveItem(), this.getDeleteItem()];
+			return [this.getPinMessageItem(), this.getEditItem(), this.getCopyItem(), this.getAddMembersToChatItem(), this.getOpenProfileItem(), this.getOpenUserCalendarItem(), this.getChatsWithUserItem(), this.getCopyInviteLinkItem(), this.getCopyDialogIdItem(), this.getAttachToCollabV2Item(), this.getHideItem(), this.getLeaveItem(), this.getDeleteItem()];
+		}
+		getAttachToCollabV2Item() {
+			const isAttachToCollabV2Available = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAttachToCollabV2Available);
+			if (!this.#canAttachToCollabV2() || !isAttachToCollabV2Available) {
+				return null;
+			}
+			const {
+				parentChatId
+			} = im_v2_application_core.Core.getStore().getters['chats/get'](this.context.dialogId);
+			const isAttached = parentChatId === 0;
+			return {
+				title: isAttached ? main_core.Loc.getMessage('IM_SIDEBAR_MENU_ATTACH_TO_COLLAB_V2') : main_core.Loc.getMessage('IM_SIDEBAR_MENU_DETACH_FROM_COLLAB_V2'),
+				onClick: () => {
+					if (isAttached) {
+						this.emit(MainMenu.events.onAttachToCollabV2Show);
+						return;
+					}
+					this.emit(MainMenu.events.onDetachFromCollabV2Show);
+				}
+			};
 		}
 		getCopyDialogIdItem() {
+			if (this.#isCurrentUserGuest()) {
+				return null;
+			}
 			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.chatSharedLinkAvailable)) {
 				return null;
 			}
@@ -973,13 +1102,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getCopyInviteLinkItem() {
-			if (im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.chatSharedLinkAvailable)) {
+			if (this.#isCurrentUserGuest()) {
 				return null;
 			}
-			if (!BX.clipboard.isCopySupported()) {
+			if (!BX.clipboard.isCopySupported() || this.isUser()) {
 				return null;
 			}
-			if (this.isUser() || this.isCollabChat()) {
+			if (this.isCollabChat() && !this.#isCollabV2()) {
 				return null;
 			}
 			const isGroupCopilotChat = new im_v2_lib_copilot.CopilotManager().isGroupCopilotChat(this.context.dialogId);
@@ -999,7 +1128,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getEditItem() {
-			if (!this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.update, this.context.dialogId)) {
+			if (!this.#canUpdateChat()) {
 				return null;
 			}
 			return {
@@ -1013,8 +1142,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			};
 		}
+		getCopyItem() {
+			if (!this.#canUpdateChat() || !this.#isCollabV2()) {
+				return null;
+			}
+			const isCollabV2CopyAvailable = im_v2_lib_feature.TariffManager.collabV2.isCopyAvailable();
+			return {
+				isLocked: !isCollabV2CopyAvailable,
+				title: main_core.Loc.getMessage('IM_SIDEBAR_MENU_COPY_CHAT'),
+				onClick: () => {
+					if (!isCollabV2CopyAvailable) {
+						im_v2_lib_feature.TariffManager.collabV2.openCopyFeatureSlider();
+						return;
+					}
+					void im_v2_lib_layout.LayoutManager.getInstance().setLayout({
+						name: im_v2_const.Layout.copyCollab,
+						entityId: this.context.dialogId
+					});
+				}
+			};
+		}
 		getDeleteItem() {
-			if (!this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.delete, this.context.dialogId)) {
+			const canDelete = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.delete, this.context.dialogId);
+			if (!canDelete || this.#isCollabV2()) {
 				return null;
 			}
 			return {
@@ -1038,7 +1188,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!this.isUser()) {
 				return null;
 			}
-			if (this.isBot()) {
+			if (this.isBot() || this.#isCurrentUserGuest() || this.isGuest()) {
 				return null;
 			}
 			const profileUri = im_v2_lib_utils.Utils.user.getCalendarLink(this.context.dialogId);
@@ -1058,8 +1208,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (this.isUser() && !hasCreateChatAccess) {
 				return null;
 			}
-			const hasAccessByRole = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.extend, this.context.dialogId);
-			if (!hasAccessByRole) {
+			const canPerformActionByRole = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.extend, this.context.dialogId);
+			const canPerformActionByUserType = this.permissionManager.canPerformActionByUserType(im_v2_const.ActionByUserType.extend);
+			if (!canPerformActionByRole || !canPerformActionByUserType) {
 				return null;
 			}
 			const title = this.isChannel() ? main_core.Loc.getMessage('IM_SIDEBAR_MENU_INVITE_SUBSCRIBERS') : main_core.Loc.getMessage('IM_SIDEBAR_MENU_INVITE_MEMBERS_V2');
@@ -1071,6 +1222,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					this.menuInstance.close();
 				}
 			};
+		}
+		#isCurrentUserGuest() {
+			return this.store.getters['users/isGuest'](this.getCurrentUserId());
 		}
 		async #deleteChat() {
 			await new im_v2_provider_service_chat.ChatService().deleteChat(this.context.dialogId);
@@ -1090,14 +1244,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return false;
 		}
+		#canUpdateChat() {
+			const canByRole = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.update, this.context.dialogId);
+
+			// Phase 0 (task 718250): superadmin project chat access
+			const dialog = im_v2_application_core.Core.getStore().getters['chats/get'](this.context.dialogId, true);
+			return canByRole || dialog.hasManageCapability;
+		}
+		#isCollabV2() {
+			return this.isCollabChat() && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCollabV2Available);
+		}
+		#canAttachToCollabV2() {
+			return this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.attachToParent, this.context.dialogId);
+		}
 	}
+
+	const ICON_SIZE$2 = 24;
 
 	// @vue/component
 	const MainHeader = {
 		name: 'MainHeader',
 		components: {
 			AddToChat: im_v2_component_entitySelector.AddToChat,
-			AddToCollab: im_v2_component_entitySelector.AddToCollab
+			AddToCollab: im_v2_component_entitySelector.AddToCollab,
+			AttachToCollabV2: im_v2_component_entitySelector.AttachToCollabV2,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
 			dialogId: {
@@ -1107,10 +1278,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		data() {
 			return {
-				showAddToChatPopup: false
+				showAddToChatPopup: false,
+				showAttachToCollabV2Popup: false
 			};
 		},
 		computed: {
+			RecentType: () => im_v2_const.RecentType,
+			Outline: () => ui_iconSet_api_vue.Outline,
+			ICON_SIZE: () => ICON_SIZE$2,
 			recentItem() {
 				return this.$store.getters['recent/get'](this.dialogId);
 			},
@@ -1127,7 +1302,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.canOpenMenu && this.isMenuEnabled;
 			},
 			canOpenMenu() {
-				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.openSidebarMenu, this.dialogId);
+				const canByRole = im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.openSidebarMenu, this.dialogId);
+
+				// Phase 0 (task 718250): superadmin project chat access
+				return canByRole || this.dialog.hasManageCapability;
 			},
 			isMenuEnabled() {
 				return this.sidebarConfig.isHeaderMenuEnabled();
@@ -1141,12 +1319,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				emitter: this.getEmitter()
 			});
 			this.contextMenu.subscribe(MainMenu.events.onAddToChatShow, this.onAddChatShow);
+			this.contextMenu.subscribe(MainMenu.events.onAttachToCollabV2Show, this.onAttachToCollabV2Show);
+			this.contextMenu.subscribe(MainMenu.events.onDetachFromCollabV2Show, this.onDetachFromCollabV2Show);
 		},
 		beforeUnmount() {
 			this.contextMenu.destroy();
 			this.contextMenu.unsubscribe(MainMenu.events.onAddToChatShow, this.onAddChatShow);
+			this.contextMenu.unsubscribe(MainMenu.events.onAttachToCollabV2Show, this.onAttachToCollabV2Show);
+			this.contextMenu.unsubscribe(MainMenu.events.onDetachFromCollabV2Show, this.onDetachFromCollabV2Show);
 		},
 		methods: {
+			onDetachFromCollabV2Show() {
+				const detachFromCollabV2pPopup = new DetachFromCollabV2Popup({
+					dialogId: this.dialogId
+				});
+				detachFromCollabV2pPopup.show();
+			},
+			onAttachToCollabV2Show() {
+				this.showAttachToCollabV2Popup = true;
+			},
 			onAddChatShow() {
 				this.showAddToChatPopup = true;
 			},
@@ -1170,10 +1361,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		template: `
 		<div class="bx-im-sidebar-header__container bx-im-sidebar-header__scope">
 			<div class="bx-im-sidebar-header__title-container">
-				<button 
-					class="bx-im-sidebar-header__cross-icon bx-im-messenger__cross-icon" 
+				<button
+					class="bx-im-sidebar-header__cross-icon"
 					@click="onSidebarCloseClick"
-				></button>
+					data-testid="im-sidebar-header-close-button"
+				>
+					<BIcon :name="Outline.CROSS_L" :size="ICON_SIZE" />
+				</button>
 				<div class="bx-im-sidebar-header__title">{{ headerTitle }}</div>
 			</div>
 			<button
@@ -1189,6 +1383,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				:dialogId="dialogId"
 				:popupConfig="{offsetTop: 0, offsetLeft: -420}"
 				@close="showAddToChatPopup = false"
+			/>
+			<AttachToCollabV2
+				v-if="showAttachToCollabV2Popup"
+				:popupTitle="loc('IM_SIDEBAR_MENU_ATTACH_TO_COLLAB_V2_POPUP_TITLE')"
+				:searchParams="{ onlyWithManageUsersAddRight: true }"
+				:recentSectionType="RecentType.collab"
+				:dialogId="dialogId"
+				@close="showAttachToCollabV2Popup = false"
 			/>
 		</div>
 	`
@@ -1343,15 +1545,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const MAX_DESCRIPTION_SYMBOLS = 50;
 	const VISIBLE_DESCRIPTION_LINES = 2;
 	const NEW_LINE_SYMBOL = '\n';
-	const DescriptionByChatType = {
-		[im_v2_const.ChatType.user]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_USER'),
-		[im_v2_const.ChatType.channel]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-		[im_v2_const.ChatType.openChannel]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-		[im_v2_const.ChatType.generalChannel]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-		[im_v2_const.ChatType.comment]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_COMMENTS'),
-		[im_v2_const.ChatType.taskComments]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_TASK_COMMENTS'),
-		default: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_GROUP_V2')
-	};
 
 	// @vue/component
 	const ChatDescription = {
@@ -1378,47 +1571,61 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const user = this.$store.getters['users/get'](this.dialogId, true);
 				return user.type === im_v2_const.UserType.bot;
 			},
-			isCollabChat() {
-				return this.dialog.type === im_v2_const.ChatType.collab;
-			},
 			customDescription() {
 				const sidebarConfig = im_v2_lib_sidebar.SidebarManager.getInstance().getConfig(this.dialogId);
 				return sidebarConfig.getCustomDescription();
 			},
-			isCopilotChat() {
-				return new im_v2_lib_copilot.CopilotManager().isCopilotChat(this.dialogId);
+			purifiedDescription() {
+				return im_v2_lib_parser.Parser.purify({
+					text: this.dialog.description,
+					removeNewLines: false
+				});
 			},
 			isLongDescription() {
-				const lineBreakCount = this.dialog.description.split(NEW_LINE_SYMBOL).length - 1;
+				const lineBreakCount = this.purifiedDescription.split(NEW_LINE_SYMBOL).length - 1;
 				const hasSeveralLines = lineBreakCount > VISIBLE_DESCRIPTION_LINES;
-				return this.dialog.description.length > MAX_DESCRIPTION_SYMBOLS || hasSeveralLines;
+				return this.purifiedDescription.length > MAX_DESCRIPTION_SYMBOLS || hasSeveralLines;
 			},
 			previewDescription() {
-				if (this.dialog.description.length === 0) {
+				if (this.purifiedDescription.length === 0) {
 					return this.chatTypeText;
 				}
 				if (this.isLongDescription) {
-					return `${this.dialog.description.slice(0, MAX_DESCRIPTION_SYMBOLS)}...`;
+					return `${this.purifiedDescription.slice(0, MAX_DESCRIPTION_SYMBOLS)}...`;
 				}
-				return this.dialog.description;
+				return this.purifiedDescription;
 			},
 			descriptionToShow() {
-				return this.expanded ? this.dialog.description : this.previewDescription;
+				return this.expanded ? this.purifiedDescription : this.previewDescription;
+			},
+			copilotDescription() {
+				if (im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available)) {
+					return this.$store.getters['copilot/getAgentName'];
+				}
+				return new im_v2_lib_copilot.CopilotManager().getAIModelName(this.dialogId);
+			},
+			descriptionByChatType() {
+				return {
+					[im_v2_const.ChatType.user]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_USER'),
+					[im_v2_const.ChatType.channel]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+					[im_v2_const.ChatType.openChannel]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+					[im_v2_const.ChatType.generalChannel]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+					[im_v2_const.ChatType.comment]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_COMMENTS'),
+					[im_v2_const.ChatType.taskComments]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_TASK_COMMENTS'),
+					[im_v2_const.ChatType.copilot]: () => this.copilotDescription,
+					[im_v2_const.ChatType.collab]: () => im_v2_lib_collab.CollabManager.getSidebarChatTypeText(),
+					default: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_GROUP_V2')
+				};
 			},
 			chatTypeText() {
 				if (this.customDescription.length > 0) {
 					return this.customDescription;
 				}
-				if (this.isCopilotChat) {
-					return new im_v2_lib_copilot.CopilotManager().getAIModelName(this.dialogId);
-				}
 				if (this.isBot) {
 					return this.loc('IM_SIDEBAR_CHAT_TYPE_BOT');
 				}
-				if (this.isCollabChat) {
-					return this.loc('IM_SIDEBAR_CHAT_TYPE_COLLAB');
-				}
-				return DescriptionByChatType[this.dialog.type] ?? DescriptionByChatType.default;
+				const handler = this.descriptionByChatType[this.dialog.type] ?? this.descriptionByChatType.default;
+				return handler();
 			},
 			showExpandButton() {
 				if (this.expanded) {
@@ -2553,7 +2760,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					return;
 				}
 				if (!this.isAutoDeleteFeatureEnabled) {
-					im_v2_lib_feature.FeatureManager.messagesAutoDelete.openFeatureSlider();
+					im_v2_lib_feature.TariffManager.messagesAutoDelete.openFeatureSlider();
 					return;
 				}
 				this.showPopup = true;
@@ -2658,7 +2865,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.userList, this.dialogId);
 			},
 			canInviteMembers() {
-				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.extend, this.dialogId);
+				return im_v2_lib_permission.PermissionManager.getInstance().canManageUsersAdd(this.dialogId);
 			},
 			usersInChatCount() {
 				return this.dialog.userCounter;
@@ -2670,13 +2877,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.dialog.type === im_v2_const.ChatType.collab;
 			},
 			addUsersButtonColor() {
-				if (this.isCollab) {
+				if (this.isCollab && im_v2_lib_collab.CollabManager.shouldUseAccentColor(this.dialog)) {
 					return this.ButtonColor.Collab;
 				}
 				return this.ButtonColor.PrimaryLight;
 			},
 			addMembersPopupComponent() {
-				return this.dialog.type === im_v2_const.ChatType.collab ? im_v2_component_entitySelector.AddToCollab : im_v2_component_entitySelector.AddToChat;
+				return this.isCollab ? im_v2_component_entitySelector.AddToCollab : im_v2_component_entitySelector.AddToChat;
 			}
 		},
 		methods: {
@@ -2737,18 +2944,30 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
-	async function copySharedLink(url) {
+	async function copySharedLink(url, chatType) {
 		try {
 			await im_v2_lib_utils.Utils.text.copyToClipboard(url);
-			im_v2_lib_notifier.Notifier.sharedLink.onCopyIndividualLinkComplete();
+			im_v2_lib_notifier.Notifier.sharedLink.onCopyIndividualLinkComplete(chatType);
 		} catch {
 			im_v2_lib_notifier.Notifier.onCopyLinkError();
 		}
 	}
 
+	const MenuSectionCode = {
+		first: 'first',
+		second: 'second'
+	};
+	const SharedLinkMenuMode = {
+		full: 'full',
+		compact: 'compact'
+	};
+	const SharedLinkChangeType = {
+		shared: 'shared',
+		guest: 'guest'
+	};
 	class SharedLinkMenu extends im_v2_lib_menu.BaseMenu {
 		static events = {
-			onChangeSharedLink: 'onChangeSharedLink'
+			onChangeLink: 'onChangeLink'
 		};
 		constructor() {
 			super();
@@ -2757,32 +2976,110 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		getMenuOptions() {
 			return {
 				...super.getMenuOptions(),
+				maxWidth: 262,
 				angle: false
 			};
 		}
 		getMenuItems() {
-			return [this.#getCopyItem(), this.#getChangeItem()];
+			if (this.context.mode === SharedLinkMenuMode.compact) {
+				return this.#getCompactMenuItems();
+			}
+			return this.#getFullMenuItems();
 		}
-		#getCopyItem() {
+		getMenuGroups() {
+			return [{
+				code: MenuSectionCode.first
+			}, {
+				code: MenuSectionCode.second
+			}];
+		}
+		#getCompactMenuItems() {
+			if (this.#shouldShowManageGuestItems()) {
+				return [this.#getCopySharedLinkItem(), this.#getCopyGuestLinkItem()];
+			}
+			return [this.#getCopySharedLinkItem()];
+		}
+		#getFullMenuItems() {
+			const firstGroupItems = [this.#getCopySharedLinkItem(), this.#getChangeSharedLinkItem()];
+			const secondGroupItems = [];
+			if (this.#shouldShowManageGuestItems()) {
+				secondGroupItems.unshift(this.#getCopyGuestLinkItem(), this.#getChangeGuestLinkItem());
+			}
+			return [...this.groupItems(firstGroupItems, MenuSectionCode.first), ...this.groupItems(secondGroupItems, MenuSectionCode.second)];
+		}
+		#getCopySharedLinkItem() {
 			return {
-				title: main_core.Loc.getMessage('IM_SIDEBAR_SHARED_LINK_COPY_MENU'),
-				icon: ui_iconSet_api_core.Outline.COPY,
+				title: main_core.Loc.getMessage('IM_SIDEBAR_SHARED_LINK_COPY_MENU_MSGVER_1'),
+				icon: ui_iconSet_api_core.Outline.LINK,
 				onClick: () => {
-					void copySharedLink(this.context.url);
+					void copySharedLink(this.context.sharedLinkUrl, this.#getChatType());
+					if (this.context.mode === SharedLinkMenuMode.compact) {
+						im_v2_lib_analytics.Analytics.getInstance().chatInviteLink.onCopySharedLinkCompactMenu(this.context.dialogId);
+						return;
+					}
+					im_v2_lib_analytics.Analytics.getInstance().chatInviteLink.onCopySharedLinkMenu(this.context.dialogId);
 				}
 			};
 		}
-		#getChangeItem() {
+		#getChangeSharedLinkItem() {
 			return {
 				title: main_core.Loc.getMessage('IM_SIDEBAR_SHARED_LINK_CHANGE_MENU'),
 				icon: ui_iconSet_api_core.Outline.REFRESH,
 				design: ui_system_menu.MenuItemDesign.Alert,
 				onClick: () => {
-					this.emit(SharedLinkMenu.events.onChangeSharedLink, {
-						code: this.context.code
+					this.emit(SharedLinkMenu.events.onChangeLink, {
+						type: SharedLinkChangeType.shared,
+						code: this.context.sharedLinkCode
 					});
 				}
 			};
+		}
+		#getCopyGuestLinkItem() {
+			return {
+				title: main_core.Loc.getMessage('IM_SIDEBAR_SHARED_GUEST_LINK_COPY_MENU'),
+				icon: ui_iconSet_api_core.Outline.LINK,
+				onClick: () => {
+					im_v2_lib_analytics.Analytics.getInstance().guest.onCopyGuestInviteLink(this.context.dialogId);
+					void copySharedLink(this.context.guestLinkUrl, this.#getChatType());
+					if (this.context.mode === SharedLinkMenuMode.compact) {
+						im_v2_lib_analytics.Analytics.getInstance().chatInviteLink.onCopySharedLinkCompactMenu(this.context.dialogId);
+						return;
+					}
+					im_v2_lib_analytics.Analytics.getInstance().chatInviteLink.onCopySharedLinkMenu(this.context.dialogId);
+				}
+			};
+		}
+		#getChangeGuestLinkItem() {
+			return {
+				title: main_core.Loc.getMessage('IM_SIDEBAR_SHARED_LINK_CHANGE_MENU'),
+				icon: ui_iconSet_api_core.Outline.REFRESH,
+				design: ui_system_menu.MenuItemDesign.Alert,
+				onClick: async () => {
+					const confirmResult = await im_v2_lib_confirm.showUpdateGuestLinkConfirm();
+					if (!confirmResult) {
+						return;
+					}
+					this.emit(SharedLinkMenu.events.onChangeLink, {
+						type: SharedLinkChangeType.guest,
+						chatId: this.context.chatId
+					});
+				}
+			};
+		}
+		#shouldShowManageGuestItems() {
+			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isChatWithGuestsAvailable)) {
+				return false;
+			}
+			const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
+			const canPerformActionByRole = permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.manageGuestLink, this.context.dialogId);
+			const canPerformActionByUserType = permissionManager.canPerformActionByUserType(im_v2_const.ActionByUserType.manageGuestLink);
+			return canPerformActionByRole && canPerformActionByUserType;
+		}
+		#getChatType() {
+			const {
+				type
+			} = im_v2_application_core.Core.getStore().getters['chats/get'](this.context.dialogId);
+			return type;
 		}
 	}
 
@@ -2799,6 +3096,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				void im_v2_application_core.Core.getStore().dispatch('sidebar/sharedLink/regenerate', {
 					newLink: sharingLink
 				});
+				return sharingLink;
 			} catch (error) {
 				console.error('SharedLinkService: regenerate error', error);
 				throw error;
@@ -2806,7 +3104,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
-	const ICON_SIZE = 20;
+	const CHANGE_LINK_ACTIONS = {
+		[SharedLinkChangeType.shared]: ({
+			code
+		}) => new SharedLinkService().regenerate(code),
+		[SharedLinkChangeType.guest]: ({
+			chatId
+		}) => new im_v2_provider_service_guestInvitation.GuestInvitationService().updateLink(chatId)
+	};
+	const SharedLinkTitleByChatType = {
+		[im_v2_const.ChatType.collab]: main_core.Loc.getMessage('IM_SIDEBAR_SHARED_LINK_DESCRIPTION_COLLAB'),
+		default: main_core.Loc.getMessage('IM_SIDEBAR_SHARED_LINK_DESCRIPTION_MSGVER_1')
+	};
 
 	// @vue/component
 	const SharedLink = {
@@ -2827,70 +3136,92 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		computed: {
 			OutlineIcons: () => ui_iconSet_api_vue.Outline,
-			ICON_SIZE: () => ICON_SIZE,
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
-			link() {
+			sharedLink() {
 				return this.$store.getters['sidebar/sharedLink/getChatInviteLink'](this.dialog.chatId);
 			},
+			guestLink() {
+				return this.$store.getters['sidebar/sharedLink/getGuestInviteLink'](this.dialog.chatId);
+			},
+			hasGuestLink() {
+				return Boolean(this.guestLink);
+			},
 			url() {
-				return this.link.url;
+				return this.sharedLink?.url ?? '';
+			},
+			title() {
+				return SharedLinkTitleByChatType[this.dialog.type] ?? SharedLinkTitleByChatType.default;
 			}
 		},
 		created() {
 			this.contextMenuManager = new SharedLinkMenu();
-			this.contextMenuManager.subscribe(SharedLinkMenu.events.onChangeSharedLink, this.onChangeLink);
+			this.contextMenuManager.subscribe(SharedLinkMenu.events.onChangeLink, this.onChangeLink);
 		},
 		beforeUnmount() {
 			this.contextMenuManager.destroy();
-			this.contextMenuManager.unsubscribe(SharedLinkMenu.events.onChangeSharedLink, this.onChangeLink);
+			this.contextMenuManager.unsubscribe(SharedLinkMenu.events.onChangeLink, this.onChangeLink);
 		},
 		methods: {
 			async onChangeLink(event) {
+				const {
+					type,
+					...data
+				} = event.getData();
 				this.isLoading = true;
 				try {
-					const {
-						code
-					} = event.getData();
-					await new SharedLinkService().regenerate(code);
-					im_v2_lib_notifier.Notifier.sharedLink.onChangeLinkComplete();
+					const newLink = await CHANGE_LINK_ACTIONS[type](data);
+					if (newLink?.url) {
+						await copySharedLink(newLink.url);
+					} else {
+						im_v2_lib_notifier.Notifier.sharedLink.onChangeLinkComplete(this.dialog.type);
+					}
 				} catch {
 					im_v2_lib_notifier.Notifier.sharedLink.onChangeLinkError();
 				} finally {
 					this.isLoading = false;
 				}
 			},
-			copyLink() {
-				void copySharedLink(this.url);
+			onContainerClick() {
+				if (!this.hasGuestLink) {
+					void copySharedLink(this.url, this.dialog.type);
+					im_v2_lib_analytics.Analytics.getInstance().chatInviteLink.onCopySharedLink(this.dialogId);
+					return;
+				}
+				this.contextMenuManager.openMenu(this.buildMenuContext(SharedLinkMenuMode.compact), this.$refs['icon-menu']);
 			},
 			showMenuPopup() {
-				const context = {
-					url: this.url,
-					code: this.link.code
+				this.contextMenuManager.openMenu(this.buildMenuContext(SharedLinkMenuMode.full), this.$refs['icon-menu']);
+			},
+			buildMenuContext(mode) {
+				return {
+					dialogId: this.dialogId,
+					chatId: this.dialog.chatId,
+					mode,
+					sharedLinkUrl: this.sharedLink?.url,
+					sharedLinkCode: this.sharedLink?.code,
+					guestLinkUrl: this.guestLink?.url
 				};
-				this.contextMenuManager.openMenu(context, this.$refs['icon-menu']);
 			},
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
 		},
 		template: `
-		<div @click="copyLink" class="bx-im-sidebar-shared-link__container --ui-context-content-dark">
+		<div @click="onContainerClick" class="bx-im-sidebar-shared-link__container --ui-context-content-dark">
 			<BIcon
 				class="bx-im-sidebar-shared-link__icon"
 				:name="OutlineIcons.COPY"
-				:size="ICON_SIZE"
 			/>
 			<div class="bx-im-sidebar-shared-link__content">
 				<div class="bx-im-sidebar-shared-link__content_title">
-					<div class="bx-im-sidebar-shared-link__title">{{ loc('IM_SIDEBAR_SHARED_LINK_DESCRIPTION_MSGVER_1') }}</div>
+					<div class="bx-im-sidebar-shared-link__title">{{ title }}</div>
 					<div class="bx-im-sidebar-shared-link__container_icon-menu" ref="icon-menu">
 						<BIcon
 							class="bx-im-sidebar-shared-link__icon_menu"
 							:class="{ '--disabled': isLoading }"
 							:name="OutlineIcons.MORE_L"
-							:size="ICON_SIZE"
 							:hoverable="true"
 							@click.stop="showMenuPopup"
 						/>
@@ -2959,8 +3290,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				<ChatMembersAvatars :showMembers="areChatMembersEnabled" :dialogId="dialogId" />
 			</div>
 			<div class="bx-im-sidebar-main-preview-group-chat__settings">
-				<SharedLink v-if="isSharedLinkCopyAllowed" :dialogId="dialogId" />
-				<SettingsSeparator />
+				<template v-if="isSharedLinkCopyAllowed">
+					<SharedLink :dialogId="dialogId" />
+					<SettingsSeparator />
+				</template>
 				<MuteChat :dialogId="dialogId" />
 				<AutoDelete v-if="isAutoDeleteEnabled" :dialogId="dialogId" />
 			</div>
@@ -3060,8 +3393,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const canExtendChat = im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.extend, this.dialogId);
 				return canCreateChat && canExtendChat;
 			},
+			isGuest() {
+				return this.$store.getters['users/isGuest'](this.dialogId);
+			},
 			showInviteButton() {
-				if (this.isBot) {
+				if (this.isBot || this.isGuest) {
 					return false;
 				}
 				return this.canInviteMembers;
@@ -3252,7 +3588,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		name: 'CopilotRole',
 		components: {
 			ChangeRolePromo,
-			CopilotRolesDialog: im_v2_component_elements_copilotRolesDialog.CopilotRolesDialog
+			CopilotRolesDialog: im_v2_component_elements_copilotRolesDialog.CopilotRolesDialog,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
 			dialogId: {
@@ -3267,6 +3604,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		},
 		computed: {
+			OutlineIcons: () => ui_iconSet_api_vue.Outline,
 			chatRole() {
 				const chatRole = this.$store.getters['copilot/chats/getRole'](this.dialogId);
 				if (!chatRole) {
@@ -3281,6 +3619,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const needShowAddUsersToChatHint = im_v2_lib_promo.PromoManager.getInstance().needToShow(im_v2_const.PromoId.addUsersToCopilotChat);
 				const needToShowChangeRolePromo = im_v2_lib_promo.PromoManager.getInstance().needToShow(im_v2_const.PromoId.changeRoleCopilot);
 				return !needShowAddUsersToChatHint && needToShowChangeRolePromo;
+			},
+			isBitrixGptV2Available() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
 			}
 		},
 		mounted() {
@@ -3314,12 +3655,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		template: `
 		<div class="bx-im-sidebar-copilot-role__container" @click="handleChangeRole" ref="change-role">
 			<div class="bx-im-sidebar-copilot-role__title">
-				<div class="bx-im-sidebar-copilot-role__title-icon"></div>
-				<div class="bx-im-sidebar-copilot-role__title-text">
+				<BIcon
+					v-if="isBitrixGptV2Available"
+					:name="OutlineIcons.BITRIX_GPT"
+					class="bx-im-sidebar-copilot-role__bgpt-icon"
+				/>
+				<div v-else class="bx-im-sidebar-copilot-role__title-icon"></div>
+				<div
+					:class="{'--bgpt-v2': isBitrixGptV2Available}"
+					class="bx-im-sidebar-copilot-role__title-text"
+				>
 					{{ roleName }}
 				</div>
 			</div>
-			<div class="bx-im-sidebar-copilot-role__arrow-icon"></div>
+			<BIcon
+				:name="OutlineIcons.CHEVRON_RIGHT_M"
+				:hoverable="true"
+				class="bx-im-sidebar-copilot-role__arrow-icon"
+			/>
 			<ChangeRolePromo 
 				v-if="shouldShowChangeRolePromo"
 				:bindElement="$refs['change-role']"
@@ -3612,8 +3965,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			showMembers() {
 				return new im_v2_lib_copilot.CopilotManager().isGroupCopilotChat(this.dialogId);
 			},
-			isAIModelChangeAllowed() {
-				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAIModelChangeAllowed);
+			isBitrixGptV2Available() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
 			},
 			isSharedLinkCopyAllowed() {
 				return isSharedLinkCopyAllowed(this.dialogId);
@@ -3634,10 +3987,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				<ChatMembersAvatars :showMembers="showMembers" :dialogId="dialogId" />
 			</div>
 			<div class="bx-im-sidebar-copilot-preview-group-chat__settings">
-				<SharedLink v-if="isSharedLinkCopyAllowed" :dialogId="dialogId" />
-				<SettingsSeparator />
+				<template v-if="isSharedLinkCopyAllowed">
+					<SharedLink :dialogId="dialogId" />
+					<SettingsSeparator />
+				</template>
 				<CopilotRole :dialogId="dialogId" />
-				<AIModel v-if="isAIModelChangeAllowed" :dialogId="dialogId" />
+				<AIModel v-if="!isBitrixGptV2Available" :dialogId="dialogId" />
 				<MuteChat :dialogId="dialogId" />
 			</div>
 		</div>
@@ -3753,13 +4108,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
 			title() {
-				return im_v2_lib_feature.FeatureManager.chatHistory.getLimitTitle();
+				return im_v2_lib_feature.TariffManager.chatHistory.getLimitTitle();
 			},
 			preparedDescription() {
-				return im_v2_lib_feature.FeatureManager.chatHistory.getLimitSubtitle(true).replace('[action_emphasis]', '<em class="bx-im-sidebar-elements-tariff-limit__description-accent">').replace('[/action_emphasis]', '</em>');
+				return im_v2_lib_feature.TariffManager.chatHistory.getLimitSubtitle(true).replace('[action_emphasis]', '<em class="bx-im-sidebar-elements-tariff-limit__description-accent">').replace('[/action_emphasis]', '</em>');
 			},
 			tooltipText() {
-				return im_v2_lib_feature.FeatureManager.chatHistory.getTooltipText();
+				return im_v2_lib_feature.TariffManager.chatHistory.getTooltipText();
 			}
 		},
 		watch: {
@@ -3776,7 +4131,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		methods: {
 			onDetailClick() {
 				this.sendAnalyticsOnClick();
-				im_v2_lib_feature.FeatureManager.chatHistory.openFeatureSlider();
+				im_v2_lib_feature.TariffManager.chatHistory.openFeatureSlider();
 			},
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
@@ -3849,22 +4204,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		data() {
 			return {
-				needToShow: im_v2_lib_promo.PromoManager.getInstance().needToShow(im_v2_const.PromoId.collabHelpdeskSidebar)
+				needToShow: false
 			};
 		},
-		computed: {
-			isCurrentUserCollaber() {
-				const currentUser = this.$store.getters['users/get'](im_v2_application_core.Core.getUserId(), true);
-				return currentUser.type === im_v2_const.UserType.collaber;
-			}
+		created() {
+			this.needToShow = this.initShowStatus();
 		},
 		methods: {
+			initShowStatus() {
+				const isPromoActive = im_v2_lib_promo.PromoManager.getInstance().needToShow(im_v2_const.PromoId.collabHelpdeskSidebar);
+				const isCollabV2Available = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCollabV2Available);
+				return isPromoActive && !isCollabV2Available;
+			},
 			close() {
 				this.needToShow = false;
 				void im_v2_lib_promo.PromoManager.getInstance().markAsWatched(im_v2_const.PromoId.collabHelpdeskSidebar);
 			},
 			openHelpdesk() {
-				const manualCode = this.isCurrentUserCollaber ? COLLABER_MANUAL_CODE : INTRANET_MANUAL_CODE;
+				const manualCode = im_v2_lib_collab.CollabManager.isCurrentUserGuest() ? COLLABER_MANUAL_CODE : INTRANET_MANUAL_CODE;
 				const urlParams = {
 					utm_source: 'portal',
 					utm_content: 'widget'
@@ -4230,12 +4587,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	const ICON_SIZE$1 = 24;
+
 	// @vue/component
 	const DetailHeader = {
 		name: 'DetailHeader',
 		components: {
 			ChatButton: im_v2_component_elements_button.ChatButton,
-			SearchInput: im_v2_component_elements_searchInput.SearchInput
+			SearchInput: im_v2_component_elements_searchInput.SearchInput,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
 			dialogId: {
@@ -4254,6 +4614,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				type: Boolean,
 				default: false
 			},
+			addButtonAsIcon: {
+				type: Boolean,
+				default: false
+			},
 			withSearch: {
 				type: Boolean,
 				default: false
@@ -4261,6 +4625,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			isSearchHeaderOpened: {
 				type: Boolean,
 				default: false
+			},
+			searchPlaceholder: {
+				type: String,
+				default: 'IM_SIDEBAR_SEARCH_MESSAGE_PLACEHOLDER'
+			},
+			searchInputTestId: {
+				type: String,
+				default: null
 			},
 			delayForFocusOnStart: {
 				type: Number || null,
@@ -4271,6 +4643,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		computed: {
 			ButtonSize: () => im_v2_component_elements_button.ButtonSize,
 			ButtonColor: () => im_v2_component_elements_button.ButtonColor,
+			Outline: () => ui_iconSet_api_vue.Outline,
+			ICON_SIZE: () => ICON_SIZE$1,
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -4278,7 +4652,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.dialog.type === im_v2_const.ChatType.collab;
 			},
 			addButtonColor() {
-				if (this.isCollab) {
+				if (this.isCollab && im_v2_lib_collab.CollabManager.shouldUseAccentColor(this.dialog)) {
 					return this.ButtonColor.Collab;
 				}
 				return this.ButtonColor.PrimaryLight;
@@ -4293,12 +4667,28 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		<div class="bx-im-sidebar-detail-header__container bx-im-sidebar-detail-header__scope">
 			<div class="bx-im-sidebar-detail-header__title-container">
 				<button
-					:class="{'bx-im-messenger__cross-icon': !secondLevel, 'bx-im-sidebar__back-icon': secondLevel}"
+					v-if="secondLevel"
+					class="bx-im-sidebar-detail-header__ds-icon"
 					@click="$emit('back')"
-				/>
+					data-testid="im-sidebar-detail-header-back-button"
+				>
+					<BIcon :name="Outline.CHEVRON_LEFT_L" :size="ICON_SIZE" />
+				</button>
+				<button
+					v-else
+					class="bx-im-sidebar-detail-header__ds-icon"
+					@click="$emit('back')"
+					data-testid="im-sidebar-detail-header-close-button"
+				>
+					<BIcon :name="Outline.CROSS_L" :size="ICON_SIZE" />
+				</button>
 				<div v-if="!isSearchHeaderOpened" class="bx-im-sidebar-detail-header__title-text">{{ title }}</div>
 				<slot name="action">
-					<div v-if="withAddButton && !isSearchHeaderOpened" class="bx-im-sidebar-detail-header__add-button" ref="add-button">
+					<div
+						v-if="withAddButton && !addButtonAsIcon && !isSearchHeaderOpened"
+						class="bx-im-sidebar-detail-header__add-button"
+						ref="add-button"
+					>
 						<ChatButton
 							:text="loc('IM_SIDEBAR_ADD_BUTTON_TEXT')"
 							:size="ButtonSize.S"
@@ -4313,15 +4703,41 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				<div v-if="withSearch" class="bx-im-sidebar-detail-header__search">
 					<SearchInput
 						v-if="isSearchHeaderOpened"
-						:placeholder="loc('IM_SIDEBAR_SEARCH_MESSAGE_PLACEHOLDER')"
+						:placeholder="loc(searchPlaceholder)"
 						:withIcon="false"
 						:delayForFocusOnStart="delayForFocusOnStart"
+						:data-testid="searchInputTestId"
 						@queryChange="$emit('changeQuery', $event)"
 						@close="$emit('toggleSearchPanelOpened', $event)"
 						@closeByEsc="$emit('toggleSearchPanelOpened', $event)"
 						class="bx-im-sidebar-search-header__input"
 					/>
-					<div v-else @click="$emit('toggleSearchPanelOpened', $event)" class="bx-im-sidebar-detail-header__search__icon --search"></div>
+					<div
+						v-else-if="addButtonAsIcon"
+						@click="$emit('toggleSearchPanelOpened', $event)"
+						class="bx-im-sidebar-detail-header__ds-icon"
+						data-testid="im-sidebar-members-search-icon"
+					>
+						<BIcon :name="Outline.SEARCH" :size="ICON_SIZE" />
+					</div>
+					<div
+						v-else
+						@click="$emit('toggleSearchPanelOpened', $event)"
+						class="bx-im-sidebar-detail-header__search__icon --search"
+					></div>
+				</div>
+				<div
+					v-if="withAddButton && addButtonAsIcon && !isSearchHeaderOpened"
+					class="bx-im-sidebar-detail-header__add-icon-button"
+					ref="add-button"
+				>
+					<div
+						class="bx-im-sidebar-detail-header__ds-icon"
+						@click="$emit('addClick', {target: $refs['add-button']})"
+						data-testid="im-sidebar-members-add-icon"
+					>
+						<BIcon :name="Outline.ADD_PERSON" :size="ICON_SIZE" />
+					</div>
 				</div>
 			</div>
 		</div>
@@ -5236,10 +5652,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			AudioPlayer: im_v2_component_elements_player.AudioPlayer
 		},
 		props: {
-			id: {
-				type: Number,
-				required: true
-			},
 			fileItem: {
 				type: Object,
 				required: true
@@ -5247,6 +5659,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		emits: ['contextMenuClick'],
 		computed: {
+			PlaylistScope: () => im_v2_const.PlaylistScope,
 			sidebarFileItem() {
 				return this.fileItem;
 			},
@@ -5268,14 +5681,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		template: `
 		<div class="bx-im-sidebar-file-audio-detail-item__container bx-im-sidebar-file-audio-detail-item__scope">
-			<AudioPlayer 
-				:id="id"
-				:src="audioUrl" 
-				:file="file" 
+			<AudioPlayer
+				:src="audioUrl"
+				:file="file"
 				:messageId="sidebarFileItem.messageId"
 				:authorId="sidebarFileItem.authorId"
 				:withPlaybackRateControl="true"
 				:withTranscription="false"
+				:playlistScope="PlaylistScope.sidebar"
 				@contextMenuClick="onContextMenuClick"
 			/>
 		</div>
@@ -5406,11 +5819,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		template: `
 		<div class="bx-im-sidebar-file-audio-detail__scope bx-im-sidebar-detail__container" @scroll="onScroll">
-			<div v-for="dateGroup in formattedCollection" class="bx-im-sidebar-file-audio-detail__date-group_container">
+			<div
+				v-for="dateGroup in formattedCollection"
+				:key="dateGroup.dateGroupTitle"
+				class="bx-im-sidebar-file-audio-detail__date-group_container"
+			>
 				<DateGroup :dateText="dateGroup.dateGroupTitle" />
 				<AudioDetailItem
 					v-for="file in dateGroup.items"
-					:id="file.id"
+					:key="file.id"
 					:fileItem="file"
 					@contextMenuClick="onContextMenuClick"
 				/>
@@ -7169,7 +7586,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		name: 'DetailUser',
 		components: {
 			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
-			ChatTitle: im_v2_component_elements_chatTitle.ChatTitle
+			ChatTitle: im_v2_component_elements_chatTitle.ChatTitle,
+			ChatTitleWithHighlighting: im_v2_component_elements_chatTitle.ChatTitleWithHighlighting
 		},
 		props: {
 			dialogId: {
@@ -7187,6 +7605,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			isManager: {
 				type: Boolean,
 				default: false
+			},
+			highlightQuery: {
+				type: String,
+				default: ''
 			}
 		},
 		data() {
@@ -7220,6 +7642,28 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			isAiAssistant() {
 				return this.$store.getters['users/bots/isAiAssistant'](this.dialogId);
+			},
+			isHighlighting() {
+				return this.highlightQuery.length > 0;
+			},
+			titleComponent() {
+				return this.isHighlighting ? im_v2_component_elements_chatTitle.ChatTitleWithHighlighting : im_v2_component_elements_chatTitle.ChatTitle;
+			},
+			titleProps() {
+				const props = {
+					dialogId: this.dialogId,
+					withLeftIcon: !this.isCopilot
+				};
+				if (this.isHighlighting) {
+					props.textToHighlight = this.highlightQuery;
+				}
+				return props;
+			},
+			highlightedPosition() {
+				if (!this.isHighlighting) {
+					return null;
+				}
+				return im_v2_lib_textHighlighter.highlightText(main_core.Text.encode(this.position), this.highlightQuery);
 			}
 		},
 		methods: {
@@ -7248,10 +7692,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			<div class="bx-im-sidebar-main-detail__user-info-container">
 				<div class="bx-im-sidebar-main-detail__user-title-container">
 					<a v-if="hasLink" :href="userLink" target="_blank" class="bx-im-sidebar-main-detail__user-title-link">
-						<ChatTitle :dialogId="dialogId" :withLeftIcon="!isCopilot" />
+						<component :is="titleComponent" v-bind="titleProps" />
 					</a>
 					<div v-else class="bx-im-sidebar-main-detail__user-title-link">
-						<ChatTitle :dialogId="dialogId" :withLeftIcon="!isCopilot" />
+						<component :is="titleComponent" v-bind="titleProps" />
 					</div>
 					<div
 						v-if="needContextMenu && showContextButton"
@@ -7259,13 +7703,42 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						@click="onClickContextMenu"
 					></div>
 				</div>
-				<div class="bx-im-sidebar-main-detail__position-text" :title="position">
+				<div v-if="isHighlighting" class="bx-im-sidebar-main-detail__position-text" :title="position" v-html="highlightedPosition"></div>
+				<div v-else class="bx-im-sidebar-main-detail__position-text" :title="position">
 					{{ position }}
 				</div>
 			</div>
 		</div>	
 	`
 	};
+
+	/**
+	 * Client-side members filter. Pure function: keeps the source order (server sort) and
+	 * matches the query against both the member name AND the member position, case-insensitively.
+	 * An empty query returns the full list unchanged.
+	 *
+	 * @param {MemberSearchItem[]} members ordered members list (server order)
+	 * @param {string} query raw search query
+	 * @returns {MemberSearchItem[]} filtered members preserving the source order
+	 */
+	function filterMembers(members, query) {
+		if (!Array.isArray(members)) {
+			return [];
+		}
+		const preparedQuery = (query ?? '').trim().toLowerCase();
+		if (preparedQuery.length === 0) {
+			return members;
+		}
+		return members.filter(member => {
+			const name = (member?.name ?? '').toLowerCase();
+			const position = (member?.position ?? '').toLowerCase();
+
+			// Whole-query substring match, intentionally stricter than the per-word highlighting: a member
+			// is kept only when the full query is a substring of the name or the position (so a multi-word
+			// query is not split across fields). Keep this in mind if the highlighting ever looks broader.
+			return name.includes(preparedQuery) || position.includes(preparedQuery);
+		});
+	}
 
 	class MembersMenu extends im_v2_lib_menu.UserMenu {
 		constructor(applicationContext) {
@@ -7281,6 +7754,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return [this.getMentionItem(), this.getSendItem(), this.getManagerItem(), this.getCallItem(), this.getProfileItem(), this.getOpenUserCalendarItem(), this.getKickItem()];
 		}
 		getManagerItem() {
+			if (this.isGuest()) {
+				return null;
+			}
 			const isOwner = this.context.user.id === this.context.dialog.ownerId;
 			const canChangeManagers = im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.changeManagers, this.context.dialog.dialogId);
 			if (isOwner || !canChangeManagers) {
@@ -7315,7 +7791,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getOpenUserCalendarItem() {
-			if (this.isBot()) {
+			if (this.isBot() || this.isGuest() || this.isCurrentUserGuest()) {
 				return null;
 			}
 			const profileUri = im_v2_lib_utils.Utils.user.getCalendarLink(this.context.user.id);
@@ -7368,6 +7844,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		default: 'IM_SIDEBAR_MEMBERS_DETAIL_TITLE'
 	};
 
+	// AddToChat/AddToCollab popup content is 400px; the add icon is 22px at the sidebar's right edge.
+	// Shifting the popup left by (400 - 22) aligns its right edge to the icon so it opens leftward and
+	// never overflows the viewport (Bug fix: add popup widened the page).
+	const MEMBERS_ADD_POPUP_OFFSET_LEFT = -378;
+
 	// @vue/component
 	const MembersPanel = {
 		name: 'MembersPanel',
@@ -7375,6 +7856,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			DetailUser,
 			ChatButton: im_v2_component_elements_button.ChatButton,
 			DetailHeader,
+			DetailEmptyState,
+			DetailEmptySearchState,
 			Loader: im_v2_component_elements_loader.Loader,
 			AddToChat: im_v2_component_entitySelector.AddToChat
 		},
@@ -7391,8 +7874,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		data() {
 			return {
 				isLoading: false,
+				isLoadingAllPages: false,
+				hasLoadError: false,
+				reloadPending: false,
+				isReloading: false,
 				showAddToChatPopup: false,
-				showAddToChatTarget: null
+				showAddToChatTarget: null,
+				isSearchHeaderOpened: false,
+				searchQuery: ''
 			};
 		},
 		computed: {
@@ -7402,9 +7891,38 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
+			isCollab() {
+				return this.dialog.type === im_v2_const.ChatType.collab;
+			},
 			userDialogIds() {
 				const users = this.$store.getters['sidebar/members/get'](this.chatId);
 				return users.map(userId => userId.toString());
+			},
+			isSearchActive() {
+				return this.isSearchHeaderOpened && this.searchQuery.trim().length > 0;
+			},
+			// Descriptors for the pure filter (name + position). Order follows the loaded (server-sorted)
+			// list, so clearing the search restores the full list in the server order.
+			searchMembers() {
+				return this.userDialogIds.map(userDialogId => {
+					const user = this.$store.getters['users/get'](userDialogId, true);
+					return {
+						id: userDialogId,
+						name: user?.name ?? '',
+						position: this.$store.getters['users/getPosition'](userDialogId)
+					};
+				});
+			},
+			visibleUserDialogIds() {
+				if (!this.isSearchActive) {
+					return this.userDialogIds;
+				}
+				return filterMembers(this.searchMembers, this.searchQuery).map(member => member.id);
+			},
+			showEmptySearchState() {
+				// Show the empty state only once the panel is fully loaded (search triggers a full
+				// load) and nothing matches; while loading or on error the load/error states take over.
+				return this.isSearchActive && !this.isLoading && !this.hasLoadError && !this.hasNextPage && this.visibleUserDialogIds.length === 0;
 			},
 			hasNextPage() {
 				return this.$store.getters['sidebar/members/hasNextPage'](this.chatId);
@@ -7426,7 +7944,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				});
 			},
 			needAddButton() {
-				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.extend, this.dialogId);
+				return im_v2_lib_permission.PermissionManager.getInstance().canManageUsersAdd(this.dialogId);
 			},
 			needCopyLinkButton() {
 				if (im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.chatSharedLinkAvailable)) {
@@ -7435,18 +7953,51 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (!BX.clipboard.isCopySupported()) {
 					return false;
 				}
-				return this.dialog.type !== im_v2_const.ChatType.collab;
+				return !this.isCollab;
 			},
 			addMembersPopupComponent() {
-				return this.dialog.type === im_v2_const.ChatType.collab ? im_v2_component_entitySelector.AddToCollab : im_v2_component_entitySelector.AddToChat;
+				return this.isCollab ? im_v2_component_entitySelector.AddToCollab : im_v2_component_entitySelector.AddToChat;
+			},
+			addPopupConfig() {
+				// The add-members icon sits at the right edge of the sidebar; AddToChat/AddToCollab
+				// content is ~400px, wider than the 320px sidebar. With offsetLeft 0 the popup would
+				// open rightward past the viewport edge and widen the page. Shift it left by ~its width
+				// (minus the 22px icon) so its right edge aligns to the icon and it stays inside the
+				// viewport, opening into the chat area on the left.
+				return {
+					offsetTop: 10,
+					offsetLeft: MEMBERS_ADD_POPUP_OFFSET_LEFT
+				};
 			}
 		},
 		watch: {
 			dialogId(dialogId) {
+				this.isSearchHeaderOpened = false;
+				this.searchQuery = '';
 				this.service = new MembersService({
 					dialogId
 				});
 				void this.loadFirstPage();
+			},
+			async panelInited(inited) {
+				// A pull handler can reset the members model (e.g. collab add/leave clears the loaded
+				// members so the grouped first page is re-requested). Reset drops `inited`, so while
+				// the panel stays open we re-load the first page to reflect the new order.
+				// `isReloading` skips the inited transitions our own reset-recovery causes (no loop).
+				if (inited || this.isReloading) {
+					return;
+				}
+
+				// If a page load is in flight, its result (old cursor) will re-populate the model with a
+				// partial, mid-list page and flip `inited` back to true - and this watcher will not re-fire.
+				// Defer the recovery until the in-flight load settles (see runPendingReload).
+				if (this.isLoading) {
+					this.reloadPending = true;
+					return;
+				}
+
+				// The pull handler already reset the model, so the first page is clean.
+				await this.reloadAfterReset(false);
 			}
 		},
 		created() {
@@ -7467,8 +8018,44 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					return;
 				}
 				this.isLoading = true;
-				this.chats = await this.service.loadFirstPage();
-				this.isLoading = false;
+				this.hasLoadError = false;
+				try {
+					this.chats = await this.service.loadFirstPage();
+				} catch {
+					this.hasLoadError = true;
+				} finally {
+					this.isLoading = false;
+					this.runPendingReload();
+				}
+			},
+			async reloadAfterReset(needsReset) {
+				this.isReloading = true;
+				try {
+					// A deferred recovery runs after an in-flight page settled: the model then holds a
+					// stale partial page (and a mid-list cursor), so drop it before re-requesting page one.
+					if (needsReset) {
+						this.$store.dispatch('sidebar/members/reset', {
+							chatId: this.chatId
+						});
+					}
+					await this.loadFirstPage();
+
+					// Re-run the eager full load if the search is open, so the client-side filter sees the
+					// whole list. On failure the error state + retry take over.
+					if (this.isSearchHeaderOpened && !this.hasLoadError) {
+						await this.loadAllPages();
+					}
+				} finally {
+					this.isReloading = false;
+				}
+			},
+			runPendingReload() {
+				// A reset arrived while a load was in flight (see the panelInited watcher). Now that the
+				// load settled, recover to a clean first page, dropping the stale in-flight page.
+				if (this.reloadPending) {
+					this.reloadPending = false;
+					void this.reloadAfterReset(true);
+				}
 			},
 			isOwner(userDialogId) {
 				const userId = Number.parseInt(userDialogId, 10);
@@ -7505,12 +8092,72 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			async onScroll(event) {
 				this.contextMenu.destroy();
-				if (this.isLoading || !this.needToLoadNextPage(event)) {
+				if (this.isLoading || this.hasLoadError || !this.needToLoadNextPage(event)) {
 					return;
 				}
+				await this.loadNextPage();
+			},
+			async loadNextPage() {
 				this.isLoading = true;
-				await this.service.loadNextPage();
-				this.isLoading = false;
+				this.hasLoadError = false;
+				try {
+					await this.service.loadNextPage();
+				} catch {
+					this.hasLoadError = true;
+				} finally {
+					this.isLoading = false;
+					this.runPendingReload();
+				}
+			},
+			async onRetryClick() {
+				// Retry re-requests the page that failed without reloading the page.
+				// The already loaded members stay in the model, so first-page vs next-page is decided
+				// by whether the panel is inited: not inited -> the initial page failed.
+				// Invariant: panelInited === true means the first page loaded successfully, because
+				// `requestPage` throws before `updateModels` (which is what flips inited to true).
+				if (this.panelInited) {
+					await this.loadNextPage();
+				} else {
+					await this.loadFirstPage();
+				}
+
+				// If the failure happened while eagerly filling the list for search, keep loading the
+				// remaining pages after a successful retry so the client-side filter sees everyone.
+				if (this.isSearchHeaderOpened && !this.hasLoadError) {
+					await this.loadAllPages();
+				}
+			},
+			onChangeQuery(query) {
+				this.searchQuery = query;
+			},
+			async toggleSearchPanelOpened() {
+				this.isSearchHeaderOpened = !this.isSearchHeaderOpened;
+				if (!this.isSearchHeaderOpened) {
+					this.searchQuery = '';
+					return;
+				}
+
+				// The filter is client-side, so the full member list must be loaded before it can be
+				// trusted. Eagerly fetch the remaining pages; on failure the error state + retry
+				// take over instead of silently filtering a partial list.
+				await this.loadAllPages();
+			},
+			async loadAllPages() {
+				// Guard against two concurrent full-load cycles (e.g. search toggle + reset recovery)
+				// issuing loadNextPage with the same cursor - a duplicate request.
+				if (this.isLoadingAllPages) {
+					return;
+				}
+				this.isLoadingAllPages = true;
+				try {
+					while (this.hasNextPage && !this.hasLoadError) {
+						// Sequential paging: each page depends on the cursor from the previous response, so awaits run in order.
+						// eslint-disable-next-line no-await-in-loop
+						await this.loadNextPage();
+					}
+				} finally {
+					this.isLoadingAllPages = false;
+				}
 			},
 			onAddClick(event) {
 				im_v2_lib_analytics.Analytics.getInstance().userAdd.onChatSidebarClick(this.dialogId);
@@ -7531,11 +8178,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				:title="title"
 				:secondLevel="secondLevel"
 				:withAddButton="needAddButton"
+				:addButtonAsIcon="true"
+				:isSearchHeaderOpened="isSearchHeaderOpened"
+				:searchPlaceholder="'IM_SIDEBAR_MEMBERS_SEARCH_PLACEHOLDER'"
+				:searchInputTestId="'im-sidebar-members-search-input'"
+				:delayForFocusOnStart="0"
+				withSearch
+				@changeQuery="onChangeQuery"
+				@toggleSearchPanelOpened="toggleSearchPanelOpened"
 				@addClick="onAddClick"
-				@back="onBackClick" 
+				@back="onBackClick"
 			/>
 			<div class="bx-im-sidebar-detail__container bx-im-sidebar-main-detail__container" @scroll="onScroll">
-				<div v-if="needCopyLinkButton" class="bx-im-sidebar-main-detail__invitation-button-container">
+				<div v-if="needCopyLinkButton && !isSearchHeaderOpened" class="bx-im-sidebar-main-detail__invitation-button-container">
 					<ChatButton
 						:text="loc('IM_SIDEBAR_COPY_INVITE_LINK')"
 						:size="ButtonSize.M"
@@ -7547,21 +8202,52 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					/>
 				</div>
 				<DetailUser
-					v-for="userDialogId in userDialogIds"
+					v-for="userDialogId in visibleUserDialogIds"
+					:key="userDialogId"
 					:dialogId="userDialogId"
 					:contextDialogId="dialogId"
 					:isOwner="isOwner(userDialogId)"
 					:isManager="isManager(userDialogId)"
+					:highlightQuery="isSearchActive ? searchQuery.trim() : ''"
 					@contextMenuClick="onContextMenuClick"
 				/>
+				<DetailEmptySearchState
+					v-if="showEmptySearchState"
+					:title="loc('IM_SIDEBAR_MEMBERS_SEARCH_NOT_FOUND_TITLE')"
+					:subTitle="loc('IM_SIDEBAR_MEMBERS_SEARCH_NOT_FOUND_SUBTITLE')"
+					role="status"
+					aria-live="polite"
+					data-testid="im-sidebar-members-search-empty"
+				/>
 				<Loader v-if="isLoading" class="bx-im-sidebar-detail__loader-container" />
+				<div
+					v-else-if="hasLoadError"
+					class="bx-im-sidebar-main-detail__error-container"
+					data-testid="im-sidebar-members-error"
+					role="alert"
+				>
+					<DetailEmptyState
+						:title="loc('IM_SIDEBAR_MEMBERS_LOAD_ERROR')"
+						:iconType="SidebarDetailBlock.messageSearch"
+						data-testid="im-sidebar-members-error-message"
+					/>
+					<ChatButton
+						:text="loc('IM_SIDEBAR_MEMBERS_LOAD_ERROR_RETRY')"
+						:size="ButtonSize.M"
+						:color="ButtonColor.PrimaryBorder"
+						:isRounded="true"
+						:isUppercase="false"
+						data-testid="im-sidebar-members-retry-btn"
+						@click="onRetryClick"
+					/>
+				</div>
 			</div>
 			<component
 				v-if="showAddToChatPopup"
 				:is="addMembersPopupComponent"
 				:bindElement="showAddToChatTarget || {}"
 				:dialogId="dialogId"
-				:popupConfig="{offsetTop: 0, offsetLeft: 0}"
+				:popupConfig="addPopupConfig"
 				@close="showAddToChatPopup = false"
 			/>
 		</div>
@@ -8178,11 +8864,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	const ICON_SIZE = 24;
+
 	// @vue/component
 	const SearchHeader = {
 		name: 'SearchHeader',
 		components: {
-			SearchInput: im_v2_component_elements_searchInput.SearchInput
+			SearchInput: im_v2_component_elements_searchInput.SearchInput,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
 			secondLevel: {
@@ -8191,13 +8880,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		emits: ['back', 'changeQuery'],
+		computed: {
+			Outline: () => ui_iconSet_api_vue.Outline,
+			ICON_SIZE: () => ICON_SIZE
+		},
 		template: `
 		<div class="bx-im-sidebar-search-header__container bx-im-sidebar-search-header__scope">
 			<div class="bx-im-sidebar-search-header__title-container">
 				<button
-					:class="{'bx-im-messenger__cross-icon': !secondLevel, 'bx-im-sidebar__back-icon': secondLevel}"
+					v-if="secondLevel"
+					class="bx-im-sidebar-search-header__ds-icon"
 					@click="$emit('back')"
-				></button>
+					data-testid="im-sidebar-search-header-back-button"
+				>
+					<BIcon :name="Outline.CHEVRON_LEFT_L" :size="ICON_SIZE" />
+				</button>
+				<button
+					v-else
+					class="bx-im-sidebar-search-header__ds-icon"
+					@click="$emit('back')"
+					data-testid="im-sidebar-search-header-close-button"
+				>
+					<BIcon :name="Outline.CROSS_L" :size="ICON_SIZE" />
+				</button>
 				<SearchInput
 					:placeholder="$Bitrix.Loc.getMessage('IM_SIDEBAR_SEARCH_MESSAGE_PLACEHOLDER')"
 					:withIcon="false"
@@ -8401,11 +9106,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	const ItemTextByChatType = {
-		[im_v2_const.ChatType.channel]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-		[im_v2_const.ChatType.openChannel]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-		[im_v2_const.ChatType.generalChannel]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
-		[im_v2_const.ChatType.collab]: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_COLLAB'),
-		default: main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_GROUP_V2')
+		[im_v2_const.ChatType.channel]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+		[im_v2_const.ChatType.openChannel]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+		[im_v2_const.ChatType.generalChannel]: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_CHANNEL'),
+		[im_v2_const.ChatType.collab]: () => im_v2_lib_collab.CollabManager.getSidebarChatTypeText(),
+		default: () => main_core.Loc.getMessage('IM_SIDEBAR_CHAT_TYPE_GROUP_V2')
 	};
 
 	// @vue/component
@@ -8432,7 +9137,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
 			chatItemText() {
-				return ItemTextByChatType[this.dialog.type] ?? ItemTextByChatType.default;
+				const handler = ItemTextByChatType[this.dialog.type] ?? ItemTextByChatType.default;
+				return handler();
 			},
 			formattedDate() {
 				if (!this.dateMessage) {
@@ -8936,6 +9642,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	const LocalStorageKeyByChatType = {
+		[im_v2_const.ChatType.taskComments]: im_v2_const.LocalStorageKey.taskCommentsSidebarOpened,
+		default: im_v2_const.LocalStorageKey.sidebarOpened
+	};
+
 	// @vue/component
 	const ChatSidebar = {
 		name: 'ChatSidebar',
@@ -8968,6 +9679,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		computed: {
 			SidebarDetailBlock: () => im_v2_const.SidebarDetailBlock,
+			dialog() {
+				return this.$store.getters['chats/get'](this.originDialogId, true);
+			},
+			sidebarOpenedStorageKey() {
+				return LocalStorageKeyByChatType[this.dialog.type] ?? LocalStorageKeyByChatType.default;
+			},
 			topLevelTransitionName() {
 				return this.needTopLevelTransition ? 'top-level-panel' : '';
 			},
@@ -9065,7 +9782,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			},
 			restoreOpenState() {
-				const sidebarOpenState = im_v2_lib_localStorage.LocalStorageManager.getInstance().get(im_v2_const.LocalStorageKey.sidebarOpened);
+				const sidebarOpenState = im_v2_lib_localStorage.LocalStorageManager.getInstance().get(this.sidebarOpenedStorageKey);
 				if (!sidebarOpenState) {
 					return;
 				}
@@ -9075,7 +9792,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const WRITE_TO_STORAGE_TIMEOUT = 200;
 				clearTimeout(this.saveSidebarStateTimeout);
 				this.saveSidebarStateTimeout = setTimeout(() => {
-					im_v2_lib_localStorage.LocalStorageManager.getInstance().set(im_v2_const.LocalStorageKey.sidebarOpened, sidebarOpened);
+					im_v2_lib_localStorage.LocalStorageManager.getInstance().set(this.sidebarOpenedStorageKey, sidebarOpened);
 				}, WRITE_TO_STORAGE_TIMEOUT);
 			},
 			openTopPanel(type, dialogId, standalone = false) {
@@ -9142,5 +9859,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.ChatSidebar = ChatSidebar;
 
-})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.EntitySelector, BX.UI.System, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX, BX.UI.Viewer, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Main, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.UI.IconSet, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI.Manual, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Component.EntitySelector, BX.Event, BX.UI, BX.UI.System, BX.Messenger.v2.Service, BX.UI.System, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.UI.Viewer, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.UI.Notification, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Main, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.IconSet, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI.Manual, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib);
 //# sourceMappingURL=sidebar.bundle.js.map

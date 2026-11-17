@@ -29,13 +29,6 @@ export const SharingAccessMainSettings = {
 		return {
 			accessRights: this.initialAccessRights,
 			accessRightsLoading: this.initialAccessRights === null,
-			// a saving of the public tab outlives the block that started it, so what it blocks is kept
-			// here, above the tabs, and comes back together with the tab
-			publicSavingState: {
-				publicLink: false,
-				accessRights: false,
-				password: false,
-			},
 		};
 	},
 	computed: {
@@ -104,20 +97,19 @@ export const SharingAccessMainSettings = {
 		<div v-else-if="accessRights" class="disk-sharing-access-popup__state">
 			<AnimateWrapper>
 				<SharingAccessPublicSettings
-					v-if="isPublic"
 					:objectId="objectId"
 					:accessRights="accessRights"
 					:uniqueCode="uniqueCode"
+					:isPublic="isPublic"
 					:entityType="entityType"
-					:applyPublicLink="applyPublicLink"
-					:savingState="publicSavingState"
+					@publicLinkChange="applyPublicLink"
 				/>
-				<SharingAccessPrivateSettings
-					v-else
+				<SharingAccessPrivateSettings 
+					v-if="!isPublic"
 					:accessRights="accessRights"
 					:objectId="objectId"
 					:entityType="entityType"
-					:reloadAccessRights="loadAccessRights"
+					@reloadAccessRights="loadAccessRights"
 				/>
 			</AnimateWrapper>
 		</div>

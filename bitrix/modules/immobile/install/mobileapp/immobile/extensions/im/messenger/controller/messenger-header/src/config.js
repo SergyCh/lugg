@@ -9,6 +9,7 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 		searchButton,
 		notificationButton,
 		moreButton,
+		vibecodeButton,
 		nestedSearchButton,
 		nestedFilterButton,
 		nestedMoreButton,
@@ -16,6 +17,7 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 
 	/** @type {HeaderButtonsConfig} */
 	const chatsConfig = {
+		leftButtons: [vibecodeButton],
 		rightButtons: [
 			searchButton,
 			notificationButton,
@@ -25,6 +27,7 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 
 	/** @type {HeaderButtonsConfig} */
 	const copilotConfig = {
+		leftButtons: [vibecodeButton],
 		rightButtons: [
 			searchButton,
 			notificationButton,
@@ -34,6 +37,7 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 
 	/** @type {HeaderButtonsConfig} */
 	const channelConfig = {
+		leftButtons: [vibecodeButton],
 		rightButtons: [
 			notificationButton,
 			moreButton,
@@ -42,6 +46,7 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 
 	/** @type {HeaderButtonsConfig} */
 	const collabConfig = {
+		leftButtons: [vibecodeButton],
 		rightButtons: [
 			notificationButton,
 			moreButton,
@@ -50,6 +55,7 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 
 	/** @type {HeaderButtonsConfig} */
 	const openLinesConfig = {
+		leftButtons: [vibecodeButton],
 		rightButtons: [
 			notificationButton,
 			moreButton,
@@ -58,6 +64,7 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 
 	/** @type {HeaderButtonsConfig} */
 	const taskConfig = {
+		leftButtons: [vibecodeButton],
 		rightButtons: [
 			searchButton,
 			notificationButton,
@@ -87,6 +94,7 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 		[NavigationTabId.collabDefault]: nestedConfig,
 		[NavigationTabId.task]: nestedConfig,
 		[NavigationTabId.collabChat]: nestedConfig,
+		[NavigationTabId.collabCopilot]: nestedConfig,
 		[NavigationTabId.calendar]: nestedConfig,
 	};
 
@@ -95,11 +103,12 @@ jn.define('im/messenger/controller/messenger-header/src/config', (require, expor
 		copilot: copilotConfig,
 		openChannel: channelConfig,
 		collab: collabConfig,
-		openlines: openLinesConfig,
+		lines: openLinesConfig,
 		tasksTask: taskConfig,
 	};
 
 	const personalFolderConfig = {
+		leftButtons: [vibecodeButton],
 		rightButtons: [
 			searchButton,
 			notificationButton,

@@ -1,15 +1,12 @@
-.bx-im-nested-list-collab__title {
-	--im-nested-list-collab__color_title: var(--im-color-palette-black-base);
-
-	font-size: 18px;
-	font-weight: var(--im-font-weight-medium);
-	color: var(--im-nested-list-collab__color_title);
+.bx-im-list-navigator-nested-list__container {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 1;
 }
 
-.bx-im-nested-list-collab__section_container {
-	display: flex;
-}
-
-.bx-im-nested-list-collab__section {
-	margin-right: 6px;
+.bx-im-list-navigator-nested-list__container.--compact-mode {
+	width: calc(100% - 68px);
 }

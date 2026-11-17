@@ -2,6 +2,7 @@
  * @module call/callList/fastCallView
  */
 jn.define('call/callList/fastCallView', (require, exports, module) => {
+	const { Text4 } = require('ui-system/typography/text');
 	const { Color } = require('tokens');
 	const { BottomSheet } = require('bottom-sheet');
 	const { LoaderItem } = require('im/messenger/lib/ui/base/loader');
@@ -266,9 +267,9 @@ jn.define('call/callList/fastCallView', (require, exports, module) => {
 					View(
 						{
 							style: {
-								height: 1,
-								backgroundColor: Color.bgSeparatorPrimary.toHex(),
-								marginLeft: 52,
+								height: 0.5,
+								backgroundColor: Color.base5.toHex(),
+								marginLeft: 65,
 							},
 						},
 					),
@@ -285,9 +286,9 @@ jn.define('call/callList/fastCallView', (require, exports, module) => {
 					View(
 						{
 							style: {
-								height: 1,
-								backgroundColor: Color.bgSeparatorPrimary.toHex(),
-								marginLeft: 52,
+								height: 0.5,
+								backgroundColor: Color.base5.toHex(),
+								marginLeft: 65,
 							},
 						},
 					),
@@ -313,11 +314,9 @@ jn.define('call/callList/fastCallView', (require, exports, module) => {
 						alignItems: 'center',
 					},
 				},
-				Text({
+				Text4({
 					text: BX.message('MOBILEAPP_CALL_LIST_CREATE_MENU_RECENT_TITLE'),
 					style: {
-						fontSize: 15,
-						lineHeight: 18,
 						fontWeight: '400',
 						color: Color.base4.toHex(),
 					},

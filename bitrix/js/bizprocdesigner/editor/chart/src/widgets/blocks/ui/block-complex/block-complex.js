@@ -34,6 +34,9 @@ import type { Block, BlockId } from '../../../../shared/types';
 
 const MAX_AUX_COUNT = 5;
 const DEFAULT_BLOCK_WIDTH = 200;
+const SWITCH_NODE_ACTIVITY = 'SwitchNode';
+const SWITCH_NODE_WIDTH = 180;
+const SWITCH_NODE_MIN_RULES = 3;
 
 import { useLoc } from '../../../../shared/composables';
 
@@ -97,9 +100,22 @@ export const BlockComplex = {
 		{
 			return this.block.ports.filter((port) => port.type === PORT_TYPES.aux).length;
 		},
+		isSwitchNode(): boolean
+		{
+			return this.block.activity?.Type === SWITCH_NODE_ACTIVITY;
+		},
 		blockWidth(): number
 		{
+			if (this.isSwitchNode)
+			{
+				return SWITCH_NODE_WIDTH;
+			}
+
 			return this.block.dimensions?.width ?? DEFAULT_BLOCK_WIDTH;
+		},
+		minRuleItemsCount(): number | undefined
+		{
+			return this.isSwitchNode ? SWITCH_NODE_MIN_RULES : undefined;
 		},
 		contextMenuItems(): Array<MenuItemOptions>
 		{
@@ -189,6 +205,7 @@ export const BlockComplex = {
 									:title="blockMediator.getComplexBlockTitle(block)"
 									:disabled="isDisabled"
 									:deactivated="!isBlockActivated"
+									:minRuleItemsCount="minRuleItemsCount"
 								>
 									<template #header="{ title }">
 									</template>

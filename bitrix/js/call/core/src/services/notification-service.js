@@ -1,25 +1,21 @@
-import { Text, Loc, Dom, Runtime, Type } from 'main.core';
+import { Text, Loc, Dom, Runtime } from 'main.core';
+import { EventEmitter } from 'main.core.events';
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 import { Button } from 'ui.buttons';
 import { Center as NotificationCenter } from 'ui.notification';
 
 import { DesktopApi } from 'im.v2.lib.desktop-api';
 
-import { CallHint, CallHintScenario } from '../view/call-hint';
+import { CallHint } from '../call_hint_popup';
 import Util from '../util';
 import { StartCallErrorCode, DisconnectReason } from '../engine';
-import { getRoomSettingsPhrase, getUserMediaFailurePhrase } from './notification-phrases';
 
 const BALLOON_OFFSET_CLASS_NAME = 'bx-call-control-notification-right-offset';
-
-// Client-side fallback of Util.getCallConnectionErrorCode: an internal analytics label,
-// never a code to show the user.
-const CLIENT_UNCLASSIFIED_ERROR_CODE = 'CLIENT_UNCLASSIFIED';
 
 /**
  * Manages in-call notification popups and hint overlays (mute, network, VPN, unsupported, etc.).
  */
-export class NotificationService
+export class NotificationService extends EventEmitter
 {
 	#callControlPanelOpen = false;
 
@@ -28,25 +24,21 @@ export class NotificationService
 	 * @param {*} config.viewPort
 	 * @param {HTMLElement} config.container
 	 * @param {*} [config.callStore]
-	 * @param {Function} [config.onAskSpeakButtonClicked] - `() => void`, the floor-request hint button
-	 * @param {Function} [config.onUnmuteMicButtonClicked] - `() => void`, the mute hint unmute button
 	 */
-	constructor({ viewPort, container, callStore, onAskSpeakButtonClicked, onUnmuteMicButtonClicked })
+	constructor({ viewPort, container, callStore })
 	{
+		super();
+		this.setEventNamespace('BX.Call.NotificationService');
+
 		this.viewPort = viewPort;
 		this.container = container;
 		this.callStore = callStore ?? null;
-		this.callbacks = {
-			onAskSpeakButtonClicked,
-			onUnmuteMicButtonClicked,
-		};
 
 		this.mutePopup = null;
 		this.riseYouHandToTalkPopup = null;
 		this.allowMutePopup = true;
 
 		this.reconnectionBalloon = null;
-		this.localRecordStartFailedBalloon = null;
 		this.remoteVideoMutedBalloon = null;
 		this.mediaDevicesResetStateHintBalloon = null;
 
@@ -70,42 +62,13 @@ export class NotificationService
 	 */
 	showNotification(notificationText, actions = [])
 	{
-		this.#notify({
+		NotificationCenter.notify({
 			content: Text.encode(notificationText),
 			position: 'top-right',
 			autoHideDelay: 5000,
 			closeButton: true,
 			actions,
 		});
-	}
-
-	/**
-	 * Shows the refused local record start. The balloon has no auto hide: a lost record matters
-	 * too much to disappear on its own, so the user closes it. A repeated refusal replaces the
-	 * previous balloon instead of stacking one more on top of it.
-	 */
-	showLocalRecordStartFailed()
-	{
-		this.closeLocalRecordStartFailedBalloon();
-
-		this.localRecordStartFailedBalloon = this.#notify({
-			content: Text.encode(Loc.getMessage('CALL_ERROR_LOCAL_RECORD_START_FAILED')),
-			position: 'top-right',
-			autoHide: false,
-			closeButton: true,
-		});
-	}
-
-	/**
-	 * Closes the refused local record start balloon if it is open.
-	 */
-	closeLocalRecordStartFailedBalloon()
-	{
-		if (this.localRecordStartFailedBalloon)
-		{
-			this.localRecordStartFailedBalloon.close();
-			this.localRecordStartFailedBalloon = null;
-		}
 	}
 
 	/**
@@ -126,27 +89,19 @@ export class NotificationService
 			this.mutePopup = null;
 		}
 
-		// the callback belongs to this very hint: a stale one must not drop a newer popup
-		const hint = CallHint.notification({
-			scenario: CallHintScenario.MicMuted,
+		this.mutePopup = new CallHint({
 			callFolded: !bindElement,
 			bindElement,
 			targetContainer: this.container,
 			icon: 'mic-off',
-			showSpaceHint: true,
-			buttons: [this.#createUnmuteButton(() => hint.close())],
+			buttons: [this.#createUnmuteButton()],
 			onClose: () => {
 				this.allowMutePopup = false;
-
-				if (this.mutePopup === hint)
-				{
-					this.mutePopup = null;
-				}
+				this.mutePopup.destroy();
+				this.mutePopup = null;
 			},
 		});
-
-		this.mutePopup = hint;
-		hint.show();
+		this.mutePopup.show();
 	}
 
 	/**
@@ -174,8 +129,7 @@ export class NotificationService
 			this.mutePopup = null;
 		}
 
-		const hint = CallHint.notification({
-			scenario: CallHintScenario.FloorRequest,
+		this.riseYouHandToTalkPopup = new CallHint({
 			callFolded: !params.bindElement,
 			bindElement: params.bindElement,
 			targetContainer: this.container,
@@ -183,28 +137,22 @@ export class NotificationService
 			showAngle: false,
 			initiatorName: params.initiatorName,
 			customClassName: 'bx-call-view-popup-call-hint-rise-hand-to-talk',
+			autoCloseDelay: 30 * 60 * 1000,
 			customRender() {
-				// the phrase carries layout placeholders, so it becomes markup first and takes the name
-				// only afterwards
-				const markup = Loc.getMessage('CALL_ADMIN_PROHIBITED_TURN_ON_PARTICIPANTS_MICROPHONES_HINT', {
-					'[hint-label]': '<div class="bx-call-view-popup-call-hint-text" data-testid="call-hint-text">',
-					'[/hint-label]': '</div>',
-					'#RISE_HAND_ICON#':
-						'<div class="ui-btn bx-call-view-popup-call-hint-hand-raise-icon"'
-						+ ' data-testid="call-hint-hand-raise-icon"></div>',
-					'[label-or]': '<div class="bx-call-view-popup-call-hint-hand-raise-or-label">',
-					'[/label-or]': '</div>',
-					'#REQUEST_NOW_BUTTON#':
-						'<div class = "bx-call-view-popup-call-hint-button-placeholder"></div>',
-				});
-
-				const handRaiseContentElement = Dom.create('div', {
+				const handRaiseContentElement = BX.Dom.create('div', {
 					props: { className: 'bx-call-view-popup-call-hint-rise-block' },
-					attrs: { 'data-testid': 'call-hint-message' },
 					children: [
-						// a replacer function, so a placeholder or a $-pattern the user put in their own
-						// name stays text instead of turning into markup
-						markup.replaceAll('#INITIATOR_NAME#', () => Text.encode(this.initiatorName)),
+						Loc.getMessage('CALL_ADMIN_PROHIBITED_TURN_ON_PARTICIPANTS_MICROPHONES_HINT', {
+							'#INITIATOR_NAME#': this.initiatorName,
+							'[hint-label]': '<div class="bx-call-view-popup-call-hint-text">',
+							'[/hint-label]': '</div>',
+							'#RISE_HAND_ICON#':
+								'<div class="ui-btn bx-call-view-popup-call-hint-hand-raise-icon"></div>',
+							'[label-or]': '<div class="bx-call-view-popup-call-hint-hand-raise-or-label">',
+							'[/label-or]': '</div>',
+							'#REQUEST_NOW_BUTTON#':
+								'<div class = "bx-call-view-popup-call-hint-button-placeholder"></div>',
+						}),
 					],
 				});
 
@@ -217,19 +165,19 @@ export class NotificationService
 			},
 			buttons: [],
 			onClose: () => {
-				if (this.riseYouHandToTalkPopup === hint)
+				this.riseYouHandToTalkPopup = null;
+			},
+			onAskSpeakButtonClicked: () => {
+				this.emit('NotificationService::onAskSpeakButtonClicked');
+
+				if (this.riseYouHandToTalkPopup)
 				{
+					this.riseYouHandToTalkPopup.close();
 					this.riseYouHandToTalkPopup = null;
 				}
 			},
-			onAskSpeakButtonClicked: () => {
-				this.callbacks?.onAskSpeakButtonClicked?.();
-				hint.close();
-			},
 		});
-
-		this.riseYouHandToTalkPopup = hint;
-		hint.show();
+		this.riseYouHandToTalkPopup.show();
 	}
 
 	/**
@@ -244,25 +192,19 @@ export class NotificationService
 			return;
 		}
 
-		const hint = CallHint.notification({
-			scenario: CallHintScenario.AutoMicMute,
+		this.mutePopup = new CallHint({
 			callFolded: !bindElement,
 			bindElement,
 			targetContainer: this.container,
-			title: Text.encode(Loc.getMessage('IM_CALL_MIC_AUTO_MUTED')),
+			title: Text.encode(BX.message('IM_CALL_MIC_AUTO_MUTED')),
 			icon: 'mic-off',
-			showSpaceHint: true,
-			buttons: [this.#createUnmuteButton(() => hint.close())],
+			buttons: [this.#createUnmuteButton()],
 			onClose: () => {
-				if (this.mutePopup === hint)
-				{
-					this.mutePopup = null;
-				}
+				this.mutePopup.destroy();
+				this.mutePopup = null;
 			},
 		});
-
-		this.mutePopup = hint;
-		hint.show();
+		this.mutePopup.show();
 	}
 
 	/**
@@ -272,7 +214,7 @@ export class NotificationService
 	{
 		if (this.viewPort)
 		{
-			this.#notify({
+			NotificationCenter.notify({
 				content: Text.encode(Loc.getMessage('CALL_MESSAGE_VPN_IS_ACTIVE')),
 				position: 'top-right',
 				autoHideDelay: 10000,
@@ -289,14 +231,14 @@ export class NotificationService
 	 */
 	showNetworkProblemNotification(notificationText)
 	{
-		this.#notify({
+		NotificationCenter.notify({
 			content: Text.encode(notificationText),
 			position: 'top-right',
 			autoHideDelay: 5000,
 			closeButton: true,
 			actions: [
 				{
-					title: Loc.getMessage('IM_M_CALL_HELP'),
+					title: BX.message('IM_M_CALL_HELP'),
 					events: {
 						click: (event, balloon) => {
 							top.BX.Helper.show('redirect=detail&code=12723718');
@@ -313,12 +255,15 @@ export class NotificationService
 	 */
 	showUnsupportedNotification()
 	{
-		const messageBox = DesktopApi.isDesktop()
-			? new MessageBox({
-				message: Loc.getMessage('IM_CALL_DESKTOP_TOO_OLD'),
+		let messageBox;
+
+		if (DesktopApi.isDesktop())
+		{
+			messageBox = new MessageBox({
+				message: BX.message('IM_CALL_DESKTOP_TOO_OLD'),
 				buttons: MessageBoxButtons.OK_CANCEL,
-				okCaption: Loc.getMessage('IM_M_CALL_BTN_UPDATE'),
-				cancelCaption: Loc.getMessage('IM_NOTIFY_CONFIRM_CLOSE'),
+				okCaption: BX.message('IM_M_CALL_BTN_UPDATE'),
+				cancelCaption: BX.message('IM_NOTIFY_CONFIRM_CLOSE'),
 				onOk: async () => {
 					const { DesktopDownload } = await Runtime.loadExtension('intranet.desktop-download');
 					const url = DesktopDownload.getLinkForCurrentUser();
@@ -326,18 +271,22 @@ export class NotificationService
 
 					return true;
 				},
-			})
-			: new MessageBox({
-				message: Loc.getMessage('IM_CALL_WEBRTC_USE_CHROME_OR_DESKTOP'),
+			});
+		}
+		else
+		{
+			messageBox = new MessageBox({
+				message: BX.message('IM_CALL_WEBRTC_USE_CHROME_OR_DESKTOP'),
 				buttons: MessageBoxButtons.OK_CANCEL,
-				okCaption: Loc.getMessage('IM_CALL_DETAILS'),
-				cancelCaption: Loc.getMessage('IM_NOTIFY_CONFIRM_CLOSE'),
+				okCaption: BX.message('IM_CALL_DETAILS'),
+				cancelCaption: BX.message('IM_NOTIFY_CONFIRM_CLOSE'),
 				onOk: () => {
 					top.BX.Helper.show('redirect=detail&code=11387752');
 
 					return true;
 				},
 			});
+		}
 
 		messageBox.show();
 	}
@@ -381,26 +330,6 @@ export class NotificationService
 	}
 
 	/**
-	 * Tells whether two participant ids name the same user.
-	 * An id reaches the service as a number from the engine and as its string form from the media
-	 * server, so both sides go to a number before they meet. A nil id is the one value a number
-	 * cannot carry: it names the same user only as another nil one.
-	 *
-	 * @param {string|number|null|undefined} left
-	 * @param {string|number|null|undefined} right
-	 * @returns {boolean}
-	 */
-	#isSameUser(left, right)
-	{
-		if (Type.isNil(left) || Type.isNil(right))
-		{
-			return Type.isNil(left) && Type.isNil(right);
-		}
-
-		return Number(left) === Number(right);
-	}
-
-	/**
 	 * Returns user model from viewPort.userRegistry with fallback to callStore.
 	 *
 	 * @param {string|number} userId
@@ -431,19 +360,6 @@ export class NotificationService
 	}
 
 	/**
-	 * The only point where the service reaches the platform notification centre.
-	 * Options go through untouched, the balloon comes back untouched: every default, every
-	 * stored reference and the balloon offset stay with the caller that owns them.
-	 *
-	 * @param {object} options
-	 * @returns {object} the balloon the centre returns
-	 */
-	#notify(options)
-	{
-		return NotificationCenter.notify(options);
-	}
-
-	/**
 	 * Shows a styled moderation notification balloon in the top-right corner.
 	 *
 	 * @param {object} params
@@ -469,7 +385,7 @@ export class NotificationService
 			balloonClassName += 'bx-call-control-notification-allow ';
 		}
 
-		this.#notify({
+		NotificationCenter.notify({
 			content: params.content,
 			position: 'top-right',
 			autoHideDelay: 8000,
@@ -478,19 +394,18 @@ export class NotificationService
 			render() {
 				const actions = this.getActions().map((action) => action.getContainer());
 
-				return Dom.create('div', {
+				return BX.create('div', {
 					props: {
 						className: balloonClassName,
 					},
-					attrs: { 'data-testid': 'call-notification-moderation' },
 					children: [
-						Dom.create('div', {
+						BX.create('div', {
 							props: {
 								className: 'ui-notification-balloon-message',
 							},
 							html: this.getContent(),
 						}),
-						Dom.create('div', {
+						BX.create('div', {
 							props: {
 								className: 'ui-notification-balloon-actions',
 							},
@@ -550,7 +465,7 @@ export class NotificationService
 		const targetUserModel = this.#getUserModel(data.toUserId);
 		const initiatorGender = initiatorUserModel?.data?.gender ? initiatorUserModel.data.gender.toUpperCase() : 'M';
 
-		if (this.#isSameUser(data.toUserId, currentUserId))
+		if (data.toUserId == currentUserId)
 		{
 			switch (data.track.type)
 			{
@@ -573,14 +488,10 @@ export class NotificationService
 
 					break;
 				}
-
-				// an unknown stream type leaves the phrase key empty, and so it stays
-				default: {
-					break;
-				}
+			// No default
 			}
 		}
-		else if (this.#isSameUser(data.fromUserId, currentUserId))
+		else if (data.fromUserId == currentUserId)
 		{
 			switch (data.track.type)
 			{
@@ -603,10 +514,7 @@ export class NotificationService
 
 					break;
 				}
-
-				default: {
-					break;
-				}
+			// No default
 			}
 		}
 		else
@@ -632,21 +540,20 @@ export class NotificationService
 
 					break;
 				}
-
-				default: {
-					break;
-				}
+			// No default
 			}
 		}
 
-		const phrase = Util.getCustomMessage(contentPhrase, {
-			gender: initiatorGender,
-			initiator_name: initiatorUserModel?.data?.name || '',
-			target_name: targetUserModel?.data?.name || '',
-		});
-
-		const content = `<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
-			contentIcon}-muted"></div>${Text.encode(phrase)}`;
+		const content =			`<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
+			 contentIcon
+			 }-muted"></div>${
+			 Text.encode(
+				Util.getCustomMessage(contentPhrase, {
+					gender: initiatorGender,
+					initiator_name: initiatorUserModel?.data?.name || '',
+					target_name: targetUserModel?.data?.name || '',
+				}),
+			)}`;
 
 		this.createCallControlNotify({ content, isAllow: false });
 	}
@@ -679,13 +586,15 @@ export class NotificationService
 			screenshare: 'CALL_USER_TURNED_OFF_SCREENSHARE_FOR_ALL_MSGVER_1',
 		};
 
-		const phrase = Util.getCustomMessage(phraseMap[type], {
-			gender,
-			name: userModel?.data?.name || '',
-		});
-
-		const content = `<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
-			iconClass}-muted"></div>${Text.encode(phrase)}`;
+		const content =			`<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
+			 iconClass
+			 }-muted"></div>${
+			 Text.encode(
+				Util.getCustomMessage(phraseMap[type], {
+					gender,
+					name: userModel?.data?.name || '',
+				}),
+			)}`;
 
 		this.createCallControlNotify({ content, isAllow: false });
 	}
@@ -704,13 +613,10 @@ export class NotificationService
 			2: 'CALL_YOU_TURNED_OFF_SCREENSHARE_FOR_ALL_MSGVER_1',
 		};
 
-		// reading through hasMessage: getMessage writes an empty string into the dictionary on a miss
-		const phraseKey = typesOfMuteMessage[event.data.track.type];
-
 		const content =	`<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
 			typesOfMute[event.data.track.type]
 			}-muted"></div>${
-			Text.encode(Loc.hasMessage(phraseKey) ? Loc.getMessage(phraseKey) : '')}`;
+			Text.encode(BX.message[typesOfMuteMessage[event.data.track.type]] || '')}`;
 
 		this.createCallControlNotify({ content, isAllow: false });
 	}
@@ -718,13 +624,10 @@ export class NotificationService
 	/**
 	 * Shows a notification when user's speak permission changes (allow/deny floor request response).
 	 *
-	 * Unlike its neighbours, this one takes no currentUserId: nothing here ever read it. Which
-	 * participant the event is addressed to is decided on the media server side and is not
-	 * checked in this repository.
-	 *
 	 * @param {object} data - event.data (fromUserId, allow, toUserId)
+	 * @param {number} currentUserId
 	 */
-	showPermissionsChangedNotification(data)
+	showPermissionsChangedNotification(data, currentUserId)
 	{
 		if (!this.viewPort)
 		{
@@ -769,7 +672,7 @@ export class NotificationService
 	 */
 	getRoleChangedNotificationContent(data, currentUserId)
 	{
-		if (!this.#isSameUser(data.toUserId, currentUserId))
+		if (data.toUserId != currentUserId)
 		{
 			return null;
 		}
@@ -778,12 +681,12 @@ export class NotificationService
 
 		if (newRole === Util.UsersRoles.ADMIN || newRole === Util.UsersRoles.MANAGER)
 		{
-			return Loc.getMessage('CALL_YOU_HAVE_BEEN_APPOINTED_AS_ADMIN');
+			return BX.message('CALL_YOU_HAVE_BEEN_APPOINTED_AS_ADMIN');
 		}
 
 		if (newRole === Util.UsersRoles.USER)
 		{
-			return Loc.getMessage('CALL_YOU_HAVE_BEEN_APPOINTED_AS_USER');
+			return BX.message('CALL_YOU_HAVE_BEEN_APPOINTED_AS_USER');
 		}
 
 		return null;
@@ -794,56 +697,107 @@ export class NotificationService
 	 *
 	 * @param {object} data - event.data (eft, act, fromUserId)
 	 * @param {number} currentUserId
-	 * @returns {{ isAllow: boolean, initiatorName: string }|undefined} what both controllers read:
-	 *   whether the change allows and who made it; undefined on the early exit, which shows nothing
 	 */
 	showRoomSettingsChangedNotification(data, currentUserId)
 	{
 		if (!this.viewPort)
 		{
-			// spelled out for consistent-return: the early exit gives the controllers no result, and
-			// that is the contract
-			// eslint-disable-next-line unicorn/no-useless-undefined
-			return undefined;
+			return;
 		}
+
+		const typesOfMute = { audio: 'mic', video: 'cam', screen_share: 'screenshare' };
+		let content = '';
+		let isAllow = false;
 
 		const initiatorUserModel = this.#getUserModel(data.fromUserId);
 		const initiatorGender = initiatorUserModel?.data?.gender ? initiatorUserModel.data.gender.toUpperCase() : 'M';
-		const isOwnInitiator = this.#isSameUser(data.fromUserId, currentUserId);
 
-		const { phraseKey, iconSuffix, isAllow, usesGenderChannel } = getRoomSettingsPhrase({
-			eft: data.eft,
-			act: data.act,
-			isOwnInitiator,
-			initiatorGender,
-		});
-
-		// the skew between the two branches is kept as is: my own change closes the hint whatever the
-		// device, an administrator's closes it for the microphone alone
-		if (isAllow && (isOwnInitiator || data.act === 'audio'))
+		if (data.eft === true)
 		{
-			this.closeRiseYouHandToTalkPopup();
+			if (data.fromUserId == currentUserId)
+			{
+				const typesOfMuteMessage = {
+					audio: 'CALL_YOU_PROHIBITED_MIC_FOR_ALL_BY_SETTINGS',
+					video: 'CALL_YOU_PROHIBITED_CAM_FOR_ALL_BY_SETTINGS',
+					screen_share: 'CALL_YOU_PROHIBITED_SCREENSHARE_FOR_ALL_BY_SETTINGS',
+				};
+
+				content = `<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
+					typesOfMute[data.act]
+					}-muted"></div>${
+					Text.encode(BX.message[typesOfMuteMessage[data.act]] || '')}`;
+			}
+			else
+			{
+				const typesOfMuteMessage = {
+					audio: 'CALL_ADMIN_PROHIBITED_MIC_FOR_ALL_BY_SETTINGS',
+					video: 'CALL_ADMIN_PROHIBITED_CAM_FOR_ALL_BY_SETTINGS',
+					screen_share: 'CALL_ADMIN_PROHIBITED_SCREENSHARE_FOR_ALL_BY_SETTINGS',
+				};
+
+				const contentPhrase = `${typesOfMuteMessage[data.act]}_${initiatorGender}`;
+
+				content =					`<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
+					 typesOfMute[data.act]
+					 }-muted"></div>${
+					 Text.encode(
+						Util.getCustomMessage(contentPhrase, {
+							gender: initiatorGender,
+							initiator_name: initiatorUserModel?.data?.name || '',
+						}),
+					)}`;
+			}
+		}
+		else
+		{
+			isAllow = true;
+
+			if (data.fromUserId == currentUserId)
+			{
+				this.closeRiseYouHandToTalkPopup();
+
+				const typesOfMuteMessage = {
+					audio: 'CALL_YOU_ALLOWED_MIC_FOR_ALL_BY_SETTINGS',
+					video: 'CALL_YOU_ALLOWED_CAM_FOR_ALL_BY_SETTINGS',
+					screen_share: 'CALL_YOU_ALLOWED_SCREENSHARE_FOR_ALL_BY_SETTINGS',
+				};
+
+				content = `<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
+					typesOfMute[data.act]
+					}-unmuted"></div>${
+					Text.encode(BX.message[typesOfMuteMessage[data.act]] || '')}`;
+			}
+			else
+			{
+				const typesOfMuteMessage = {
+					audio: 'CALL_ADMIN_ALLOWED_MIC_FOR_ALL_BY_SETTINGS',
+					video: 'CALL_ADMIN_ALLOWED_CAM_FOR_ALL_BY_SETTINGS',
+					screen_share: 'CALL_ADMIN_ALLOWED_SCREENSHARE_FOR_ALL_BY_SETTINGS',
+				};
+
+				const contentPhrase = `${typesOfMuteMessage[data.act]}_${initiatorGender}`;
+
+				content =					`<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
+					 typesOfMute[data.act]
+					 }-unmuted"></div>${
+					 Text.encode(
+						Util.getCustomMessage(contentPhrase, {
+							gender: initiatorGender,
+							initiator_name: initiatorUserModel?.data?.name || '',
+						}),
+					)}`;
+
+				if (data.act === 'audio')
+				{
+					this.closeRiseYouHandToTalkPopup();
+				}
+			}
 		}
 
-		let phrase = '';
-
-		if (usesGenderChannel)
+		if (content)
 		{
-			phrase = Util.getCustomMessage(phraseKey, {
-				gender: initiatorGender,
-				initiator_name: initiatorUserModel?.data?.name || '',
-			});
+			this.createCallControlNotify({ content, isAllow });
 		}
-		// reading through hasMessage: getMessage writes an empty string into the dictionary on a miss
-		else if (Loc.hasMessage(phraseKey))
-		{
-			phrase = Loc.getMessage(phraseKey);
-		}
-
-		const content = `<div class="bx-call-view-participants-control-stream-notify-icon bx-call-view-${
-			iconSuffix}"></div>${Text.encode(phrase)}`;
-
-		this.createCallControlNotify({ content, isAllow });
 
 		return { isAllow, initiatorName: initiatorUserModel?.data?.name || '' };
 	}
@@ -852,6 +806,7 @@ export class NotificationService
 	 * Shows a popup notifying that the local user has just joined a call room.
 	 *
 	 * @param {object} config
+	 * @param {boolean} config.isAuto - whether the user was auto-joined
 	 * @param {boolean} config.isSpeaker - whether the user joined as speaker
 	 * @param {number[]} config.userIdList - list of user IDs in the room
 	 * @param {number} config.localUserId - local user ID (to exclude from name list)
@@ -867,83 +822,84 @@ export class NotificationService
 			return;
 		}
 
-		const { isSpeaker, userIdList, localUserId, isFolded, bindElement, externalContainer, onLeaveRoom } = config;
+		const { isAuto, isSpeaker, userIdList, localUserId, isFolded, bindElement, externalContainer, onLeaveRoom } =			config;
 
-		const otherUserIds = userIdList.filter((userId) => !this.#isSameUser(userId, localUserId));
+		let title;
 
-		const userNames = otherUserIds.map((userId) => {
-			const userModel = this.#getUserModel(userId);
+		if (isAuto)
+		{
+			const userNames = userIdList
+				.filter((userId) => userId != localUserId)
+				.map((userId) => {
+					const userModel = this.#getUserModel(userId);
 
-			return userModel?.name || '';
-		});
+					return userModel?.name || '';
+				});
 
-		const usersInRoom = userNames.join(', ');
+			const usersInRoom = userNames.join(', ');
 
-		// the live region cuts the announcement off at 160 characters, and a roster of names passes
-		// that on the third participant: the announcement counts them, the shown text still lists them
-		const announceText = Loc.getMessage(
-			isSpeaker ? 'CALL_HINT_ROOM_JOINED_ANNOUNCE_SPEAKER' : 'CALL_HINT_ROOM_JOINED_ANNOUNCE',
-			{ '#COUNT#': otherUserIds.length },
-		);
+			if (isSpeaker)
+			{
+				title = BX.Text.encode(
+					BX.message('IM_CALL_ROOM_JOINED_AUTO_SPEAKER').replace('#PARTICIPANTS_LIST#', usersInRoom),
+				);
+			}
+			else
+			{
+				title = BX.Text.encode(
+					BX.message('IM_CALL_ROOM_JOINED_AUTO').replace('#PARTICIPANTS_LIST#', usersInRoom),
+				);
+				title += `<p>${BX.Text.encode(BX.message('IM_CALL_ROOM_JOINED_P2'))}</p>`;
+			}
+		}
+		else
+		{
+			title = `${BX.message('IM_CALL_ROOM_JOINED_MANUALLY')}<p>${BX.message('IM_CALL_ROOM_JOINED_P2')}</p>`;
+		}
 
-		const roomJoinedPhrase = Text.encode(
-			Loc.getMessage(isSpeaker ? 'IM_CALL_ROOM_JOINED_AUTO_SPEAKER' : 'IM_CALL_ROOM_JOINED_AUTO')
-				.replace('#PARTICIPANTS_LIST#', () => usersInRoom),
-		);
-
-		// the speaker gets the phrase alone, everyone else gets a second paragraph after it
-		const title = isSpeaker
-			? roomJoinedPhrase
-			: `${roomJoinedPhrase}<p>${Text.encode(Loc.getMessage('IM_CALL_ROOM_JOINED_P2'))}</p>`;
-
-		const hint = CallHint.dialog({
-			scenario: CallHintScenario.RoomJoined,
+		this.roomJoinedPopup = new CallHint({
 			callFolded: isFolded,
 			bindElement,
 			targetContainer: isFolded ? externalContainer : this.container,
 			title,
-			announceText,
 			buttonsLayout: 'bottom',
+			autoCloseDelay: 0,
 			buttons: [
 				new Button({
 					baseClass: 'ui-btn',
-					text: Loc.getMessage('IM_CALL_ROOM_JOINED_UNDERSTOOD'),
+					text: BX.message('IM_CALL_ROOM_JOINED_UNDERSTOOD'),
 					size: Button.Size.EXTRA_SMALL,
 					color: Button.Color.LIGHT_BORDER,
 					noCaps: true,
 					round: true,
-					dataset: { testid: 'call-hint-room-joined-understood-btn' },
 					events: {
-						// the buttons are the most common way out of the dialog, so they close it the
-						// same way Escape does - otherwise focus is left behind in <body>
-						click: () => hint.close(),
+						click: () => {
+							this.roomJoinedPopup.destroy();
+							this.roomJoinedPopup = null;
+						},
 					},
 				}),
 				new Button({
-					text: Loc.getMessage('IM_CALL_ROOM_WRONG_ROOM'),
+					text: BX.message('IM_CALL_ROOM_WRONG_ROOM'),
 					size: Button.Size.EXTRA_SMALL,
 					color: Button.Color.LINK,
 					noCaps: true,
 					round: true,
-					dataset: { testid: 'call-hint-room-joined-leave-btn' },
 					events: {
 						click: () => {
-							hint.close();
+							this.roomJoinedPopup.destroy();
+							this.roomJoinedPopup = null;
 							onLeaveRoom();
 						},
 					},
 				}),
 			],
 			onClose: () => {
-				if (this.roomJoinedPopup === hint)
-				{
-					this.roomJoinedPopup = null;
-				}
+				this.roomJoinedPopup.destroy();
+				this.roomJoinedPopup = null;
 			},
 		});
-
-		this.roomJoinedPopup = hint;
-		hint.show();
+		this.roomJoinedPopup.show();
 	}
 
 	/**
@@ -964,26 +920,22 @@ export class NotificationService
 
 		const { fromUserId, isFolded, bindElement, externalContainer } = config;
 		const userModel = this.#getUserModel(fromUserId);
-		const title = Loc.getMessage('IM_CALL_ROOM_MIC_TAKEN_FROM').replace('#USER_NAME#', () => userModel?.name || '');
+		const title = BX.message('IM_CALL_ROOM_MIC_TAKEN_FROM').replace('#USER_NAME#', userModel?.name || '');
 
-		const hint = CallHint.notification({
-			scenario: CallHintScenario.MicTakenFrom,
+		this.micTakenFromPopup = new CallHint({
 			callFolded: isFolded,
 			bindElement,
 			targetContainer: isFolded ? externalContainer : this.container,
-			title: Text.encode(title),
+			title: BX.Text.encode(title),
 			buttonsLayout: 'right',
+			autoCloseDelay: 5000,
 			buttons: [],
 			onClose: () => {
-				if (this.micTakenFromPopup === hint)
-				{
-					this.micTakenFromPopup = null;
-				}
+				this.micTakenFromPopup.destroy();
+				this.micTakenFromPopup = null;
 			},
 		});
-
-		this.micTakenFromPopup = hint;
-		hint.show();
+		this.micTakenFromPopup.show();
 	}
 
 	/**
@@ -1005,26 +957,20 @@ export class NotificationService
 		const { byUserId, isFolded, bindElement, externalContainer } = config;
 		const userModel = this.#getUserModel(byUserId);
 
-		const hint = CallHint.notification({
-			scenario: CallHintScenario.MicTakenBy,
+		this.micTakenByPopup = new CallHint({
 			callFolded: isFolded,
 			bindElement,
 			targetContainer: isFolded ? externalContainer : this.container,
-			title: Text.encode(
-				Loc.getMessage('IM_CALL_ROOM_MIC_TAKEN_BY').replace('#USER_NAME#', () => userModel?.name || ''),
-			),
+			title: BX.Text.encode(BX.message('IM_CALL_ROOM_MIC_TAKEN_BY').replace('#USER_NAME#', userModel?.name || '')),
 			buttonsLayout: 'right',
+			autoCloseDelay: 5000,
 			buttons: [],
 			onClose: () => {
-				if (this.micTakenByPopup === hint)
-				{
-					this.micTakenByPopup = null;
-				}
+				this.micTakenByPopup.destroy();
+				this.micTakenByPopup = null;
 			},
 		});
-
-		this.micTakenByPopup = hint;
-		hint.show();
+		this.micTakenByPopup.show();
 	}
 
 	/**
@@ -1060,25 +1006,26 @@ export class NotificationService
 	/**
 	 * Creates the unmute button shown inside the mute hint popup.
 	 *
-	 * @param {Function} closeHint - closes the hint this button belongs to
-	 * @returns {Button}
+	 * @returns {BX.UI.Button}
 	 */
-	#createUnmuteButton(closeHint)
+	#createUnmuteButton()
 	{
-		return new Button({
+		return new BX.UI.Button({
 			baseClass: 'ui-btn bx-call-view-popup-call-hint-unmute',
-			text: Loc.getMessage('IM_CALL_UNMUTE_MIC'),
-			size: Button.Size.EXTRA_SMALL,
-			color: Button.Color.LIGHT_BORDER,
+			text: BX.message('IM_CALL_UNMUTE_MIC'),
+			size: BX.UI.Button.Size.EXTRA_SMALL,
+			color: BX.UI.Button.Color.LIGHT_BORDER,
 			noCaps: true,
 			round: true,
-			dataset: { testid: 'call-hint-unmute-btn' },
 			events: {
 				click: () => {
-					this.callbacks?.onUnmuteMicButtonClicked?.();
-					// closing rather than destroying: destroy() sends no close event, so the owner
-					// would never learn about it and the focus of the pressed button would land in body
-					closeHint();
+					this.emit('NotificationService::onUnmuteMicButtonClicked');
+
+					if (this.mutePopup)
+					{
+						this.mutePopup.destroy();
+						this.mutePopup = null;
+					}
 				},
 			},
 		});
@@ -1115,7 +1062,6 @@ export class NotificationService
 				errorMessage = Loc.getMessage(isHttps ? 'IM_CALL_NO_WEBRT' : 'IM_CALL_ERROR_HTTPS_REQUIRED');
 				break;
 
-			case CLIENT_UNCLASSIFIED_ERROR_CODE:
 			case StartCallErrorCode.UnknownError:
 				isUnknownError = true;
 				errorMessage = Loc.getMessage('IM_CALL_ERROR_UNKNOWN');
@@ -1142,7 +1088,7 @@ export class NotificationService
 				{
 					errorMessage = Loc.getMessage('IM_CALL_ERROR_AUTHORIZATION');
 				}
-				else if (Number(errorCode) === 403)
+				else if (errorCode == 403)
 				{
 					errorMessage = Loc.getMessage('IM_CALL_ERROR_HARDWARE_ACCESS_DENIED');
 				}
@@ -1167,8 +1113,8 @@ export class NotificationService
 			return;
 		}
 
-		this.reconnectionBalloon = this.#notify({
-			content: Text.encode(Loc.getMessage('IM_CALL_RECONNECTING')),
+		this.reconnectionBalloon = NotificationCenter.notify({
+			content: Text.encode(BX.message('IM_CALL_RECONNECTING')),
 			autoHide: false,
 			position: 'top-right',
 			closeButton: false,
@@ -1182,8 +1128,8 @@ export class NotificationService
 	 */
 	showSpeakerToggleNotification(isMuted)
 	{
-		this.#notify({
-			content: Loc.getMessage(isMuted ? 'IM_M_CALL_MUTE_SPEAKERS_OFF' : 'IM_M_CALL_MUTE_SPEAKERS_ON'),
+		NotificationCenter.notify({
+			content: BX.message(isMuted ? 'IM_M_CALL_MUTE_SPEAKERS_OFF' : 'IM_M_CALL_MUTE_SPEAKERS_ON'),
 			position: 'top-right',
 			autoHideDelay: 3000,
 			closeButton: true,
@@ -1198,12 +1144,12 @@ export class NotificationService
 	 */
 	handleTransferRoomSpeaker({ event, userId, isFolded, bindElement, externalContainer })
 	{
-		const isSpeaker = this.#isSameUser(event.speaker, userId);
+		const isSpeaker = event.speaker == userId;
 		const initiatorUserModel = this.#getUserModel(event.initiator);
 
 		if (isSpeaker)
 		{
-			if (this.#isSameUser(event.initiator, userId))
+			if (event.initiator == userId)
 			{
 				this.showMicTakenFromPopup({
 					fromUserId: event.previousSpeaker,
@@ -1247,8 +1193,8 @@ export class NotificationService
 
 		if (!isVideoShown)
 		{
-			this.remoteVideoMutedBalloon = this.#notify({
-				content: Text.encode(Loc.getMessage('IM_M_CALL_REMOTE_PARTICIPANTS_VIDEO_MUTED')),
+			this.remoteVideoMutedBalloon = NotificationCenter.notify({
+				content: Text.encode(BX.message('IM_M_CALL_REMOTE_PARTICIPANTS_VIDEO_MUTED')),
 				autoHide: false,
 				position: 'top-right',
 				closeButton: false,
@@ -1290,8 +1236,8 @@ export class NotificationService
 			return;
 		}
 
-		this.mediaDevicesResetStateHintBalloon = this.#notify({
-			content: Text.encode(Loc.getMessage('CALL_MEDIA_DEVICES_RESET_STATE_HINT')),
+		this.mediaDevicesResetStateHintBalloon = NotificationCenter.notify({
+			content: Text.encode(BX.message('CALL_MEDIA_DEVICES_RESET_STATE_HINT')),
 			autoHide: false,
 			position: 'top-right',
 			closeButton: true,
@@ -1322,9 +1268,9 @@ export class NotificationService
 			return;
 		}
 
-		this.#notify({
+		NotificationCenter.notify({
 			content:
-				`${Loc.getMessage('IM_CALL_DEVICES_DETACHED')
+				`${BX.message('IM_CALL_DEVICES_DETACHED')
 				}<br><ul>${
 				removedDevices.map((deviceInfo) => {
 					return `<li>${Text.encode(deviceInfo.label)}`;
@@ -1335,7 +1281,7 @@ export class NotificationService
 			closeButton: true,
 			actions: [
 				{
-					title: Loc.getMessage('IM_CALL_DEVICES_CLOSE'),
+					title: BX.message('IM_CALL_DEVICES_CLOSE'),
 					events: {
 						click: (event, balloon) => {
 							balloon.close();
@@ -1356,15 +1302,52 @@ export class NotificationService
 	 */
 	showGetUserMediaFailedNotification(data)
 	{
-		const contentPhrase = getUserMediaFailurePhrase({
-			errorName: data.error.name,
-			errorMessage: data.error.message,
-			options: data.options,
-		});
+		let contentPhrase = '';
+
+		if (data.error.name === 'PermissionDeniedError' || data.error.name === 'NotAllowedError')
+		{
+			if (data.options.audio && data.options.video)
+			{
+				contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_ALLOW_MIC_AND_CAM';
+			}
+			else if (data.options.audio && !data.options.video)
+			{
+				contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_ALLOW_MIC';
+			}
+			else if (data.options.video && !data.options.audio)
+			{
+				contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_ALLOW_CAM';
+			}
+		}
+		else if (data.error.name === 'OverconstrainedError')
+		{
+			if (data.options.audio && !data.options.video)
+			{
+				contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_USING_DEFAULT_MIC';
+			}
+			else if (data.options.video && !data.options.audio)
+			{
+				contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_USING_DEFAULT_CAM';
+			}
+		}
+		else if (
+			data.error.name === 'NotReadableError'
+			|| (data.error.name === 'AbortError' && data.error.message === 'Starting videoinput failed')
+		)
+		{
+			if (data.options.audio && !data.options.video)
+			{
+				contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_MIC_IN_USE';
+			}
+			else if (data.options.video && !data.options.audio)
+			{
+				contentPhrase = 'CALL_DEVICE_ACCESS_DENIED_CAM_IN_USE';
+			}
+		}
 
 		if (contentPhrase)
 		{
-			this.#notify({
+			NotificationCenter.notify({
 				content: Text.encode(Loc.getMessage(contentPhrase)),
 				position: 'top-right',
 				closeButton: true,
@@ -1374,7 +1357,7 @@ export class NotificationService
 
 	showLinkCopiedNotification(message, width = 400)
 	{
-		this.#notify({
+		NotificationCenter.notify({
 			content: message,
 			autoHideDelay: 4000,
 			width,
@@ -1385,7 +1368,7 @@ export class NotificationService
 	 * Shows a notification when a remote user's call state changes to Declined, Failed, or Busy.
 	 * Fetches user data asynchronously before showing the notification.
 	 *
-	 * @param {string} messageKey - Loc message key for the notification text
+	 * @param {string} messageKey - BX.message key for the notification text
 	 * @param {string|number} callId - call id to look up user data
 	 * @param {string|number} userId - user id
 	 * @param {string} [defaultGender='M'] - fallback gender for localization
@@ -1406,7 +1389,7 @@ export class NotificationService
 				return;
 			}
 
-			entry.balloon = this.#notify({
+			entry.balloon = NotificationCenter.notify({
 				content: Text.encode(Util.getCustomMessage(messageKey, {
 					gender: userData.gender || defaultGender,
 					name: userData.name,
@@ -1418,8 +1401,7 @@ export class NotificationService
 		}
 		catch (error)
 		{
-			console.error('[Call] Failed to fetch user data for a call state notification', error);
-
+			console.warn('not found userData:', error);
 			if (this.userCallStateBalloons.get(userId) === entry)
 			{
 				this.userCallStateBalloons.delete(userId);
@@ -1448,7 +1430,7 @@ export class NotificationService
 			{
 				entry.balloon.close();
 			}
-			catch
+			catch (error)
 			{
 				// Balloon already auto-hidden — ignore.
 			}
@@ -1485,12 +1467,10 @@ export class NotificationService
 		}
 
 		this.closeReconnectingBalloon();
-		this.closeLocalRecordStartFailedBalloon();
 		this.closeRemoteVideoMutedBalloon();
 		this.closeMediaDevicesResetStateHint();
 
 		this.viewPort = null;
 		this.container = null;
-		this.callbacks = null;
 	}
 }

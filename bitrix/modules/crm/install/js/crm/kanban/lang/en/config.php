@@ -14,3 +14,4 @@ $MESS["CRM_GRID_HINT_FOR_NOT_VISIBLE_SMART_INVOICE_TITLE"] = "There are invoices
 $MESS["CRM_KANBAN_ACTION_ERROR"] = "Cannot perform action. Refresh the page and try again.";
 $MESS["CRM_KANBAN_COLUMN_HIDDEN_SUM"] = "Value hidden by administrator";
 $MESS["CRM_KANBAN_ITEM_COUNTER_LIMIT_IS_EXCEEDED"] = "Counter is not active if there are too many outstanding activities. You can complete these activities on the My Activities page.";
+$MESS["CRM_KANBAN_MODE_ACTIVITIES_DISABLED"] = "\"Activities\" view mode disabled by your Bitrix24 administrator.";

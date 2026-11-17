@@ -1,6 +1,6 @@
 // @flow
 
-import { type BlockButtonsOptions, type CallView, type CallWindowNameTypeValue } from 'call.lib.view-contract';
+import { type CallView } from 'call.lib.view-contract';
 import { type View } from './view';
 
 export class LegacyCallViewAdapter implements CallView
@@ -291,14 +291,14 @@ export class LegacyCallViewAdapter implements CallView
 		this.wrappedView.setButtonCounter(buttonName, counter);
 	}
 
-	blockButtons(buttons: string[], options?: BlockButtonsOptions): void
+	blockButtons(buttons: string[]): void
 	{
-		this.wrappedView.blockButtons(buttons, options);
+		this.wrappedView.blockButtons(buttons);
 	}
 
-	unblockButtons(buttons: string[], options?: BlockButtonsOptions): void
+	unblockButtons(buttons: string[]): void
 	{
-		this.wrappedView.unblockButtons(buttons, options);
+		this.wrappedView.unblockButtons(buttons);
 	}
 
 	blockAddUser(): void
@@ -311,24 +311,24 @@ export class LegacyCallViewAdapter implements CallView
 		this.wrappedView.unblockAddUser();
 	}
 
-	blockSwitchCamera(options?: BlockButtonsOptions): void
+	blockSwitchCamera(): void
 	{
-		this.wrappedView.blockSwitchCamera(options);
+		this.wrappedView.blockSwitchCamera();
 	}
 
-	unblockSwitchCamera(options?: BlockButtonsOptions): void
+	unblockSwitchCamera(): void
 	{
-		this.wrappedView.unblockSwitchCamera(options);
+		this.wrappedView.unblockSwitchCamera();
 	}
 
-	blockSwitchMicrophone(options?: BlockButtonsOptions): void
+	blockSwitchMicrophone(): void
 	{
-		this.wrappedView.blockSwitchMicrophone(options);
+		this.wrappedView.blockSwitchMicrophone();
 	}
 
-	unblockSwitchMicrophone(options?: BlockButtonsOptions): void
+	unblockSwitchMicrophone(): void
 	{
-		this.wrappedView.unblockSwitchMicrophone(options);
+		this.wrappedView.unblockSwitchMicrophone();
 	}
 
 	blockScreenSharing(): void
@@ -403,26 +403,6 @@ export class LegacyCallViewAdapter implements CallView
 	setTitle(title: string): void
 	{
 		this.wrappedView.setTitle(title);
-	}
-
-	setAccessibleName(name: string, type: CallWindowNameTypeValue): void
-	{
-		this.wrappedView.setAccessibleName(name, type);
-	}
-
-	focusWindow(options?: {force?: boolean}): void
-	{
-		this.wrappedView.focusWindow(options);
-	}
-
-	releaseFocusBeforeHide(): boolean
-	{
-		return this.wrappedView.releaseFocusBeforeHide();
-	}
-
-	restoreFocusAfterHide(): void
-	{
-		this.wrappedView.restoreFocusAfterHide();
 	}
 
 	setMaxWidth(maxWidth: number | null): void
@@ -597,9 +577,9 @@ export class LegacyCallViewAdapter implements CallView
 		this.wrappedView.showCopilotErrorNotify(errorType);
 	}
 
-	showCopilotNotify(callId?: number, errorCode?: string, notifyText?: string | null): void
+	showCopilotNotify(callId?: number, errorCode?: string): void
 	{
-		this.wrappedView.showCopilotNotify(callId, errorCode, notifyText);
+		this.wrappedView.showCopilotNotify(callId, errorCode);
 	}
 
 	showCopilotResultNotify(): void

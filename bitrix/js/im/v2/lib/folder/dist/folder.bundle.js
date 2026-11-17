@@ -11,8 +11,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		[im_v2_const.RecentType.taskComments]: im_v2_const.Layout.taskComments,
 		[im_v2_const.RecentType.copilot]: im_v2_const.Layout.copilot,
 		[im_v2_const.RecentType.openChannel]: im_v2_const.Layout.channel,
-		[im_v2_const.RecentType.collab]: im_v2_const.Layout.collab,
-		[im_v2_const.RecentType.vibecodeApp]: im_v2_const.Layout.vibecodeApp
+		[im_v2_const.RecentType.collab]: im_v2_const.Layout.collab
 	};
 	const FolderManager = {
 		getMaxFolders() {

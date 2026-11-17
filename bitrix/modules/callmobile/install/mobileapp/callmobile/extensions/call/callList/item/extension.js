@@ -3,7 +3,8 @@
  */
 jn.define('call/callList/item', (require, exports, module) => {
 	const { BadgeCounter, BadgeCounterSize, BadgeCounterDesign } = require('ui-system/blocks/badges/counter');
-	const { formatDuration } = require('call/callList/utils');
+	const { Text1, Text3, Text4, Text5 } = require('ui-system/typography/text');
+	const { formatDuration, getFirstLetters, isBlankAvatarPath } = require('call/callList/utils');
 	const { CallLogType } = require('call/const');
 	const { Color } = require('tokens');
 
@@ -30,31 +31,34 @@ jn.define('call/callList/item', (require, exports, module) => {
 
 			if (item.status === STATUS.MISSED)
 			{
-				return BX.message('MOBILEAPP_CALL_LIST_MISSED_TYPE');
+				return BX.message('MOBILEAPP_CALL_LIST_MISSED');
 			}
 
 			if (item.type === TYPE.INCOMING)
 			{
 				return timeStr
-					? BX.message('MOBILEAPP_CALL_LIST_MISSED_INCOMING_TIME').replace('#TIME#', timeStr)
-					: BX.message('MOBILEAPP_CALL_LIST_MISSED_INCOMING');
+					? BX.message('MOBILEAPP_CALL_LIST_INCOMING_TIME').replace('#TIME#', timeStr)
+					: BX.message('MOBILEAPP_CALL_LIST_INCOMING');
 			}
 
 			if (item.type === TYPE.OUTGOING)
 			{
 				return timeStr
-					? BX.message('MOBILEAPP_CALL_LIST_MISSED_OUTGOING_TIME').replace('#TIME#', timeStr)
-					: BX.message('MOBILEAPP_CALL_LIST_MISSED_OUTGOING');
+					? BX.message('MOBILEAPP_CALL_LIST_OUTGOING_TIME').replace('#TIME#', timeStr)
+					: BX.message('MOBILEAPP_CALL_LIST_OUTGOING');
 			}
 
-			return BX.message('MOBILEAPP_CALL_LIST_MISSED_OUTGOING');
+			return BX.message('MOBILEAPP_CALL_LIST_OUTGOING');
 		}
 
 		getCallIcon(item)
 		{
 			let iconName = ICONS.outgoing;
 
-			if (item.status === STATUS.MISSED)
+			if (
+				item.status === STATUS.MISSED
+				|| (item.type === TYPE.INCOMING && item.status === STATUS.DECLINED)
+			)
 			{
 				iconName = ICONS.missed;
 			}
@@ -92,11 +96,10 @@ jn.define('call/callList/item', (require, exports, module) => {
 						uri: this.getCallIcon(item),
 					},
 				}),
-				Text({
+				Text4({
 					text: this.getSubtitleText(item),
 					style: {
 						color: Color.base4.toHex(),
-						fontSize: 15,
 					},
 				}),
 			);
@@ -105,8 +108,7 @@ jn.define('call/callList/item', (require, exports, module) => {
 				{
 					style: {
 						paddingTop: 8,
-						paddingBottom: 1,
-						paddingHorizontal: 18,
+						paddingLeft: 18,
 						position: 'relative',
 					},
 					onClick: () => {
@@ -120,7 +122,11 @@ jn.define('call/callList/item', (require, exports, module) => {
 				},
 				View(
 					{
-						style: { flexDirection: 'row' },
+						style: {
+							flexDirection: 'row',
+							paddingRight: 18,
+							paddingBottom: 13.5,
+						},
 					},
 					this.renderAvatar(),
 					View(
@@ -129,9 +135,11 @@ jn.define('call/callList/item', (require, exports, module) => {
 								flex: 1,
 							},
 						},
-						Text({
+						Text3({
 							text: item.phoneNumber || item.title,
-							style: { color: titleColor, fontSize: 16, fontWeight: '600', marginBottom: 4 },
+							numberOfLines: 2,
+							ellipsize: 'end',
+							style: { color: titleColor, fontWeight: '500', marginBottom: 4 },
 						}),
 						subtitleComponent,
 					),
@@ -143,11 +151,10 @@ jn.define('call/callList/item', (require, exports, module) => {
 								paddingTop: 2,
 							},
 						},
-						Text({
+						Text5({
 							text: timeLabel,
 							style: {
 								color: Color.base3.toHex(),
-								fontSize: 13,
 							},
 						}),
 						(showMissedBadge
@@ -161,7 +168,7 @@ jn.define('call/callList/item', (require, exports, module) => {
 								},
 								BadgeCounter({
 									value: '1',
-									size: BadgeCounterSize.S,
+									size: BadgeCounterSize.M,
 									design: BadgeCounterDesign.ALERT,
 								}),
 							)
@@ -174,17 +181,19 @@ jn.define('call/callList/item', (require, exports, module) => {
 						style: {
 							flexDirection: 'row',
 							alignItems: 'center',
-							marginTop: 12,
 						},
 					},
 					View({
-						style: { width: 62, height: 1 },
+						style: {
+							width: 60,
+							height: 0.5,
+						},
 					}),
 					View({
 						style: {
 							flex: 1,
-							height: 1,
-							backgroundColor: Color.bgSeparatorSecondary.toHex(),
+							height: 0.5,
+							backgroundColor: Color.base5.toHex(),
 						},
 					}),
 				),
@@ -212,7 +221,7 @@ jn.define('call/callList/item', (require, exports, module) => {
 			const { item, avatarBg } = this.props;
 			const isTelephony = item.sourceType === 'voximplant' || item.phone;
 			const avatarRel = String(item.avatar || '');
-			const isBlankAvatar = avatarRel === '' || avatarRel.includes('/blank');
+			const isBlankAvatar = isBlankAvatarPath(avatarRel);
 
 			const avatarUri = (!isBlankAvatar && avatarRel
 				? (avatarRel.startsWith('http') ? avatarRel : `${currentDomain}${avatarRel}`)
@@ -262,12 +271,11 @@ jn.define('call/callList/item', (require, exports, module) => {
 				{
 					style: avatarStyle,
 				},
-				Text({
-					text: item.title.slice(0, 2).toUpperCase(),
+				Text1({
+					text: getFirstLetters(item.title),
 					style: {
 						color: Color.baseWhiteFixed.toHex(),
-						fontWeight: '600',
-						fontSize: 20,
+						fontWeight: '500',
 					},
 				}),
 			);

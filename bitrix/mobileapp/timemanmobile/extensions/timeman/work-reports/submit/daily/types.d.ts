@@ -1,38 +1,20 @@
-import type { DailyReport, DateFilter } from '../../api/types';
-import { LayoutWidget, PageManager } from '../../../../../../../../../mobile/dev/janative/api';
+import { DailyReport, DateFilter } from '../../api/types';
+import { LayoutWidget } from '../../../../../../../../../mobile/dev/janative/api';
 
-type SheetHostWidget = PageManager | LayoutWidget;
-
-type PrepareRequestResult = {
-	dateFilter?: DateFilter;
-	recordId?: number | null;
+type DailyReportBoxOpenOptions = {
+	prepareRequest: () => Promise<{ dateFilter: DateFilter }>;
+	parentWidget?: object;
 };
 
-type DailyReportBoxOptions = {
-	parentWidget?: SheetHostWidget;
-};
-
-type DailyReportBoxOpenOptions = DailyReportBoxOptions & {
-	prepareRequest: () => Promise<PrepareRequestResult>;
-};
-
-type WorkReportViewOptions = {
-	readOnly?: boolean;
-};
-
-type DailyReportBoxOpenReportOptions = DailyReportBoxOptions & {
-	userId?: number;
+type DailyReportBoxOpenReportOptions = {
 	dateFilter?: DateFilter | null;
-	recordId?: number | null;
+	parentWidget?: object;
 	data?: DailyReport;
-	viewOptions?: WorkReportViewOptions;
 };
 
 type DailyReportBoxFetchOptions = {
-	prepareRequest?: (() => Promise<PrepareRequestResult>) | null;
-	userId?: number;
+	prepareRequest?: (() => Promise<{ dateFilter: DateFilter }>) | null;
 	dateFilter?: DateFilter | null;
-	recordId?: number | null;
 };
 
 type CreateContainerComponentParams = {
@@ -41,20 +23,13 @@ type CreateContainerComponentParams = {
 
 type CreateReportComponentParams = {
 	data: DailyReport;
-	viewOptions?: WorkReportViewOptions;
 };
 
 type DailyReportContainerProps = {
 	layoutWidget: LayoutWidget;
-	parentWidget: SheetHostWidget;
+	parentWidget: object;
 	data: DailyReport;
 	onSave: (args: { report: string }) => Promise<void>;
-	onReportChange?: (report: string | null) => void;
-};
-
-type DailyReportLayoutResult = {
-	component: (layoutWidget: LayoutWidget) => LayoutComponent;
-	data: DailyReport;
 };
 
 type SaveReportParams = {
@@ -62,52 +37,29 @@ type SaveReportParams = {
 	layoutWidget: LayoutWidget;
 };
 
-type RegisterDismissSaveParams = {
-	layoutWidget: LayoutWidget;
-};
-
-type SaveDailyReportSilentlyParams = {
-	recordId: number | null;
-};
-
 type OpenSheetOptions = {
-	component: (layoutWidget: LayoutWidget) => LayoutComponent;
+	data: DailyReport;
+	component: (layoutWidget: LayoutWidget) => object;
 	height: number;
-	title?: string;
 };
 
 type StatusViewProps = {
 	layoutWidget: LayoutWidget;
-	parentWidget: SheetHostWidget;
+	parentWidget: object;
 	hasGpt: boolean;
-	hasAutoReport: boolean;
 	date?: string;
 	onContinue: () => void;
 };
 
-type StatusViewBannerProps = {
-	text: string;
-	hasAutoReport: boolean;
-	hasGpt: boolean;
-};
-
 export {
 	LayoutWidget,
-	SheetHostWidget,
-	WorkReportViewOptions,
-	PrepareRequestResult,
-	DailyReportBoxOptions,
 	DailyReportBoxOpenOptions,
 	DailyReportBoxOpenReportOptions,
 	DailyReportBoxFetchOptions,
 	CreateContainerComponentParams,
 	CreateReportComponentParams,
-	DailyReportLayoutResult,
 	DailyReportContainerProps,
 	SaveReportParams,
-	RegisterDismissSaveParams,
-	SaveDailyReportSilentlyParams,
 	OpenSheetOptions,
 	StatusViewProps,
-	StatusViewBannerProps,
 };

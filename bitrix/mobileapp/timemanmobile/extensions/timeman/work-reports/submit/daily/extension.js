@@ -3,25 +3,20 @@
  */
 jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 	const { WorkReportsApi } = require('timeman/work-reports/api');
-	const { AutoReportTitleEnum, ReportTypeEnum } = require('timeman/work-reports/enum');
+	const { GptReportTitleEnum } = require('timeman/work-reports/enum');
 	const { Loc } = require('timeman/work-reports/loc');
 	const { WorkReportForm } = require('timeman/work-reports/ui/form');
-	const { openDialogSheet, formatDate } = require('timeman/work-reports/utils');
+	const { createDialogSheet, formatDate } = require('timeman/work-reports/utils');
 	const { showToast, showErrorToast } = require('toast');
 	const { StatusBox } = require('timeman/layout/status-box');
 	const { DailyReportContainer } = require('timeman/work-reports/submit/daily/src/container');
+	const { FullReportBox } = require('timeman/work-reports/submit/full');
 
 	class DailyReportBox
 	{
 		#parentWidget = PageManager;
 		#api = new WorkReportsApi();
-		#saved = false;
-		#latestReport = '';
-		#recordId = null;
 
-		/**
-		 * @param {DailyReportBoxOptions} [options]
-		 */
 		constructor({ parentWidget } = {})
 		{
 			if (parentWidget)
@@ -67,9 +62,9 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 			}
 
 			this.#openSheet({
+				data,
 				component: this.#createContainerComponent({ data }),
 				height: StatusBox.getContentHeight({
-					hasAutoReport: data.hasAutoReport,
 					hasGpt: data.hasGpt,
 					hasTitle: true,
 				}),
@@ -79,21 +74,21 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 		/**
 		 * @param {DailyReportBoxOpenReportOptions} [options]
 		 */
-		async openReport({ userId, dateFilter, recordId, data: prefetchedData, viewOptions } = {})
+		async openReport({ dateFilter, data: prefetchedData } = {})
 		{
-			const data = prefetchedData ?? await this.#fetch({ userId, dateFilter, recordId });
+			const data = prefetchedData ?? await this.#fetch({ dateFilter });
 
 			if (!data)
 			{
 				throw new Error('Failed to fetch report data');
 			}
 
-			const { checkInCount, hasAutoReport, hasGpt } = data;
+			const { checkInCount, hasGpt } = data;
 
 			this.#openSheet({
-				component: this.#createReportComponent({ data, viewOptions }),
+				data,
+				component: this.#createReportComponent({ data }),
 				height: WorkReportForm.getContentHeight({
-					hasAutoReport,
 					hasGpt,
 					hasMap: checkInCount > 0,
 				}),
@@ -102,11 +97,11 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 
 		/**
 		 * @param {DailyReportBoxOpenReportOptions} [options]
-		 * @returns {Promise<DailyReportLayoutResult|null>}
+		 * @returns {Promise<function(object): DailyReportContainer|null>}
 		 */
-		async openLayout({ dateFilter, recordId } = {})
+		async openLayout({ dateFilter } = {})
 		{
-			const data = await this.#fetch({ dateFilter, recordId });
+			const data = await this.#fetch({ dateFilter });
 			if (!data)
 			{
 				return null;
@@ -120,79 +115,27 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 
 		/**
 		 * @param {CreateContainerComponentParams} params
-		 * @returns {function(LayoutWidget): DailyReportContainer}
+		 * @returns {function(object): DailyReportContainer}
 		 */
 		#createContainerComponent({ data })
 		{
-			this.#latestReport = data.report ?? '';
-			this.#recordId = data.recordId;
-
-			return (layoutWidget) => {
-				this.#registerDismissSave({ layoutWidget });
-
-				return new DailyReportContainer({
-					data,
+			return (layoutWidget) => new DailyReportContainer({
+				data,
+				layoutWidget,
+				parentWidget: this.#parentWidget,
+				onSave: this.#onSaveReport({
 					layoutWidget,
-					parentWidget: this.#parentWidget,
-					onReportChange: this.#onReportChange,
-					onSave: this.#onSaveReport({
-						layoutWidget,
-						recordId: data.recordId,
-					}),
-				});
-			};
-		}
-
-		/**
-		 * @param {string|null} report
-		 */
-		#onReportChange = (report) => {
-			this.#latestReport = report ?? '';
-		};
-
-		#onDismiss = () => {
-			if (this.#saved)
-			{
-				return;
-			}
-
-			this.#saved = true;
-			void this.#saveDailyReportSilently({ recordId: this.#recordId });
-		};
-
-		/**
-		 * @param {RegisterDismissSaveParams} params
-		 */
-		#registerDismissSave({ layoutWidget })
-		{
-			layoutWidget?.on?.('onViewHidden', this.#onDismiss);
-			layoutWidget?.on?.('onViewRemoved', this.#onDismiss);
-		}
-
-		/**
-		 * @param {SaveDailyReportSilentlyParams} params
-		 * @returns {Promise<void>}
-		 */
-		async #saveDailyReportSilently({ recordId })
-		{
-			try
-			{
-				await this.#api.saveDailyReport({
-					recordId,
-					reportText: this.#latestReport ?? '',
-				});
-			}
-			catch (error)
-			{
-				console.error(error);
-			}
+					recordId: data.recordId,
+					dateReport: data.dateReport,
+				}),
+			});
 		}
 
 		/**
 		 * @param {CreateReportComponentParams} params
-		 * @returns {function(LayoutWidget): WorkReportForm}
+		 * @returns {function(object): WorkReportForm}
 		 */
-		#createReportComponent({ data, viewOptions })
+		#createReportComponent({ data })
 		{
 			return (layoutWidget) => new WorkReportForm({
 				layoutWidget,
@@ -200,65 +143,56 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 				onClick: this.#onSaveReport({
 					layoutWidget,
 					recordId: data.recordId,
+					dateReport: data.dateReport,
 				}),
 				...data,
-				period: ReportTypeEnum.DAY,
-				reportTitle: AutoReportTitleEnum.DAILY.getText({ isRobot: !data.hasGpt }),
-				formTitle: Loc.getMessage(
-					'M_TIMEMAN_DAILY_REPORT_TITLE',
-					{ '#DATE#': formatDate(data.dateReport) },
-				),
-				readOnly: viewOptions?.readOnly,
+				gptReportTitle: GptReportTitleEnum.DAILY.getText(),
 			});
 		}
 
 		/**
-		 * The save runs before the sheet is closed on purpose: the widget takes its JS context down with
-		 * it, so anything awaited inside a `close()` callback never resumes and the toast is never shown.
-		 *
 		 * @param {SaveReportParams} params
 		 * @returns {function(WorkReportFormOnClick): Promise<void>}
 		 */
-		#onSaveReport = ({ recordId, layoutWidget }) => async ({ report }) => {
-			this.#saved = true;
+		#onSaveReport = ({ recordId, layoutWidget, dateReport }) => ({ report }) => {
+			layoutWidget.close(async () => {
+				try
+				{
+					await this.#api.saveDailyReport({
+						recordId,
+						reportText: report ?? '',
+					});
 
-			let error = null;
-			try
-			{
-				await this.#api.saveDailyReport({
-					recordId,
-					reportText: report ?? '',
-				});
-			}
-			catch (caught)
-			{
-				error = caught;
-			}
-
-			layoutWidget.close();
-
-			if (error)
-			{
-				showErrorToast();
-				console.error(error);
-
-				return;
-			}
-
-			showToast({ message: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SAVE_SUCCESS') });
+					showToast({
+						message: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SAVE_SUCCESS'),
+					});
+				}
+				catch (error)
+				{
+					showErrorToast();
+					console.error(error);
+				}
+			});
 		};
 
 		/**
 		 * @param {OpenSheetOptions} params
 		 */
-		#openSheet({ component, height, title })
+		#openSheet({ data, component, height })
 		{
-			openDialogSheet({
+			createDialogSheet({
 				parentWidget: this.#parentWidget,
 				component,
 				height,
-				title,
+				title: Loc.getMessage(
+					'M_TIMEMAN_DAILY_REPORT_TITLE',
+					{ '#DATE#': formatDate(data.dateReport) },
+				),
 			})
+				.enableAdoptHeightByKeyboard()
+				.enableResizeContent()
+				.disableOnlyMediumPosition()
+				.open()
 				.catch(console.error);
 		}
 
@@ -266,28 +200,24 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 		 * @param {DailyReportBoxFetchOptions} [options]
 		 * @returns {Promise<DailyReport|null>}
 		 */
-		async #fetch({ prepareRequest = null, userId = env.userId, dateFilter = null, recordId = null } = {})
+		async #fetch({ prepareRequest = null, dateFilter = null } = {})
 		{
 			const isSuccess = (res) => res.status === 'fulfilled';
+			const api = this.#api;
 
-			let resolvedDateFilter = dateFilter;
-			let resolvedRecordId = recordId;
 			if (prepareRequest)
 			{
 				const result = await prepareRequest();
-				resolvedDateFilter = result?.dateFilter ?? resolvedDateFilter;
-				resolvedRecordId = result?.recordId ?? resolvedRecordId;
+				dateFilter = result?.dateFilter ?? dateFilter;
 			}
 
 			const [reportRes, checkInRes] = await Promise.allSettled([
-				this.#api.getDailyReport({ userId, dateFilter: resolvedDateFilter, recordId: resolvedRecordId }),
-				this.#api.getManualCheckInCount(),
+				api.getDailyReport({ dateFilter }),
+				api.getManualCheckInCount(),
 			]);
 
-			if (!isSuccess(reportRes) || !reportRes.value)
+			if (!isSuccess(reportRes))
 			{
-				console.error('DailyReportBox: getDailyReport failed', reportRes.reason ?? 'no data');
-
 				return null;
 			}
 

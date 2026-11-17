@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, im_v2_component_elements_button, main_core, im_v2_component_elements_avatar, im_v2_provider_service_chat, ui_entitySelector, im_v2_application_core, im_v2_lib_feature, im_v2_const, im_v2_component_elements_hint, im_v2_component_elements_toggle, im_v2_component_elements_autoDelete, im_v2_component_animation, ui_forms, im_v2_component_elements_dropdown) {
+(function (exports, im_v2_component_elements_button, main_core, im_v2_component_elements_avatar, im_v2_provider_service_chat, ui_entitySelector, im_v2_application_core, im_v2_lib_feature, im_v2_const, im_v2_component_elements_hint, im_v2_component_elements_toggle, im_v2_component_elements_autoDelete, im_v2_component_animation, ui_forms, im_v2_component_elements_dropdown, im_v2_lib_access, im_v2_lib_utils) {
 	'use strict';
 
 	// @vue/component
@@ -19,6 +19,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			createButtonTitle: {
 				type: String,
 				required: true
+			},
+			createButtonDisabled: {
+				type: Boolean,
+				default: false
 			},
 			createButtonColorScheme: {
 				type: [Object, null],
@@ -44,7 +48,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:customColorScheme="createButtonColorScheme"
 				:text="createButtonTitle"
 				:isLoading="isCreating"
-				:isDisabled="isCreating"
+				:isDisabled="isCreating || createButtonDisabled"
 				@click="$emit('create')"
 				class="bx-im-chat-forms-button-panel__create-button"
 			/>
@@ -394,6 +398,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			placeholder: {
 				type: String,
 				required: true
+			},
+			maxLength: {
+				type: [Number, null],
+				default: null
 			}
 		},
 		emits: ['update:modelValue'],
@@ -411,6 +419,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:value="modelValue"
 				:placeholder="placeholder"
 				@input="onInput"
+				:maxlength="maxLength"
 				class="bx-im-chat-forms-title-input__input"
 				ref="titleInput"
 			/>
@@ -460,7 +469,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		methods: {
 			onChangeAutoDeleteState() {
 				if (!this.isFeatureEnabled) {
-					im_v2_lib_feature.FeatureManager.messagesAutoDelete.openFeatureSlider();
+					im_v2_lib_feature.TariffManager.messagesAutoDelete.openFeatureSlider();
 					return;
 				}
 				if (this.isEnabled) {
@@ -727,32 +736,61 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	};
 
 	// @vue/component
-	const UserSelector = {
-		name: 'UserSelector',
-		components: {
-			ChatHint: im_v2_component_elements_hint.ChatHint
-		},
+	const ManagersSelector = {
 		props: {
-			title: {
-				type: String,
+			managerIds: {
+				type: Array,
 				required: true
-			},
-			hintText: {
-				type: String,
-				required: false,
-				default: ''
+			}
+		},
+		emits: ['managersChange'],
+		computed: {
+			currentUserId() {
+				return im_v2_application_core.Core.getUserId();
+			}
+		},
+		created() {
+			const preselectedItems = this.managerIds.map(userId => {
+				return [im_v2_const.SelectorEntity.user, userId];
+			});
+			this.membersSelector = new ui_entitySelector.TagSelector({
+				maxHeight: 99,
+				placeholder: '',
+				addButtonCaption: this.loc('IM_CREATE_CHAT_RIGHTS_SECTION_ADD_MANAGERS'),
+				addButtonCaptionMore: this.loc('IM_CREATE_CHAT_RIGHTS_SECTION_ADD_MANAGERS'),
+				showCreateButton: false,
+				dialogOptions: {
+					enableSearch: false,
+					context: 'IM_CHAT_CREATE',
+					entities: [{
+						id: im_v2_const.SelectorEntity.user
+					}, {
+						id: im_v2_const.SelectorEntity.department
+					}],
+					preselectedItems
+				},
+				events: {
+					onAfterTagAdd: event => {
+						const selector = event.getTarget();
+						this.$emit('managersChange', selector.getTags().map(tag => tag.id));
+					},
+					onAfterTagRemove: event => {
+						const selector = event.getTarget();
+						this.$emit('managersChange', selector.getTags().map(tag => tag.id));
+					}
+				}
+			});
+		},
+		mounted() {
+			this.membersSelector.renderTo(this.$refs.managers);
+		},
+		methods: {
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
 		},
 		template: `
-		<div class="bx-im-content-create-chat__section_block">
-			<div class="bx-im-content-create-chat__section-header">
-				<div class="bx-im-content-create-chat__section-heading">
-					{{ title }}
-				</div>
-				<ChatHint v-if="hintText" :text="hintText" />
-			</div>
-			<slot></slot>
-		</div>
+		<div class="bx-im-chat-forms-sections-managers__container" ref="managers"></div>
 	`
 	};
 
@@ -814,79 +852,39 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	};
 
 	// @vue/component
-	const ManagersSelector = {
+	const UserSelector = {
+		name: 'UserSelector',
+		components: {
+			ChatHint: im_v2_component_elements_hint.ChatHint
+		},
 		props: {
-			managerIds: {
-				type: Array,
+			title: {
+				type: String,
 				required: true
-			}
-		},
-		emits: ['managersChange'],
-		computed: {
-			currentUserId() {
-				return im_v2_application_core.Core.getUserId();
-			}
-		},
-		created() {
-			const preselectedItems = this.managerIds.map(userId => {
-				return [im_v2_const.SelectorEntity.user, userId];
-			});
-			this.membersSelector = new ui_entitySelector.TagSelector({
-				maxHeight: 99,
-				placeholder: '',
-				addButtonCaption: this.loc('IM_CREATE_CHAT_RIGHTS_SECTION_ADD_MANAGERS'),
-				addButtonCaptionMore: this.loc('IM_CREATE_CHAT_RIGHTS_SECTION_ADD_MANAGERS'),
-				showCreateButton: false,
-				dialogOptions: {
-					enableSearch: false,
-					context: 'IM_CHAT_CREATE',
-					entities: [{
-						id: im_v2_const.SelectorEntity.user
-					}, {
-						id: im_v2_const.SelectorEntity.department
-					}],
-					preselectedItems
-				},
-				events: {
-					onAfterTagAdd: event => {
-						const selector = event.getTarget();
-						this.$emit('managersChange', selector.getTags().map(tag => tag.id));
-					},
-					onAfterTagRemove: event => {
-						const selector = event.getTarget();
-						this.$emit('managersChange', selector.getTags().map(tag => tag.id));
-					}
-				}
-			});
-		},
-		mounted() {
-			this.membersSelector.renderTo(this.$refs.managers);
-		},
-		methods: {
-			loc(phraseCode) {
-				return this.$Bitrix.Loc.getMessage(phraseCode);
+			},
+			hintText: {
+				type: String,
+				required: false,
+				default: ''
 			}
 		},
 		template: `
-		<div class="bx-im-chat-forms-sections-managers__container" ref="managers"></div>
+		<div class="bx-im-content-create-chat__section_block">
+			<div class="bx-im-content-create-chat__section-header">
+				<div class="bx-im-content-create-chat__section-heading">
+					{{ title }}
+				</div>
+				<ChatHint v-if="hintText" :text="hintText" />
+			</div>
+			<slot></slot>
+		</div>
 	`
 	};
 
-	const rightsDropdownItems = [{
-		value: im_v2_const.UserRole.member,
-		text: main_core.Loc.getMessage('IM_CREATE_CHAT_RIGHTS_SECTION_ROLE_MEMBER')
-	}, {
-		value: im_v2_const.UserRole.manager,
-		text: main_core.Loc.getMessage('IM_CREATE_CHAT_RIGHTS_SECTION_ROLE_MANAGER_V2')
-	}, {
-		value: im_v2_const.UserRole.owner,
-		text: main_core.Loc.getMessage('IM_CREATE_CHAT_RIGHTS_SECTION_ROLE_OWNER'),
-		default: true
-	}];
-
 	const BlocksByChatType = {
 		[im_v2_const.ChatType.channel]: new Set([im_v2_const.ChatActionGroup.manageUsersAdd, im_v2_const.ChatActionGroup.manageUsersDelete, im_v2_const.ChatActionGroup.manageMessages]),
-		default: new Set([im_v2_const.ChatActionGroup.manageUsersAdd, im_v2_const.ChatActionGroup.manageUsersDelete, im_v2_const.ChatActionGroup.manageUi, im_v2_const.ChatActionGroup.manageMessages])
+		[im_v2_const.ChatType.videoconf]: new Set([im_v2_const.ChatActionGroup.manageUsersAdd, im_v2_const.ChatActionGroup.manageUsersDelete, im_v2_const.ChatActionGroup.manageUi, im_v2_const.ChatActionGroup.manageMessages]),
+		default: new Set([im_v2_const.ChatActionGroup.manageUsersAdd, im_v2_const.ChatActionGroup.manageUsersDelete, im_v2_const.ChatActionGroup.manageUi, im_v2_const.ChatActionGroup.manageMessages, im_v2_const.ChatActionGroup.manageGuestInvites])
 	};
 	const CanAddUsersCaptionByChatType = {
 		[im_v2_const.ChatType.channel]: main_core.Loc.getMessage('IM_CREATE_CHANNEL_RIGHTS_SECTION_MANAGE_USERS_ADD'),
@@ -925,6 +923,27 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		default: main_core.Loc.getMessage('IM_CREATE_CHAT_MANAGE_SENDING_HINT')
 	};
 
+	const rightsDropdownItems = [{
+		value: im_v2_const.UserRole.member,
+		text: main_core.Loc.getMessage('IM_CREATE_CHAT_RIGHTS_SECTION_ROLE_MEMBER')
+	}, {
+		value: im_v2_const.UserRole.manager,
+		text: main_core.Loc.getMessage('IM_CREATE_CHAT_RIGHTS_SECTION_ROLE_MANAGER_V2')
+	}, {
+		value: im_v2_const.UserRole.owner,
+		text: main_core.Loc.getMessage('IM_CREATE_CHAT_RIGHTS_SECTION_ROLE_OWNER'),
+		default: true
+	}];
+
+	const getDropdownItemsWithDefault = defaultValue => {
+		return rightsDropdownItems.map(item => {
+			return {
+				...item,
+				default: item.value === defaultValue
+			};
+		});
+	};
+
 	// @vue/component
 	const RightsSection = {
 		name: 'RightsSection',
@@ -960,25 +979,42 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				type: String,
 				required: true
 			},
+			manageGuestInvites: {
+				type: String,
+				default: ''
+			},
 			chatType: {
 				type: String,
 				default: im_v2_const.ChatType.chat
 			}
 		},
-		emits: ['ownerChange', 'managersChange', 'manageUsersAddChange', 'manageUsersDeleteChange', 'manageUiChange', 'manageMessagesChange'],
+		emits: ['ownerChange', 'managersChange', 'rightChange'],
 		computed: {
 			PopupType: () => im_v2_const.PopupType,
 			manageUsersAddItems() {
-				return this.prepareDropdownItems(this.manageUsersAdd);
+				return getDropdownItemsWithDefault(this.manageUsersAdd);
 			},
 			manageUsersDeleteItems() {
-				return this.prepareDropdownItems(this.manageUsersDelete);
+				return getDropdownItemsWithDefault(this.manageUsersDelete);
 			},
 			manageUiItems() {
-				return this.prepareDropdownItems(this.manageUi);
+				return getDropdownItemsWithDefault(this.manageUi);
 			},
 			manageMessagesItems() {
-				return this.prepareDropdownItems(this.manageMessages);
+				return getDropdownItemsWithDefault(this.manageMessages);
+			},
+			manageGuestInvitesItems() {
+				return getDropdownItemsWithDefault(this.manageGuestInvites);
+			},
+			showManageGuestInvitesBlock() {
+				if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isChatWithGuestsAvailable)) {
+					return false;
+				}
+				if (!this.manageGuestInvites) {
+					return false;
+				}
+				const blocksByType = BlocksByChatType[this.chatType] ?? BlocksByChatType.default;
+				return blocksByType.has(im_v2_const.ChatActionGroup.manageGuestInvites);
 			},
 			showManageUiBlock() {
 				const blocksByType = BlocksByChatType[this.chatType] ?? BlocksByChatType.default;
@@ -1013,31 +1049,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		methods: {
-			prepareDropdownItems(defaultValue) {
-				return rightsDropdownItems.map(item => {
-					return {
-						...item,
-						default: item.value === defaultValue
-					};
-				});
-			},
 			onOwnerChange(ownerId) {
 				this.$emit('ownerChange', ownerId);
 			},
 			onManagersChange(managerIds) {
 				this.$emit('managersChange', managerIds);
 			},
-			onManageUsersAddChange(newValue) {
-				this.$emit('manageUsersAddChange', newValue);
-			},
-			onManageUsersDeleteChange(newValue) {
-				this.$emit('manageUsersDeleteChange', newValue);
-			},
-			onManageUiChange(newValue) {
-				this.$emit('manageUiChange', newValue);
-			},
-			onManageMessagesChange(newValue) {
-				this.$emit('manageMessagesChange', newValue);
+			emitRight(name, value) {
+				this.$emit('rightChange', {
+					name,
+					value
+				});
 			},
 			loc(phraseCode, replacements = {}) {
 				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
@@ -1056,14 +1078,22 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:hintText="addUsersHint"
 				:dropdownId="PopupType.createChatManageUsersAddMenu"
 				:dropdownItems="manageUsersAddItems"
-				@itemChange="onManageUsersAddChange"
+				@itemChange="emitRight('manageUsersAdd', $event)"
+			/>
+			<RoleSelector
+				v-if="showManageGuestInvitesBlock"
+				:title="loc('IM_CREATE_CHAT_RIGHTS_SECTION_MANAGE_GUEST_INVITES')"
+				:hintText="loc('IM_CREATE_CHAT_MANAGE_GUEST_INVITES_HINT')"
+				:dropdownId="PopupType.createChatManageGuestInvitesMenu"
+				:dropdownItems="manageGuestInvitesItems"
+				@itemChange="emitRight('manageGuestInvites', $event)"
 			/>
 			<RoleSelector
 				:title="canKickUsersCaption"
 				:hintText="deleteUsersHint"
 				:dropdownId="PopupType.createChatManageUsersDeleteMenu"
 				:dropdownItems="manageUsersDeleteItems"
-				@itemChange="onManageUsersDeleteChange"
+				@itemChange="emitRight('manageUsersDelete', $event)"
 			/>
 			<RoleSelector
 				v-if="showManageUiBlock"
@@ -1071,14 +1101,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:hintText="manageUiHint"
 				:dropdownId="PopupType.createChatManageUiMenu"
 				:dropdownItems="manageUiItems"
-				@itemChange="onManageUiChange"
+				@itemChange="emitRight('manageUi', $event)"
 			/>
 			<RoleSelector
 				:title="canSendCaption"
 				:hintText="sendMessagesHint"
 				:dropdownId="PopupType.createChatManageMessagesMenu"
 				:dropdownItems="manageMessagesItems"
-				@itemChange="onManageMessagesChange"
+				@itemChange="emitRight('manageMessages', $event)"
 			/>
 		</CreateChatSection>
 	`
@@ -1210,10 +1240,73 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	class ChatMemberDiffManager {
+		#initialManagers = [];
+		#initialMembers = [];
+		setInitialManagers(initialManagers) {
+			this.#initialManagers = initialManagers;
+		}
+		setInitialChatMembers(initialMembers) {
+			this.#initialMembers = initialMembers;
+		}
+		getAddedMemberEntities(modifiedEntities) {
+			const originalSet = new Set(this.#initialMembers.map(elem => JSON.stringify(elem)));
+			return modifiedEntities.filter(elem => !originalSet.has(JSON.stringify(elem)));
+		}
+		getDeletedMemberEntities(modifiedEntities) {
+			const modifiedSet = new Set(modifiedEntities.map(elem => JSON.stringify(elem)));
+			return this.#initialMembers.filter(elem => !modifiedSet.has(JSON.stringify(elem)));
+		}
+		getAddedManagers(modifiedArray) {
+			const originalSet = new Set(this.#initialManagers);
+			return modifiedArray.filter(elem => !originalSet.has(elem));
+		}
+		getDeletedManagers(modifiedArray) {
+			const modifiedSet = new Set(modifiedArray);
+			return this.#initialManagers.filter(elem => !modifiedSet.has(elem));
+		}
+	}
+
+	const checkParentAccess = params => {
+		const {
+			memberEntities,
+			managerIds,
+			ownerId,
+			parentChatId
+		} = params;
+		if (hasSelectedDepartments(memberEntities)) {
+			return im_v2_lib_access.ChatAccessManager.askForParentAccess();
+		}
+		const parentDialogId = im_v2_lib_utils.Utils.dialog.buildChatDialogId(parentChatId);
+		const allUserIds = collectChatUserIds({
+			memberEntities,
+			managerIds,
+			ownerId
+		});
+		return im_v2_lib_access.ChatAccessManager.canAddUsersToParent(parentDialogId, allUserIds);
+	};
+	const hasSelectedDepartments = selectorEntities => {
+		return selectorEntities.some(([entityType]) => entityType === im_v2_const.SelectorEntity.department);
+	};
+	const collectChatUserIds = params => {
+		const {
+			memberEntities,
+			managerIds,
+			ownerId
+		} = params;
+		const entityUserIds = getEntityUserIds(memberEntities);
+		const allIds = new Set([...entityUserIds, ...managerIds, ownerId]);
+		return [...allIds].map(id => String(id));
+	};
+	const getEntityUserIds = memberEntities => {
+		return memberEntities.filter(([entityType]) => entityType === im_v2_const.SelectorEntity.user).map(([, userId]) => Number(userId));
+	};
+
 	exports.AppearanceSection = AppearanceSection;
 	exports.AutoDelete = AutoDelete;
 	exports.ButtonPanel = ButtonPanel;
 	exports.ChatAvatar = ChatAvatar;
+	exports.ChatMemberDiffManager = ChatMemberDiffManager;
 	exports.ChatMembersSelector = ChatMembersSelector;
 	exports.ConferenceSection = ConferenceSection;
 	exports.CreateChatExternalSection = CreateChatExternalSection;
@@ -1225,6 +1318,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.SettingsSection = SettingsSection;
 	exports.TextareaInput = TextareaInput;
 	exports.TitleInput = TitleInput;
+	exports.checkParentAccess = checkParentAccess;
 
-})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX.Messenger.v2.Component.Elements, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.UI.EntitySelector, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation, BX, BX.Messenger.v2.Component.Elements);
+})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX.Messenger.v2.Component.Elements, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.UI.EntitySelector, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
 //# sourceMappingURL=registry.bundle.js.map

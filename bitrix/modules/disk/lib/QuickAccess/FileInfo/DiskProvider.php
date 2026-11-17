@@ -5,63 +5,73 @@ declare(strict_types=1);
 namespace Bitrix\Disk\QuickAccess\FileInfo;
 
 use Bitrix\Disk\AttachedObject;
-use Bitrix\Disk\BaseObject;
 use Bitrix\Disk\File;
 use Bitrix\Disk\TypeFile;
+use Bitrix\Disk\Version;
 use Bitrix\Main\NotImplementedException;
+use Bitrix\Main\UI\Viewer\PreviewManager;
+use RuntimeException;
 
 class DiskProvider extends BaseProvider
 {
-	private int $id;
-	private string $name;
+	private ?int $bFileId = null;
+	private File|Version $source;
 
-	/**
-	 * @param BaseObject $file
-	 */
 	protected function __construct(mixed $file)
 	{
-		$this->id = (int)$file->getId();
-		$this->name = $file->getName();
+		if (!$file instanceof File && !$file instanceof Version)
+		{
+			throw new RuntimeException('Unsupported quick access source');
+		}
+
+		$this->source = $file;
 	}
 
 	public static function create(mixed $file): ?static
 	{
-		if (
-			$file instanceof AttachedObject
-			|| $file instanceof BaseObject
-		)
+		if ($file instanceof AttachedObject)
 		{
-			$fileObject = self::extractFileObject($file);
-			if (!$fileObject instanceof File)
-			{
-				return null;
-			}
+			$file = $file->isSpecificVersion() ? $file->getVersion() : $file->getFile();
+		}
 
-			return new static($fileObject);
+		if ($file instanceof Version || $file instanceof File)
+		{
+			return new static($file);
 		}
 
 		return null;
 	}
 
-	public function getId(): int
+	public function getBFileId(): int
 	{
-		return $this->id;
+		if ($this->bFileId === null)
+		{
+			$fileData = $this->source->getFile();
+			if ($fileData === null)
+			{
+				throw new RuntimeException('Failed to get source file data');
+			}
+
+			$this->bFileId = (int)$fileData['ID'];
+		}
+
+		return $this->bFileId;
 	}
 
-	public function getName(): string
+	public function getFileName(): string
 	{
-		return $this->name;
+		return $this->source->getName();
 	}
 
 	/**
 	 * Extract file information for quick access
 	 *
 	 * @return array|null File information or null if extraction failed
+	 * @throws NotImplementedException
 	 */
 	public function getFileInfo(): ?FileInfoDto
 	{
-		$fileObject = File::loadById($this->id);
-		$fileData = $fileObject?->getFile();
+		$fileData = $this->source->getFile();
 		if (
 			!is_array($fileData)
 			|| empty($fileData)
@@ -70,15 +80,9 @@ class DiskProvider extends BaseProvider
 			return null;
 		}
 
-		if (!$this->isMediaFile($fileObject, $fileData))
+		if (!$this->isMediaFile($fileData))
 		{
 			return null;
-		}
-
-		$previewFileData = [];
-		if (TypeFile::isVideo($fileObject))
-		{
-			$previewFileData = $fileObject->getView()->getPreviewData();
 		}
 
 		$fileInfo = $this->getInfoForAccelRedirect($fileData);
@@ -87,55 +91,76 @@ class DiskProvider extends BaseProvider
 			return null;
 		}
 
-		if (!empty($previewFileData) && is_array($previewFileData) && isset($previewFileData['ID']))
+		if ($this->source instanceof File && TypeFile::isVideo($this->getTypeFileSource()))
 		{
-			$fileInfo->preview = $this->getInfoForAccelRedirect($previewFileData);
+			$previewFileData = $this->source->getView()->getPreviewData();
+			if (is_array($previewFileData) && isset($previewFileData['ID']))
+			{
+				$fileInfo->preview = $this->getInfoForAccelRedirect($previewFileData);
+			}
 		}
 
 		return $fileInfo;
 	}
 
-	private static function extractFileObject(AttachedObject|BaseObject $object): ?BaseObject
+	public function getPreviewFileInfo(): ?FileInfoDto
 	{
-		if ($object instanceof AttachedObject)
+		$previewRow = (new PreviewManager())->getFilePreviewEntryByFileId($this->getBFileId());
+		$previewImageId = (int)($previewRow['PREVIEW_IMAGE_ID'] ?? 0);
+		if ($previewImageId <= 0)
 		{
-			if ($object->isSpecificVersion())
-			{
-				return $object->getVersion()?->getObject();
-			}
-
-			return $object->getFile();
+			return null;
 		}
 
-		return $object;
+		$previewFileData = \CFile::getFileArray($previewImageId);
+		if (!is_array($previewFileData))
+		{
+			return null;
+		}
+
+		$fileInfo = $this->getInfoForAccelRedirect($previewFileData);
+
+		return $fileInfo->id > 0 ? $fileInfo : null;
+	}
+
+	public function getSourceId(): string
+	{
+		return $this->source instanceof Version
+			? 'DiskVersion:' . $this->source->getId()
+			: 'DiskFile:' . $this->source->getId();
 	}
 
 	/**
 	 * Check if the object is an image or media file like video/audio
 	 *
-	 * @param File $fileObject
 	 * @param array $fileData File data
 	 * @return bool True if the object is an image or media file, false otherwise
 	 * @throws NotImplementedException
 	 */
-	private function isMediaFile(File $fileObject, array $fileData): bool
+	private function isMediaFile(array $fileData): bool
 	{
-		if (TypeFile::isVideo($fileObject))
+		$typeFileSource = $this->getTypeFileSource();
+		if (TypeFile::isVideo($typeFileSource))
 		{
 			return true;
 		}
 
-		if (TypeFile::isAudio($fileObject))
+		if (TypeFile::isAudio($typeFileSource))
 		{
 			return true;
 		}
 
-		if (!TypeFile::isImage($fileObject))
+		if (!TypeFile::isImage($typeFileSource))
 		{
 			return false;
 		}
 
-		return \CFile::IsImage($fileObject->getName(), $fileData['CONTENT_TYPE']);
+		return \CFile::IsImage($this->getFileName(), $fileData['CONTENT_TYPE']);
+	}
+
+	private function getTypeFileSource(): File|string
+	{
+		return $this->source instanceof File ? $this->source : $this->source->getName();
 	}
 
 	/**

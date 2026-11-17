@@ -29,6 +29,7 @@ const REPLACE_TYPES_MAP = {
 	ReadDataStorageActivity: 'services',
 	DeleteDataStorageActivity: 'services',
 	SetupTemplateActivity: 'services',
+	AiProcessingActivity: 'services',
 
 	IfElseBranchActivity: 'operators',
 	ForEachActivity: 'operators',

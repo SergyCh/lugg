@@ -188,6 +188,11 @@ export class Autostart
 					data.append(`documents[${index}][documentId][${documentIdIndex}]`, value);
 				});
 			}
+
+			if (!Type.isNil(document.categoryId))
+			{
+				data.append(`documents[${index}][categoryId]`, document.categoryId);
+			}
 		});
 
 		if (this.#documents.length === 1 && Type.isStringFilled(this.#signedDocumentType))

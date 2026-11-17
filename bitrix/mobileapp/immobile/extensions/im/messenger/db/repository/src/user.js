@@ -9,6 +9,13 @@ jn.define('im/messenger/db/repository/user', (require, exports, module) => {
 		UserTable,
 	} = require('im/messenger/db/table/user');
 	const { DateHelper, Url } = require('im/messenger/lib/helper');
+	const { Feature } = require('im/messenger/lib/feature');
+	const { Query } = require('im/messenger/db/query-builder/builder');
+	const { UserSchema } = require('im/messenger/db/table-schema');
+	const { getStartWordsSearchCondition } = require('im/messenger/db/helper/start-words');
+	const { getLogger } = require('im/messenger/lib/logger');
+
+	const logger = getLogger('db--user-repository');
 
 	/**
 	 * @class UserRepository
@@ -244,6 +251,11 @@ jn.define('im/messenger/db/repository/user', (require, exports, module) => {
 				result.connector = user.connector;
 			}
 
+			if (Type.isBoolean(user.active))
+			{
+				result.active = user.active;
+			}
+
 			if (Type.isStringFilled(user.last_activity_date))
 			{
 				result.lastActivityDate = DateHelper.cast(user.last_activity_date);
@@ -285,18 +297,58 @@ jn.define('im/messenger/db/repository/user', (require, exports, module) => {
 		}
 
 		/**
+		 * @param {Array<number>} idList
+		 * @return {Promise<void>}
+		 */
+		async deleteByIdList(idList)
+		{
+			if (!Type.isArrayFilled(idList))
+			{
+				return;
+			}
+
+			const ids = idList.map(Number).filter((id) => Number.isInteger(id) && id > 0);
+			if (!Type.isArrayFilled(ids))
+			{
+				return;
+			}
+
+			try
+			{
+				await this.userTable.deleteByIdList(ids);
+			}
+			catch (error)
+			{
+				logger.error(`${this.constructor.name}: userTable.deleteByIdList error: `, error);
+			}
+		}
+
+		/**
 		 * @param {Partial<SearchOptions>} searchOptions
-		 * @returns {Promise<{items: *[]}>}
+		 * @returns {Promise<{items: Array<UsersModelState>}>}
 		 */
 		async searchByText(searchOptions = {})
 		{
 			const {
 				searchText = '',
-				order = 'desc',
 				limit = 25,
 			} = searchOptions;
 
-			return this.userTable.searchByText(searchText, order, limit);
+			if (!Feature.isLocalStorageEnabled || !Type.isStringFilled(searchText))
+			{
+				return { items: [] };
+			}
+
+			const items = await Query.select()
+				.from(UserSchema)
+				.where(
+					getStartWordsSearchCondition([UserSchema.name, UserSchema.workPosition], searchText),
+					UserSchema.active.equal(true),
+				)
+				.limit(limit)
+				.execute();
+
+			return { items };
 		}
 
 		/**

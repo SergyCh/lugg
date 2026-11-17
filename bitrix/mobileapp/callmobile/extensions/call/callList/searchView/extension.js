@@ -13,6 +13,8 @@ jn.define('call/callList/searchView', (require, exports, module) => {
 
 	const IS_IOS_PLATFORM = Application.getPlatform() === 'ios';
 
+	const NOT_FOUND_PADDING_TOP = IS_IOS_PLATFORM ? '30%' : 108;
+
 	class CallListSearchViewComponent extends LayoutComponent
 	{
 		constructor(props)
@@ -42,7 +44,8 @@ jn.define('call/callList/searchView', (require, exports, module) => {
 						style: {
 							flex: 1,
 							alignItems: 'center',
-							justifyContent: 'center',
+							justifyContent: 'flex-start',
+							paddingTop: NOT_FOUND_PADDING_TOP,
 						},
 					}, new LoaderItem({ enable: true, text: '' }))
 					: null;
@@ -92,8 +95,7 @@ jn.define('call/callList/searchView', (require, exports, module) => {
 							right: 0,
 							top: 0,
 							bottom: 0,
-							alignItems: 'center',
-							justifyContent: 'center',
+							paddingTop: NOT_FOUND_PADDING_TOP,
 						},
 					}, new LoaderItem({ enable: true, text: '' }))
 					: null

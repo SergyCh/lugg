@@ -1,6 +1,8 @@
 <?php
+$MESS["DISK_DOCUMENTS_ACT_ACCESS_BY_LINK"] = "Сілтеме арқылы кіру";
 $MESS["DISK_DOCUMENTS_ACT_COPIED_INTERNAL_LINK"] = "Сілтеме буферге көшірілді";
 $MESS["DISK_DOCUMENTS_ACT_COPY_INTERNAL_LINK"] = "Ішкі сілтемені көшіру";
+$MESS["DISK_DOCUMENTS_ACT_COPY_LINK"] = "Сілтемені көшіру";
 $MESS["DISK_DOCUMENTS_ACT_DELETE"] = "Жою";
 $MESS["DISK_DOCUMENTS_ACT_DETAILS"] = "Толығырақ";
 $MESS["DISK_DOCUMENTS_ACT_DOWNLOAD"] = "Жүктеу";

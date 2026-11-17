@@ -3,17 +3,19 @@
 use Bitrix\Disk\Bitrix24Disk\SubscriberManager;
 use Bitrix\Disk\Configuration;
 use Bitrix\Disk\Document\DocumentHandlersManager;
+use Bitrix\Disk\Document\Flipchart\DualMode;
 use Bitrix\Disk\Document\OnlyOffice;
+use Bitrix\Disk\Document\Vibeoffice;
 use Bitrix\Disk\Internal\Entity\CustomServers\OnlyOfficeCustomServer;
 use Bitrix\Disk\Internal\Entity\CustomServers\R7CustomServer;
-use Bitrix\Disk\Internal\Enum\CustomServerTypes;
-use Bitrix\Disk\Internal\Enum\VersionTypes;
 use Bitrix\Disk\Internal\Interface\CustomServerDataRepositoryInterface;
 use Bitrix\Disk\Internal\Repository\BitrixOrmDocumentRestrictionLogRepository;
 use Bitrix\Disk\Internal\Repository\BitrixOrmDocumentSessionRepository;
 use Bitrix\Disk\Internal\Repository\CustomServerDataOptionRepository;
+use Bitrix\Disk\Internal\Repository\ExternalLinkBitrixOrmRepository;
 use Bitrix\Disk\Internal\Repository\Interface\DocumentRestrictionLogRepositoryInterface;
 use Bitrix\Disk\Internal\Repository\Interface\DocumentSessionRepositoryInterface;
+use Bitrix\Disk\Internal\Repository\Interface\ExternalLinkRepositoryInterface;
 use Bitrix\Disk\Internal\Repository\Interface\LimitEncounterCounterRepositoryInterface;
 use Bitrix\Disk\Internal\Repository\LimitEncounterCounterPersistentStorageRepository;
 use Bitrix\Disk\Internal\Service\CustomServerConfig;
@@ -22,6 +24,11 @@ use Bitrix\Disk\Internal\Service\VersionMatcher\Matcher;
 use Bitrix\Disk\Internals\DeletedLogManager;
 use Bitrix\Disk\Internals\DeletionNotifyManager;
 use Bitrix\Disk\Internals\Runtime\StorageRuntimeCache;
+use Bitrix\Disk\QuickAccess;
+use Bitrix\Disk\QuickAccess\Config\ConfigInterface;
+use Bitrix\Disk\QuickAccess\FileInfo\DiskProvider;
+use Bitrix\Disk\QuickAccess\FileInfo\MainProvider;
+use Bitrix\Disk\QuickAccess\FileInfo\ProviderFactory;
 use Bitrix\Disk\RecentlyUsedManager;
 use Bitrix\Disk\Rest\RestManager;
 use Bitrix\Disk\RightsManager;
@@ -36,6 +43,7 @@ $supportedOnlyOfficeVersions = [
 ];
 
 $supportedR7Versions = [
+	'2025.4.*.*',
 	'2025.3.*.*',
 ];
 
@@ -55,6 +63,9 @@ return [
 		'value' => [
 			'disk.onlyofficeConfiguration' => [
 				'className' => OnlyOffice\Configuration::class,
+			],
+			'disk.vibeofficeConfiguration' => [
+				'className' => Vibeoffice\Configuration::class,
 			],
 			'disk.urlManager' => [
 				'className' => UrlManager::class,
@@ -107,6 +118,19 @@ return [
 			DocumentSessionRepositoryInterface::class => [
 				'className' => BitrixOrmDocumentSessionRepository::class,
 			],
+			ConfigInterface::class => [
+				'className' => QuickAccess\Configuration::class,
+			],
+			ProviderFactory::class => [
+				'constructor' => static function() {
+					$providerFactory = new ProviderFactory();
+					$providerFactory->register(DiskProvider::class);
+					$providerFactory->register(MainProvider::class);
+
+
+					return $providerFactory;
+				},
+			],
 			LimitEncounterCounterRepositoryInterface::class => [
 				'className' => LimitEncounterCounterPersistentStorageRepository::class,
 			],
@@ -123,6 +147,12 @@ return [
 						config: Configuration::getVersionMatchers(),
 					);
 				},
+			],
+			ExternalLinkRepositoryInterface::class => [
+				'className' => ExternalLinkBitrixOrmRepository::class,
+			],
+			DualMode\BoardApiServiceFactory::class => [
+				'className' => DualMode\DefaultBoardApiServiceFactory::class,
 			],
 		],
 		'readonly' => true,
@@ -143,7 +173,6 @@ return [
 		'value' => [
 			'client_token_header_lookup' => 'X-Permissions',
 			'api_host' => 'https://flip-backend',
-			'jwt_secret' => 'secret_token',
 			'jwt_ttl' => 30,
 			'app_url' => 'https://flip-backend/app',
 			'save_delta_time' => 30,

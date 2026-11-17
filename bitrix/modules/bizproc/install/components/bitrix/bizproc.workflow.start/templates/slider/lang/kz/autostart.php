@@ -1,5 +1,5 @@
 <?php
-$MESS["BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_DESCRIPTION"] = "Жаңа элемент жасағанда немесе бар элементті өзгерткенде Бизнес-процестер автоматты түрде басталуы мүмкін. Бұл бизнес-процесс қалыптарындағы баптауларға байланысты";
+$MESS["BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_DESCRIPTION"] = "Жаңа элемент жасағанда немесе бар элементті өзгерткенде бизнес-процестер автоматты түрде басталуы мүмкін. Бұл бизнес-процесс үлгілеріндегі баптауларға байланысты";
 $MESS["BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CANCEL"] = "Бас тартпау";
 $MESS["BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CONFIRM"] = "Иә, бас тарту";
 $MESS["BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_DESCRIPTION"] = "Егер сіз өрістерді толтырмасаңыз да, Бизнес-процесс басталады";

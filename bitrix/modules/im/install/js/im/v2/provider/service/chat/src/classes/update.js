@@ -1,17 +1,39 @@
 import { isResizableImage, resizeImage } from 'ui.uploader.core';
 
 import { Core } from 'im.v2.application.core';
-import { RestMethod } from 'im.v2.const';
+import { ParentChatScope, RestMethod } from 'im.v2.const';
 import { Logger } from 'im.v2.lib.logger';
 import { Notifier } from 'im.v2.lib.notifier';
 import { runAction } from 'im.v2.lib.rest';
 import { getChatRoleForUser } from 'im.v2.lib.role-manager';
 import { Utils } from 'im.v2.lib.utils';
 
-import { type ChatUpdateConfig, type CollabUpdateConfig, type GetMemberEntitiesConfig } from '../types/update-chat';
+import { type ChatUpdateConfig, type GetMemberEntitiesConfig, type CollabUpdateConfig } from '../types/update-chat';
 
 export class UpdateService
 {
+	detachToParent(dialogId: string): Promise
+	{
+		return runAction(RestMethod.imV2ChatDetachToParent, {
+			data: { dialogId },
+		}).then(() => {
+			this.#updateParentChatInModels(dialogId, ParentChatScope.topLevel);
+		}).catch(([error]) => {
+			console.error('ChatService: detachToParent error:', error);
+		});
+	}
+
+	attachToParent(dialogId: string, parentChatId: number): Promise
+	{
+		return runAction(RestMethod.imV2ChatAttachToParent, {
+			data: { dialogId, parentChatId },
+		}).then(() => {
+			this.#updateParentChatInModels(dialogId, parentChatId);
+		}).catch(([error]) => {
+			console.error('ChatService: attachToParent error:', error);
+		});
+	}
+
 	async prepareAvatar(avatarFile: File): Promise<File>
 	{
 		if (!isResizableImage(avatarFile))
@@ -131,6 +153,23 @@ export class UpdateService
 
 	#updateChatInModel(dialogId: string, chatConfig: ChatUpdateConfig): Promise
 	{
+		const permissions = {
+			manageUi: chatConfig.manageUi,
+			manageSettings: chatConfig.manageSettings,
+			manageUsersAdd: chatConfig.manageUsersAdd,
+			manageUsersDelete: chatConfig.manageUsersDelete,
+			manageMessages: chatConfig.manageMessages,
+			manageGuestInvites: chatConfig.manageGuestInvites,
+		};
+		// do not pass keys the form did not set: during the deep merge in the model
+		// undefined would overwrite previously stored values (manageGuestInvites/manageSettings)
+		Object.keys(permissions).forEach((key) => {
+			if (permissions[key] === undefined)
+			{
+				delete permissions[key];
+			}
+		});
+
 		return Core.getStore().dispatch('chats/update', {
 			dialogId,
 			fields: {
@@ -138,13 +177,18 @@ export class UpdateService
 				description: chatConfig.description,
 				ownerId: chatConfig.ownerId,
 				role: getChatRoleForUser(chatConfig),
-				permissions: {
-					manageUi: chatConfig.manageUi,
-					manageUsersAdd: chatConfig.manageUsersAdd,
-					manageUsersDelete: chatConfig.manageUsersDelete,
-					manageMessages: chatConfig.manageMessages,
-				},
+				permissions,
 			},
 		});
+	}
+
+	#updateParentChatInModels(dialogId: string, parentChatId: number): void
+	{
+		void Core.getStore().dispatch('chats/update', {
+			dialogId,
+			fields: { parentChatId },
+		});
+
+		void Core.getStore().dispatch('recent/hide', { dialogId });
 	}
 }

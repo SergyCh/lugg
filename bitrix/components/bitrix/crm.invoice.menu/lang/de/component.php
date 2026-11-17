@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["CRM_MODULE_NOT_INSTALLED"] = "Das Modul CRM ist nicht installiert.";
 $MESS["CRM_PERMISSION_DENIED"] = "Zugriff verweigert";
 $MESS["INVOICE_ADD"] = "Rechnung erstellen";
@@ -44,5 +44,5 @@ $MESS["INVOICE_PAYMENT_PUBLIC_LINK_TITLE"] = "Link zur Rechnung";
 $MESS["INVOICE_SHOW"] = "Anzeigen";
 $MESS["INVOICE_SHOW_TITLE"] = "Rechnung anzeigen";
 $MESS["INVOICE_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "Alle Rechnungsfelder exportieren";
+$MESS["INVOICE_STEXPORT_OPTION_EXPORT_PRODUCT_FIELDS"] = "Details für jedes Produktelement exportieren";
 $MESS["INVOICE_STEXPORT_SUMMARY"] = "Es wird eine Exportdatei für Rechnungen erstellt. Export vieler Daten kann einige Zeit in Anspruch nehmen.";
-?>

@@ -13,7 +13,6 @@ const LayoutByRecentType: Record<RecentTypeItem, LayoutType> = {
 	[RecentType.copilot]: Layout.copilot,
 	[RecentType.openChannel]: Layout.channel,
 	[RecentType.collab]: Layout.collab,
-	[RecentType.vibecodeApp]: Layout.vibecodeApp,
 };
 
 export const FolderManager = {

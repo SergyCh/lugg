@@ -12,6 +12,7 @@ use Bitrix\Crm\Component\EntityList\UserField\GridHeaders;
 use Bitrix\Crm\ContactAddress;
 use Bitrix\Crm\EntityAddress;
 use Bitrix\Crm\EntityAddressType;
+use Bitrix\Crm\Filter\RelatedEntity;
 use Bitrix\Crm\Format\AddressFormatter;
 use Bitrix\Crm\Integrity\Volatile;
 use Bitrix\Crm\Service\Container;
@@ -21,6 +22,7 @@ use Bitrix\Crm\Tracking;
 use Bitrix\Crm\WebForm\Manager as WebFormManager;
 use Bitrix\Main;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\Web\Uri;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED!==true)
 {
@@ -817,6 +819,10 @@ if(!$arResult['IS_EXTERNAL_FILTER'])
 	$arFilter += $filterOptions->getFilter($arResult['FILTER']);
 }
 
+$relatedEntitiesParameters = ['filter' => $arFilter];
+RelatedEntity\GridFilterApplier::getDefault()->apply($relatedEntitiesParameters, CCrmOwnerType::Contact);
+$arFilter = $relatedEntitiesParameters['filter'];
+
 $CCrmUserType->PrepareListFilterValues($arResult['FILTER'], $arFilter, $arResult['GRID_ID']);
 
 $USER_FIELD_MANAGER->AdminListAddFilter(CCrmContact::$sUFEntityID, $arFilter);
@@ -986,6 +992,7 @@ foreach ($arFilter as $k => $v)
 		&& $k !== '__JOINS'
 		&& $k !== '__CONDITIONS'
 		&& !str_starts_with($k, 'UF_')
+		&& !str_contains($k, '_UF_')
 		&& preg_match('/^[^\=\%\?\>\<]{1}/', $k) === 1
 		&& $v !== false
 		&& str_ends_with($k, '_numsel') === false
@@ -1723,7 +1730,7 @@ foreach($arResult['CONTACT'] as &$arContact)
 		if ($isInExportMode)
 		{
 			if ($arFile = CFile::GetFileArray($arContact['PHOTO']))
-				$arContact['PHOTO'] = CHTTP::URN2URI($arFile["SRC"]);
+				$arContact['PHOTO'] = (string)(new Uri($arFile["SRC"]))->toAbsolute();
 		}
 		else
 		{

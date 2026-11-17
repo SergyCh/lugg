@@ -1,6 +1,6 @@
 type ApproveButtonProps = {
 	isApproved: boolean;
-	onClick?: () => void;
+	onClick: () => void;
 	userId: number;
 	size?: number;
 	testId?: string;

@@ -42,6 +42,8 @@ final class Converter
 	private bool $isConvertedToMobile = false;
 	private bool $isConvertedToWeb = false;
 	private array $pendingFiles = [];
+	private array $fileFields = [];
+	private int $attemptUserId = 0;
 
 	public function __construct(array $properties, ?array $documentId, array $values = [])
 	{
@@ -74,6 +76,40 @@ final class Converter
 		return $this;
 	}
 
+	public function beginAttempt(int $userId): self
+	{
+		$this->attemptUserId = $userId;
+
+		return $this;
+	}
+
+	public function acceptAttempt(): void
+	{
+		foreach ($this->fileFields as $field)
+		{
+			$field->acceptAttempt();
+		}
+	}
+
+	public function completeAttempt(): void
+	{
+		foreach ($this->fileFields as $field)
+		{
+			$field->completeAttempt();
+		}
+	}
+
+	public function compensateAttempt(): \Bitrix\Main\Result
+	{
+		$result = new \Bitrix\Main\Result();
+		foreach ($this->fileFields as $field)
+		{
+			$result->addErrors($field->compensateAttempt()->getErrors());
+		}
+
+		return $result;
+	}
+
 	public function toMobile(): self
 	{
 		if ($this->isConvertedToMobile)
@@ -92,6 +128,15 @@ final class Converter
 			{
 				$value = $field->convertValueToMobile();
 
+				$data = $field->getConfig();
+				$description = $field->getDescription();
+				if ($description !== null)
+				{
+					// `hint` and not `description`: BooleanField already reads `config.description`
+					// with a different meaning — it replaces the rendered value.
+					$data = array_merge($data, ['hint' => $description]);
+				}
+
 				$this->convertedProperties[$id] = [
 					'name' => $field->getName(),
 					'type' => $field->getType(),
@@ -99,7 +144,7 @@ final class Converter
 					'editable' => $field->isEditable(),
 					'required' => $field->isRequired(),
 					'multiple' => $field->isMultiple(),
-					'data' => $field->getConfig(),
+					'data' => $data,
 					'custom' => [
 						'default' => $value,
 					],
@@ -126,7 +171,16 @@ final class Converter
 
 		if (in_array($property['Type'], ['file', 'S:DiskFile'], true))
 		{
+			if ($this->attemptUserId > 0 && isset($this->fileFields[$id]))
+			{
+				return $this->fileFields[$id];
+			}
 			$field = new FileField($property, $value, $documentType);
+			if ($this->attemptUserId > 0)
+			{
+				$field->beginAttempt($this->attemptUserId);
+				$this->fileFields[$id] = $field;
+			}
 			if ($this->documentId !== null)
 			{
 				$field->setDocumentId($this->documentId);

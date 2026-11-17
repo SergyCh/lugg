@@ -171,6 +171,7 @@ export const CatalogItem = {
 				properties = {},
 				returnProperties = [],
 				colorIndex,
+				contentBlockColor = null,
 				icon = DEFAULT_ICON_NAME,
 				hasAuxPorts = false,
 				defaultSettings: {
@@ -212,6 +213,7 @@ export const CatalogItem = {
 					title,
 					type,
 					shouldShowAuxPorts: hasAuxPorts === true,
+					...(contentBlockColor !== null ? { contentBlockColor } : {}),
 					...(frameColorName !== null ? { frameColorName } : {}),
 					...(frameTextAlign !== null ? { frameTextAlign } : {}),
 					...(frameSeparatorPosition !== null ? { frameSeparatorPosition } : {}),

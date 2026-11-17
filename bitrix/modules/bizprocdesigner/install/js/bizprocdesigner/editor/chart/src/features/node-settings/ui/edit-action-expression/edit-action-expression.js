@@ -67,7 +67,7 @@ export const EditActionExpression = {
 			/** @todo Get rid of store usage here */
 			const store = diagramStore();
 
-			return store.getAllBlockAncestors(this.block, this.currentRule.id);
+			return store.getAllBlockAncestors(this.block, this.currentRule.id).map(({ block }) => block);
 		},
 		selectedAction(): ActionDictEntry
 		{

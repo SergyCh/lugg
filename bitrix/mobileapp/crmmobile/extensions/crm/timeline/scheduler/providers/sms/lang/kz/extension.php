@@ -2,9 +2,9 @@
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_ADD_PHONE_TO_CLIENT"] = "Нөмірді қосу";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_CLIENT"] = "Клиенттің нөміріне жіберу";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_CLIENTS_SELECTOR_TITLE"] = "Клиенттің таңдауы";
-$MESS["M_CRM_TIMELINE_SCHEDULER_SMS_CURRENT_TEMPLATE"] = "Таңдалған қалып";
+$MESS["M_CRM_TIMELINE_SCHEDULER_SMS_CURRENT_TEMPLATE"] = "Таңдалған үлгі";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_EMPTY_CLIENT"] = "Клиент жоқ";
-$MESS["M_CRM_TIMELINE_SCHEDULER_SMS_EMPTY_TEMPLATES_LIST"] = "Сіз көрсеткен сервисте хабарлама жіберуге арналған қалыптар жоқ. Басқа қолжетімді сервис таңдалды";
+$MESS["M_CRM_TIMELINE_SCHEDULER_SMS_EMPTY_TEMPLATES_LIST"] = "Сіз көрсеткен сервисте хабарлама жіберуге арналған үлгілер жоқ. Басқа қолжетімді сервис таңдалды";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_NO_CLIENT_TEXT"] = "Элемент карточкасына оралыңыз және хабарлама жіберу үшін клиентті қосыңыз";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_NO_CLIENT_TEXT_COMPANY"] = "Компанияға оралып, СМС жіберу үшін телефонды қосыңыз";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_NO_CLIENT_TEXT_CONTACT"] = "Байланысқа оралып, СМС жіберу үшін телефонды қосыңыз";
@@ -31,4 +31,4 @@ $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_SETTINGS_PHONE"] = "Нөмірден";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_SETTINGS_PROVIDER"] = "СМС-сервис";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_SETTINGS_TITLE"] = "СМС баптаулары";
 $MESS["M_CRM_TIMELINE_SCHEDULER_SMS_SETTINGS_TO_LOGIN_ON_DESKTOP"] = "Веб-нұсқаға өту";
-$MESS["M_CRM_TIMELINE_SCHEDULER_SMS_TEMPLATE_SELECTOR_TITLE"] = "Қалып таңдау";
+$MESS["M_CRM_TIMELINE_SCHEDULER_SMS_TEMPLATE_SELECTOR_TITLE"] = "Үлгі таңдау";

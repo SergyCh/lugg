@@ -62,8 +62,11 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 			 * @param {number} [parentChatId]
 			 * @return {Set<string>}
 			 */
+			/**
+			 * @return {recentModelGetByChatId}
+			 */
 			getIdCollection: (state, getters, rootState, rootGetters) => (tabId, parentChatId = ROOT_PARENT_CHAT_ID) => {
-				const hasSelectedFilter = rootGetters['recentModel/recentFilteredModel/hasSelectedFilter'](tabId);
+				const hasSelectedFilter = rootGetters['recentModel/recentFilteredModel/hasSelectedFilter'](tabId, parentChatId);
 				if (!hasSelectedFilter)
 				{
 					const rawCollection = getSectionSet(state, RecentTabByNavigationTab[tabId], parentChatId);
@@ -71,7 +74,7 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 					return rawCollection ? new Set(rawCollection) : new Set();
 				}
 
-				return rootGetters['recentModel/recentFilteredModel/getIdCollection'](tabId);
+				return rootGetters['recentModel/recentFilteredModel/getIdCollection'](tabId, parentChatId);
 			},
 
 			/**
@@ -289,6 +292,36 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 			},
 
 			/**
+			 * Returns the (parentChatId, recentSection) pairs in which the item is still present,
+			 * scanning the given parentChatIds. Used by hide to decide whether the chat remains
+			 * visible in any section (e.g. task child chats are virtually lifted to top-level,
+			 * so both ROOT_PARENT_CHAT_ID and the chat's own parentChatId must be checked).
+			 *
+			 * @function recentModel/getSectionsContainingItem
+			 * @return {Array<{ parentChatId: number, recentSection: string }>}
+			 */
+			getSectionsContainingItem: (state) => (id, parentChatIds = [ROOT_PARENT_CHAT_ID]) => {
+				const result = [];
+
+				parentChatIds.forEach((parentChatId) => {
+					const sections = state.nestedIdCollection[parentChatId];
+					if (!sections)
+					{
+						return;
+					}
+
+					Object.entries(sections).forEach(([recentSection, set]) => {
+						if (set?.has(id))
+						{
+							result.push({ parentChatId, recentSection });
+						}
+					});
+				});
+
+				return result;
+			},
+
+			/**
 			 * @function recentModel/getCollectionSizeByTabId
 			 * @return {number|null}
 			 */
@@ -340,6 +373,34 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 				}
 
 				return collection.has(dialogId);
+			},
+
+			/**
+			 * @typedef {Function} recentModelHasPinnedItemInSection
+			 * @param {string} recentSection
+			 * @param {number} [parentChatId]
+			 * @return {boolean}
+			 * @alias recentModel/hasPinnedItemInSection
+			 */
+			/**
+			 * @return {recentModelHasPinnedItemInSection}
+			 */
+			hasPinnedItemInSection: (state) => (recentSection, parentChatId = ROOT_PARENT_CHAT_ID) => {
+				const collection = getSectionSet(state, recentSection, parentChatId);
+				if (!collection)
+				{
+					return false;
+				}
+
+				for (const dialogId of collection)
+				{
+					if (state.collection[dialogId]?.pinned)
+					{
+						return true;
+					}
+				}
+
+				return false;
 			},
 
 			/**
@@ -425,21 +486,22 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 			 */
 			syncFilteredIdCollection: async (store, payload) => {
 				const { tabId, parentChatId = ROOT_PARENT_CHAT_ID } = payload;
-				const hasTab = store.getters['recentFilteredModel/hasNavigationTabId'](tabId);
-				const hasSelectedFilter = store.getters['recentFilteredModel/hasSelectedFilter'](tabId);
+				const hasTab = store.getters['recentFilteredModel/hasNavigationTabId'](tabId, parentChatId);
+				const hasSelectedFilter = store.getters['recentFilteredModel/hasSelectedFilter'](tabId, parentChatId);
 				if (!hasTab || !hasSelectedFilter)
 				{
 					return;
 				}
 
 				const baseIds = getSectionSet(store.state, RecentTabByNavigationTab[tabId], parentChatId) || new Set();
-				const currentFilterId = store.getters['recentFilteredModel/getCurrentFilterId'](tabId);
+				const currentFilterId = store.getters['recentFilteredModel/getCurrentFilterId'](tabId, parentChatId);
 				const rootGetters = store.rootGetters;
 				const resolver = filterResolvers[currentFilterId];
 				const filteredIds = resolver ? resolver(tabId, baseIds, rootGetters, parentChatId) : baseIds;
 
 				await store.dispatch('recentFilteredModel/setIdCollection', {
 					tabId,
+					parentChatId,
 					itemIds: [...filteredIds],
 				});
 			},
@@ -579,7 +641,7 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 			 * @param {RecentModelActionParams['recentModel/setFirstPageByRecentSection']} payload
 			 */
 			setFirstPageByRecentSection: async (store, payload) => {
-				const { recentSection, itemList } = payload;
+				const { recentSection, itemList, tabId } = payload;
 				const itemIds = itemList.map((item) => String(item.id || item.dialogId));
 				if (!recentSection)
 				{
@@ -592,9 +654,13 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 				const parentChatId = payload.parentChatId ?? ROOT_PARENT_CHAT_ID;
 				await store.dispatch('set', { itemList, actionName });
 
-				const navTab = NavigationTabByRecentTab[recentSection];
+				// Resolve the filter key by the actual navigation tab id when provided.
+				// recentSection alone is ambiguous: collabCopilot reuses recentSection='copilot'
+				// (shared with the root copilot tab), so reverse-mapping it would point to the
+				// wrong tab and break the accumulate/replace choice when a filter is active.
+				const navTab = tabId ?? NavigationTabByRecentTab[recentSection];
 				const hasActiveFilter = navTab
-					&& store.rootGetters['recentModel/recentFilteredModel/hasSelectedFilter'](navTab);
+					&& store.rootGetters['recentModel/recentFilteredModel/hasSelectedFilter'](navTab, parentChatId);
 				const commitName = hasActiveFilter ? 'setNestedIdCollection' : 'storeNestedIdCollection';
 
 				store.commit(commitName, {
@@ -917,6 +983,18 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 						},
 					});
 				}
+			},
+
+			/**
+			 * @function recentModel/setFromLocalDatabase
+			 * @param {MessengerStore<RecentMessengerModel>} store
+			 * @param {Array<RecentModelState>} payload
+			 */
+			setFromLocalDatabase: (store, payload) => {
+				return store.dispatch('set', {
+					itemList: payload,
+					actionName: 'setFromLocalDatabase',
+				});
 			},
 
 			/**

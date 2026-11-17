@@ -2,7 +2,7 @@
 
 namespace Bitrix\Call\Controller;
 
-use Bitrix\Call\Analytics\FollowUpAnalytics;
+use Bitrix\Call\Analytics\CloudRecordAnalytics;
 use Bitrix\Call\Integration\AI\CallAISettings;
 use Bitrix\Call\Logger\Logger;
 use Bitrix\Main\Engine\AutoWire\ExactParameter;
@@ -16,6 +16,7 @@ use Bitrix\Call\Track\CloudRecordExpectationAgent;
 use Bitrix\Call\DTO\CloudRecordingRequest;
 use Bitrix\Call\DTO\CloudRecordingErrorRequest;
 use Bitrix\Call\DTO\FileInfo;
+use Bitrix\Call\Controller\Filter\UniqueRequestFilter;
 use Bitrix\Call\NotifyService;
 use Bitrix\Call\CallChatMessage;
 use Bitrix\Call\Call\Registry;
@@ -27,8 +28,10 @@ use Bitrix\Im\V2\Chat;
 /**
  * @internal
  */
-class Cloud extends BaseReceiver
+class Cloud extends BaseReceiver implements IdempotentReplayable
 {
+	use IdempotentReplayableTrait;
+
 	public function getAutoWiredParameters(): array
 	{
 		return array_merge([
@@ -49,6 +52,30 @@ class Cloud extends BaseReceiver
 				}
 			),
 		], parent::getAutoWiredParameters());
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public function configureActions(): array
+	{
+		return [
+			'recordingPrepare' => [
+				'+prefilters' => [
+					new UniqueRequestFilter(),
+				],
+			],
+			'recordingReady' => [
+				'+prefilters' => [
+					new UniqueRequestFilter(),
+				],
+			],
+			'recordingError' => [
+				'+prefilters' => [
+					new UniqueRequestFilter(),
+				],
+			],
+		];
 	}
 
 	/**
@@ -77,6 +104,8 @@ class Cloud extends BaseReceiver
 			$this->addError(new Error('Call not found', 'call_not_found'));
 			return null;
 		}
+
+		CloudRecordExpectationAgent::scheduleAgent($call->getId());
 
 		$chat = Chat::getInstance($call->getChatId());
 		if (!$chat || $chat instanceof \Bitrix\Im\V2\Chat\NullChat)
@@ -133,7 +162,7 @@ class Cloud extends BaseReceiver
 			return null;
 		}
 
-		(new FollowUpAnalytics($call))
+		(new CloudRecordAnalytics($call))
 			->sendTelemetry(
 				source: null,
 				status: 'success',
@@ -146,21 +175,22 @@ class Cloud extends BaseReceiver
 		if (!$recordTrack)
 		{
 			$log && $logger->error("Cloud::recordingReadyAction: failed to create record track");
-			(new FollowUpAnalytics($call))
+			(new CloudRecordAnalytics($call))
 				->sendTelemetry(
 					source: null,
-					status: 'success',
+					status: 'error',
+					errorCode: 'track_not_created',
 					event: 'cloud_record_track_not_created'
 				);
 			return null;
 		}
 
 		$log && $logger->info("Cloud::recordingReadyAction: record track created: {$recordTrack->getId()}");
-		(new FollowUpAnalytics($call))
+		(new CloudRecordAnalytics($call))
 			->sendTelemetry(
-				source: null,
+				source: $recordTrack,
 				status: 'success',
-				event: 'cloud_record_track_created_' . $recordTrack->getId()
+				event: 'cloud_record_track_created'
 			);
 
 		$previewTrack = null;
@@ -173,32 +203,14 @@ class Cloud extends BaseReceiver
 			$previewTrack = $this->makeTrack($call, new FileInfo($previewData));
 		}
 
-		if (!$recordingRequest->preview && str_starts_with($recordTrack->getFileMimeType(), 'video/'))
-		{
-			$log && $logger->info("Cloud::recordingReadyAction: make default preview track");
-			$result = TrackService::getInstance()->createDefaultPreview($call->getId());
-			if (!$result->isSuccess())
-			{
-				$log && $logger->error(
-					"Cloud::recordingReadyAction: failed to create preview track -> "
-					. implode("\n", $result->getErrors())
-				);
-				$this->addErrors($result->getErrors());
-			}
-			else
-			{
-				$previewTrack = $result->getData()['track'];
-			}
-		}
-
 		if ($previewTrack)
 		{
 			$log && $logger->info("Cloud::recordingReadyAction: preview track created: {$previewTrack->getId()}");
-			(new FollowUpAnalytics($call))
+			(new CloudRecordAnalytics($call))
 				->sendTelemetry(
-					source: null,
+					source: $previewTrack,
 					status: 'success',
-					event: 'cloud_record_preview_track_created_' . $previewTrack->getId()
+					event: 'cloud_record_track_created'
 				);
 		}
 
@@ -208,11 +220,11 @@ class Cloud extends BaseReceiver
 		if ($previewTrack && !$previewTrack->getDownloaded())
 		{
 			$log && $logger->info("Cloud::recordingReadyAction: start to download preview track");
-			(new FollowUpAnalytics($call))
+			(new CloudRecordAnalytics($call))
 				->sendTelemetry(
-					source: null,
+					source: $previewTrack,
 					status: 'success',
-					event: 'cloud_record_start_download_preview_track_' . $previewTrack->getId()
+					event: 'cloud_record_start_download_track'
 				);
 
 			$result &= $this->downloadTrack($previewTrack);
@@ -222,11 +234,11 @@ class Cloud extends BaseReceiver
 		if (!$recordTrack->getDownloaded())
 		{
 			$log && $logger->info("Cloud::recordingReadyAction: start to download record track");
-			(new FollowUpAnalytics($call))
+			(new CloudRecordAnalytics($call))
 				->sendTelemetry(
-					source: null,
+					source: $recordTrack,
 					status: 'success',
-					event: 'cloud_record_start_download_track_' . $recordTrack->getId()
+					event: 'cloud_record_start_download_track'
 				);
 
 			$result &= $this->downloadTrack($recordTrack);
@@ -243,6 +255,33 @@ class Cloud extends BaseReceiver
 	}
 
 	/**
+	 * Find track by specified parameters
+	 *
+	 * Generic method to search for a track record using dynamic field conditions.
+	 * Builds a query with WHERE clauses based on the provided parameters array.
+	 *
+	 * @param array $params Associative array of field => value pairs for filtering
+	 *                      Example: ['CALL_ID' => 123, 'EXTERNAL_TRACK_ID' => 456]
+	 *                      Example: ['CALL_ID' => 123, 'TYPE' => Track::TYPE_VIDEO_RECORD]
+	 * @return Track|null Track object if found, null otherwise
+	 */
+	private function getTrack(array $params): ?Track
+	{
+		$query = CallTrackTable::query()
+			->setSelect(['*'])
+			->setLimit(1);
+
+		foreach ($params as $field => $value)
+		{
+			$query->where($field, $value);
+		}
+
+		$trackList = $query->exec();
+
+		return $trackList->fetchObject() ?: null;
+	}
+
+	/**
 	 * Create track record in database from file info
 	 *
 	 * @param \Bitrix\Call\Call $call Call instance
@@ -256,19 +295,28 @@ class Cloud extends BaseReceiver
 
 		$log && $logger->info("Cloud::makeTrack: starting. Create {$fileInfo->type} track for call {$call->getId()}");
 
-		$trackList = CallTrackTable::query()
-			->setSelect(['ID'])
-			->where('CALL_ID', $call->getId())
-			->where('TYPE', $fileInfo->type)
-			->setLimit(1)
-			->exec();
-		if ($trackList->getSelectedRowsCount() > 0) {
-			$existingTrack = $trackList->fetch();
-			$log && $logger->info("Cloud::makeTrack: Track already exists: {$existingTrack['ID']}");
-			return CallTrackTable::getById($existingTrack['ID'])->fetchObject();
+		$searchParams = [
+			'CALL_ID' => $call->getId(),
+		];
+		if ($fileInfo->id > 0)
+		{
+			$searchParams['EXTERNAL_TRACK_ID'] = $fileInfo->id;
+		}
+		else
+		{
+			$searchParams['TYPE'] = $fileInfo->type;
 		}
 
-		// Create track record
+		$existingTrack = $this->getTrack($searchParams);
+		if ($existingTrack)
+		{
+			$log && $logger->info("Cloud::makeTrack: Track already exists: {$existingTrack->getId()}");
+			return $existingTrack;
+		}
+
+		// Create new track
+		$log && $logger->info("Cloud::makeTrack: Creating new track");
+
 		$track = (new Track)
 			->setCallId($call->getId())
 			->setExternalTrackId($fileInfo->id)
@@ -303,7 +351,7 @@ class Cloud extends BaseReceiver
 		{
 			$log && $logger->error(
 				"Cloud::makeTrack: failed to save {$fileInfo->type} track for call {$call->getId()} -> "
-				. implode("\n", $saveResult->getErrors())
+				. implode("\n", $saveResult->getErrorMessages())
 			);
 			$this->addErrors($saveResult->getErrors());
 			return null;
@@ -366,8 +414,21 @@ class Cloud extends BaseReceiver
 		$chat = Chat::getInstance($call->getChatId());
 		if ($chat && !($chat instanceof \Bitrix\Im\V2\Chat\NullChat))
 		{
-			$errorText = $recordingError->errorMessage ?: $recordingError->errorCode;
-			$message = CallChatMessage::makeCloudRecordErrorMessage($call, $chat, $errorText);
+			$callId = $call->getId();
+			$showRetryButton =
+				CloudRecordExpectationAgent::hasRetryableTracks($callId)
+				&& !CloudRecordExpectationAgent::hasActiveDownloadAgentsForCall($callId)
+			;
+
+			if ($showRetryButton)
+			{
+				$message = CallChatMessage::makeCloudRecordRetryableErrorMessage($call, $chat);
+			}
+			else
+			{
+				$errorText = $recordingError->errorMessage ?: $recordingError->errorCode;
+				$message = CallChatMessage::makeCloudRecordErrorMessage($call, $chat, $errorText);
+			}
 
 			$sendingConfig = (new SendingConfig())
 				->enableSkipCounterIncrements()

@@ -14,3 +14,4 @@ $MESS["CRM_GRID_HINT_FOR_NOT_VISIBLE_SMART_INVOICE_TITLE"] = "Es gibt Rechnungen
 $MESS["CRM_KANBAN_ACTION_ERROR"] = "Die Aktion kann nicht ausgeführt werden. Aktualisieren Sie die Seite und versuchen Sie es erneut.";
 $MESS["CRM_KANBAN_COLUMN_HIDDEN_SUM"] = "Wert vom Administrator ausgeblendet";
 $MESS["CRM_KANBAN_ITEM_COUNTER_LIMIT_IS_EXCEEDED"] = "Der Zähler ist nicht aktiv, wenn es zu viele fällige Aktivitäten gibt. Sie können diese Aktivitäten auf der Seite Meine Aktivitäten erledigen.";
+$MESS["CRM_KANBAN_MODE_ACTIVITIES_DISABLED"] = "Der Ansichtsmodus \"Aktivitäten\" wurde von Ihrem Bitrix24 Administrator deaktiviert.";

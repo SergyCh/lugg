@@ -60,7 +60,8 @@ jn.define('timeman/work-reports/review/list/src/filter-bar', (require, exports, 
 		}
 
 		setupNavigationButtons = () => {
-			const { parentWidget, hasOtherSubordinates, extraButtons } = this.props;
+			const { parentWidget, hasOtherSubordinates } = this.props;
+
 			const buttons = [];
 
 			if (hasOtherSubordinates)
@@ -79,11 +80,6 @@ jn.define('timeman/work-reports/review/list/src/filter-bar', (require, exports, 
 				accent: this.#isCalendarActive(),
 				callback: this.#handleCalendarClick,
 			});
-
-			if (Array.isArray(extraButtons))
-			{
-				buttons.push(...extraButtons);
-			}
 
 			parentWidget?.setRightButtons?.(buttons);
 		};

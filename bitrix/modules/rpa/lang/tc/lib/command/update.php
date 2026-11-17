@@ -1,4 +1,0 @@
-<?
-$MESS["RPA_COMMAND_ITEM_TASKS_NOT_COMPLETED"] = "無法移動指派，因為它們仍未完成";
-$MESS["RPA_COMMAND_ITEM_USER_HAS_TASKS"] = "必須完成指派";
-?>

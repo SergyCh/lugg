@@ -232,6 +232,7 @@ class AI extends \CModule
 			['CLASS' => 'Bitrix\AI\Engine\Cloud\Dalle', 'CATEGORY' => 'image'],
 			['CLASS' => 'Bitrix\AI\Engine\Cloud\AudioCall', 'CATEGORY' => 'call'],
 			['CLASS' => 'Bitrix\AI\Engine\Cloud\BitrixAudioCall', 'CATEGORY' => 'call'],
+			['CLASS' => 'Bitrix\AI\Engine\Cloud\Bitrix24VL', 'CATEGORY' => 'vision'],
 		];
 
 		if (!in_array(Facade\Portal::getRegion(), ['ru', 'by'], true))
@@ -272,10 +273,9 @@ class AI extends \CModule
 	 */
 	public function installFiles(): bool
 	{
-		$docRoot = $this->getDocumentRoot();
-		CopyDirFiles($docRoot . "/bitrix/modules/ai/install/components", $docRoot . "/bitrix/components", true, true);
-		CopyDirFiles($docRoot . "/bitrix/modules/ai/install/js", $docRoot . "/bitrix/js", true, true);
-		CopyDirFiles($docRoot . "/bitrix/modules/ai/install/activities", $docRoot . "/bitrix/activities", true, true);
+		CopyDirFiles($_SERVER["DOCUMENT_ROOT"] . "/bitrix/modules/ai/install/components", $_SERVER["DOCUMENT_ROOT"] . "/bitrix/components", true, true);
+		CopyDirFiles($_SERVER["DOCUMENT_ROOT"] . "/bitrix/modules/ai/install/js", $_SERVER["DOCUMENT_ROOT"] . "/bitrix/js", true, true);
+		CopyDirFiles($_SERVER["DOCUMENT_ROOT"] . "/bitrix/modules/ai/install/activities", $_SERVER["DOCUMENT_ROOT"] . "/bitrix/activities", true, true);
 
 		return true;
 	}

@@ -21,7 +21,6 @@ export class VideoQualityRange
 	#application: App | null = null;
 	#config: VideoQualityRangeConfig;
 	#disabled: Ref<boolean> = ref(false);
-	#defaultHeight: Ref<number> = ref(0);
 
 	constructor(config: VideoQualityRangeConfig)
 	{
@@ -33,7 +32,6 @@ export class VideoQualityRange
 			onVideoQualityChanged: config.onVideoQualityChanged,
 		};
 
-		this.#defaultHeight.value = config.defaultHeight;
 		this.#disabled.value = Boolean(config.disabled);
 	}
 
@@ -52,7 +50,7 @@ export class VideoQualityRange
 			setup: () => ({
 				title: this.#config.title,
 				videoQualityList: this.#config.videoQualityList,
-				defaultHeight: this.#defaultHeight,
+				defaultHeight: this.#config.defaultHeight,
 				disabled: this.#disabled,
 				handleChange: (value: number) => {
 					this.#config.onVideoQualityChanged?.(value);
@@ -77,11 +75,6 @@ export class VideoQualityRange
 	setDisabled(value: boolean): void
 	{
 		this.#disabled.value = Boolean(value);
-	}
-
-	setDefaultHeight(value: number): void
-	{
-		this.#defaultHeight.value = value;
 	}
 
 	destroy(): void

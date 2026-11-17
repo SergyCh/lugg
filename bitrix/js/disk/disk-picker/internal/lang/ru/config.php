@@ -58,7 +58,8 @@ $MESS['DISK_PICKER_NOTIFY_PARTIAL'] = 'Некоторые файлы прикр�
 $MESS['DISK_PICKER_NOTIFY_CONFIRM_FAILED'] = 'Не удалось подтвердить выбор. Попробуйте ещё раз';
 
 $MESS['DISK_PICKER_PREVIEW_EMPTY_HINT'] = 'Нажмите на файл, чтобы увидеть информацию о нём';
-$MESS['DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI'] = 'Чтобы выбрать несколько файлов, нажмите #SHORTCUT#+#CLICK#';
+$MESS['DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI'] = 'Чтобы выбрать несколько файлов,';
+$MESS['DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI_ACTION'] = 'нажмите';
 $MESS['DISK_PICKER_PREVIEW_MOUSE_CLICK_ARIA'] = 'Клик мышью';
 $MESS['DISK_PICKER_PREVIEW_MULTI_TITLE'] = 'Выбрано файлов: #COUNT#';
 $MESS['DISK_PICKER_PREVIEW_PROP_SIZE'] = 'Размер';

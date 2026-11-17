@@ -2,6 +2,7 @@
  * @module call/callList/fastCallButton
  */
 jn.define('call/callList/fastCallButton', (require, exports, module) => {
+	const { Text2, Text5 } = require('ui-system/typography/text');
 	const { Color } = require('tokens');
 	const { withPressed } = require('utils/color');
 
@@ -36,21 +37,18 @@ jn.define('call/callList/fastCallButton', (require, exports, module) => {
 							flex: 1,
 						},
 					},
-					Text({
+					Text2({
 						text: title,
 						style: {
-							fontSize: 17,
 							fontWeight: '400',
 							color: Color.base1.toHex(),
 							marginBottom: 2,
 						},
 					}),
-					Text({
+					Text5({
 						text: subtitle,
 						style: {
-							fontSize: 13,
 							color: Color.base3.toHex(),
-							lineHeight: 16,
 						},
 					}),
 				),

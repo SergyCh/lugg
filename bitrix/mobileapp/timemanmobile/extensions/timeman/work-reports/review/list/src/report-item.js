@@ -8,7 +8,7 @@ jn.define('timeman/work-reports/review/list/src/report-item', (require, exports,
 	const { createTestIdGenerator } = require('utils/test');
 	const { formatPeriod } = require('timeman/work-reports/utils');
 	const { ApproveButton } = require('timeman/work-reports/ui/approve-button');
-	const { MarkEnum } = require('timeman/work-reports/enum');
+	const { ApproveStatusEnum } = require('timeman/work-reports/enum');
 
 	const REPORT_ITEM_TYPE = 'WorkReportRow';
 
@@ -30,7 +30,6 @@ jn.define('timeman/work-reports/review/list/src/report-item', (require, exports,
 			const { item } = this.props;
 			const report = this.#getReport();
 			const showBorder = Boolean(item.showBorder);
-			const isApproved = MarkEnum.isLiked(report?.mark);
 
 			return View(
 				{
@@ -61,9 +60,9 @@ jn.define('timeman/work-reports/review/list/src/report-item', (require, exports,
 						},
 					}),
 					ApproveButton({
-						isApproved,
-						testId: this.getTestId('approve-button'),
+						testId: this.getTestId('approve-icon'),
 						userId: report?.userId,
+						isApproved: ApproveStatusEnum.isApproved(report?.approve),
 						onClick: () => item.onApproveChange?.(item.id),
 					}),
 				),

@@ -2,26 +2,26 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, im_v2_const, im_v2_lib_analytics, im_v2_provider_service_chat, im_v2_application_core, im_v2_provider_service_recent) {
+(function (exports, im_v2_const, im_v2_lib_logger, im_v2_provider_service_chat, im_v2_application_core, im_v2_provider_service_recent) {
 	'use strict';
 
 	class CopilotChatService {
 		async createChat({
-			roleCode
+			roleCode,
+			parentChatId
 		}) {
 			const chatService = new im_v2_provider_service_chat.ChatService();
 			try {
-				const {
-					newDialogId,
-					newChatId
-				} = await chatService.createChat({
+				const config = {
 					type: im_v2_const.ChatType.copilot,
 					copilotMainRole: roleCode
-				});
-				this.#sendAnalytics({
-					chatId: newChatId,
-					dialogId: newDialogId
-				});
+				};
+				if (parentChatId) {
+					config.parentChatId = parentChatId;
+				}
+				const {
+					newDialogId
+				} = await chatService.createChat(config);
 				await chatService.loadChatWithMessages(newDialogId);
 				return newDialogId;
 			} catch (error) {
@@ -29,18 +29,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				throw error;
 			}
 		}
-		createDefaultChat() {
-			const COPILOT_UNIVERSAL_ROLE = 'copilot_assistant';
+		createDefaultChat(parentChatId) {
 			return this.createChat({
-				roleCode: COPILOT_UNIVERSAL_ROLE
+				roleCode: im_v2_const.CopilotRole.universalCode,
+				parentChatId
 			});
 		}
-		#sendAnalytics({
-			chatId,
-			dialogId
-		}) {
-			im_v2_lib_analytics.Analytics.getInstance().copilot.onCreateChat(chatId);
-			im_v2_lib_analytics.Analytics.getInstance().ignoreNextChatOpen(dialogId);
+		async fetchDraftChat() {
+			try {
+				return await new im_v2_provider_service_chat.ChatService().loadCopilotDraftChat();
+			} catch (error) {
+				im_v2_lib_logger.Logger.warn('CopilotChatService: fetchDraftChat failed', error);
+				throw error;
+			}
 		}
 	}
 

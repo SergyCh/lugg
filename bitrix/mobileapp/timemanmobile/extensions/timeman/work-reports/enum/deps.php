@@ -6,11 +6,8 @@ return [
 		'timeman:work-reports/loc',
 	],
 	'bundle' => [
-		'./src/auto-report/base',
-		'./src/auto-report/in-progress-text',
-		'./src/auto-report/title',
-		'./src/mark',
-		'./src/record-report-type',
+		'./src/approve-status',
 		'./src/report-type',
+		'./src/gpt-report-title',
 	],
 ];

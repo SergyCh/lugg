@@ -17,6 +17,7 @@ import {
 import { useHistory, useHighlightedBlocks, useBlockDiagram } from 'ui.block-diagram';
 import type { MenuItemOptions } from 'ui.vue3.components.menu';
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
+import { useNodeDataInspectorStore } from '../../../shared/stores/node-data-inspector-store';
 import type { Block, BlockId, Port } from '../../../shared/types';
 
 const HIDE_SETTINGS_DELAY = 300;
@@ -30,6 +31,7 @@ export class BlockMediator
 	#commonNodeSettingsStore = null;
 	#complexNodeSettingsStore = null;
 	#blockDiagram = null;
+	#nodeInspectorStore = null;
 	#diagramStore = null;
 	#bufferStore = null;
 	#highlightedBlocks = null;
@@ -71,6 +73,7 @@ export class BlockMediator
 				this.#highlightedBlocks.add(settingsBlockId);
 			}
 		});
+		this.#nodeInspectorStore = useNodeDataInspectorStore();
 	}
 
 	isCurrentBlock(blockId: BlockId): boolean
@@ -155,12 +158,20 @@ export class BlockMediator
 
 			if (block.type === BLOCK_TYPES.COMPLEX && !notReallyComplexBlock.includes(block.activity.Type))
 			{
-				await this.showComplexNodeSettings(block);
+				const isShown = await this.showComplexNodeSettings(block);
+				if (isShown)
+				{
+					this.#nodeInspectorStore.setBlock(block);
+				}
 
 				return;
 			}
 
-			await this.showCommonNodeSettings(block);
+			const isCommonNodeSettingsShown = await this.showCommonNodeSettings(block);
+			if (isCommonNodeSettingsShown)
+			{
+				this.#nodeInspectorStore.setBlock(block);
+			}
 		}
 		finally
 		{
@@ -173,7 +184,7 @@ export class BlockMediator
 		const shouldSwitch = await this.#shouldSwitchToBlock();
 		if (!shouldSwitch)
 		{
-			return;
+			return false;
 		}
 
 		if (!this.#commonNodeSettingsStore.isVisible)
@@ -183,14 +194,16 @@ export class BlockMediator
 		}
 
 		this.#commonNodeSettingsStore.showSettings(block);
+
+		return true;
 	}
 
-	async showComplexNodeSettings(block: Block): void
+	async showComplexNodeSettings(block: Block): Promise<boolean>
 	{
 		const shouldSwitch = await this.#shouldSwitchToBlock();
 		if (!shouldSwitch)
 		{
-			return;
+			return false;
 		}
 
 		if (!this.#complexNodeSettingsStore.isShown)
@@ -201,6 +214,8 @@ export class BlockMediator
 		}
 
 		await this.#complexNodeSettingsStore.fetchNodeSettings(block);
+
+		return true;
 	}
 
 	#areComplexNodeSettingsDirty(block: Block): boolean

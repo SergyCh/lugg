@@ -1,29 +1,20 @@
 import { Type, ajax, Dom, Event } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { ValueSelector } from '../../../entities/common-node-settings';
 import { ref, inject } from 'ui.vue3';
 import { mapActions, mapState } from 'ui.vue3.pinia';
+
 import { diagramStore } from '../../../entities/blocks';
-
-import type {
-	ActivityData,
-	// eslint-disable-next-line no-unused-vars
-	DiagramTemplate,
-	Block, SettingsControls,
-} from '../../../shared/types';
-import { createUniqueId, deepEqual } from '../../../shared/utils';
-import { Loader } from '../../../shared/ui';
-import { usePropertyDialog } from '../../../shared/composables';
-
+import { ValueSelector } from '../../../entities/common-node-settings';
 import {
 	useNodeSettingsStore,
-	// eslint-disable-next-line no-unused-vars
-	type Construction,
-	ActionDictEntry,
-	evaluateActionExpressionDocumentType,
+	evaluateActionExpressionDocumentType, type Construction, type ActionDictEntry,
 } from '../../../entities/node-settings';
-import { editorAPI } from '../../../shared/api';
 import { EVENT_NAMES } from '../../../entities/node-settings/constants/index';
+import { editorAPI } from '../../../shared/api';
+import { usePropertyDialog } from '../../../shared/composables';
+import { type ActivityData, type DiagramTemplate, type Block, type SettingsControls } from '../../../shared/types';
+import { Loader } from '../../../shared/ui';
+import { createUniqueId, deepEqual } from '../../../shared/utils';
 
 type StatusType = $Values<Status>;
 const Status: Record<string, StatusType> = Object.freeze({
@@ -178,7 +169,7 @@ export const EditExtendedAction = {
 		},
 		connectedBlocks(): Array<Block>
 		{
-			return this.store.getAllBlockAncestors(this.block, this.currentRule.id);
+			return this.store.getAllBlockAncestors(this.block, this.currentRule.id).map(({ block }) => block);
 		},
 		isPropertiesDialogDocumentTypeReady(): boolean
 		{
@@ -300,7 +291,7 @@ export const EditExtendedAction = {
 			const compatibleTemplate = [{ Type: 'NodeWorkflowActivity', Children: [], Name: 'Template' }];
 			compatibleTemplate[0].Children.push(
 				activity,
-				...this.store.getAllBlockAncestors(this.block, this.currentRule.id).map((b) => b.activity),
+				...this.store.getAllBlockAncestors(this.block, this.currentRule.id).map(({ block }) => block.activity),
 			);
 
 			try

@@ -2,14 +2,14 @@
 $MESS["ME_AGENDA"] = "Күн тәртібі";
 $MESS["ME_AGENDA_EX"] = "Алдыңғы жиналыстың сұрақтары";
 $MESS["ME_CANCEL"] = "Болдырмау";
-$MESS["ME_CREATE"] = "Жиналыс құру";
+$MESS["ME_CREATE"] = "Жиналыс жасау";
 $MESS["ME_DATE"] = "Күні";
 $MESS["ME_DESCRIPTION"] = "Жиналыс сипаттамасы";
 $MESS["ME_DESCR_TITLE"] = "Жиналыс сипаттамасы";
 $MESS["ME_DURATION"] = "Ұзақтығы";
 $MESS["ME_DURATION_60"] = "минут";
 $MESS["ME_DURATION_3600"] = "сағат";
-$MESS["ME_EDIT_TITLE"] = "Редакциялау";
+$MESS["ME_EDIT_TITLE"] = "Өңдеу";
 $MESS["ME_EMPTY_GROUP"] = "Жоба бойынша жиналыс";
 $MESS["ME_EVENT_NOTIFY"] = "Қатысушылардың растауы/бас тартуы туралы хабарлау";
 $MESS["ME_EVENT_REINVITE"] = "Қатысуға қайта растауды сұрату";

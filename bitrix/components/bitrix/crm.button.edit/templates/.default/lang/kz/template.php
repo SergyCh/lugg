@@ -102,4 +102,4 @@ $MESS["CRM_WEBFORM_EDIT_SHOW_ON_ALL_PAGES"] = "барлық беттерде, м
 $MESS["CRM_WEBFORM_EDIT_SHOW_VIEW"] = "Жалпы көрініс";
 $MESS["CRM_WEBFORM_EDIT_SITE_HELLO_TITLE"] = "Автоматты сәлемдесу";
 $MESS["CRM_WEBFORM_EDIT_SITE_SCRIPT"] = "Кірістіру коды";
-$MESS["CRM_WEBFORM_EDIT_SITE_SCRIPT_TIP"] = "Кодты көшіріп, оны жабылатын &lt;/body&gt; тегтің алдында сайтыңыздың қалып кодына қойыңыз.";
+$MESS["CRM_WEBFORM_EDIT_SITE_SCRIPT_TIP"] = "Кодты көшіріп, оны жабылатын &lt;/body&gt; тегтің алдында сайтыңыздың ұлгі кодына қойыңыз.";

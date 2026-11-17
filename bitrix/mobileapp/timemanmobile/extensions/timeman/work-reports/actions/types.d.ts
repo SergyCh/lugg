@@ -1,5 +1,8 @@
 declare type OpenDiscussChatParams = {
-	reportId: number,
+	userIds: number[],
+	entityId: number,
+	message: string,
+	title: string,
 };
 
 declare type OpenMonthPickerParams = {

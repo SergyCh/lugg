@@ -5,4 +5,4 @@ $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_NAME"] = "Eingehende Nachricht im Kommuni
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_NAME1"] = "Ursprüngliche Nachricht, die der Kunde im Live-Chat geschrieben hat";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_NAME_2"] = "Erste Nachricht im Kommunikationskanal erhalten";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_NODE_DESCRIPTION"] = "Wird ausgelöst, nachdem der Kunde seine erste Nachricht sendet.";
-$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_PROPERTY_CONFIG"] = "Kommunikationskanal auswählen:";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_PROPERTY_CONFIG"] = "Kommunikationskanal auswählen";

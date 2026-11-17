@@ -53,7 +53,6 @@ jn.define('call/calls/bitrix-dev', (require, exports, module) => {
 	const backendPingPeriod = 25000;
 
 	const connectionRestoreTime = 15000;
-
 	class BitrixCallDev
 	{
 		constructor(params)
@@ -82,6 +81,7 @@ jn.define('call/calls/bitrix-dev', (require, exports, module) => {
 			this.microphoneId = params.microphoneId || '';
 
 			this.muted = params.muted === true;
+			this.invitePeriod = params.invitePeriod;
 
 			this.logToken = params.logToken || '';
 			if (callEngine.getLogService() && this.logToken)
@@ -1222,7 +1222,15 @@ jn.define('call/calls/bitrix-dev', (require, exports, module) => {
 
 		__onCallReconnected()
 		{
-			this.eventEmitter.emit(BX.Call.Event.onReconnected);
+			const reconnectedUsers = Object.keys(this.peers)
+				.filter(userId => this.peers[userId] && (this.peers[userId].endpoint || this.peers[userId].ready))
+				.map(userId => ({
+					userId: Number(userId),
+				}));
+
+			this.eventEmitter.emit(BX.Call.Event.onReconnected, [{
+				reconnectedUsers: [reconnectedUsers],
+			}]);
 		}
 
 		onFatalError(error)
@@ -2006,7 +2014,7 @@ jn.define('call/calls/bitrix-dev', (require, exports, module) => {
 			{
 				clearTimeout(this.callingTimeout);
 			}
-			this.callingTimeout = setTimeout(() => this.onInviteTimeout(true), 30000);
+			this.callingTimeout = setTimeout(() => this.onInviteTimeout(true), this.call.invitePeriod);
 			this.updateCalculatedState();
 		}
 

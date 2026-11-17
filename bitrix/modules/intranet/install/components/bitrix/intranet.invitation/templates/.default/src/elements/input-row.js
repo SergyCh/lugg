@@ -1,20 +1,21 @@
 import { Dom, Tag, Type } from 'main.core';
-import { Input } from 'ui.system.input';
 import { ContactsInput } from './inputs/contacts-input';
+import { NameInput } from './inputs/name-input';
+import { LastNameInput } from './inputs/last-name-input';
 
 export type InputRowOptions = {
 	id: number,
-	nameInput: Input;
-	lastNameInput: Input;
 	contactsInput: ContactsInput;
+	nameInput?: NameInput;
+	lastNameInput?: LastNameInput;
 }
 
 export class InputRow
 {
 	#container: HTMLElement;
-	#nameInput: Input;
-	#lastNameInput: Input;
 	#contactsInput: ContactsInput;
+	#nameInput: ?NameInput;
+	#lastNameInput: ?LastNameInput;
 	#id: number;
 
 	constructor(options: InputRowOptions)
@@ -30,8 +31,8 @@ export class InputRow
 		this.#container ??= Tag.render`
 			<div data-test-id="invite-input-row${this.#id}" class="intranet-invite-form-row">
 				${this.#contactsInput.getInput().render()}
-				${this.#nameInput.render()}
-				${this.#lastNameInput.render()}
+				${this.#lastNameInput ? this.#lastNameInput.render() : ''}
+				${this.#nameInput ? this.#nameInput.render() : ''}
 			</div>
 		`;
 
@@ -45,11 +46,7 @@ export class InputRow
 
 	isEmpty(): boolean
 	{
-		return !(
-			this.#contactsInput.getInput().getValue()
-			|| this.#nameInput.getValue()
-			|| this.#lastNameInput.getValue()
-		);
+		return !this.#contactsInput.getInput().getValue();
 	}
 
 	isInvitationRowEmpty(): boolean
@@ -57,13 +54,23 @@ export class InputRow
 		return !Type.isStringFilled(this.getContactsValue());
 	}
 
-	getValue(): Object
+	getValue(): { [key: string]: string }
 	{
-		return {
-			NAME: this.#nameInput.getValue(),
-			LAST_NAME: this.#lastNameInput.getValue(),
-			...this.#contactsInput.getValue(),
-		};
+		const result = this.#contactsInput.getValue();
+		const lastName = this.#lastNameInput?.getValue();
+		const name = this.#nameInput?.getValue();
+
+		if (Type.isStringFilled(lastName))
+		{
+			result.LAST_NAME = lastName;
+		}
+
+		if (Type.isStringFilled(name))
+		{
+			result.NAME = name;
+		}
+
+		return result;
 	}
 
 	getContactsValue(): string
@@ -84,7 +91,7 @@ export class InputRow
 	clear(): void
 	{
 		this.#contactsInput.getInput().setValue('');
-		this.#nameInput.setValue('');
-		this.#lastNameInput.setValue('');
+		this.#lastNameInput?.clear();
+		this.#nameInput?.clear();
 	}
 }

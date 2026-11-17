@@ -1,6 +1,7 @@
 import { mapState, mapWritableState, mapActions } from 'ui.vue3.pinia';
 
-import { PORT_TYPES } from '../../../shared/constants';
+import { SaveSettingsButton, CancelSettingsButton } from '../../../shared/ui';
+import { useNodeDataInspectorStore } from '../../../shared/stores/node-data-inspector-store';
 
 import { diagramStore as useDiagramStore } from '../../../entities/blocks';
 import {
@@ -12,9 +13,9 @@ import { useAppStore } from '../../../entities/app';
 import {
 	EditNodeSettingsForm,
 	AddSettingsItem,
-	CancelSettingsButton,
-	SaveSettingsButton,
 } from '../../../features/node-settings';
+
+import { type Port } from '../../../shared/types';
 
 // @vue/component
 export const NodeSettings = {
@@ -44,7 +45,6 @@ export const NodeSettings = {
 	{
 		...mapActions(useNodeSettingsStore, [
 			'toggleVisibility',
-			'toggleRuleSettingsVisibility',
 			'reset',
 			'setCurrentRule',
 			'deleteRuleSettings',
@@ -63,20 +63,19 @@ export const NodeSettings = {
 		]),
 		...mapActions(useAppStore, [
 			'hideRightPanel',
+			'toggleSettingsRulesPanel',
 		]),
+		...mapActions(useNodeDataInspectorStore, ['resetDataInspector']),
 		onShowConstructions(port: Port): void
 		{
-			this.toggleRuleSettingsVisibility(true);
+			this.toggleSettingsRulesPanel(true);
 			this.setCurrentRule(port);
 		},
 		async deleteRule(ruleId: string): Promise<void>
 		{
 			const connections = [...this.connections];
 			this.deletePort(ruleId);
-			const { outputPortsToAdd, outputPortsToDelete } = this.deleteRuleSettings(ruleId);
-			outputPortsToAdd.forEach(({ portId, title }) => {
-				this.addRulePort(portId, PORT_TYPES.output, title);
-			});
+			const { outputPortsToDelete } = this.deleteRuleSettings(ruleId);
 			outputPortsToDelete.forEach((portId) => {
 				this.deletePort(portId);
 				this.deleteConnectionByBlockIdAndPortId(this.block.id, portId);
@@ -117,6 +116,7 @@ export const NodeSettings = {
 			this.hideRightPanel();
 			this.toggleVisibility(false);
 			this.reset();
+			this.resetDataInspector();
 		},
 		onClose(): void
 		{
@@ -136,6 +136,10 @@ export const NodeSettings = {
 					:block="block"
 					:ports="ports"
 				>
+					<template #data-inspector-toggle>
+						<slot name="data-inspector-toggle" />
+					</template>
+
 					<template #preview="{ port }">
 						<NodeSettingsPreview
 							:port="port"
@@ -170,8 +174,5 @@ export const NodeSettings = {
 				/>
 			</template>
 		</NodeSettingsLayout>
-		<slot
-			v-if="isShown"
-		/>
 	`,
 };

@@ -33,6 +33,7 @@ $MESS["IM_LIB_MENU_UNPIN_MSGVER_1"] = "Lösen";
 $MESS["IM_LIB_MENU_UNREAD"] = "Markieren, um später zu lesen";
 $MESS["IM_LIB_MENU_USER_KICK_FROM_CHAT"] = "Aus Chat entfernen";
 $MESS["IM_LIB_MENU_USER_KICK_FROM_COLLAB"] = "Aus Collab entfernen";
+$MESS["IM_LIB_MENU_USER_KICK_FROM_COLLAB_V2"] = "Aus dem Projekt entfernen";
 $MESS["IM_LIB_MENU_USER_MENTION"] = "Erwähnen";
 $MESS["IM_LIB_MENU_USER_WRITE"] = "Private Nachricht senden";
 $MESS["IM_LIB_MENU_WRITE_V2"] = "Privatnachricht senden";

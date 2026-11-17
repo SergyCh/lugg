@@ -1,4 +1,4 @@
-import { type ChatTypeItem } from 'im.v2.const';
+import { type RecentTypeItem, type ParentChatIdType } from 'im.v2.const';
 
 import { DeleteService } from './classes/delete';
 import { LoadService } from './classes/load';
@@ -56,6 +56,11 @@ export class ChatService
 		return this.#loadService.loadChatWithContext(dialogId, messageId);
 	}
 
+	loadCopilotDraftChat(): Promise<{ dialogId: string, chatId: number }>
+	{
+		return this.#loadService.loadCopilotDraftChat();
+	}
+
 	loadComments(postId: number): Promise
 	{
 		return this.#loadService.loadComments(postId);
@@ -111,19 +116,29 @@ export class ChatService
 		return this.#updateService.changeAvatar(chatId, avatarFile);
 	}
 
-	updateChat(chatId: number, chatConfig: ChatUpdateConfig): Promise<boolean>
-	{
-		return this.#updateService.updateChat(chatId, chatConfig);
-	}
-
 	updateCollab(dialogId: string, collabConfig): Promise<boolean>
 	{
 		return this.#updateService.updateCollab(dialogId, collabConfig);
 	}
 
+	updateChat(chatId: number, chatConfig: ChatUpdateConfig): Promise<boolean>
+	{
+		return this.#updateService.updateChat(chatId, chatConfig);
+	}
+
 	getMemberEntities(chatId: number): Promise<GetMemberEntitiesConfig>
 	{
 		return this.#updateService.getMemberEntities(chatId);
+	}
+
+	detachToParent(dialogId: string)
+	{
+		return this.#updateService.detachToParent(dialogId);
+	}
+
+	attachToParent(dialogId: string, parentChatId: number)
+	{
+		return this.#updateService.attachToParent(dialogId, parentChatId);
 	}
 	// endregion 'update'
 
@@ -176,9 +191,9 @@ export class ChatService
 		this.#readService.readAll();
 	}
 
-	readAllByType(type: ChatTypeItem): void
+	readAllByRecentType(recentType: RecentTypeItem, parentChatId: ParentChatIdType): void
 	{
-		this.#readService.readAllByType(type);
+		this.#readService.readAllByRecentType(recentType, parentChatId);
 	}
 
 	readDialog(dialogId: string): void

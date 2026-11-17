@@ -18,7 +18,7 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 			this.searchAnalyticsSent = false;
 		}
 
-		setupSearch()
+		setupSearch(extraButtons = [])
 		{
 			BX.onViewLoaded(() => {
 				const mainLayout = this.component.layout || layout;
@@ -35,6 +35,7 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 							id: 'search',
 							callback: () => this.openSearch(mainLayout),
 						},
+						...extraButtons,
 					]);
 				}
 			});
@@ -55,6 +56,11 @@ jn.define('call/callList/searchController', (require, exports, module) => {
 			});
 			searchHost.mode = 'layout';
 			searchHost.show(this.searchView);
+
+			searchHost.removeAllListeners('textChanged');
+			searchHost.removeAllListeners('cancel');
+			searchHost.removeAllListeners('hide');
+
 			searchHost.on('textChanged', ({ text }) => this.onSearchTextChanged(text));
 			searchHost.on('cancel', () => this.onSearchCancel());
 			searchHost.on('hide', () => this.onSearchHide());

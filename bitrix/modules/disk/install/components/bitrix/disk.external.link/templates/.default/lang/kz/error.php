@@ -13,3 +13,5 @@ $MESS["DISK_EXT_LINK_DESCRIPTION"] = "Файл жарияланымнан алы
 $MESS["DISK_EXT_LINK_INVALID"] = "Жария сілтеме жарамсыз.";
 $MESS["DISK_EXT_LINK_TEXT"] = "Файл табылмады";
 $MESS["DISK_EXT_LINK_TITLE"] = "Файл табылмады";
+$MESS["DISK_EXT_LINK_DENIED_DESCRIPTION"] = "Сілтеменің мерзімі өткен болуы мүмкін. Оны жіберген адамға хабарласыңыз";
+$MESS["DISK_EXT_LINK_DENIED_TITLE"] = "Құжатқа кіру бұғатталған";

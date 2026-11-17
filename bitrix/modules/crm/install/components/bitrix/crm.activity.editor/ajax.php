@@ -101,6 +101,23 @@ if($action == '')
 
 function GetCrmActivityCommunications($ID)
 {
+	$ID = (int)$ID;
+	if($ID <= 0)
+	{
+		return array('ERROR' => 'Invalid data');
+	}
+
+	$activity = CCrmActivity::GetByID($ID, false);
+	if(!$activity)
+	{
+		return array('ERROR' => 'Activity not found!');
+	}
+
+	if(!CheckCrmActivityItemReadPermission($activity))
+	{
+		return array('ERROR' => GetMessage('CRM_PERMISSION_DENIED'));
+	}
+
 	$communications = CCrmActivity::GetCommunications($ID);
 	$communicationData = array();
 	if(is_array($communications))
@@ -135,8 +152,55 @@ function GetCrmActivityCommunications($ID)
 		)
 	);
 }
+function CheckCrmActivityItemReadPermission($activity, $userPermissions = null)
+{
+	$ID = isset($activity['ID']) ? (int)$activity['ID'] : 0;
+	if($ID <= 0)
+	{
+		return false;
+	}
+
+	$bindings = CCrmActivity::GetBindings($ID);
+	if(is_array($bindings) && !empty($bindings))
+	{
+		foreach($bindings as $binding)
+		{
+			if(CCrmActivity::CheckReadPermission($binding['OWNER_TYPE_ID'], $binding['OWNER_ID'], $userPermissions))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	$ownerTypeID = isset($activity['OWNER_TYPE_ID']) ? (int)$activity['OWNER_TYPE_ID'] : CCrmOwnerType::Undefined;
+	$ownerID = isset($activity['OWNER_ID']) ? (int)$activity['OWNER_ID'] : 0;
+
+	return $ownerID > 0
+		&& CCrmOwnerType::IsDefined($ownerTypeID)
+		&& CCrmActivity::CheckReadPermission($ownerTypeID, $ownerID, $userPermissions)
+	;
+}
 function GetCrmActivityCommunicationsPage($ID, $pageSize, $pageNumber)
 {
+	$ID = (int)$ID;
+	if($ID <= 0)
+	{
+		return array('ERROR' => 'Invalid data');
+	}
+
+	$activity = CCrmActivity::GetByID($ID, false);
+	if(!$activity)
+	{
+		return array('ERROR' => 'Activity not found!');
+	}
+
+	if(!CheckCrmActivityItemReadPermission($activity))
+	{
+		return array('ERROR' => GetMessage('CRM_PERMISSION_DENIED'));
+	}
+
 	$dbRes = CCrmActivity::GetCommunicationList(
 		array('ID' => 'ASC'),
 		array('ACTIVITY_ID' => $ID),
@@ -866,6 +930,12 @@ if($action == 'DELETE')
 		__CrmActivityEditorEndResponse(array('ERROR' => 'Provider not found!'));
 	}
 
+	$userPermissions = CCrmPerms::GetCurrentUserPermissions();
+	if(!CCrmActivity::CheckItemDeletePermission($arActivity, $userPermissions))
+	{
+		__CrmActivityEditorEndResponse(array('ERROR' => GetMessage('CRM_PERMISSION_DENIED')));
+	}
+
 	$ownerTypeName = isset($_POST['OWNER_TYPE'])? mb_strtoupper(strval($_POST['OWNER_TYPE'])) : '';
 	if($provider::checkOwner() && !isset($ownerTypeName[0]))
 	{
@@ -1107,6 +1177,12 @@ elseif($action == 'SET_PRIORITY')
 		__CrmActivityEditorEndResponse(array('ERROR' => 'Activity not found!'));
 	}
 
+	$userPermissions = CCrmPerms::GetCurrentUserPermissions();
+	if(!CCrmActivity::CheckItemUpdatePermission($arActivity, $userPermissions))
+	{
+		__CrmActivityEditorEndResponse(array('ERROR' => GetMessage('CRM_PERMISSION_DENIED')));
+	}
+
 	$ownerTypeName = isset($_POST['OWNER_TYPE'])? mb_strtoupper(strval($_POST['OWNER_TYPE'])) : '';
 	if(!isset($ownerTypeName[0]))
 	{
@@ -1166,6 +1242,12 @@ elseif($action == 'SAVE_ACTIVITY')
 		if(!$arActivity)
 		{
 			__CrmActivityEditorEndResponse(array('ERROR'=>'IS NOT EXISTS!'));
+		}
+
+		$userPermissions = CCrmPerms::GetCurrentUserPermissions();
+		if(!CCrmActivity::CheckItemUpdatePermission($arActivity, $userPermissions))
+		{
+			__CrmActivityEditorEndResponse(array('ERROR' => GetMessage('CRM_PERMISSION_DENIED')));
 		}
 	}
 
@@ -1617,6 +1699,21 @@ elseif($action == 'SAVE_EMAIL')
 
 	$ID = isset($data['ID']) ? (int)$data['ID'] : 0;
 	$isNew = $ID <= 0;
+	$arActivity = null;
+	if(!$isNew)
+	{
+		$arActivity = CCrmActivity::GetByID($ID, false);
+		if(!$arActivity)
+		{
+			__CrmActivityEditorEndResponse(['ERROR' => 'Activity not found!']);
+		}
+
+		$userPermissions = CCrmPerms::GetCurrentUserPermissions();
+		if(!CCrmActivity::CheckItemUpdatePermission($arActivity, $userPermissions))
+		{
+			__CrmActivityEditorEndResponse(['ERROR' => GetMessage('CRM_PERMISSION_DENIED')]);
+		}
+	}
 
 	$userID = $curUser->GetID();
 	$responsibleId = (int) $userID;
@@ -2244,6 +2341,16 @@ elseif($action == 'SAVE_EMAIL')
 	}
 
 	$parentId = isset($data['REPLIED_ID']) ? (int) $data['REPLIED_ID'] : 0;
+	$parentActivity = null;
+	if ($parentId > 0)
+	{
+		$parentActivity = CCrmActivity::GetByID($parentId, false);
+		if (!$parentActivity || !CheckCrmActivityItemReadPermission($parentActivity))
+		{
+			__CrmActivityEditorEndResponse(array('ERROR' => GetMessage('CRM_PERMISSION_DENIED')));
+		}
+	}
+
 	if ($parentId > 0 && !$dealBinded)
 	{
 		$parentBindings = CCrmActivity::getBindings($parentId);
@@ -2341,7 +2448,12 @@ elseif($action == 'SAVE_EMAIL')
 			$forwardedID = isset($data['FORWARDED_ID']) ? intval($data['FORWARDED_ID']) : 0;
 			if($forwardedID > 0)
 			{
-				$arForwardedFields = CCrmActivity::GetByID($forwardedID);
+				$arForwardedFields = CCrmActivity::GetByID($forwardedID, false);
+				if(!$arForwardedFields || !CheckCrmActivityItemReadPermission($arForwardedFields))
+				{
+					__CrmActivityEditorEndResponse(array('ERROR' => GetMessage('CRM_PERMISSION_DENIED')));
+				}
+
 				if($arForwardedFields)
 				{
 					CCrmActivity::PrepareStorageElementIDs($arForwardedFields);
@@ -2415,6 +2527,15 @@ elseif($action == 'SAVE_EMAIL')
 
 				if ($storageElementsActivityId > 0)
 				{
+					$storageElementsActivity = $storageElementsActivityId === $parentId
+						? $parentActivity
+						: CCrmActivity::GetByID($storageElementsActivityId, false)
+					;
+					if(!$storageElementsActivity || !CheckCrmActivityItemReadPermission($storageElementsActivity))
+					{
+						__CrmActivityEditorEndResponse(array('ERROR' => GetMessage('CRM_PERMISSION_DENIED')));
+					}
+
 					$filesToCheck = FileUserType::getItemsInfo($data['__diskfiles']);
 					foreach ($filesToCheck as $file)
 					{

@@ -9,13 +9,18 @@ return [
 		'apptheme',
 		'in-app-url',
 		'loc',
-		'rest',
 		'haptics',
 		'event-emitter',
 		'notify-manager',
 		'toast',
 		'tokens',
 		'qrauth',
+		// BX.ajax appears only for whoever requires rest; the screen completes and delegates tasks with it
+		'rest', // @keep
+		'require-lazy',
+		'type',
+		'ui-system/typography/heading',
+		'ui-system/typography/text',
 
 		'utils/file',
 		'utils/function',
@@ -26,6 +31,7 @@ return [
 		'layout/ui/fields/focus-manager',
 		'selector/widget/factory',
 
+		'bizproc:helper/network-error',
 		'bizproc:workflow/comments',
 		'bizproc:task/task-constants',
 		'bizproc:task/buttons',

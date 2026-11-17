@@ -87,6 +87,20 @@ function resolveRoutePadding(routing: ConnectionRoutingParams | null): number
 }
 
 /**
+ * Both ends of the connection resolve to a block of the model. This is the admission rule of
+ * the connection index — a connection failing it has no route to draw — so every other set of
+ * connections shown on the canvas is held to the same rule.
+ */
+export function hasBothEndpointsInModel(
+	connection: DiagramConnection,
+	getBlockById: GetBlockById,
+): boolean
+{
+	return getBlockById(connection.sourceBlockId) !== null
+		&& getBlockById(connection.targetBlockId) !== null;
+}
+
+/**
  * ALG-02: box of a connection = union of its endpoint block boxes (taken from the
  * MODEL position/dimensions), expanded by the routing padding. When routing params are
  * given the padding follows the real geometry; otherwise it falls back to the safe
@@ -99,13 +113,13 @@ export function computeConnectionBBox(
 	routing: ConnectionRoutingParams | null = null,
 ): BBox | null
 {
-	const src = getBlockById(connection.sourceBlockId);
-	const tgt = getBlockById(connection.targetBlockId);
-
-	if (src === null || tgt === null)
+	if (!hasBothEndpointsInModel(connection, getBlockById))
 	{
 		return null;
 	}
+
+	const src = getBlockById(connection.sourceBlockId);
+	const tgt = getBlockById(connection.targetBlockId);
 
 	const srcPosition = toValue(src.position);
 	const srcDimensions = toValue(src.dimensions);

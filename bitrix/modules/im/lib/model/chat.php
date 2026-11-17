@@ -2,6 +2,7 @@
 namespace Bitrix\Im\Model;
 
 use Bitrix\Im\Internals\ChatIndex;
+use Bitrix\Im\V2\Common\UpdateByFilterTrait;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Sync;
 use Bitrix\Main\DB\SqlQueryException;
@@ -57,6 +58,8 @@ use Bitrix\Im\Text;
 
 class ChatTable extends Entity\DataManager
 {
+	use UpdateByFilterTrait;
+
 	public static function getFilePath()
 	{
 		return __FILE__;
@@ -238,7 +241,7 @@ class ChatTable extends Entity\DataManager
 		);
 	}
 
-	public static function withRelation(Query $query, ?int $userId): void
+	public static function withRelation(Query $query, ?int $userId, string $joinType = Join::TYPE_LEFT): void
 	{
 		$join = Join::on('this.ID', 'ref.CHAT_ID');
 		if ($userId !== null)
@@ -251,7 +254,26 @@ class ChatTable extends Entity\DataManager
 				'RELATION',
 				RelationTable::class,
 				$join,
-				['join_type' => Join::TYPE_LEFT]
+				['join_type' => $joinType]
+			)
+		);
+	}
+
+	/**
+	 * Joins the user's recent row so callers can tell whether a chat is present in the user's recent
+	 * list (select RECENT.ITEM_CID). With the default LEFT join it is null when the chat is absent
+	 * from recent (hidden); pass Join::TYPE_INNER to keep only chats that are present in recent.
+	 * Membership is a separate concern handled by withRelation().
+	 */
+	public static function withRecent(Query $query, int $userId, string $joinType = Join::TYPE_LEFT): void
+	{
+		$query->registerRuntimeField(
+			'RECENT',
+			new Reference(
+				'RECENT',
+				RecentTable::class,
+				Join::on('this.ID', 'ref.ITEM_CID')->where('ref.USER_ID', $userId),
+				['join_type' => $joinType]
 			)
 		);
 	}
@@ -271,6 +293,7 @@ class ChatTable extends Entity\DataManager
 		}
 
 		$chatId = (int)$event->getParameter("id")['ID'];
+
 		if (static::needCacheInvalidate($fields))
 		{
 			Chat::cleanCache($chatId);
@@ -279,6 +302,11 @@ class ChatTable extends Entity\DataManager
 		{
 			Chat::updateStateAfterOrmEvent($chatId, $fields);
 			Chat::cleanCache($chatId, false);
+		}
+		else
+		{
+			$scalarFields = array_filter($fields, static fn ($field): bool => is_scalar($field));
+			Chat::updateStateAfterOrmEvent($chatId, $scalarFields);
 		}
 
 		Sync\Logger::getInstance()->add(
@@ -395,6 +423,7 @@ class ChatTable extends Entity\DataManager
 			'MANAGE_UI',
 			'MANAGE_SETTINGS',
 			'CAN_POST',
+			'PARENT_ID',
 		];
 
 		return !empty(array_intersect($cacheUpdatingFields, array_keys($updatedFields)));

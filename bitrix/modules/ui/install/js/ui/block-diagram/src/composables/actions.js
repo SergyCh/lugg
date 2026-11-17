@@ -1,10 +1,31 @@
 import { toValue, markRaw } from 'ui.vue3';
 import { Type } from 'main.core';
 import { PORT_POSITION } from '../constants';
-import { commandToArray, promiseWithResolvers, getCanvasRect } from '../utils';
+import {
+	commandToArray,
+	promiseWithResolvers,
+	getCanvasRect,
+	getOwnRecord,
+	snapValueToGrid,
+	snapPointToGrid,
+	clampZoom,
+} from '../utils';
 import { useAutoScroll } from './autoscroll';
 import { type HandlerOptions } from './history';
-import { type DiagramBlockId, type DiagramBlock, type DiagramConnectionId, type DiagramConnection, type DiagramAddConnection, type DiagramPortId, type Point } from '../types';
+import {
+	type DiagramBlockId,
+	type DiagramBlock,
+	type DiagramConnectionId,
+	type DiagramConnection,
+	type DiagramAddConnection,
+	type DiagramPortId,
+	type DiagramConnectionPreview,
+	type DiagramConnectionRouteHit,
+	type DiagramConnectionOffset,
+	type DiagramConnectionsOffsetMap,
+	type Point,
+	type Rect,
+} from '../types';
 
 export type UseActions = {
 	setState: () => void,
@@ -13,6 +34,9 @@ export type UseActions = {
 	setUnmountedPorts: (newBlocks: DiagramBlock[], oldBlocks: DiagramBlock[]) => void,
 	portMounted: (blockId: DiagramBlockId, portId: DiagramPortId) => void,
 	setConnectionsOffsets: (connections: DiagramConnection[]) => void,
+	findConnectionRouteHits: (rect: Rect) => DiagramConnectionRouteHit[],
+	showConnectionPreview: (preview: DiagramConnectionPreview) => void,
+	clearConnectionPreview: (expectedActivationKey?: string | null) => void,
 	setHistoryBlocksCurrentState: (blocks: DiagramBlock[]) => void,
 	setHistoryConnectionsCurrentState: (connections: DiagramConnection[]) => void,
 	isExistConnection: (connection: DiagramConnection) => boolean,
@@ -21,30 +45,188 @@ export type UseActions = {
 	deleteConnectionById: (connectionId: DiagramConnectionId) => void,
 	addBlock: (block: DiagramBlock) => void,
 	addBlocks: (...blocks: DiagramBlock[]) => void,
+	replaceBlocks: (blocks: DiagramBlock[]) => void,
 	updateBlockPositionByIndex: (index: number, x: number, y: number) => void,
 	updateBlock: (newBlock: DiagramBlock) => void,
+	rollbackBlockUpdate: (attemptedBlock: DiagramBlock | null, actualBlock: DiagramBlock | null) => void,
 	deleteBlockById: (blockId: DiagramBlockId) => void,
 	transformEventToPoint: (point: { clientX: number, clientY: number }) => Point,
 	setMovingBlock: (block: DiagramBlock) => void,
 	updateMovingBlockPosition: (x: number, y: number) => void,
 	resetMovingBlock: () => void,
+	setHoveredBlock: (blockId: DiagramBlockId) => void,
+	resetHoveredBlock: () => void,
+	setGestureBlocks: (blockIds: DiagramBlockId[]) => void,
+	resetGestureBlocks: () => void,
+	setGestureElevated: (isElevated: boolean) => void,
+	resetGestureElevated: () => void,
+	setGroupDragOffset: (offset: Point) => void,
+	resetGroupDragOffset: () => void,
 	setHistoryHandlers: (HandlerOptions) => void,
 	setPortOffsetByBlockId: (blockId: string, offsets: { x: number, y: number }) => void;
+	touchPortsGeometry: () => void;
+	translateBlockGeometry: (blockId: DiagramBlockId, offset: Point) => void;
+	translateBlocksGeometry: (offsets: Map<DiagramBlockId, Point>) => void;
 	purgeBlockGeometry: (blockId: DiagramBlockId) => void;
 	purgeBlockGeometryExcept: (keepBlockIds: DiagramBlockId[]) => void;
+	snapValue: (value: number, isSnapRequested?: boolean) => number;
+	snapPoint: (point: Point, isSnapRequested?: boolean) => Point;
+	panCamera: (dx: number, dy: number) => void;
 };
+
+export function createConnectionsOffsetMap(
+	connections: DiagramConnection[],
+	connectionOffset: number,
+	connectionBendOffset: number,
+): DiagramConnectionsOffsetMap
+{
+	const connectionsOffsetMap = Object.create(null);
+	const connectionsCountMap = Object.create(null);
+	const getPortOffsets = (
+		blockId: DiagramBlockId,
+		portId: DiagramPortId,
+	): { [DiagramConnectionId]: DiagramConnectionOffset } => {
+		if (!(blockId in connectionsOffsetMap))
+		{
+			connectionsOffsetMap[blockId] = Object.create(null);
+			connectionsCountMap[blockId] = Object.create(null);
+		}
+
+		if (!(portId in connectionsOffsetMap[blockId]))
+		{
+			connectionsOffsetMap[blockId][portId] = Object.create(null);
+			connectionsCountMap[blockId][portId] = 0;
+		}
+
+		return connectionsOffsetMap[blockId][portId];
+	};
+
+	connections.forEach((connection) => {
+		const {
+			id,
+			sourceBlockId,
+			sourcePortId,
+			targetBlockId,
+			targetPortId,
+		} = connection;
+		const sourcePortOffsets = getPortOffsets(sourceBlockId, sourcePortId);
+		const targetPortOffsets = getPortOffsets(targetBlockId, targetPortId);
+		const sourceConnectionExists = id in sourcePortOffsets;
+		const targetConnectionExists = id in targetPortOffsets;
+		const sourceConnectionsCount = connectionsCountMap[sourceBlockId][sourcePortId] + 1;
+		const targetConnectionsCount = connectionsCountMap[targetBlockId][targetPortId] + 1;
+
+		sourcePortOffsets[id] = {
+			firstSegmentSize: sourceConnectionsCount * connectionOffset,
+			secondSegmentSize: connectionBendOffset * connectionOffset,
+			secondSegmentOrder: sourceConnectionsCount,
+		};
+
+		targetPortOffsets[id] = {
+			firstSegmentSize: targetConnectionsCount * connectionOffset,
+			secondSegmentSize: connectionBendOffset * connectionOffset,
+			secondSegmentOrder: targetConnectionsCount,
+		};
+
+		if (!sourceConnectionExists)
+		{
+			connectionsCountMap[sourceBlockId][sourcePortId] = sourceConnectionsCount;
+		}
+
+		if (!targetConnectionExists)
+		{
+			connectionsCountMap[targetBlockId][targetPortId] = targetConnectionsCount;
+		}
+	});
+
+	return connectionsOffsetMap;
+}
+
+function isFilledString(value): boolean
+{
+	return Type.isStringFilled(value) && value.trim() !== '';
+}
+
+function isDiagramConnection(connection): boolean
+{
+	return Type.isObject(connection)
+		&& [
+			'id',
+			'sourceBlockId',
+			'sourcePortId',
+			'targetBlockId',
+			'targetPortId',
+		].every((field) => isFilledString(connection[field]));
+}
+
+function prepareConnectionPreview(preview): DiagramConnectionPreview | null
+{
+	if (!Type.isObject(preview)
+		|| !isFilledString(preview.activationKey)
+		|| !isFilledString(preview.hiddenConnectionId)
+		|| !Type.isArray(preview.temporaryConnections)
+		|| preview.temporaryConnections.length !== 2
+		|| !preview.temporaryConnections.every(isDiagramConnection)
+		|| preview.temporaryConnections[0].id === preview.temporaryConnections[1].id
+		|| !Type.isArray(preview.portMarkers)
+		|| preview.portMarkers.length !== 2
+		|| !preview.portMarkers.every((marker) => (
+			Type.isObject(marker)
+			&& isFilledString(marker.blockId)
+			&& isFilledString(marker.portId)
+		))
+		|| !Type.isArray(preview.routingConnections)
+		|| !preview.routingConnections.every(isDiagramConnection)
+	)
+	{
+		return null;
+	}
+
+	const temporaryConnectionIds = new Set(
+		preview.temporaryConnections.map((connection) => connection.id),
+	);
+	const routingConnectionIds = new Set(
+		preview.routingConnections.map((connection) => connection.id),
+	);
+	const hasUniqueRoutingConnectionIds = routingConnectionIds.size === preview.routingConnections.length;
+	const hasIndependentHiddenConnection = !temporaryConnectionIds.has(preview.hiddenConnectionId);
+
+	const hasTemporaryConnections = [...temporaryConnectionIds]
+		.every((connectionId) => routingConnectionIds.has(connectionId));
+
+	if (!hasUniqueRoutingConnectionIds || !hasIndependentHiddenConnection || !hasTemporaryConnections)
+	{
+		return null;
+	}
+
+	return {
+		hiddenConnectionId: preview.hiddenConnectionId,
+		temporaryConnections: [
+			{ ...preview.temporaryConnections[0] },
+			{ ...preview.temporaryConnections[1] },
+		],
+		routingConnections: preview.routingConnections.map((connection) => ({ ...connection })),
+		portMarkers: [
+			{ ...preview.portMarkers[0] },
+			{ ...preview.portMarkers[1] },
+		],
+		activationKey: preview.activationKey,
+	};
+}
 
 /* eslint-disable no-param-reassign */
 // eslint-disable-next-line max-lines-per-function
-export function useActions({ state, getters, hooks }): UseActions
+export function useActions({ state, getters, hooks, instances = null }): UseActions
 {
 	function setState(options): void
 	{
 		state.blocks = toValue(options.blocks);
 		state.connections = toValue(options.connections);
 		state.transformX = options.transform.x;
-		state.transformY = options.transfrom.y;
-		state.zoom = toValue(options.zoom);
+		state.transformY = options.transform.y;
+		// The scale is written straight into the state here, bypassing the camera, so the floor has
+		// to be applied on the spot: everything that divides by the published scale reads this field.
+		state.zoom = clampZoom(toValue(options.zoom), state.minZoom, state.maxZoom, state.zoom);
 	}
 
 	function setUnmountedBlocks(newBlocks: DiagramBlock[], oldBlocks: DiagramBlock[] = []): void
@@ -56,6 +238,13 @@ export function useActions({ state, getters, hooks }): UseActions
 
 		state.waitAllBlocksMounted = promiseWithResolvers();
 		state.waitedBlockIds = new Set(arrWaitedBlockIds);
+
+		// Nothing new to mount: a replacement that only moves existing blocks. The graph
+		// is ready right away, and no mount event is coming to resolve the barrier.
+		if (state.waitedBlockIds.size === 0)
+		{
+			state.waitAllBlocksMounted.resolve();
+		}
 	}
 
 	function blockMounted(blockId: DiagramBlockId): void
@@ -102,46 +291,35 @@ export function useActions({ state, getters, hooks }): UseActions
 	{
 		const { connectionOffset, connectionBendOffset } = state;
 
-		state.connectionsOffsetMap = connections.reduce((accMap, connection) => {
-			const {
-				id,
-				sourceBlockId,
-				sourcePortId,
-				targetBlockId,
-				targetPortId,
-			} = connection;
-
-			accMap[sourceBlockId] = sourceBlockId in accMap
-				? accMap[sourceBlockId]
-				: {};
-			accMap[sourceBlockId][sourcePortId] = sourcePortId in accMap[sourceBlockId]
-				? accMap[sourceBlockId][sourcePortId]
-				: {};
-			accMap[targetBlockId] = targetBlockId in accMap
-				? accMap[targetBlockId]
-				: {};
-			accMap[targetBlockId][targetPortId] = targetPortId in accMap[targetBlockId]
-				? accMap[targetBlockId][targetPortId]
-				: {};
-
-			const sourceConnectionsCount = Object.keys(accMap[sourceBlockId][sourcePortId]).length + 1;
-			const targetConnectionsCount = Object.keys(accMap[targetBlockId][targetPortId]).length + 1;
-
-			accMap[sourceBlockId][sourcePortId][id] = {
-				firstSegmentSize: sourceConnectionsCount * connectionOffset,
-				secondSegmentSize: connectionBendOffset * connectionOffset,
-				secondSegmentOrder: sourceConnectionsCount,
-			};
-
-			accMap[targetBlockId][targetPortId][id] = {
-				firstSegmentSize: targetConnectionsCount * connectionOffset,
-				secondSegmentSize: connectionBendOffset * connectionOffset,
-				secondSegmentOrder: targetConnectionsCount,
-			};
-
-			return accMap;
-		}, {});
+		state.connectionsOffsetMap = createConnectionsOffsetMap(
+			connections,
+			connectionOffset,
+			connectionBendOffset,
+		);
 	}
+
+	const findConnectionRouteHits = (rect: Rect): DiagramConnectionRouteHit[] => {
+		return instances?.blockIntersections?.findConnectionRouteHits(rect) ?? [];
+	};
+
+	const showConnectionPreview = (preview: DiagramConnectionPreview): void => {
+		state.connectionPreview = prepareConnectionPreview(preview);
+	};
+
+	const clearConnectionPreview = (expectedActivationKey: string | null = null): void => {
+		if (Type.isNil(expectedActivationKey))
+		{
+			state.connectionPreview = null;
+
+			return;
+		}
+
+		if (isFilledString(expectedActivationKey)
+			&& state.connectionPreview?.activationKey === expectedActivationKey)
+		{
+			state.connectionPreview = null;
+		}
+	};
 
 	function setHistoryBlocksCurrentState(blocks: DiagramBlock[]): void
 	{
@@ -166,7 +344,7 @@ export function useActions({ state, getters, hooks }): UseActions
 		state.transformY = y;
 		state.viewportX = viewportX;
 		state.viewportY = viewportY;
-		state.zoom = zoom;
+		state.zoom = clampZoom(zoom, state.minZoom, state.maxZoom, state.zoom);
 	}
 
 	const isExistConnection = (connection: DiagramConnection): boolean => {
@@ -305,6 +483,10 @@ export function useActions({ state, getters, hooks }): UseActions
 		hooks.addBlocks.trigger(blocks);
 	};
 
+	const replaceBlocks = (blocks: DiagramBlock[]): void => {
+		hooks.changedBlocks.trigger(commandToArray.commandReplace(blocks));
+	};
+
 	const deleteBlock = (block: DiagramBlock[]): void => {
 		deleteBlockById(toValue(block).id);
 	};
@@ -342,6 +524,27 @@ export function useActions({ state, getters, hooks }): UseActions
 		);
 	};
 
+	// Each side of the rollback is applied only for a block the caller could resolve: an update
+	// intercepted after its block left the model carries no geometry, and passing it on would ask
+	// the index for the box of a block that no longer has one. Releasing the command flag is
+	// unconditional - the interception is over either way.
+	const rollbackBlockUpdate = (
+		attemptedBlock: DiagramBlock | null,
+		actualBlock: DiagramBlock | null,
+	): void => {
+		if (Type.isObjectLike(attemptedBlock))
+		{
+			instances?.blockIntersections?.removeBlock(attemptedBlock);
+		}
+
+		if (Type.isObjectLike(actualBlock))
+		{
+			instances?.blockIntersections?.insertBlock(actualBlock);
+		}
+
+		state.isRunUpdateBlocksCommand = false;
+	};
+
 	const transformEventToPoint = (point: { clientX: number, clientY: number }): Point => {
 		let transformedX: number = Math.round(point.clientX / toValue(state.zoom));
 		let transformedY: number = Math.round(point.clientY / toValue(state.zoom));
@@ -354,6 +557,8 @@ export function useActions({ state, getters, hooks }): UseActions
 		return { x: transformedX, y: transformedY };
 	};
 
+	// The node a single drag leads: it stands for the visual effects of that drag alone. What a
+	// gesture holds is `setGestureBlocks` below.
 	const setMovingBlock = (blockId: DiagramBlockId): void => {
 		state.movingBlockId = toValue(blockId);
 	};
@@ -362,11 +567,70 @@ export function useActions({ state, getters, hooks }): UseActions
 		state.movingBlockId = null;
 	};
 
+	// A new value evicts the previous one: only the node the cursor is on stays raised.
+	const setHoveredBlock = (blockId: DiagramBlockId): void => {
+		state.hoveredBlockId = toValue(blockId);
+	};
+
+	const resetHoveredBlock = (): void => {
+		state.hoveredBlockId = null;
+	};
+
+	// Every node of the running gesture, whatever leads it: the model keeps their pre-gesture
+	// geometry until the commit. The set is replaced rather than mutated - a reactive Set read
+	// inside an animation frame only needs its current value.
+	const setGestureBlocks = (blockIds: DiagramBlockId[]): void => {
+		state.gestureBlockIds = new Set(
+			toValue(blockIds).map((blockId) => toValue(blockId)),
+		);
+	};
+
+	const resetGestureBlocks = (): void => {
+		state.gestureBlockIds = new Set();
+	};
+
+	// Whether the running gesture raises the set above the rest of the canvas. No second set of ids:
+	// the raised nodes are the ones above, and this answers only whether they are raised.
+	const setGestureElevated = (isElevated: boolean): void => {
+		state.isGestureElevated = toValue(isElevated) === true;
+	};
+
+	const resetGestureElevated = (): void => {
+		state.isGestureElevated = false;
+	};
+
+	// The shift the frame drag has drawn and not yet committed. It belongs to the diagram instance:
+	// a page may hold several of them, and the box of one must not follow the gesture of another.
+	const setGroupDragOffset = (offset: Point): void => {
+		state.groupDragOffset = { x: offset.x, y: offset.y };
+	};
+
+	const resetGroupDragOffset = (): void => {
+		state.groupDragOffset = { x: 0, y: 0 };
+	};
+
+	// An existing record is merged in place: replacing it would republish every field of the rect
+	// on a write that touched one of them, and a gesture writes the coordinates of its nodes on
+	// every frame while their size stands still.
 	const updateBlockRectById = (blockId: DiagramBlockId, rect): void => {
-		state.blocksRectMap[blockId] = {
-			...state.blocksRectMap[blockId],
-			...rect,
-		};
+		const storedRect = getOwnRecord(state.blocksRectMap, blockId);
+
+		if (storedRect === null)
+		{
+			state.blocksRectMap[blockId] = { ...rect };
+
+			return;
+		}
+
+		Object.assign(storedRect, rect);
+	};
+
+	// Reports that a port registered or dropped its own rect. Neither the coordinates of an
+	// already measured port nor a bulk purge of a culled block's geometry count as a change
+	// here: the signal only wakes the pass that adds targets, and a gesture never revokes one it
+	// already earned. A purge does drop the rect, so its readers treat a missing one as no target.
+	const touchPortsGeometry = (): void => {
+		state.portsGeometryVersion += 1;
 	};
 
 	// Release geometry retained under culling. The only path that frees a retained
@@ -399,14 +663,43 @@ export function useActions({ state, getters, hooks }): UseActions
 		state.revertHandler = newRevertHandler || state.revertHandler;
 	};
 
-	const setPortOffsetByBlockId = (blockId: string, offsets: { x: number, y: number }): void => {
-		const ports = toValue(state.portsRectMap)?.[blockId] ?? {};
+	const translatePortRects = (blockId: DiagramBlockId, offset: Point): void => {
+		const ports = getOwnRecord(state.portsRectMap, blockId) ?? {};
 
-		Object.entries(ports)
-			.forEach(([id, portRect]) => {
-				ports[id].x = portRect.x - offsets.x;
-				ports[id].y = portRect.y - offsets.y;
-			});
+		Object.values(ports).forEach((portRect) => {
+			portRect.x += offset.x;
+			portRect.y += offset.y;
+		});
+	};
+
+	// Drag passes previous minus new position, so its offset is the negation of the move.
+	const setPortOffsetByBlockId = (blockId: string, offsets: { x: number, y: number }): void => {
+		translatePortRects(blockId, { x: -offsets.x, y: -offsets.y });
+	};
+
+	// Moving a block by a known offset leaves its size and the placement of its ports relative
+	// to it untouched, so measured geometry follows by arithmetic and the browser is never asked
+	// to measure again. Records are moved, never dropped: consumers read them without an
+	// existence check. Culled blocks are translated as well, but a moved one does not keep the
+	// transfer: the props watcher flushing right after purges retained geometry whose model key
+	// changed, and the first-measure path measures such a block again on its next mount. So for
+	// blocks outside the viewport correctness rests on that path, not on this translation.
+	const translateBlockGeometry = (blockId: DiagramBlockId, offset: Point): void => {
+		const blockRect = getOwnRecord(state.blocksRectMap, blockId);
+
+		if (blockRect)
+		{
+			blockRect.x += offset.x;
+			blockRect.y += offset.y;
+		}
+
+		translatePortRects(blockId, offset);
+	};
+
+	const translateBlocksGeometry = (offsets: Map<DiagramBlockId, Point>): void => {
+		offsets.forEach((offset, blockId) => {
+			translateBlockGeometry(blockId, offset);
+		});
 	};
 
 	const updateBlockRect = (blockId: DiagramBlockId): void => {
@@ -529,10 +822,14 @@ export function useActions({ state, getters, hooks }): UseActions
 	};
 
 	const setCamera = (params): void => {
-		toValue(state.canvasInstance)?.setCamera(params);
+		instances?.canvas.setCamera(params);
 	};
 
-	const autoScroll = useAutoScroll(state, { setCamera });
+	const panCamera = (dx: number, dy: number): void => {
+		instances?.canvas.panBy(dx, dy);
+	};
+
+	const autoScroll = useAutoScroll(state, { panCamera });
 
 	const transformMouseEventToPoint = (event: MouseEvent): Point => {
 		const {
@@ -554,9 +851,30 @@ export function useActions({ state, getters, hooks }): UseActions
 		return { x, y };
 	};
 
+	// Input points never align on their own: a point is snapped only where the caller reports the
+	// modifier as held and only while the diagram allows snapping.
+	const isSnapApplied = (isSnapRequested: boolean): boolean => {
+		return isSnapRequested === true && toValue(getters.snapStep) !== null;
+	};
+
+	const snapValue = (value: number, isSnapRequested: boolean = false): number => {
+		return isSnapApplied(isSnapRequested)
+			? snapValueToGrid(value, toValue(getters.snapStep))
+			: value;
+	};
+
+	const snapPoint = (point: Point, isSnapRequested: boolean = false): Point => {
+		return isSnapApplied(isSnapRequested)
+			? snapPointToGrid(point, toValue(getters.snapStep))
+			: { x: point.x, y: point.y };
+	};
+
 	return {
 		setState,
 		setConnectionsOffsets,
+		findConnectionRouteHits,
+		showConnectionPreview,
+		clearConnectionPreview,
 		setHistoryBlocksCurrentState,
 		setHistoryConnectionsCurrentState,
 		setUnmountedBlocks,
@@ -571,17 +889,30 @@ export function useActions({ state, getters, hooks }): UseActions
 		getBlockById,
 		addBlock,
 		addBlocks,
+		replaceBlocks,
 		deleteBlock,
 		deleteBlocks,
 		addBlocksAndConnections,
 		updateBlockPositionByIndex,
 		updateBlock,
+		rollbackBlockUpdate,
 		deleteBlockById,
 		transformEventToPoint,
 		setMovingBlock,
 		resetMovingBlock,
+		setHoveredBlock,
+		resetHoveredBlock,
+		setGestureBlocks,
+		resetGestureBlocks,
+		setGestureElevated,
+		resetGestureElevated,
+		setGroupDragOffset,
+		resetGroupDragOffset,
 		setHistoryHandlers,
 		setPortOffsetByBlockId,
+		touchPortsGeometry,
+		translateBlockGeometry,
+		translateBlocksGeometry,
 		purgeBlockGeometry,
 		purgeBlockGeometryExcept,
 		updatePort,
@@ -594,6 +925,9 @@ export function useActions({ state, getters, hooks }): UseActions
 		stopAutoScroll: autoScroll.stop,
 		updateMousePosition: autoScroll.updateMousePosition,
 		setCamera,
+		panCamera,
 		transformMouseEventToPoint,
+		snapValue,
+		snapPoint,
 	};
 }

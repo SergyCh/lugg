@@ -14,3 +14,4 @@ $MESS["CRM_GRID_HINT_FOR_NOT_VISIBLE_SMART_INVOICE_TITLE"] = "Шоттар та�
 $MESS["CRM_KANBAN_ACTION_ERROR"] = "Әрекетті орындау мүмкін болмады. Бетті жаңартып, қайталап көріңіз";
 $MESS["CRM_KANBAN_COLUMN_HIDDEN_SUM"] = "Сома әкімшімен жасырылған.";
 $MESS["CRM_KANBAN_ITEM_COUNTER_LIMIT_IS_EXCEEDED"] = "Есептегіш көптеген ашық істер болған кезде жұмыс істемейді. Оларды Менің істерім бөлімінде жабуға болады";
+$MESS["CRM_KANBAN_MODE_ACTIVITIES_DISABLED"] = "Битрикс24 әкімшісі Істі қарау режимін өшірген";

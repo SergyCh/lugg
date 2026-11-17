@@ -340,7 +340,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const tariffRestrictionsFieldsConfig = [{
 		fieldName: 'fullChatHistory',
 		targetFieldName: 'fullChatHistory',
-		checkFunction: main_core.Type.isPlainObject
+		checkFunction: main_core.Type.isPlainObject,
+		formatFunction: target => formatFieldsWithConfig(target, tariffFullChatHistoryFieldsConfig)
+	}, {
+		fieldName: 'collab',
+		targetFieldName: 'collabV2',
+		checkFunction: main_core.Type.isPlainObject,
+		formatFunction: target => formatFieldsWithConfig(target, tariffCollabFieldsConfig)
+	}];
+	const tariffFullChatHistoryFieldsConfig = [{
+		fieldName: 'isAvailable',
+		targetFieldName: 'isAvailable',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'limitDays',
+		targetFieldName: 'limitDays',
+		checkFunction: main_core.Type.isNumber
+	}];
+	const tariffCollabFieldsConfig = [{
+		fieldName: 'isAvailable',
+		targetFieldName: 'isAvailable',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'isCopyAvailable',
+		targetFieldName: 'isCopyAvailable',
+		checkFunction: main_core.Type.isBoolean
 	}];
 
 	/* eslint-disable no-param-reassign */
@@ -350,6 +374,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				fullChatHistory: {
 					isAvailable: true,
 					limitDays: null
+				},
+				collabV2: {
+					isAvailable: true,
+					isCopyAvailable: true
 				}
 			};
 		}
@@ -362,6 +390,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function application/tariffRestrictions/isHistoryAvailable */
 				isHistoryAvailable: state => {
 					return state.fullChatHistory?.isAvailable ?? false;
+				},
+				/** @function application/tariffRestrictions/isCollabV2Available */
+				isCollabV2Available: state => {
+					return state.collabV2.isAvailable;
+				},
+				/** @function application/tariffRestrictions/isCollabV2CopyAvailable */
+				isCollabV2CopyAvailable: state => {
+					return state.collabV2.isCopyAvailable;
 				}
 			};
 		}
@@ -402,7 +438,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				layout: {
 					name: im_v2_const.Layout.chat,
 					entityId: '',
-					contextId: 0
+					contextId: 0,
+					params: {}
 				}
 			};
 		}
@@ -438,7 +475,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						name,
 						entityId = '',
-						contextId = 0
+						contextId = 0,
+						params = {}
 					} = payload;
 					if (!main_core.Type.isStringFilled(name)) {
 						return;
@@ -448,14 +486,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					};
 					const newLayout = {
 						name: this.validateLayout(name),
-						entityId: this.validateLayoutEntityId(name, entityId),
-						contextId
+						entityId,
+						contextId,
+						params
 					};
+					if (this.#isSameLayout(previousLayout, newLayout)) {
+						newLayout.params = {
+							...previousLayout.params,
+							...newLayout.params
+						};
+					}
 					main_core_events.EventEmitter.emit(im_v2_const.EventType.layout.onLayoutChange, {
 						from: previousLayout,
 						to: newLayout
 					});
-					if (previousLayout.name === newLayout.name && previousLayout.entityId === newLayout.entityId) {
+					if (this.#isSameLayoutPayload(previousLayout, newLayout)) {
 						return;
 					}
 					store.commit('updateLayout', {
@@ -482,14 +527,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return name;
 		}
-		validateLayoutEntityId(name, entityId) {
-			if (!im_v2_lib_layout.LayoutManager.getInstance().isValidLayout(name)) {
-				return '';
-			}
-
-			// TODO check `entityId` by layout name
-
-			return entityId;
+		#isSameLayoutPayload(previousLayout, newLayout) {
+			return this.#isSameLayout(previousLayout, newLayout) && previousLayout.entityId === newLayout.entityId && JSON.stringify(previousLayout.params) === JSON.stringify(newLayout.params);
+		}
+		#isSameLayout(previousLayout, newLayout) {
+			return previousLayout.name === newLayout.name;
 		}
 	}
 
@@ -736,9 +778,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				removeChatAnchors: (store, chatId) => {
 					store.commit('removeChatAnchors', chatId);
 				},
-				/** @function messages/anchors/removeAllAnchorsByChatType */
-				removeAllAnchorsByChatType: (store, payload) => {
-					store.commit('removeAllAnchorsByChatType', payload);
+				/** @function messages/anchors/removeAllAnchorsByRecentType */
+				removeAllAnchorsByRecentType: (store, payload) => {
+					store.commit('removeAllAnchorsByRecentType', payload);
 				},
 				/** @function messages/anchors/removeAllAnchors */
 				removeAllAnchors: store => {
@@ -769,16 +811,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return anchor.chatId !== chatId;
 					});
 				},
-				removeAllAnchorsByChatType: (state, payload) => {
+				removeAllAnchorsByRecentType: (state, payload) => {
 					const {
-						type
+						recentType,
+						parentChatId
 					} = payload;
-					const anchors = im_v2_application_core.Core.getStore().getters['messages/anchors/getAnchorsByChatType'](type);
-					const chatIds = new Set(anchors.map(anchor => anchor.chatId));
+					if (parentChatId === im_v2_const.ParentChatScope.all) {
+						// eslint-disable-next-line no-param-reassign
+						state.anchors = state.anchors.filter(anchor => {
+							return !anchor.recentSections.includes(recentType);
+						});
+						return;
+					}
 
 					// eslint-disable-next-line no-param-reassign
 					state.anchors = state.anchors.filter(anchor => {
-						return !chatIds.has(anchor.chatId);
+						return anchor.parentChatId !== parentChatId || !anchor.recentSections.includes(recentType);
 					});
 				},
 				removeAllAnchors: state => {
@@ -1002,12 +1050,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	const builderFieldsConfig = [{
-		fieldName: 'blocks',
-		targetFieldName: 'blocks',
+		fieldName: 'config',
+		targetFieldName: 'config',
+		checkFunction: main_core.Type.isPlainObject,
+		formatFunction: target => formatFieldsWithConfig(target, configFieldsConfig)
+	}, {
+		fieldName: 'elements',
+		targetFieldName: 'elements',
 		checkFunction: main_core.Type.isArray,
 		formatFunction: target => {
 			return target.map(block => formatFieldsWithConfig(block, blocksBuilderFieldsConfig));
 		}
+	}];
+	const configFieldsConfig = [{
+		fieldName: 'background',
+		targetFieldName: 'background',
+		checkFunction: main_core.Type.isString
 	}];
 	const blocksBuilderFieldsConfig = [{
 		fieldName: 'id',
@@ -1047,6 +1105,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'status',
 		checkFunction: main_core.Type.isString
 	}, {
+		fieldName: 'title',
+		targetFieldName: 'title',
+		checkFunction: main_core.Type.isString
+	}, {
 		fieldName: 'elements',
 		targetFieldName: 'elements',
 		checkFunction: main_core.Type.isArray,
@@ -1064,6 +1126,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		checkFunction: main_core.Type.isPlainObject,
 		formatFunction: target => formatFieldsWithConfig(target, foldFieldsConfig)
 	}, {
+		fieldName: 'buttons',
+		targetFieldName: 'buttons',
+		checkFunction: main_core.Type.isArray,
+		formatFunction: target => {
+			return target.map(row => row.map(button => {
+				return formatFieldsWithConfig(button, buttonFieldsConfig);
+			}));
+		}
+	}, {
 		fieldName: 'rows',
 		targetFieldName: 'rows',
 		checkFunction: main_core.Type.isArray,
@@ -1072,6 +1143,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return column.map(block => formatFieldsWithConfig(block, blocksBuilderFieldsConfig));
 			});
 		}
+	}, {
+		fieldName: 'fileIds',
+		targetFieldName: 'fileIds',
+		checkFunction: main_core.Type.isArray
 	}];
 	const iconFieldsConfig = [{
 		fieldName: 'type',
@@ -1081,6 +1156,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'color',
 		targetFieldName: 'color',
 		checkFunction: main_core.Type.isString
+	}];
+	const buttonFieldsConfig = [{
+		fieldName: 'type',
+		targetFieldName: 'type',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'title',
+		targetFieldName: 'title',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'url',
+		targetFieldName: 'url',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'design',
+		targetFieldName: 'design',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'actionId',
+		targetFieldName: 'actionId',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'actionParams',
+		targetFieldName: 'actionParams',
+		checkFunction: main_core.Type.isPlainObject
 	}];
 	const sourceItemFieldsConfig = [{
 		fieldName: 'url',
@@ -1111,7 +1211,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		checkFunction: main_core.Type.isString
 	}];
 
-	/* eslint-disable no-param-reassign */
 	class MessageBuilderModel extends ui_vue3_vuex.BuilderModel {
 		getName() {
 			return 'messageBuilder';
@@ -1123,7 +1222,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getBuilderElementState() {
-			return {};
+			return {
+				background: null
+			};
 		}
 		getBlockElementState() {
 			return {
@@ -1141,6 +1242,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function messages/builder/getBlocks */
 				getBlocks: state => messageId => {
 					return state.blockCollection.get(messageId) ?? [];
+				},
+				/** @function messages/builder/getParams */
+				getParams: state => messageId => {
+					return state.builderCollection.get(messageId) ?? {
+						background: null
+					};
+				},
+				/** @function messages/builder/forceBackground */
+				forceBackground: state => messageId => {
+					const params = state.builderCollection.get(messageId);
+					return params?.background === im_v2_const.MessageBuilderBackgroundPlainToken;
 				}
 			};
 		}
@@ -1149,28 +1261,28 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function messages/builder/set */
 				set: (store, rawMessages) => {
 					const messages = main_core.Type.isArray(rawMessages) ? rawMessages : [rawMessages];
-					const builderMessages = messages.filter(message => message.builder);
+					const builderMessages = messages.filter(message => message.block);
 					builderMessages.forEach(builderMessage => {
 						const {
 							id: messageId,
-							builder
+							block
 						} = builderMessage;
-						const preparedBuilder = this.#formatFields(builder);
+						const preparedBuilder = this.#formatFields(block);
 						const {
-							blocks
+							elements,
+							config
 						} = preparedBuilder;
-						delete preparedBuilder.blocks;
 						store.commit('addBuilder', {
 							messageId,
 							params: {
 								...this.getBuilderElementState(),
-								...preparedBuilder
+								...config
 							}
 						});
-						const preparedBlocks = blocks.map(block => {
+						const preparedBlocks = elements.map(element => {
 							return {
 								...this.getBlockElementState(),
-								...block
+								...element
 							};
 						});
 						store.commit('addBlocks', {
@@ -1214,6 +1326,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					store.commit('deleteBlock', {
 						messageId,
 						blockId
+					});
+				},
+				/** @function messages/builder/updateWithId */
+				updateWithId: (store, payload) => {
+					const {
+						oldId,
+						newId
+					} = payload;
+					if (!store.state.blockCollection.has(oldId) && !store.state.builderCollection.has(oldId)) {
+						return;
+					}
+					store.commit('updateWithId', {
+						oldId,
+						newId
 					});
 				}
 			};
@@ -1270,6 +1396,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					const filtered = blocks.filter(item => item.id !== blockId);
 					state.blockCollection.set(messageId, filtered);
+				},
+				updateWithId: (state, payload) => {
+					const {
+						oldId,
+						newId
+					} = payload;
+					if (state.blockCollection.has(oldId)) {
+						state.blockCollection.set(newId, state.blockCollection.get(oldId));
+						state.blockCollection.delete(oldId);
+					}
+					if (state.builderCollection.has(oldId)) {
+						state.builderCollection.set(newId, state.builderCollection.get(oldId));
+						state.builderCollection.delete(oldId);
+					}
 				}
 			};
 		}
@@ -1851,7 +1991,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (currentMessageIndex > 0) {
 						return chatCollection[currentMessageIndex - 1].id;
 					}
-					return -1;
+
+					// Nothing precedes the message: anchor to the same fake id getByChatId starts the loading
+					// chain from, otherwise a re-anchored loading message stays in the store but leaves the feed
+					return this.#makeFakePreviousSiblingId(payload.chatId);
 				},
 				/** @function messages/findLastChatMessageId */
 				findLastChatMessageId: (state, getters) => chatId => {
@@ -1904,10 +2047,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						messages = [messages];
 					}
 					messages = messages.map(message => {
-						return {
-							...this.getElementState(),
-							...this.#formatFields(message)
-						};
+						return this.#prepareMessage(store, message);
 					});
 					const chatId = messages[0]?.chatId;
 					if (chatId && clearCollection) {
@@ -1921,6 +2061,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					store.commit('setChatCollection', {
 						messages
 					});
+					this.store.dispatch('copilot/chats/checkMessagesForAiContent', {
+						messages
+					});
 				},
 				/** @function messages/store */
 				store: (store, payload) => {
@@ -1929,22 +2072,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						preparedMessages = [payload];
 					}
 					preparedMessages = preparedMessages.map(message => {
-						const currentMessage = store.state.collection[message.id];
-						if (currentMessage) {
-							return {
-								...currentMessage,
-								...this.#formatFields(message)
-							};
-						}
-						return {
-							...this.getElementState(),
-							...this.#formatFields(message)
-						};
+						return this.#prepareMessage(store, message);
 					});
 					if (preparedMessages.length === 0) {
 						return;
 					}
 					store.commit('store', {
+						messages: preparedMessages
+					});
+					this.store.dispatch('copilot/chats/checkMessagesForAiContent', {
 						messages: preparedMessages
 					});
 				},
@@ -1958,6 +2094,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						messages: [message]
 					});
 					store.commit('setChatCollection', {
+						messages: [message]
+					});
+					this.store.dispatch('copilot/chats/checkMessagesForAiContent', {
 						messages: [message]
 					});
 					return message.id;
@@ -1998,7 +2137,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				readMessages: (store, payload) => {
 					const {
 						chatId,
-						messageIds
+						messageIds,
+						exact = false
 					} = payload;
 					if (!store.state.chatCollection[chatId]) {
 						return 0;
@@ -2007,14 +2147,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return store.state.collection[messageId];
 					});
 					let messagesToReadCount = 0;
-					const maxMessageId = this.#getMaxMessageId(messageIds);
+					// exact (Feed->IM exact read): clear unread for EXACTLY the given messages,
+					// no sweep up to max(ID) — other unread (including human messages) stays untouched.
+					// Without the flag — prior behavior (range up to max), graceful degradation for old backend.
+					const exactIds = exact ? new Set(messageIds) : null;
+					const maxMessageId = exact ? null : this.#getMaxMessageId(messageIds);
 					const messageIdsToView = messageIds;
 					const messageIdsToRead = [];
 					chatMessages.forEach(chatMessage => {
 						if (!chatMessage.unread) {
 							return;
 						}
-						if (chatMessage.id <= maxMessageId) {
+						const shouldRead = exact ? exactIds.has(chatMessage.id) : chatMessage.id <= maxMessageId;
+						if (shouldRead) {
 							messagesToReadCount++;
 							messageIdsToRead.push(chatMessage.id);
 						}
@@ -2040,6 +2185,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						id
 					} = payload;
 					if (!store.state.collection[id]) {
+						// the collection entry can already be renamed away by updateWithId while the loading
+						// message is still there - it must not outlive its own deletion
+						if (store.getters.hasLoadingMessageByMessageId(id)) {
+							store.commit('deleteLoadingMessageByMessageId', {
+								messageId: id
+							});
+						}
 						return;
 					}
 					if (store.getters.hasLoadingMessageByPreviousSiblingId(id)) {
@@ -2271,6 +2423,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return [loadingMessage, ...this.#findNextLoadingMessages(loadingMessage, getters)];
 			}
 			return [];
+		}
+
+		// Merge with the stored message when it exists: partial payloads (e.g. a recent preview built
+		// without read fields) must not reset unread/viewed of a live message to the element defaults.
+		#prepareMessage(store, message) {
+			const currentMessage = store.state.collection[message.id];
+			if (currentMessage) {
+				return {
+					...currentMessage,
+					...this.#formatFields(message)
+				};
+			}
+			return {
+				...this.getElementState(),
+				...this.#formatFields(message)
+			};
 		}
 		#formatFields(rawFields) {
 			const messageParams = main_core.Type.isPlainObject(rawFields.params) ? rawFields.params : {};
@@ -2598,6 +2766,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'permissions',
 		targetFieldName: 'permissions',
 		checkFunction: main_core.Type.isPlainObject
+	},
+	// Phase 0 (task 718250): superadmin project chat access. REST-only field (absent in pull).
+	{
+		fieldName: 'hasManageCapability',
+		targetFieldName: 'hasManageCapability',
+		checkFunction: main_core.Type.isBoolean
 	}, {
 		fieldName: 'tariffRestrictions',
 		targetFieldName: 'tariffRestrictions',
@@ -3040,8 +3214,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					manageSettings: im_v2_const.UserRole.none,
 					manageUsersAdd: im_v2_const.UserRole.none,
 					manageUsersDelete: im_v2_const.UserRole.none,
-					manageMessages: im_v2_const.UserRole.member
+					manageMessages: im_v2_const.UserRole.member,
+					manageGuestInvites: im_v2_const.UserRole.none,
+					manageDelete: im_v2_const.UserRole.none
 				},
+				// Phase 0 (task 718250): superadmin project chat access
+				hasManageCapability: false,
 				tariffRestrictions: {
 					isHistoryLimitExceeded: false
 				},
@@ -3056,13 +3234,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				/** @function chats/get */
 				get: state => (dialogId, getBlank = false) => {
-					if (!state.collection[dialogId] && getBlank) {
+					const collectionItem = state.collection[dialogId];
+					if (!collectionItem && getBlank) {
 						return this.getElementState();
 					}
-					if (!state.collection[dialogId] && !getBlank) {
+					if (!collectionItem && !getBlank) {
 						return null;
 					}
-					return state.collection[dialogId];
+					return collectionItem;
 				},
 				/** @function chats/getByChatId */
 				getByChatId: state => (chatId, getBlank = false) => {
@@ -3077,26 +3256,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				/** @function chats/getQuoteId */
 				getQuoteId: state => dialogId => {
-					if (!state.collection[dialogId]) {
+					const collectionItem = state.collection[dialogId];
+					if (!collectionItem) {
 						return 0;
 					}
-					return state.collection[dialogId].quoteId;
-				},
-				/** @function chats/isUser */
-				isUser: state => dialogId => {
-					if (!state.collection[dialogId]) {
-						return false;
-					}
-					return state.collection[dialogId].type === im_v2_const.ChatType.user;
+					return collectionItem.quoteId;
 				},
 				/** @function chats/getLastReadId */
 				getLastReadId: state => dialogId => {
-					if (!state.collection[dialogId]) {
+					const collectionItem = state.collection[dialogId];
+					if (!collectionItem) {
 						return 0;
 					}
 					const {
 						lastReadId
-					} = state.collection[dialogId];
+					} = collectionItem;
 					const lastReadIdMessage = im_v2_application_core.Core.getStore().getters['messages/getById'](lastReadId);
 					if (!lastReadIdMessage) {
 						return 0;
@@ -3105,41 +3279,63 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				/** @function chats/getInitialMessageId */
 				getInitialMessageId: state => dialogId => {
-					if (!state.collection[dialogId]) {
+					const collectionItem = state.collection[dialogId];
+					if (!collectionItem) {
 						return 0;
 					}
 					const {
 						lastReadId,
 						markedId
-					} = state.collection[dialogId];
+					} = collectionItem;
 					if (markedId === 0) {
 						return lastReadId;
 					}
 					return Math.min(lastReadId, markedId);
 				},
-				/** @function chats/isSupport */
-				isSupport: state => dialogId => {
-					if (!state.collection[dialogId]) {
+				/** @function chats/getBackgroundId */
+				getBackgroundId: state => dialogId => {
+					const collectionItem = state.collection[dialogId];
+					if (!collectionItem) {
+						return '';
+					}
+					return collectionItem.backgroundId;
+				},
+				/** @function chats/getCollectionByParentChatId */
+				getCollectionByParentChatId: state => parentChatId => {
+					if (parentChatId === im_v2_const.ParentChatScope.all) {
+						return Object.values(state.collection);
+					}
+					return Object.values(state.collection).filter(item => {
+						return item.parentChatId === parentChatId;
+					});
+				},
+				/** @function chats/getParent */
+				getParent: () => dialogId => {
+					const chat = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
+					if (!chat || chat.parentChatId === 0) {
+						return null;
+					}
+					return im_v2_application_core.Core.getStore().getters['chats/getByChatId'](chat.parentChatId);
+				},
+				/** @function chats/isUser */
+				isUser: state => dialogId => {
+					const collectionItem = state.collection[dialogId];
+					if (!collectionItem) {
 						return false;
 					}
-					return state.collection[dialogId].type === im_v2_const.ChatType.support24Question;
+					return collectionItem.type === im_v2_const.ChatType.user;
+				},
+				/** @function chats/isSupport */
+				isSupport: state => dialogId => {
+					const collectionItem = state.collection[dialogId];
+					if (!collectionItem) {
+						return false;
+					}
+					return collectionItem.type === im_v2_const.ChatType.support24Question;
 				},
 				/** @function chats/isSelfChat */
 				isSelfChat: () => dialogId => {
 					return im_v2_application_core.Core.getUserId().toString() === dialogId;
-				},
-				/** @function chats/getBackgroundId */
-				getBackgroundId: state => dialogId => {
-					if (!state.collection[dialogId]) {
-						return '';
-					}
-					return state.collection[dialogId].backgroundId;
-				},
-				/** @function chats/getCollectionByChatType */
-				getCollectionByChatType: state => type => {
-					return Object.values(state.collection).filter(item => {
-						return item.type === type;
-					});
 				}
 			};
 		}
@@ -3215,9 +3411,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						dialogId: payload.dialogId
 					});
 				},
-				/** @function chats/clearMarkedChatsByType */
-				clearMarkedChatsByType: (store, payload) => {
-					store.commit('clearMarkedChatsByType', payload);
+				/** @function chats/clearMarkedChatsByRecentType */
+				clearMarkedChatsByRecentType: (store, payload) => {
+					store.commit('clearMarkedChatsByRecentType', payload);
 				},
 				/** @function chats/clearMarkedChats */
 				clearMarkedChats: store => {
@@ -3334,20 +3530,35 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					state.collection[payload.dialogId] = payload.fields;
 				},
 				update: (state, payload) => {
-					state.collection[payload.dialogId] = {
-						...state.collection[payload.dialogId],
+					const existingItem = state.collection[payload.dialogId];
+					const updatedItem = {
+						...existingItem,
 						...payload.fields
 					};
+					// permissions must be merged deeply: a partial update missing some keys
+					// (e.g. manageGuestInvites/manageSettings) must not overwrite the whole object
+					if (existingItem?.permissions && payload.fields.permissions) {
+						updatedItem.permissions = {
+							...existingItem.permissions,
+							...payload.fields.permissions
+						};
+					}
+					state.collection[payload.dialogId] = updatedItem;
 				},
 				delete: (state, payload) => {
 					delete state.collection[payload.dialogId];
 				},
-				clearMarkedChatsByType: (state, payload) => {
+				clearMarkedChatsByRecentType: (state, payload) => {
 					const {
-						type
+						recentType,
+						parentChatId
 					} = payload;
-					const items = this.store.getters['chats/getCollectionByChatType'](type);
+					const items = this.store.getters['chats/getCollectionByParentChatId'](parentChatId);
 					items.forEach(item => {
+						const recentSections = im_v2_application_core.Core.getStore().getters['counters/getRecentSectionsByChatId'](item.chatId);
+						if (!recentSections.includes(recentType)) {
+							return;
+						}
 						state.collection[item.dialogId].markedId = 0;
 					});
 				},
@@ -3654,6 +3865,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const UserPositionByType = {
 		[im_v2_const.UserType.bot]: main_core.Loc.getMessage('IM_MODEL_USERS_CHAT_BOT'),
 		[im_v2_const.UserType.collaber]: main_core.Loc.getMessage('IM_MODEL_USERS_COLLABER'),
+		[im_v2_const.UserType.guest]: main_core.Loc.getMessage('IM_MODEL_USERS_COLLABER'),
 		default: main_core.Loc.getMessage('IM_MODEL_USERS_DEFAULT_NAME')
 	};
 	class UsersModel extends ui_vue3_vuex.BuilderModel {
@@ -3790,6 +4002,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function users/isCurrentUserAdmin */
 				isCurrentUserAdmin: state => {
 					return state.isCurrentUserAdmin;
+				},
+				/** @function users/isGuest */
+				isGuest: state => userId => {
+					return state.collection[userId]?.type === im_v2_const.UserType.guest;
 				}
 			};
 		}
@@ -4311,6 +4527,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'messageId',
 		checkFunction: isNumberOrString
 	}, {
+		fieldName: 'ownMessageId',
+		targetFieldName: 'ownMessageId',
+		checkFunction: isNumberOrString
+	}, {
 		fieldName: 'draft',
 		targetFieldName: 'draft',
 		checkFunction: main_core.Type.isPlainObject,
@@ -4461,27 +4681,188 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	const isValidFolderType = type => Boolean(im_v2_const.FolderType[type]);
+	const isValidRecentType = type => Object.values(im_v2_const.RecentType).includes(type);
+	const folderFieldsConfig = [{
+		fieldName: 'id',
+		targetFieldName: 'id',
+		checkFunction: main_core.Type.isNumber
+	}, {
+		fieldName: 'sort',
+		targetFieldName: 'sort',
+		checkFunction: main_core.Type.isNumber
+	}, {
+		fieldName: 'type',
+		targetFieldName: 'type',
+		checkFunction: isValidFolderType
+	}, {
+		fieldName: 'code',
+		targetFieldName: 'code',
+		checkFunction: isValidRecentType
+	}, {
+		fieldName: 'title',
+		targetFieldName: 'title',
+		checkFunction: main_core.Type.isStringFilled
+	}, {
+		fieldName: 'displaysNestedInRoot',
+		targetFieldName: 'displaysNestedInRoot',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'definition',
+		targetFieldName: 'definition',
+		checkFunction: main_core.Type.isPlainObject,
+		formatFunction: target => im_v2_model.formatFieldsWithConfig(target, folderDefinitionFieldConfig)
+	}];
+	const isValidChat = chat => {
+		return main_core.Type.isPlainObject(chat) && main_core.Type.isNumber(chat.chatId) && main_core.Type.isStringFilled(chat.dialogId);
+	};
+	const folderDefinitionFieldConfig = [{
+		fieldName: 'recentSection',
+		targetFieldName: 'recentSection',
+		checkFunction: isValidRecentType
+	}, {
+		fieldName: 'chats',
+		targetFieldName: 'chats',
+		checkFunction: main_core.Type.isArray,
+		formatFunction: chats => chats.filter(isValidChat)
+	}];
+
+	class FoldersModel extends ui_vue3_vuex.BuilderModel {
+		getState() {
+			return {
+				collection: {}
+			};
+		}
+		getGetters() {
+			return {
+				/** @function recent/folders/getList */
+				getList: state => {
+					return Object.values(state.collection).sort((a, b) => a.sort - b.sort || a.id - b.id);
+				},
+				/** @function recent/folders/getById */
+				getById: state => folderId => {
+					return state.collection[folderId];
+				},
+				/** @function recent/folders/getPersonalCount */
+				getPersonalCount: state => {
+					return Object.values(state.collection).filter(folder => folder.type === im_v2_const.FolderType.personal).length;
+				}
+			};
+		}
+		getActions() {
+			return {
+				/** @function recent/folders/set */
+				set: (store, payload) => {
+					if (!main_core.Type.isArray(payload)) {
+						return;
+					}
+					const preparedList = payload.map(folder => this.#formatFields(folder));
+					store.commit('set', preparedList);
+				},
+				/** @function recent/folders/add */
+				add: (store, payload) => {
+					store.commit('add', this.#formatFields(payload));
+				},
+				/** @function recent/folders/update */
+				update: (store, payload) => {
+					const existingItem = store.state.collection[payload.id];
+					if (!existingItem) {
+						return;
+					}
+					store.commit('update', this.#formatFields(payload));
+				},
+				/** @function recent/folders/delete */
+				delete: (store, payload) => {
+					const existingItem = store.state.collection[payload.id];
+					if (!existingItem) {
+						return;
+					}
+					store.commit('delete', payload);
+				},
+				/** @function recent/folders/sort */
+				sort: (store, payload) => {
+					if (!main_core.Type.isArray(payload)) {
+						return;
+					}
+					const orderedIds = payload.filter(folderId => store.state.collection[folderId]);
+					store.commit('sort', orderedIds);
+				},
+				/** @function recent/folders/addChats */
+				addChats: (store, payload) => {
+					const folder = store.state.collection[payload.folderId];
+					if (!folder || folder.type !== im_v2_const.FolderType.personal || !main_core.Type.isArray(payload.chats)) {
+						return;
+					}
+					store.commit('addChats', payload);
+				}
+			};
+		}
+
+		/* eslint-disable no-param-reassign */
+		getMutations() {
+			return {
+				set: (state, payload) => {
+					payload.forEach(folder => {
+						state.collection[folder.id] = folder;
+					});
+				},
+				add: (state, payload) => {
+					state.collection[payload.id] = payload;
+				},
+				update: (state, payload) => {
+					state.collection[payload.id] = {
+						...state.collection[payload.id],
+						...payload
+					};
+				},
+				delete: (state, payload) => {
+					delete state.collection[payload.id];
+				},
+				sort: (state, payload) => {
+					payload.forEach((folderId, index) => {
+						state.collection[folderId].sort = index;
+					});
+				},
+				addChats: (state, payload) => {
+					const folder = state.collection[payload.folderId];
+					const existingChatIds = new Set(folder.definition.chats.map(chat => chat.chatId));
+					const newChats = payload.chats.filter(chat => !existingChatIds.has(chat.chatId));
+					folder.definition = {
+						...folder.definition,
+						chats: [...folder.definition.chats, ...newChats]
+					};
+				}
+			};
+		}
+		#formatFields(fields) {
+			return im_v2_model.formatFieldsWithConfig(fields, folderFieldsConfig);
+		}
+	}
+
+	const HIDE_EXCLUDED_SECTIONS = [im_v2_const.RecentType.openChannel];
 	class RecentModel extends ui_vue3_vuex.BuilderModel {
-		static ROOT_PARENT_ID = 0;
 		getName() {
 			return 'recent';
 		}
 		getNestedModules() {
 			return {
-				calls: CallsModel
+				calls: CallsModel,
+				folders: FoldersModel
 			};
 		}
 		getState() {
 			return {
 				collection: {},
 				recentIndex: {},
-				unreadIndex: {}
+				unreadIndex: {},
+				hiddenChats: new Set()
 			};
 		}
 		getElementState() {
 			return {
 				dialogId: '0',
 				messageId: 0,
+				ownMessageId: 0,
 				draft: {
 					text: '',
 					date: null
@@ -4498,8 +4879,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				lastActivityDate: null
 			};
 		}
-
-		// eslint-disable-next-line max-lines-per-function
 		getGetters() {
 			return {
 				/** @function recent/getCollection */
@@ -4507,7 +4886,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						type,
 						unread = false,
-						parentChatId = RecentModel.ROOT_PARENT_ID
+						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
 					const index = unread ? state.unreadIndex : state.recentIndex;
 					const parentGroup = index[parentChatId];
@@ -4530,14 +4909,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function recent/getSortedCollection */
 				getSortedCollection: () => payload => {
 					const collection = this.store.getters['recent/getCollection'](payload);
-					return [...collection].sort((a, b) => {
-						const dateA = im_v2_lib_recent.RecentManager.getSortDate(a.dialogId);
-						const dateB = im_v2_lib_recent.RecentManager.getSortDate(b.dialogId);
-						if (dateA?.getTime() === dateB?.getTime()) {
-							return a.dialogId > b.dialogId ? 1 : -1;
-						}
-						return dateB - dateA;
-					});
+					return [...collection].sort(this.#compareByDate);
 				},
 				/** @function recent/getSortedUnreadCollection */
 				getSortedUnreadCollection: () => payload => {
@@ -4545,6 +4917,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						...payload,
 						unread: true
 					});
+				},
+				/** @function recent/getCollectionByIds */
+				getCollectionByIds: state => dialogIds => {
+					const collection = dialogIds.map(dialogId => state.collection[dialogId]).filter(item => Boolean(item) && !state.hiddenChats.has(item.dialogId));
+					return [...collection].sort(this.#compareByDate);
 				},
 				/** @function recent/get */
 				get: state => dialogId => {
@@ -4561,12 +4938,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return this.#getMessage(element.messageId);
 				},
+				/** @function recent/getOwnMessage */
+				getOwnMessage: state => dialogId => {
+					const element = state.collection[dialogId];
+					if (!element) {
+						return null;
+					}
+					return this.#getMessage(element.ownMessageId);
+				},
 				/** @function recent/hasInCollection */
 				hasInCollection: state => payload => {
 					const {
 						dialogId,
 						type,
-						parentChatId = RecentModel.ROOT_PARENT_ID
+						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
 					const parentGroup = state.recentIndex[parentChatId];
 					if (!parentGroup) {
@@ -4591,7 +4976,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						type,
 						items,
 						unread = false,
-						parentChatId = RecentModel.ROOT_PARENT_ID
+						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
 					const itemIds = await im_v2_application_core.Core.getStore().dispatch('recent/set', items);
 					const setPayload = {
@@ -4605,9 +4990,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (needToAddRootItem) {
 						store.commit('setIndex', {
 							...setPayload,
-							parentChatId: RecentModel.ROOT_PARENT_ID
+							parentChatId: im_v2_const.ParentChatScope.topLevel
 						});
 					}
+					this.#restoreHiddenOnReappear(store, type, itemIds);
 				},
 				/** @function recent/setUnreadCollection */
 				setUnreadCollection: async (store, payload) => {
@@ -4621,7 +5007,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						type,
 						unread = false,
-						parentChatId = RecentModel.ROOT_PARENT_ID
+						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
 					store.commit('clearCollection', {
 						parentChatId,
@@ -4642,7 +5028,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						dialogId,
 						type,
 						unread = false,
-						parentChatId = RecentModel.ROOT_PARENT_ID
+						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
 					store.commit('clearByDialogId', {
 						dialogId,
@@ -4650,6 +5036,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						unread,
 						parentChatId
 					});
+					const needToClearRootItem = im_v2_lib_recent.RecentManager.isTypeWithNestedChats(type) && parentChatId > 0;
+					if (needToClearRootItem) {
+						store.commit('clearByDialogId', {
+							dialogId,
+							type,
+							unread,
+							parentChatId: im_v2_const.ParentChatScope.topLevel
+						});
+					}
 				},
 				/** @function recent/set */
 				set: (store, payload) => {
@@ -4779,6 +5174,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					store.commit('removeFromCollections', {
 						dialogId
 					});
+					store.commit('setHiddenStatus', {
+						ids: [existingItem.dialogId],
+						hidden: true
+					});
+				},
+				/** @function recent/setHiddenStatus */
+				setHiddenStatus: (store, payload) => {
+					store.commit('setHiddenStatus', payload);
 				},
 				/** @function recent/delete */
 				delete: (store, payload) => {
@@ -4862,11 +5265,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						};
 					});
 				},
+				setHiddenStatus: (state, payload) => {
+					const {
+						ids,
+						hidden
+					} = payload;
+					ids.forEach(dialogId => {
+						if (hidden) {
+							state.hiddenChats.add(dialogId);
+						} else {
+							state.hiddenChats.delete(dialogId);
+						}
+					});
+				},
 				removeFromCollections: (state, payload) => {
 					const {
 						dialogId
 					} = payload;
-					const collections = this.#getAllCollections(state, [im_v2_const.RecentType.openChannel]);
+					const collections = this.#getAllCollections(state, HIDE_EXCLUDED_SECTIONS);
 					collections.forEach(idSet => idSet.delete(dialogId));
 				},
 				delete: (state, payload) => {
@@ -4900,6 +5316,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return true;
 			}
 			return Boolean(fields.invitation);
+		}
+		#restoreHiddenOnReappear(store, type, itemIds) {
+			if (HIDE_EXCLUDED_SECTIONS.includes(type)) {
+				return;
+			}
+			store.commit('setHiddenStatus', {
+				ids: itemIds,
+				hidden: false
+			});
 		}
 		#getAllCollections(state, excludeTypes = []) {
 			const result = [];
@@ -4950,6 +5375,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		#shouldDeleteItemWithDraft(payload) {
 			const existingItem = im_v2_application_core.Core.getStore().getters['recent/get'](payload.dialogId);
 			return existingItem && !main_core.Type.isStringFilled(payload.text) && existingItem.messageId.toString().startsWith(im_v2_const.FakeDraftMessagePrefix);
+		}
+		#compareByDate(a, b) {
+			const dateA = im_v2_lib_recent.RecentManager.getSortDate(a.dialogId);
+			const dateB = im_v2_lib_recent.RecentManager.getSortDate(b.dialogId);
+			if (dateA?.getTime() === dateB?.getTime()) {
+				return a.dialogId > b.dialogId ? 1 : -1;
+			}
+			return dateB - dateA;
 		}
 	}
 
@@ -6129,6 +6562,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						userId,
 						chatId
 					});
+				},
+				/** @function sidebar/members/reset */
+				reset: (store, payload) => {
+					const {
+						chatId
+					} = payload;
+					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					if (!store.state.collection[chatId]) {
+						return;
+					}
+					store.commit('reset', {
+						chatId
+					});
 				}
 			};
 		}
@@ -6186,6 +6634,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						userId
 					} = payload;
 					state.collection[chatId].users.delete(userId);
+				},
+				reset: (state, payload) => {
+					const {
+						chatId
+					} = payload;
+					state.collection[chatId] = this.getChatState();
 				}
 			};
 		}
@@ -7629,7 +8083,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}];
 
 	const EntityType = {
-		chat: 'chat'
+		chat: 'chat',
+		guestChat: 'guest_chat'
 	};
 	class SharedLinkModel extends ui_vue3_vuex.BuilderModel {
 		getState() {
@@ -7657,6 +8112,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const entityId = chatId.toString();
 					return Object.values(state.collection).find(link => {
 						return link.entityId === entityId && link.entityType === EntityType.chat;
+					});
+				},
+				/** @function sidebar/sharedLink/getGuestInviteLink */
+				getGuestInviteLink: state => chatId => {
+					const entityId = chatId.toString();
+					return Object.values(state.collection).find(link => {
+						return link.entityId === entityId && link.entityType === EntityType.guestChat;
 					});
 				}
 			};
@@ -7696,11 +8158,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						newLink
 					} = payload;
 					const chatId = Number(newLink.entityId);
-					const currentLink = im_v2_application_core.Core.getStore().getters['sidebar/sharedLink/getChatInviteLink'](chatId);
+					const getterByEntityType = {
+						[EntityType.guestChat]: 'sidebar/sharedLink/getGuestInviteLink',
+						[EntityType.chat]: 'sidebar/sharedLink/getChatInviteLink'
+					};
+					const currentLink = im_v2_application_core.Core.getStore().getters[getterByEntityType[newLink.entityType]](chatId);
 					void im_v2_application_core.Core.getStore().dispatch('sidebar/sharedLink/set', newLink);
-					store.commit('delete', {
-						id: currentLink.id
-					});
+					if (currentLink && currentLink.id !== newLink.id) {
+						store.commit('delete', {
+							id: currentLink.id
+						});
+					}
 				}
 			};
 		}
@@ -7980,7 +8448,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		checkFunction: main_core.Type.isArray
 	}];
 
-	/* eslint-disable sonarjs/prefer-immediate-return */
 	// noinspection UnnecessaryLocalVariableJS
 	class CountersModel extends ui_vue3_vuex.BuilderModel {
 		getName() {
@@ -8025,15 +8492,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				getTotalLinesCounter: (state, getters) => {
 					return getters.getCounterByRecentType(im_v2_const.RecentType.openlines);
 				},
+				/** @function counters/getRecentSectionsByChatId */
+				getRecentSectionsByChatId: state => chatId => {
+					const counterItem = state.collection[chatId];
+					if (!counterItem) {
+						return [];
+					}
+					return counterItem.recentSections;
+				},
 				/** @function counters/getCounterByRecentType */
 				getCounterByRecentType: state => recentType => {
 					let totalCount = 0;
 					const collection = state.collection;
+					const shouldCheckParentMute = !im_v2_lib_recent.RecentManager.isTypeWithNestedChats(recentType);
 					for (const counterItem of Object.values(collection)) {
-						if (!this.#matchesRecentType(collection, counterItem, recentType)) {
+						if (!this.#shouldCountByRecentType({
+							collection,
+							counterItem,
+							recentType
+						})) {
 							continue;
 						}
-						if (this.#isMuted(counterItem) || this.#isParentMuted(state.collection, counterItem)) {
+						if (this.#isMuted(counterItem)) {
+							continue;
+						}
+						if (shouldCheckParentMute && this.#isParentMuted(state.collection, counterItem)) {
 							continue;
 						}
 						totalCount += this.#resolveCounter(counterItem);
@@ -8055,26 +8538,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return totalCount;
 				},
-				/** @function counters/getChildrenTotalCounter */
-				getChildrenTotalCounter: state => (parentChatId, recentType) => {
-					if (parentChatId === 0) {
-						return 0;
-					}
+				/** @function counters/getTotalCounterByIdsWithChildren */
+				getTotalCounterByIdsWithChildren: state => chatIds => {
 					let totalCount = 0;
-					for (const counterItem of Object.values(state.collection)) {
-						if (recentType && !this.#hasRecentType(counterItem, recentType)) {
+					for (const chatId of chatIds) {
+						const counterItem = state.collection[chatId];
+						if (!counterItem) {
 							continue;
 						}
-						const hasRequiredParent = counterItem.parentChatId === parentChatId;
-						if (!hasRequiredParent) {
+						if (this.#isMuted(counterItem) || this.#isParentMuted(state.collection, counterItem)) {
 							continue;
 						}
-						if (this.#isMuted(counterItem)) {
-							continue;
-						}
-						totalCount += this.#resolveCounter(counterItem);
+						totalCount += this.#resolveCounter(counterItem) + this.#sumChildrenCounter(state.collection, chatId);
 					}
 					return totalCount;
+				},
+				/** @function counters/getChildrenTotalCounter */
+				getChildrenTotalCounter: state => (parentChatId, recentType) => {
+					return this.#sumChildrenCounter(state.collection, parentChatId, recentType);
 				},
 				/** @function counters/getChildrenIdsWithCounter */
 				getChildrenIdsWithCounter: state => parentChatId => {
@@ -8111,7 +8592,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 
 		/* eslint-disable no-param-reassign */
-		/* eslint-disable-next-line max-lines-per-function */
 		getActions() {
 			return {
 				/** @function counters/setCounters */
@@ -8171,12 +8651,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function counters/clearByRecentType */
 				clearByRecentType: (store, payload) => {
 					const {
-						recentType
+						recentType,
+						parentChatId
 					} = payload;
 					const collection = store.state.collection;
 					const idsToDelete = [];
 					for (const counterItem of Object.values(collection)) {
-						if (!this.#matchesRecentType(collection, counterItem, recentType)) {
+						if (!this.#shouldClearByRecentType({
+							collection,
+							counterItem,
+							recentType,
+							parentChatId
+						})) {
 							continue;
 						}
 						idsToDelete.push(counterItem.chatId);
@@ -8259,13 +8745,62 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			};
 		}
-		#matchesRecentType(collection, counterItem, recentType) {
-			return this.#hasRecentType(counterItem, recentType) || this.#hasParentRecentType(collection, counterItem, recentType);
+		#shouldCountByRecentType(params) {
+			const {
+				collection,
+				counterItem,
+				recentType
+			} = params;
+
+			// chat's parent has section
+			if (this.#hasParentRecentType({
+				collection,
+				counterItem,
+				recentType
+			})) {
+				return true;
+			}
+			const isNestedChat = counterItem.parentChatId > 0;
+			if (isNestedChat) {
+				const shouldUseChildrenCounter = im_v2_lib_recent.RecentManager.isTypeWithNestedChats(recentType);
+
+				// nested chat has its own section - only for specific recent types
+				return shouldUseChildrenCounter && this.#hasRecentType(counterItem, recentType);
+			}
+			return this.#hasRecentType(counterItem, recentType);
+		}
+		#shouldClearByRecentType(params) {
+			const {
+				collection,
+				counterItem,
+				recentType,
+				parentChatId
+			} = params;
+
+			// chat's parent has section
+			if (this.#hasParentRecentType({
+				collection,
+				counterItem,
+				recentType
+			})) {
+				return true;
+			}
+			const isAllScope = parentChatId === im_v2_const.ParentChatScope.all;
+			const matchesParentScope = isAllScope || parentChatId === counterItem.parentChatId;
+			if (!matchesParentScope) {
+				return false;
+			}
+			return this.#hasRecentType(counterItem, recentType);
 		}
 		#hasRecentType(counterItem, recentType) {
 			return counterItem.recentSections.includes(recentType);
 		}
-		#hasParentRecentType(collection, counterItem, recentType) {
+		#hasParentRecentType(params) {
+			const {
+				counterItem,
+				collection,
+				recentType
+			} = params;
 			const parentChatId = counterItem.parentChatId;
 			const parentChat = collection[parentChatId];
 			if (parentChatId === 0 || !parentChat) {
@@ -8282,6 +8817,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return false;
 			}
 			return parent.isMuted;
+		}
+		#sumChildrenCounter(collection, parentChatId, recentType) {
+			if (parentChatId === 0) {
+				return 0;
+			}
+			let totalCount = 0;
+			for (const counterItem of Object.values(collection)) {
+				if (recentType && !this.#hasRecentType(counterItem, recentType)) {
+					continue;
+				}
+				if (counterItem.parentChatId !== parentChatId) {
+					continue;
+				}
+				if (this.#isMuted(counterItem)) {
+					continue;
+				}
+				totalCount += this.#resolveCounter(counterItem);
+			}
+			return totalCount;
 		}
 		#resolveCounter(counterItem) {
 			if (counterItem.counter > 0) {
@@ -8331,6 +8885,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'engine',
 		targetFieldName: 'aiModel',
 		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'titleIsCustom',
+		targetFieldName: 'titleIsCustom',
+		checkFunction: main_core.Type.isBoolean
 	}];
 
 	const AI_MODEL_DEFAULT_NAME = 'none';
@@ -8339,7 +8897,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	class ChatsModel extends ui_vue3_vuex.BuilderModel {
 		getState() {
 			return {
-				collection: {}
+				collection: {},
+				aiContentDialogs: {}
 			};
 		}
 		getElementState() {
@@ -8347,8 +8906,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				dialogId: '',
 				role: '',
 				aiModel: '',
+				titleIsCustom: false,
 				reasoningEnabled: false,
 				forceSearchEnabled: false,
+				agentModeEnabled: false,
 				mcpAuth: null
 			};
 		}
@@ -8380,6 +8941,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const currentAiModel = aiModelList.find(aiModel => aiModel.code === chat.aiModel);
 					return currentAiModel ?? AI_MODEL_DEFAULT_NAME;
 				},
+				/** @function copilot/chats/titleIsCustom */
+				titleIsCustom: state => dialogId => {
+					const chat = state.collection[dialogId];
+					if (!chat) {
+						return false;
+					}
+					return state.collection[dialogId].titleIsCustom;
+				},
 				/** @function copilot/chats/isReasoningEnabled */
 				isReasoningEnabled: state => dialogId => {
 					const chat = state.collection[dialogId];
@@ -8396,6 +8965,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return state.collection[dialogId].forceSearchEnabled;
 				},
+				/** @function copilot/chats/isAgentModeEnabled */
+				isAgentModeEnabled: state => dialogId => {
+					const chat = state.collection[dialogId];
+					if (!chat) {
+						return false;
+					}
+					return state.collection[dialogId].agentModeEnabled;
+				},
 				/** @function copilot/chats/getMcpAuth */
 				getMcpAuth: state => dialogId => {
 					const chat = state.collection[dialogId];
@@ -8403,9 +8980,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return null;
 					}
 					return chat.mcpAuth;
+				},
+				/** @function copilot/chats/isTempChat */
+				isTempChat: () => dialogId => {
+					return im_v2_lib_utils.Utils.dialog.isTempAiAssistantDialogId(dialogId);
+				},
+				/** @function copilot/chats/hasAiGeneratedContent */
+				hasAiGeneratedContent: state => dialogId => {
+					if (state.aiContentDialogs[dialogId]) {
+						return true;
+					}
+					const dialog = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
+					return dialog?.type === im_v2_const.ChatType.copilot;
 				}
 			};
 		}
+
+		// eslint-disable-next-line max-lines-per-function
 		getActions() {
 			return {
 				/** @function copilot/chats/set */
@@ -8442,6 +9033,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					store.commit('updateModel', payload);
 				},
+				/** @function copilot/chats/setTitleIsCustom */
+				setTitleIsCustom: (store, payload) => {
+					if (!payload || !store.state.collection[payload.dialogId]) {
+						return;
+					}
+					store.commit('setTitleIsCustom', payload);
+				},
 				/** @function copilot/chats/toggleReasoning */
 				toggleReasoning: (store, dialogId) => {
 					if (!store.state.collection[dialogId]) {
@@ -8456,6 +9054,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					store.commit('toggleForceSearch', dialogId);
 				},
+				/** @function copilot/chats/toggleAgentMode */
+				toggleAgentMode: (store, dialogId) => {
+					if (!store.state.collection[dialogId]) {
+						return;
+					}
+					store.commit('toggleAgentMode', dialogId);
+				},
 				/** @function copilot/chats/setMcpAuth */
 				setMcpAuth: (store, payload) => {
 					if (!store.state.collection[payload.dialogId]) {
@@ -8469,6 +9074,91 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					store.commit('clearMcpAuth', dialogId);
+				},
+				/** @function copilot/chats/delete */
+				delete: (store, dialogId) => {
+					if (!store.state.collection[dialogId]) {
+						return;
+					}
+					store.commit('delete', dialogId);
+				},
+				/** @function copilot/chats/migrate */
+				migrate: (store, payload) => {
+					const {
+						fromDialogId,
+						toDialogId
+					} = payload;
+					const source = store.state.collection[fromDialogId];
+					if (!source || fromDialogId === toDialogId) {
+						return;
+					}
+					const userFields = {
+						forceSearchEnabled: source.forceSearchEnabled,
+						agentModeEnabled: source.agentModeEnabled,
+						mcpAuth: source.mcpAuth
+					};
+					const target = store.state.collection[toDialogId];
+					if (target) {
+						store.commit('update', {
+							dialogId: toDialogId,
+							fields: userFields
+						});
+					} else {
+						store.commit('add', {
+							dialogId: toDialogId,
+							fields: {
+								...this.getElementState(),
+								...userFields,
+								dialogId: toDialogId,
+								role: source.role
+							}
+						});
+					}
+					store.commit('delete', fromDialogId);
+				},
+				/** @function copilot/chats/checkMessagesForAiContent */
+				checkMessagesForAiContent: (store, payload) => {
+					const {
+						messages
+					} = payload;
+					if (!Array.isArray(messages) || messages.length === 0) {
+						return;
+					}
+					const rootStore = im_v2_application_core.Core.getStore();
+					if (!rootStore.getters['users/bots/getCopilotBotDialogId']) {
+						return;
+					}
+					const isCopilot = rootStore.getters['users/bots/isCopilot'];
+					const dialogByChatId = new Map();
+					const resolveDialog = chatId => {
+						if (!dialogByChatId.has(chatId)) {
+							dialogByChatId.set(chatId, rootStore.getters['chats/getByChatId'](chatId));
+						}
+						return dialogByChatId.get(chatId);
+					};
+					const processedChatIds = new Set();
+					const dialogIdsToMark = [];
+					for (const message of messages) {
+						const chatId = message?.chatId;
+						if (!chatId || processedChatIds.has(chatId)) {
+							continue;
+						}
+						const dialog = resolveDialog(chatId);
+						if (!dialog || store.state.aiContentDialogs[dialog.dialogId]) {
+							processedChatIds.add(chatId);
+							continue;
+						}
+						if (!isCopilot(message.authorId)) {
+							continue;
+						}
+						dialogIdsToMark.push(dialog.dialogId);
+						processedChatIds.add(chatId);
+					}
+					if (dialogIdsToMark.length > 0) {
+						store.commit('markHasAiContent', {
+							dialogIds: dialogIdsToMark
+						});
+					}
 				}
 			};
 		}
@@ -8498,17 +9188,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					} = payload;
 					state.collection[dialogId].aiModel = aiModel;
 				},
+				setTitleIsCustom: (state, payload) => {
+					state.collection[payload.dialogId].titleIsCustom = payload.titleIsCustom;
+				},
 				toggleReasoning: (state, dialogId) => {
 					state.collection[dialogId].reasoningEnabled = !state.collection[dialogId].reasoningEnabled;
 				},
 				toggleForceSearch: (state, dialogId) => {
 					state.collection[dialogId].forceSearchEnabled = !state.collection[dialogId].forceSearchEnabled;
 				},
+				toggleAgentMode: (state, dialogId) => {
+					state.collection[dialogId].agentModeEnabled = !state.collection[dialogId].agentModeEnabled;
+				},
 				setMcpAuth: (state, payload) => {
 					state.collection[payload.dialogId].mcpAuth = payload.mcpAuth;
 				},
 				clearMcpAuth: (state, dialogId) => {
 					state.collection[dialogId].mcpAuth = null;
+				},
+				delete: (state, dialogId) => {
+					delete state.collection[dialogId];
+				},
+				markHasAiContent: (state, payload) => {
+					for (const dialogId of payload.dialogIds) {
+						state.aiContentDialogs[dialogId] = true;
+					}
 				}
 			};
 		}
@@ -8537,7 +9241,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		getElementState() {
 			return {
 				id: 0,
-				roleCode: ''
+				roleCode: '',
+				prompts: []
 			};
 		}
 		getGetters() {
@@ -8555,6 +9260,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const message = state.collection[messageId];
 					if (!message) {
 						return [];
+					}
+
+					// снапшот, снятый на момент приёма (см. action add); фолбэк на живую
+					// роль, если снапшот пуст (роли ещё не подъехали к моменту add)
+					if (main_core.Type.isArrayFilled(message.prompts)) {
+						return message.prompts;
 					}
 					return im_v2_application_core.Core.getStore().getters['copilot/roles/getPrompts'](message.roleCode);
 				},
@@ -8579,6 +9290,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							...this.getElementState(),
 							...this.formatFields(message)
 						};
+						// снапшот промптов роли на момент приёма: фиксируем набор из этого же
+						// ответа, чтобы позднейшая перезапись глобальной роли (при заходе в
+						// проектный чат) не протекала в баннер этого сообщения
+						preparedMessage.prompts = im_v2_application_core.Core.getStore().getters['copilot/roles/getPrompts'](preparedMessage.roleCode);
 						store.commit('add', preparedMessage);
 					});
 				}
@@ -8753,7 +9468,71 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
-	const RECOMMENDED_ROLES_LIMIT = 4;
+	const ALLOWED_VOTE_VALUES = new Set(['like', 'dislike']);
+	const votesFieldsConfig = [{
+		fieldName: 'messageId',
+		targetFieldName: 'messageId',
+		checkFunction: value => main_core.Type.isNumber(value) && value > 0
+	}, {
+		fieldName: 'value',
+		targetFieldName: 'value',
+		checkFunction: value => main_core.Type.isString(value) && ALLOWED_VOTE_VALUES.has(value)
+	}];
+
+	/* eslint-disable no-param-reassign */
+	class VotesModel extends ui_vue3_vuex.BuilderModel {
+		getState() {
+			return {
+				collection: {}
+			};
+		}
+		getElementState() {
+			return {
+				messageId: 0,
+				value: 'like'
+			};
+		}
+		getGetters() {
+			return {
+				/** @function copilot/votes/getValue */
+				getValue: state => messageId => {
+					return state.collection[messageId]?.value ?? null;
+				}
+			};
+		}
+		getActions() {
+			return {
+				/** @function copilot/votes/set */
+				set: (store, payload) => {
+					const preparedVote = this.formatFields(payload);
+					if (main_core.Type.isUndefined(preparedVote.messageId) || main_core.Type.isUndefined(preparedVote.value)) {
+						return;
+					}
+					store.commit('set', preparedVote);
+				},
+				/** @function copilot/votes/delete */
+				delete: (store, messageId) => {
+					if (!main_core.Type.isNumber(messageId) || !store.state.collection[messageId]) {
+						return;
+					}
+					store.commit('delete', messageId);
+				}
+			};
+		}
+		getMutations() {
+			return {
+				set: (state, payload) => {
+					state.collection[payload.messageId] = payload;
+				},
+				delete: (state, messageId) => {
+					delete state.collection[messageId];
+				}
+			};
+		}
+		formatFields(fields) {
+			return im_v2_model.formatFieldsWithConfig(fields, votesFieldsConfig);
+		}
+	}
 
 	/* eslint-disable no-param-reassign */
 	class CopilotModel extends ui_vue3_vuex.BuilderModel {
@@ -8761,7 +9540,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				roles: RolesModel,
 				messages: MessagesModel,
-				chats: ChatsModel
+				chats: ChatsModel,
+				votes: VotesModel
 			};
 		}
 		getName() {
@@ -8769,10 +9549,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		getState() {
 			return {
-				recommendedRoles: [],
 				aiProvider: '',
 				availableAIModels: {},
-				name: ''
+				name: '',
+				agentName: '',
+				widgetDialogId: '',
+				suggests: []
 			};
 		}
 		getGetters() {
@@ -8784,13 +9566,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function copilot/getAIModels */
 				getAIModels: state => {
 					return Object.values(state.availableAIModels);
-				},
-				/** @function copilot/getRecommendedRoles */
-				getRecommendedRoles: state => () => {
-					const roles = state.recommendedRoles.map(roleCode => {
-						return im_v2_application_core.Core.getStore().getters['copilot/roles/getByCode'](roleCode);
-					});
-					return roles.slice(0, RECOMMENDED_ROLES_LIMIT);
 				},
 				/** @function copilot/getDefaultModelName */
 				getDefaultModelName: state => {
@@ -8811,18 +9586,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function copilot/getName */
 				getName: state => {
 					return state.name;
+				},
+				/** @function copilot/getAgentName */
+				getAgentName: state => {
+					return state.agentName;
+				},
+				/** @function copilot/isChatOpenedInWidget */
+				isChatOpenedInWidget: state => dialogId => {
+					return state.widgetDialogId !== '' && state.widgetDialogId === dialogId;
+				},
+				/** @function copilot/getSuggests */
+				getSuggests: state => {
+					return state.suggests;
 				}
 			};
 		}
 		getActions() {
 			return {
-				/** @function copilot/setRecommendedRoles */
-				setRecommendedRoles: (store, payload) => {
-					if (!main_core.Type.isArrayFilled(payload)) {
-						return;
-					}
-					store.commit('setRecommendedRoles', payload);
-				},
 				/** @function copilot/setProvider */
 				setProvider: (store, payload) => {
 					if (!main_core.Type.isStringFilled(payload)) {
@@ -8845,14 +9625,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					store.commit('setName', payload);
+				},
+				/** @function copilot/setAgentName */
+				setAgentName: (store, payload) => {
+					if (!main_core.Type.isStringFilled(payload)) {
+						return;
+					}
+					store.commit('setAgentName', payload);
+				},
+				/** @function copilot/setWidgetDialogId */
+				setWidgetDialogId: (store, payload) => {
+					store.commit('setWidgetDialogId', payload ?? '');
+				},
+				/** @function copilot/setSuggests */
+				setSuggests: (store, payload) => {
+					if (!main_core.Type.isArray(payload)) {
+						return;
+					}
+					store.commit('setSuggests', payload);
 				}
 			};
 		}
 		getMutations() {
 			return {
-				setRecommendedRoles: (state, payload) => {
-					state.recommendedRoles = payload;
-				},
 				setProvider: (state, payload) => {
 					state.aiProvider = payload;
 				},
@@ -8861,11 +9656,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				setName: (state, payload) => {
 					state.name = payload;
+				},
+				setAgentName: (state, payload) => {
+					state.agentName = payload;
+				},
+				setWidgetDialogId: (state, payload) => {
+					state.widgetDialogId = payload;
+				},
+				setSuggests: (state, payload) => {
+					state.suggests = payload;
 				}
 			};
 		}
 		formatFields(fields) {
-			return im_v2_model.formatFieldsWithConfig(fields, copilotFieldsConfig);
+			return formatFieldsWithConfig(fields, copilotFieldsConfig);
 		}
 	}
 

@@ -11,9 +11,9 @@ $MESS["CRM_REQUISITE_EDIT_ERR_CONTACT_NOT_FOUND"] = "Деректемелерд�
 $MESS["CRM_REQUISITE_EDIT_ERR_ENTITY_TYPE_ID"] = "Деректемелерді редакциялау үшін мән түрі дүрыс емес";
 $MESS["CRM_REQUISITE_EDIT_ERR_INVALID_DATA"] = "Деректемелерді жасау үшін дұрыс емес деректер";
 $MESS["CRM_REQUISITE_EDIT_ERR_NOT_FOUND"] = "Деректемелерді алу мүмкін болмады (ID = #ID#)";
-$MESS["CRM_REQUISITE_EDIT_ERR_PRESET_NOT_SELECTED"] = "Деректемелерді редакциялауға арналған қалып берілмеген.";
+$MESS["CRM_REQUISITE_EDIT_ERR_PRESET_NOT_SELECTED"] = "Деректемелерді редакциялауға арналған үлгі берілмеген.";
 $MESS["CRM_REQUISITE_EDIT_POPUP_RESPONSE"] = "Ішкі деректер";
-$MESS["CRM_REQUISITE_EDIT_PRESET_NAME"] = "Қалып";
+$MESS["CRM_REQUISITE_EDIT_PRESET_NAME"] = "Үлгі";
 $MESS["CRM_REQUISITE_EDIT_PRESET_NOT_SELECTED"] = "(Таңдалмаған)";
 $MESS["CRM_SECTION_COMPANY_REQUISITE_INFO"] = "Деректемелер туралы";
 $MESS["CRM_SECTION_COMPANY_REQUISITE_VALUES"] = "Деректемелер мәні";

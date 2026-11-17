@@ -63,6 +63,7 @@ class ProductPropertyValue
 		;
 
 		$connection = $manager->getDatabaseConnection();
+		/** @var \Bitrix\Main\DB\SqlHelper&\Bitrix\BIConnector\DB\BiSqlHelperInterface $helper */
 		$helper = $connection->getSqlHelper();
 
 		if ($crmCatalogIblockVersion === 1 && $crmCatalogIblockOfferVersion === 1)
@@ -106,8 +107,8 @@ class ProductPropertyValue
 						'IS_METRIC' => 'N',
 						'FIELD_NAME' => 'COALESCE(IPE.VALUE, IEP.VALUE)',
 						'FIELD_TYPE' => 'string',
-						'JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
-						'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
+						'JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
+						'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
 					],
 				],
 			];
@@ -152,13 +153,13 @@ class ProductPropertyValue
 						'IS_METRIC' => 'N',
 						'FIELD_NAME' => 'COALESCE(IPE.VALUE, IEP.VALUE)',
 						'FIELD_TYPE' => 'string',
-						'JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
-						'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
+						'JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
+						'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
 					],
 				],
 				'UNIONS' => [
-					self::getMultipleUnion($helper, $crmCatalogIblockOfferId),
-					...self::getSingleUnion($helper, $crmCatalogIblockOfferId),
+					...($crmCatalogIblockOfferId !== null ? [self::getMultipleUnion($helper, $crmCatalogIblockOfferId)] : []),
+					...($crmCatalogIblockOfferId !== null ? self::getSingleUnion($helper, $crmCatalogIblockOfferId) : []),
 				],
 			];
 		}
@@ -202,8 +203,8 @@ class ProductPropertyValue
 						'IS_METRIC' => 'N',
 						'FIELD_NAME' => 'COALESCE(IPE.VALUE, IEP.VALUE)',
 						'FIELD_TYPE' => 'string',
-						'JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
-						'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
+						'JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
+						'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
 					],
 				],
 				'UNIONS' => [
@@ -241,14 +242,14 @@ class ProductPropertyValue
 						'IS_METRIC' => 'N',
 						'FIELD_NAME' => 'COALESCE(IPE.VALUE, IEP.VALUE)',
 						'FIELD_TYPE' => 'string',
-						'JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
-						'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
+						'JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
+						'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
 					],
 				],
 				'UNIONS' => [
 					...self::getSingleUnion($helper, $crmCatalogIblockId),
-					self::getMultipleUnion($helper, $crmCatalogIblockOfferId),
-					...self::getSingleUnion($helper, $crmCatalogIblockOfferId),
+					...($crmCatalogIblockOfferId !== null ? [self::getMultipleUnion($helper, $crmCatalogIblockOfferId)] : []),
+					...($crmCatalogIblockOfferId !== null ? self::getSingleUnion($helper, $crmCatalogIblockOfferId) : []),
 				],
 			];
 		}
@@ -258,7 +259,7 @@ class ProductPropertyValue
 		$result['crm_product_property_value']['TABLE_DESCRIPTION_FULL'] = $messages['CRM_BIC_PRODUCT_PROPERTY_VALUE_TABLE_DESCRIPTION_FULL'] ?? '';
 		foreach ($result['crm_product_property_value']['FIELDS'] as $fieldCode => &$fieldInfo)
 		{
-			$fieldInfo['FIELD_DESCRIPTION'] = $messages['CRM_BIC_PRODUCT_PROPERTY_VALUE_FIELD_' . $fieldCode] ?? null;
+			$fieldInfo['FIELD_DESCRIPTION'] = !empty($messages['CRM_BIC_PRODUCT_PROPERTY_VALUE_FIELD_' . $fieldCode]) ? $messages['CRM_BIC_PRODUCT_PROPERTY_VALUE_FIELD_' . $fieldCode] : null;
 			if (!$fieldInfo['FIELD_DESCRIPTION'])
 			{
 				$fieldInfo['FIELD_DESCRIPTION'] =
@@ -267,7 +268,7 @@ class ProductPropertyValue
 				;
 			}
 
-			$fieldInfo['FIELD_DESCRIPTION_FULL'] = $messages['CRM_BIC_PRODUCT_PROPERTY_VALUE_FIELD_' . $fieldCode . '_FULL'] ?? '';
+			$fieldInfo['FIELD_DESCRIPTION_FULL'] = !empty($messages['CRM_BIC_PRODUCT_PROPERTY_VALUE_FIELD_' . $fieldCode . '_FULL']) ? $messages['CRM_BIC_PRODUCT_PROPERTY_VALUE_FIELD_' . $fieldCode . '_FULL'] : '';
 		}
 		unset($fieldInfo);
 	}
@@ -338,7 +339,7 @@ class ProductPropertyValue
 				],
 				'VALUE_NAME' => [
 					'FIELD_NAME' => 'COALESCE(IPE.VALUE, IEP.VALUE)',
-					'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = IPE.ID',
+					'LEFT_JOIN' => 'LEFT JOIN b_iblock_property_enum IPE ON IEP.IBLOCK_PROPERTY_ID = IPE.PROPERTY_ID AND IEP.VALUE = ' . $helper->castIntToChar('IPE.ID'),
 				],
 			],
 		];

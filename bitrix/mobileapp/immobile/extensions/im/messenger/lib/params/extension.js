@@ -4,6 +4,9 @@
 
 jn.define('im/messenger/lib/params', (require, exports, module) => {
 	const { Type } = require('type');
+	const { isMessengerContext } = require('im/messenger/lib/params/src/shared-storage');
+	const { MessengerParamsWriter } = require('im/messenger/lib/params/src/writer');
+	const { MessengerParamsReader } = require('im/messenger/lib/params/src/reader');
 
 	/**
 	 * @type {ImFeatures}
@@ -28,16 +31,21 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		mentionAllAvailable: false,
 		isCopilotFileUploadAvailable: false,
 		isCopilotMentionAvailable: false,
-		isCopilotReasoningAvailable: false,
 		videoNoteTranscriptionAvailable: false,
 		isBitrixGptV2Available: false,
 		aiAssistantMcpSelectorAvailable: false,
-		isAddingUserByMentionAvailable: false,
-		isMessageBuilderAvailable: false,
+		isAiAssistantAgentModeAvailable: false,
+		isCopilotForceSearchAvailable: false,
+		isCopilotWebSearchEnabledByAdmin: false,
+		isCopilotWebSearchAllowedByTariff: false,
 		isNestedChatAvailable: false,
-		isExternalChatMessageForwardingAvailable: false,
-		isChatFoldersAvailable: false,
+		isChatWithGuestsAvailable: false,
+		isReplyWithMediaAvailable: false,
 		chatSharingLinkAvailable: false,
+		isAiAssistantFeedbackAvailable: false,
+		isAiAssistantRegenerateAvailable: false,
+		collabPreviewSourceEnabled: false,
+		isCopilotDraftChatAvailable: false,
 	};
 
 	/**
@@ -48,6 +56,34 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		/** @type {ImFeatures} */
 		#imFeatures;
 
+		/** @type {(() => void) | null} */
+		#onUpdate = null;
+
+		/** @type {object | null} */
+		#localParams = null;
+
+		/** @type {boolean | null} */
+		#isMessengerCtx = null;
+
+		/**
+		 * @param {() => void} notifier
+		 */
+		setUpdateNotifier(notifier)
+		{
+			this.#onUpdate = notifier;
+		}
+
+		/**
+		 * @param {object} snapshot
+		 * @description Replaces the local read-only source with a fresh snapshot from the messenger context.
+		 * Called by MessengerParamsReader after hydrate / on storage 'changed' events.
+		 */
+		setLocalParams(snapshot)
+		{
+			this.#localParams = { ...snapshot };
+			this.invalidateImFeaturesCache();
+		}
+
 		/**
 		 * @param {string} key
 		 * @param defaultValue
@@ -55,7 +91,17 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		 */
 		get(key, defaultValue)
 		{
-			return BX.componentParameters.get(key, defaultValue);
+			if (this.#getIsMessengerContext())
+			{
+				return BX.componentParameters.get(key, defaultValue);
+			}
+
+			if (this.#localParams && key in this.#localParams)
+			{
+				return this.#localParams[key];
+			}
+
+			return typeof defaultValue === 'undefined' ? null : defaultValue;
 		}
 
 		/**
@@ -64,7 +110,15 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		 */
 		set(key, value)
 		{
-			BX.componentParameters.set(key, value);
+			if (this.#getIsMessengerContext())
+			{
+				BX.componentParameters.set(key, value);
+
+				return;
+			}
+
+			this.#localParams = this.#localParams ?? {};
+			this.#localParams[key] = value;
 		}
 
 		getSiteDir()
@@ -77,18 +131,29 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 			return Number(this.get('USER_ID', 0));
 		}
 
+		/**
+		 * @return {?string}
+		 */
+		getGuestCode()
+		{
+			const code = this.get('GUEST_CODE', null);
+
+			return typeof code === 'string' && code !== '' ? code : null;
+		}
+
 		getGeneralChatId()
 		{
 			return Number(this.get('IM_GENERAL_CHAT_ID', 0));
 		}
 
 		/**
-		 *
-		 * @return {string || ''}
+		 * @return {string}
+		 * @description Always reads from BX.componentParameters directly — COMPONENT_CODE
+		 * is per-context (current app), not part of the synced messenger snapshot.
 		 */
 		getComponentCode()
 		{
-			return this.get('COMPONENT_CODE', '');
+			return BX.componentParameters.get('COMPONENT_CODE', '');
 		}
 
 		setGeneralChatId(id)
@@ -132,14 +197,6 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		/**
 		 * @return boolean
 		 */
-		isAiAssistantMcpSelectorAvailable()
-		{
-			return this.get('IS_AI_ASSISTANT_MCP_SELECTOR_AVAILABLE', false);
-		}
-
-		/**
-		 * @return boolean
-		 */
 		isMarkdownParserEnabled()
 		{
 			return this.get('IS_MARKDOWN_PARSER_ENABLED', false);
@@ -151,22 +208,6 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		isOpenlinesInMessengerAvailable()
 		{
 			return this.get('IS_OPENLINES_IN_MESSENGER_V2_AVAILABLE', false);
-		}
-
-		/**
-		 * @return boolean
-		 */
-		isRecentFilterAvailable()
-		{
-			return this.get('IS_RECENT_FILTER_AVAILABLE', false);
-		}
-
-		/**
-		 * @return boolean
-		 */
-		isExternalChatMessageForwardingAvailable()
-		{
-			return this.get('IS_EXTERNAL_CHAT_MESSAGE_FORWARDING_AVAILABLE', false);
 		}
 
 		/**
@@ -220,6 +261,16 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		}
 
 		/**
+		 * @desc Drops the cached ImFeatures snapshot.
+		 * Used after the underlying BX.componentParameters value changes
+		 * (e.g., after MessengerParamsWriter.dump or after a cross-context update).
+		 */
+		invalidateImFeaturesCache()
+		{
+			this.#imFeatures = null;
+		}
+
+		/**
 		 * @param {Partial<ImFeatures>} features
 		 */
 		updateExistingImFeatures(features)
@@ -234,6 +285,22 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 			});
 
 			this.set('IM_FEATURES', actualFeatures);
+			this.invalidateImFeaturesCache();
+
+			this.#onUpdate?.();
+		}
+
+		/**
+		 * @return {boolean}
+		 */
+		shouldRequestGuestName()
+		{
+			return this.get('REQUEST_GUEST_NAME', false);
+		}
+
+		disableRequestGuestName()
+		{
+			this.set('REQUEST_GUEST_NAME', false);
 		}
 
 		/**
@@ -286,19 +353,22 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 			return this.get('COPILOT_BOT_NAME', '');
 		}
 
-		getCopilotMCPButtonAvailable()
+		/**
+		 * @returns {string}
+		 */
+		getCopilotAgentName()
 		{
-			return this.get('IS_COPILOT_MCP_BUTTON_AVAILABLE', false);
+			return this.get('COPILOT_AGENT_NAME', '');
 		}
 
-		getSearchModeButtonAvailable()
+		isMarketAvailable()
 		{
-			return this.get('IS_SEARCH_MODE_BUTTON_AVAILABLE', false);
+			return this.get('IS_MARKET_AVAILABLE', false);
 		}
 
-		getAgentButtonAvailable()
+		getVibecodeButtonAvailable()
 		{
-			return this.get('IS_AGENT_BUTTON_AVAILABLE', false);
+			return this.get('IS_VIBECODE_BUTTON_AVAILABLE', false);
 		}
 
 		canUseAudioPanel()
@@ -317,6 +387,14 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		/**
 		 * @returns {string}
 		 */
+		getVideoCallsTermsUrl()
+		{
+			return this.get('VIDEO_CALLS_TERMS_URL', '');
+		}
+
+		/**
+		 * @returns {string}
+		 */
 		isAutoTasksEnabled()
 		{
 			return this.get('IS_AUTO_TASKS_ENABLED', false);
@@ -329,9 +407,29 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		{
 			return this.get('IS_AUTO_TASKS_UI_AVAILABLE', false);
 		}
+
+		#getIsMessengerContext()
+		{
+			if (this.#isMessengerCtx === null)
+			{
+				this.#isMessengerCtx = isMessengerContext();
+			}
+
+			return this.#isMessengerCtx;
+		}
 	}
 
+	const messengerParams = new MessengerParams();
+	const messengerParamsWriter = new MessengerParamsWriter(messengerParams);
+	const messengerParamsReader = new MessengerParamsReader(messengerParams);
+
+	messengerParams.setUpdateNotifier(() => {
+		void messengerParamsWriter.dump();
+	});
+
 	module.exports = {
-		MessengerParams: new MessengerParams(),
+		MessengerParams: messengerParams,
+		MessengerParamsWriter: messengerParamsWriter,
+		MessengerParamsReader: messengerParamsReader,
 	};
 });

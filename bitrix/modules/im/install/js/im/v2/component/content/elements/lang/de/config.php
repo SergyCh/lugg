@@ -39,4 +39,5 @@ $MESS["IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_FOUR_DAYS_TEXT"] = "Laden Sie
 $MESS["IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_FOUR_DAYS_TITLE"] = "Ihr Collab ist leer";
 $MESS["IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_ONE_DAY_TEXT"] = "Ihr Collab ist fertig! Laden Sie Ihre Kollegen, externe Partner oder Kunden ein und fangen Sie mit der Arbeit an.";
 $MESS["IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_ONE_DAY_TITLE"] = "Laden Sie Ihr Team ein";
+$MESS["IM_CONTENT_COPILOT_DISCLAIMER_MSGVER_1"] = "Die Antworten von #COPILOT_NAME# sind möglicherweise nicht immer sachlich korrekt. [link]Mehr[/link]";
 $MESS["IM_CONTENT_DROP_AREA"] = "Verschieben Sie Ihre Dateien hierher";

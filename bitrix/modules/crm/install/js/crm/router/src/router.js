@@ -10,6 +10,7 @@ class ListViewTypes
 {
 	static KANBAN = 'KANBAN';
 	static LIST = 'LIST';
+	static ACTIVITY = 'ACTIVITY';
 }
 
 declare type UrlTemplatesSettings = {
@@ -214,6 +215,10 @@ class Router
 		if (currentListView === ListViewTypes.KANBAN)
 		{
 			template = this.getTemplate('bitrix:crm.item.kanban', entityTypeId);
+		}
+		else if (currentListView === ListViewTypes.ACTIVITY)
+		{
+			template = this.getTemplate('bitrix:crm.item.activities', entityTypeId);
 		}
 		else
 		{

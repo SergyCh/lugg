@@ -13,8 +13,6 @@
 	border-radius: var(--ui-field-border-radius, 2px);
 	height: 36px;
 	padding: 7px 32px 7px 11px;
-	-webkit-box-sizing: border-box !important;
-	-moz-box-sizing: border-box !important;
 	box-sizing: border-box !important;
 	resize: vertical;
 }

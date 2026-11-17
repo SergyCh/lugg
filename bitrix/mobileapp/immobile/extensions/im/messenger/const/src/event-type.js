@@ -61,10 +61,15 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 				openConsole: 'ImMobile.Messenger.Dev:openConsole',
 			},
 		},
+		/** Chat domain events (data layer facts, not UI commands) */
+		chat: {
+			deleted: 'ImMobile.Messenger.Chat:deleted',
+		},
 		/** Extension events */
 		recent: {
 			itemSelected: 'onItemSelected',
 			itemAction: 'onItemAction',
+			popupMenuItemTap: 'onPopupMenuItemTap',
 			searchShow: 'onSearchShow',
 			searchHide: 'onSearchHide',
 			userTypeText: 'onUserTypeText',
@@ -115,13 +120,16 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			messageAttachImageTap: 'attachImageTap',
 			messageAttachFileTap: 'attachFileTap',
 			messageKeyboardButtonTap: 'messageKeyboardButtonTap',
-			messageBuilderButtonTap: 'messageBuilderButtonTap',
+			messageBuilderButtonTap: 'builderButtonTap',
+			messageBuilderImageTap: 'messageBuilderImageTap',
+			messageBuilderVideoTap: 'messageBuilderVideoTap',
 			bbcodeSourceTap: 'bbcodeSourceTap',
 			builderSourceTap: 'builderSourceTap',
 			voteAnswerTap: 'voteAnswerTap',
 			voteButtonTap: 'voteButtonTap',
 			copilotFootnoteTap: 'copilotFootnoteTap',
 			footnoteTap: 'footnoteTap',
+			actionTap: 'actionTap',
 			urlTap: 'urlTap',
 			imageTap: 'imageTap',
 			audioTap: 'audioTap',
@@ -235,6 +243,7 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			updateCallToken: 'ImMobile.CallManager:updateCallToken',
 			createCall: 'onCallInvite',
 			setCurrentUser: 'ImMobile.CallManager:setCurrentUser',
+			guestIdentified: 'ImMobile.CallManager:guestIdentified',
 		},
 		/** Integration (other components events) */
 		chatDialog: {

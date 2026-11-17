@@ -2,12 +2,18 @@
 
 namespace Bitrix\Im\V2\Chat\ExternalChat\Event;
 
+use Bitrix\Im\V2\AccessError;
 use Bitrix\Im\V2\Chat\ExternalChat;
+use Bitrix\Main\Error;
 
 class FilterUsersByAccessEvent extends ChatEvent
 {
-	public function __construct(ExternalChat $chat, array $userIds)
+	private FilterContext $context;
+
+	public function __construct(ExternalChat $chat, array $userIds, FilterContext $context = FilterContext::Interactive)
 	{
+		$this->context = $context;
+
 		$parameters = ['userIds' => $userIds];
 
 		parent::__construct($chat, $parameters);
@@ -16,6 +22,11 @@ class FilterUsersByAccessEvent extends ChatEvent
 	protected function getActionName(): string
 	{
 		return 'FilterUsersByAccess';
+	}
+
+	public function isBatchRelationFilterContext(): bool
+	{
+		return $this->context === FilterContext::BatchRelationFilter;
 	}
 
 	public function getUserIds(): array
@@ -32,5 +43,24 @@ class FilterUsersByAccessEvent extends ChatEvent
 		}
 
 		return $userIds;
+	}
+
+	public function getError(): ?AccessError
+	{
+		$error = $this->getParameterFromResult('error');
+		if (!$error instanceof Error)
+		{
+			return null;
+		}
+
+		return AccessError::fromError($error, revokeAccess: !$this->areUsersUntouched());
+	}
+
+	private function areUsersUntouched(): bool
+	{
+		$input = $this->getUserIds();
+		$output = $this->getUsersWithAccess();
+
+		return count($input) === count($output) && array_diff($input, $output) === [];
 	}
 }

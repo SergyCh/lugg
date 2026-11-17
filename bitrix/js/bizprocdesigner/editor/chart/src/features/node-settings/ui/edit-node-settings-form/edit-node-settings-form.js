@@ -239,6 +239,11 @@ export const EditNodeSettingsForm = {
 				</div>
 			</div>
 			<div class="editor-chart-node-settings-form__section-delimeter"></div>
+			<div v-if="$slots['data-inspector-toggle']"
+				class="node-settings-form__section-inspector-toggle-button"
+			>
+				<slot name="data-inspector-toggle"/>
+			</div>
 			<template
 				v-for="previewType in previewTypes"
 				:key="previewType.id"

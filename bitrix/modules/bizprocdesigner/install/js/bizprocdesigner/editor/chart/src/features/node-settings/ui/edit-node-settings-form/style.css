@@ -54,6 +54,10 @@
 	position: relative;
 }
 
+.node-settings-form__section-inspector-toggle-button {
+	margin-top: 20px;
+}
+
 .editor-chart-node-settings-form__label {
 	font-size: 13px;
 	line-height: 17px;

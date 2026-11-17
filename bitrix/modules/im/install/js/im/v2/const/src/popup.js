@@ -13,6 +13,7 @@ export const PopupType = Object.freeze({
 	createChatManageUsersDeleteMenu: 'im-content-create-chat-manage-users-delete',
 	createChatManageUiMenu: 'im-content-create-chat-manage-ui',
 	createChatManageMessagesMenu: 'im-content-create-chat-can-post',
+	createChatManageGuestInvitesMenu: 'im-content-create-chat-manage-guest-invites',
 	messageBaseFileMenu: 'im-message-base-file-context-menu',
 	desktopItemMenu: 'im-navigation-desktop-item-context-menu',
 	messageHistoryLimit: 'im-message-history-limit-popup',
@@ -22,4 +23,7 @@ export const PopupType = Object.freeze({
 	stickerPackContextMenu: 'im-sticker-pack-context-menu',
 	sharedLinkContextMenu: 'im-shared-link-context-menu',
 	mentionAddToChatDropdown: 'im-mention-add-to-chat-dropdown',
+	collabCardPromo: 'im-collab-card-promo-popup',
+	collabCreateChatPromo: 'im-collab-create-chat-promo-popup',
+	taskSideCardPromo: 'im-task-side-card-promo-popup',
 });

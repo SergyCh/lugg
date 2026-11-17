@@ -3,13 +3,14 @@
  */
 jn.define('im/messenger/lib/element/dialog/message/element/actions/action-buttons', (require, exports, module) => {
 	const { Feature } = require('im/messenger/lib/feature');
-	const { Icon } = require('assets/icons');
-	const { Color } = require('tokens');
 	const { MessageActionType } = require('im/messenger/const');
 
-	const ActionTint = Object.freeze({
-		active: Color.accentMainPrimaryalt.toHex(),
-		neutral: Color.chatOtherCopilot2.toHex(),
+	const IconName = Object.freeze({
+		copy: 'copy',
+		refresh: 'refresh',
+		like: 'like',
+		dislike: 'dislike',
+		forward: 'forward',
 	});
 
 	/**
@@ -17,24 +18,20 @@ jn.define('im/messenger/lib/element/dialog/message/element/actions/action-button
 	 */
 	class ActionButtons
 	{
-		#isLiked;
-		#isDisliked;
+		#tint;
 
 		/**
 		 * @param {object} options
-		 * @param {boolean} options.isLiked
-		 * @param {boolean} options.isDisliked
+		 * @param {string} options.tint
 		 */
-		constructor({ isLiked, isDisliked })
+		constructor({ tint })
 		{
-			this.#isLiked = isLiked;
-			this.#isDisliked = isDisliked;
+			this.#tint = tint;
 		}
 
 		/**
 		 * @param {object} options
-		 * @param {boolean} options.isLiked
-		 * @param {boolean} options.isDisliked
+		 * @param {string} options.tint
 		 * @return {ActionButtons}
 		 */
 		static create(options)
@@ -67,8 +64,8 @@ jn.define('im/messenger/lib/element/dialog/message/element/actions/action-button
 		{
 			return {
 				id: MessageActionType.copy,
-				iconName: Icon.COPY.getIconName(),
-				tint: ActionTint.neutral,
+				iconName: IconName.copy,
+				tint: this.#tint,
 			};
 		}
 
@@ -79,8 +76,8 @@ jn.define('im/messenger/lib/element/dialog/message/element/actions/action-button
 		{
 			return {
 				id: MessageActionType.regenerate,
-				iconName: Icon.REFRESH.getIconName(),
-				tint: ActionTint.neutral,
+				iconName: IconName.refresh,
+				tint: this.#tint,
 			};
 		}
 
@@ -89,13 +86,10 @@ jn.define('im/messenger/lib/element/dialog/message/element/actions/action-button
 		 */
 		#getLikeButton()
 		{
-			const iconName = this.#isLiked ? Icon.SOLID_LIKE.getIconName() : Icon.LIKE.getIconName();
-			const tint = this.#isLiked ? ActionTint.active : ActionTint.neutral;
-
 			return {
 				id: MessageActionType.like,
-				iconName,
-				tint,
+				iconName: IconName.like,
+				tint: this.#tint,
 			};
 		}
 
@@ -104,13 +98,10 @@ jn.define('im/messenger/lib/element/dialog/message/element/actions/action-button
 		 */
 		#getDislikeButton()
 		{
-			const iconName = this.#isDisliked ? Icon.SOLID_DISIKE.getIconName() : Icon.DISLIKE.getIconName();
-			const tint = this.#isDisliked ? ActionTint.active : ActionTint.neutral;
-
 			return {
 				id: MessageActionType.dislike,
-				iconName,
-				tint,
+				iconName: IconName.dislike,
+				tint: this.#tint,
 			};
 		}
 
@@ -121,8 +112,8 @@ jn.define('im/messenger/lib/element/dialog/message/element/actions/action-button
 		{
 			return {
 				id: MessageActionType.forward,
-				iconName: Icon.FORWARD.getIconName(),
-				tint: ActionTint.neutral,
+				iconName: IconName.forward,
+				tint: this.#tint,
 			};
 		}
 	}

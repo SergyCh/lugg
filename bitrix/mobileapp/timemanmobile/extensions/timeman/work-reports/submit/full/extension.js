@@ -4,9 +4,9 @@
 jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 	const { Loc } = require('timeman/work-reports/loc');
 	const { WorkReportsApi } = require('timeman/work-reports/api');
-	const { AutoReportTitleEnum } = require('timeman/work-reports/enum');
+	const { GptReportTitleEnum } = require('timeman/work-reports/enum');
 	const { WorkReportForm } = require('timeman/work-reports/ui/form');
-	const { openDialogSheet, formatDate, derivePeriod } = require('timeman/work-reports/utils');
+	const { createDialogSheet, formatDate, formatPeriod } = require('timeman/work-reports/utils');
 	const { showToast, showErrorToast } = require('toast');
 
 	class FullReportBox
@@ -14,9 +14,6 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 		#parentWidget = PageManager;
 		#api = new WorkReportsApi();
 
-		/**
-		 * @param {FullReportBoxOptions} [options]
-		 */
 		constructor({ parentWidget } = {})
 		{
 			if (parentWidget)
@@ -49,7 +46,7 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 		{
 			const reportToSend = await this.#fetch({ prepareRequest });
 
-			if (!reportToSend)
+			if (!reportToSend?.id)
 			{
 				return false;
 			}
@@ -77,13 +74,10 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 				report,
 				gptReport,
 				hasGpt,
-				hasAutoReport,
-				reportType,
+				reportType: period,
 			} = reportToSend;
 
-			const derived = derivePeriod({ dateFrom, dateTo, reportType });
-
-			let periodLabel = derived?.label ?? '';
+			let periodLabel = formatPeriod(dateFrom, dateTo);
 			if (!periodLabel && reportDate > 0)
 			{
 				periodLabel = formatDate(new Date(reportDate * 1000));
@@ -93,75 +87,63 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 			{
 				periodLabel = formatDate(dateReport);
 			}
-
-			const period = derived?.type;
 			const title = Loc.getMessage('M_TIMEMAN_FULL_REPORT_TITLE', { '#PERIOD#': periodLabel });
 			const buttonText = Loc.getMessage('M_TIMEMAN_FULL_REPORT_SEND_BUTTON');
 
 			this.#openSheet({
 				title,
-				height: WorkReportForm.getContentHeight({ hasAutoReport, hasGpt }),
+				height: WorkReportForm.getContentHeight({ hasGpt }),
 				component: (layoutWidget) => new WorkReportForm({
 					layoutWidget,
 					buttonText,
 					report,
 					gptReport,
 					hasGpt,
-					hasAutoReport,
 					period,
-					reportTitle: AutoReportTitleEnum.fromReportType(period).getText({ isRobot: !hasGpt }),
+					gptReportTitle: GptReportTitleEnum.fromReportType(period).getText(),
 					onClick: this.#onSendReport({ layoutWidget, onSent, reportId }),
 				}),
 			});
 		}
 
-		/**
-		 * The send runs before the sheet is closed on purpose: the widget takes its JS context down with
-		 * it, so anything awaited inside a `close()` callback never resumes and the toast is never shown.
-		 *
-		 * @param {SendReportParams} params
-		 * @returns {function(WorkReportFormOnClick): Promise<void>}
-		 */
-		#onSendReport = ({ layoutWidget, onSent, reportId }) => async ({ report }) => {
-			let error = null;
-			try
-			{
-				await this.#api.saveFullReport({
-					reportId,
-					comment: report ?? '',
-				});
-			}
-			catch (caught)
-			{
-				error = caught;
-			}
+		#onSendReport = ({ layoutWidget, onSent, reportId }) => ({ report }) => {
+			layoutWidget.close(async () => {
+				try
+				{
+					await this.#api.saveFullReport({
+						reportId,
+						comment: report ?? '',
+					});
 
-			layoutWidget.close();
+					showToast({
+						message: Loc.getMessage('M_TIMEMAN_FULL_REPORT_SEND_SUCCESS'),
+					});
 
-			if (error)
-			{
-				showErrorToast();
-				console.error(error);
-
-				return;
-			}
-
-			showToast({ message: Loc.getMessage('M_TIMEMAN_FULL_REPORT_SEND_SUCCESS') });
-
-			onSent?.();
+					onSent?.();
+				}
+				catch (error)
+				{
+					showErrorToast();
+					console.error(error);
+				}
+			});
 		};
 
 		/**
-		 * @param {OpenSheetOptions} params
+		 * @param {{ title: string, component: Function, height: number }} params
 		 */
 		#openSheet({ title, component, height })
 		{
-			openDialogSheet({
+			createDialogSheet({
 				title,
 				parentWidget: this.#parentWidget,
 				component,
 				height,
 			})
+				.enableAdoptHeightByKeyboard()
+				.enableResizeContent()
+				.disableOnlyMediumPosition()
+				.open()
 				.catch(console.error);
 		}
 

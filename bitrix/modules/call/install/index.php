@@ -26,10 +26,11 @@ class call extends \CModule
 		'im' => [
 			'OnChatUserDelete' => [[EventHandler::class, 'onChatUserLeave']],
 			'OnChatUserAdd' => [[EventHandler::class, 'onChatUserAdd']],
+			'OnAfterChatDelete' => [[EventHandler::class, 'onAfterChatDelete']],
 			'OnCallUserStateChange' => [[EventHandler::class, 'onCallUserStateChange']],
 			'OnChangeUserRoles' => [[EventHandler::class, 'onChangeUserRoles']],
 		],
-		'mobile' => [
+		'pull' => [
 			'onGetMobileCounterTypes' => [[\Bitrix\Call\Counter::class, 'onGetMobileCounterTypes']],
 			'onGetMobileCounter' => [[\Bitrix\Call\Counter::class, 'onGetMobileCounter']],
 		],
@@ -172,7 +173,7 @@ class call extends \CModule
 				$extranetSiteId = \CExtranet::GetExtranetSiteID();
 				if ($extranetSiteId)
 				{
-					$extranetSite = \Bitrix\Main\SiteTable::getRow(["filter" => ["=LID" => $defaultSiteId]]);
+					$extranetSite = \Bitrix\Main\SiteTable::getRow(["filter" => ["=LID" => $extranetSiteId]]);
 					$extranetDocRoot = $extranetSite["DOC_ROOT"];
 					if (!empty($extranetDocRoot))
 					{
@@ -190,7 +191,7 @@ class call extends \CModule
 								"CONDITION" => "#^/extranet/video/([\\.\\-0-9a-zA-Z]+)(/?)([^/]*)#",
 								"RULE" => "alias=\$1&videoconf",
 								"PATH" => "/conference/videoconf.php",
-								"ID" => "bitrix:conference",
+								"ID" => "bitrix:conference.extranet",
 							]
 						);
 						\Bitrix\Main\UrlRewriter::add(
@@ -199,7 +200,7 @@ class call extends \CModule
 								'CONDITION' => '#^/extranet/call/detail/([0-9]+)#',
 								'RULE' => "callId=\$1",
 								'PATH' => '/extranet/call/index.php',
-								'ID' => 'bitrix:call',
+								'ID' => 'bitrix:call.extranet',
 							]
 						);
 					}
@@ -484,6 +485,17 @@ class call extends \CModule
 			'',
 			'Y',
 			\ConvertTimeStamp(time() + \CTimeZone::GetOffset() + \rand(600, 900), 'FULL')
+		);
+
+		/** @see \Bitrix\Call\Agent\Userlog\CallUserLogCleaner::run */
+		\CAgent::AddAgent(
+			'Bitrix\Call\Agent\Userlog\CallUserLogCleaner::run();',
+			'call',
+			'N',
+			86400,
+			'',
+			'Y',
+			\ConvertTimeStamp(time() + \CTimeZone::GetOffset() + \rand(4320, 86400), 'FULL')
 		);
 	}
 

@@ -81,6 +81,7 @@ $MESS["IM_TEXTAREA_MENTION_CHAT_TYPE"] = "Групповой чат";
 $MESS["IM_TEXTAREA_MENTION_OPEN_CHANNEL_TYPE"] = "Открытый канал";
 $MESS["IM_TEXTAREA_MENTION_PRIVATE_CHANNEL_TYPE"] = "Закрытый канал";
 $MESS["IM_TEXTAREA_MENTION_COLLAB_TYPE"] = "Коллаба";
+$MESS["IM_TEXTAREA_MENTION_COLLAB_V2_TYPE"] = "Проект";
 $MESS["IM_TEXTAREA_MENTION_COPILOT_SUBTITLE"] = "AI-помощник по любым вопросам";
 $MESS["IM_TEXTAREA_AUTO_DELETE_TITLE"] = "В этом чате включено автоудаление сообщений";
 $MESS["IM_TEXTAREA_MENTION_ALL_PARTICIPANTS_TITLE"] = "Все";
@@ -91,9 +92,6 @@ $MESS["IM_TEXTAREA_MENTION_ADD_TO_CHAT_DROPDOWN_TITLE"] = "Нет в чате";
 $MESS["IM_TEXTAREA_MENTION_ADD_TO_TASK_COMMENTS_DROPDOWN_TITLE"] = "Нет в задаче";
 $MESS["IM_TEXTAREA_MENTION_ADD_TO_CHAT_DROPDOWN_MENU"] = "Добавить в чат";
 $MESS["IM_TEXTAREA_MENTION_ADD_TO_TASK_COMMENTS_DROPDOWN_MENU"] = "Добавить в задачу";
-
-$MESS["IM_TEXTAREA_EMOTE_POPUP_PROMO_TITLE"] = "Стикер вместо сотни слов 🔥";
-$MESS["IM_TEXTAREA_EMOTE_POPUP_PROMO_DESCRIPTION"] = "Теперь делиться эмоциями ещё быстрее. Можно использовать готовые стикеры и создавать свои";
 
 
 $MESS["IM_TEXTAREA_FORMAT_TOOLBAR_LINK_LABEL"] = "адрес ссылки";

@@ -21,3 +21,4 @@ $MESS["SIGN_SERVICE_ERROR_PROTECTED_PDF"] = "Datei ist passwortgeschützt und ka
 $MESS["SIGN_SERVICE_ERROR_REQUIRED_FIELDS_VALIDATION"] = "Eins oder mehrere der erforderlichen Felder sind leer.";
 $MESS["SIGN_SERVICE_ERROR_SMS_LIMIT_EXCEEDED"] = "Maximale Anzahl neuer SMS überschritten.";
 $MESS["SIGN_SERVICE_ERROR_TOO_MANY_FILES_COUNT"] = "Sie können jeweils ein PDF-, DOC-, DOCX-, RTF- oder ODT-Dokument zur Unterzeichnung senden, oder bis zu %imageCountLimit% JPG- / PNG-Bildern.";
+$MESS["SIGN_SERVICE_ERROR_UNKNOWN_ACTION"] = "Diese Aktion ist noch nicht verfügbar, versuchen Sie es bitte später erneut.";

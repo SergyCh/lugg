@@ -3,16 +3,18 @@
 namespace Bitrix\Im\V2\Controller;
 
 use Bitrix\Im\V2\Application\Features;
+use Bitrix\Im\V2\Controller\Filter\AuthorizationPrefilter;
 use Bitrix\Im\V2\Entity\User\User;
 use Bitrix\Im\V2\Guest\Auth\AuthError;
 use Bitrix\Im\V2\Guest\Auth\Token;
 use Bitrix\Im\V2\Guest\GuestService;
+use Bitrix\Im\V2\Result;
 use Bitrix\Main\Engine\AutoWire\Parameter;
 use Bitrix\Main\Engine\ActionFilter\Authentication;
 
 class Guest extends BaseController
 {
-	public function getAutoWiredParameters()
+	public function getAutoWiredParameters(): array
 	{
 		return array_merge(parent::getAutoWiredParameters(), [
 			new Parameter(
@@ -27,9 +29,10 @@ class Guest extends BaseController
 	public function configureActions(): array
 	{
 		return [
-			'joinByCode' => [
+			'checkSession' => [
 				'-prefilters' => [
 					Authentication::class,
+					AuthorizationPrefilter::class,
 				],
 			],
 		];
@@ -42,9 +45,9 @@ class Guest extends BaseController
 	 */
 	public function setNameAction(string $name): ?array
 	{
-		if (!Features::isChatWithGuestsAvailable())
+		if (!Features::isChatWithGuestsAvailable(GuestService::getInstance()->getCurrentInviterId()))
 		{
-			$this->addError(new AuthError(AuthError::FEATURE_DISABLED));
+			$this->addError(new AuthError(AuthError::GUEST_FEATURE_DISABLED));
 
 			return null;
 		}
@@ -66,34 +69,21 @@ class Guest extends BaseController
 	}
 
 	/**
-	 * Main entry point for guests.
-	 * Handles user creation, authentication, and joining the chat via invite code.
+	 * Token is auto-wired from the request (cookie); a missing token means an invalid session.
+	 * Returns the validity flag and, when invalid, the reason as an error code (empty when valid).
 	 *
-	 * @restMethod im.v2.Guest.joinByCode
+	 * @restMethod im.v2.Guest.checkSession
 	 */
-	public function joinByCodeAction(string $code, ?Token $token = null, ?string $name = null): ?array
+	public function checkSessionAction(string $code, ?Token $token = null): array
 	{
-		if (!Features::isChatWithGuestsAvailable())
-		{
-			$this->addError(new AuthError(AuthError::FEATURE_DISABLED));
-
-			return null;
-		}
-
-		$result = GuestService::getInstance()->joinByCode($code, $token, $name);
-
-		if (!$result->isSuccess())
-		{
-			$this->addErrors($result->getErrors());
-
-			return null;
-		}
+		$result = $token === null
+			? (new Result())->addError(new AuthError(AuthError::GUEST_NOT_FOUND))
+			: GuestService::getInstance()->validateGuestSession($code, $token)
+		;
 
 		return [
-			'token' => $result->getToken(),
-			'user' => $result->getUser()->toRestFormat(),
-			'chatId' => $result->getChat()->getChatId(),
-			'chatTitle' => $result->getChat()->getTitle(),
+			'isValid' => $result->isSuccess(),
+			'reason' => $result->isSuccess() ? '' : ($result->getErrors()[0]?->getCode() ?? ''),
 		];
 	}
 }

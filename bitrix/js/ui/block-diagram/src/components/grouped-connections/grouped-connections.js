@@ -1,4 +1,5 @@
 import './grouped-connections.css';
+import { computed, toValue } from 'ui.vue3';
 import { useBlockDiagram } from '../../composables';
 import { Connection } from '../connection/connection';
 import { NewConnection } from '../new-connection/new-connection';
@@ -25,10 +26,26 @@ export const GroupedConnections = {
 	},
 	setup(): GroupedConnectionsSetup
 	{
-		const { blockIntersections } = useBlockDiagram();
+		const { blockIntersections, connectionPreview } = useBlockDiagram();
+		const groupedVisibleConnections = computed((): TGroupedConnections => {
+			const hiddenConnectionId = toValue(connectionPreview)?.hiddenConnectionId;
+			const groups = toValue(blockIntersections.groupedVisibleConnections);
+
+			if (!hiddenConnectionId)
+			{
+				return groups;
+			}
+
+			return Object.fromEntries(
+				Object.entries(groups).map(([groupName, connections]) => [
+					groupName,
+					connections.filter((connection) => connection.id !== hiddenConnectionId),
+				]),
+			);
+		});
 
 		return {
-			groupedVisibleConnections: blockIntersections.groupedVisibleConnections,
+			groupedVisibleConnections,
 			visibleConnectionGroupNames: blockIntersections.visibleConnectionGroupNames,
 			getGroupConnectionSlotName,
 		};

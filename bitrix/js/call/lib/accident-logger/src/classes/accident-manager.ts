@@ -1,5 +1,5 @@
 import { Type, Event } from 'main.core';
-import { CallSettingsManager, CallLogContextRegistry } from 'call.lib.settings-manager';
+import { CallSettingsManager } from 'call.lib.settings-manager';
 import { groupLogs } from '../utils/group-logs';
 import { isStorageLimitError } from '../utils/is-storage-limit-error';
 import { AccidentLoggerError } from './accident-logger-error';
@@ -105,13 +105,10 @@ export class AccidentManager
 			return;
 		}
 
-		// Capture synchronously before the first await: the active call may change while awaiting
-		const callContext = CallLogContextRegistry.getContext();
-
 		let entry: LogEntry | null = null;
 		try
 		{
-			entry = await this.#logEntryProvider.createLogEntry(error, message, callContext);
+			entry = await this.#logEntryProvider.createLogEntry(error, message);
 		}
 		catch (creationError)
 		{

@@ -13,19 +13,6 @@ $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_3"] = "Кто может использ�
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_4"] = "База знаний агента";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_5"] = "Контекст и ограничения";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_6"] = "Тон и стиль общения";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_1"] = "Сотрудники будут общаться с агентом в чате. Придумайте понятное название для этого чата, например, «Консультант по вопросам бухгалтерии»";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_2"] = "Профессиональные настройки";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_3"] = "Расширенные параметры для тонкой настройки логики и поведения агента. Используйте их для точного контроля над ответами и производительностью.";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_4"] = "Промпты";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_5"] = "Напишите, как агент должен себя вести, в каком стиле общаться, что он должен знать и как отвечать на вопросы";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_1"] = "Нодовый бизнес-процесс";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_2"] = "AI-агент";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_3"] = "Мастер настройки данных";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_4"] = "Настройки чат-бота";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_5"] = "Отправить сообщение от чат-бота";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_6"] = "Ручной запуск из раздела AI-агентов";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_7"] = "Получено сообщение в чат-бот";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_8"] = "RAG-база";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_7"] = "Аватар чат-бота";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_SYSTEMPROMPT_1"] = "## Роль и Главная Задача
 
@@ -71,6 +58,19 @@ $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_SYSTEMPROMPT_1"] = "## Роль и Главн
 
 ### Контекст и ограничения:
 {=Constant:SetupTemplateActivity_T76SEQ8ol9}";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_1"] = "Сотрудники будут общаться с агентом в чате. Придумайте понятное название для этого чата, например, «Консультант по вопросам бухгалтерии»";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_2"] = "Профессиональные настройки";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_3"] = "Расширенные параметры для тонкой настройки логики и поведения агента. Используйте их для точного контроля над ответами и производительностью.";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_4"] = "Промпты";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TEXT_5"] = "Напишите, как агент должен себя вести, в каком стиле общаться, что он должен знать и как отвечать на вопросы";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_1"] = "Нодовый бизнес-процесс";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_2"] = "AI-агент";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_3"] = "Мастер настройки данных";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_4"] = "Настройки чат-бота";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_5"] = "Отправить сообщение от чат-бота";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_6"] = "Ручной запуск из раздела AI-агентов";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_7"] = "Получено сообщение в чат-бот";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_TITLE_8"] = "RAG-база";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_CHATNAME_1"] = "Нужна информация для «{=Constant:SetupTemplateActivity_62HyznTvdU}»";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_DESCRIPTION_1"] = "Чат для сообщений об отсутствии данных в базе знаний";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_MESSAGE_1"] = "Привет! Мне пришёл вопрос:
@@ -78,19 +78,18 @@ $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_MESSAGE_1"] = "Привет! Мне пр�
 {=A9700_4393_6634_9720:Message}
 ------------------------------------------------------
 У меня нет такой информации. Предлагаю добавить это в базу знаний.";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "ID";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_1"] = "Результат AI-обработки";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_10"] = "Чат-бот";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_11"] = "Сотрудник, запустивший агента";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_12"] = "Групповой чат";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_13"] = "Чат-бот";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_2"] = "Символьный код";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_3"] = "ID документа";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_4"] = "Процесс";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_5"] = "Шаблон";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_6"] = "Кем создано";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_7"] = "Когда создано";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "Сотрудник, запустивший агента";
-$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "Групповой чат";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_8"] = "Ошибка AI-обработки";
+$MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_NAME_9"] = "MCP использован без ошибок";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_STORAGETITLE_1"] = "Системная информация для агента поиска по базе знаний [{=Workflow:TemplateId}]";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_1"] = "Создание хранилища";
 $MESS["BIZPROC_NODES_BITRIX_AI_RAG_BOT_TITLE_2"] = "Запись данных";

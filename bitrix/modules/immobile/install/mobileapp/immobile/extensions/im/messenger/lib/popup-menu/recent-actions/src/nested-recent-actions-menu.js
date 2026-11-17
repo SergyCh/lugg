@@ -4,10 +4,11 @@
 jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu', (require, exports, module) => {
 	const { Icon } = require('assets/icons');
 	const { Type } = require('type');
+	const { Color } = require('tokens');
 	const { PopupMenu } = require('ui-system/popups/popup-menu');
 
 	const { Loc } = require('im/messenger/loc');
-	const { RecentMenuSection } = require('im/messenger/const');
+	const { RecentFilterId, RecentMenuSection } = require('im/messenger/const');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { Notification } = require('im/messenger/lib/ui/notification');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
@@ -18,6 +19,7 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 		filterAll: 'nested-filter-all',
 		filterUnread: 'nested-filter-unread',
 		taskList: 'nested-task-list',
+		feed: 'nested-feed',
 		files: 'nested-files',
 		calendar: 'nested-calendar',
 		readAll: 'nested-read-all',
@@ -76,6 +78,8 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 		{
 			try
 			{
+				serviceLocator.get('navigation-manager')?.getActiveNestedTabCounters()?.update();
+
 				const items = await this.#buildItems();
 				if (items.length === 0)
 				{
@@ -117,6 +121,7 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 				this.#createFilterAllItem(),
 				this.#createFilterUnreadItem(),
 				this.#createTaskListItem(),
+				this.#createFeedItem(),
 				this.#createFilesItem(),
 				this.#createCalendarItem(),
 				this.#createReadAllItem(),
@@ -158,6 +163,14 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 		}
 
 		/**
+		 * @returns {RecentController|null}
+		 */
+		#getNestedRecent()
+		{
+			return serviceLocator.get('recent-manager')?.getActiveNestedRecent() ?? null;
+		}
+
+		/**
 		 * @returns {PopupMenuItem}
 		 */
 		#createFilterAllItem()
@@ -166,6 +179,7 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 				id: NestedActionId.filterAll,
 				title: Loc.getMessage('IMMOBILE_MESSENGER_RECENT_ACTIONS_MENU_FILTER_ALL'),
 				sectionCode: RecentMenuSection.filter,
+				checked: this.#getNestedRecent()?.getCurrentFilterId() === RecentFilterId.all,
 			};
 		}
 
@@ -174,11 +188,28 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 		 */
 		#createFilterUnreadItem()
 		{
-			return {
+			const recent = this.#getNestedRecent();
+			const isChecked = recent?.getCurrentFilterId() === RecentFilterId.unread;
+
+			const item = {
 				id: NestedActionId.filterUnread,
 				title: Loc.getMessage('IMMOBILE_MESSENGER_RECENT_ACTIONS_MENU_FILTER_UNREAD'),
 				sectionCode: RecentMenuSection.filter,
+				checked: isChecked,
 			};
+
+			if (!isChecked && recent)
+			{
+				const counterLabel = serviceLocator.get('navigation-manager')
+					?.getActiveNestedTabCounters()
+					?.getCounterLabel(recent.id) ?? '';
+				if (counterLabel)
+				{
+					item.counterValue = counterLabel;
+				}
+			}
+
+			return item;
 		}
 
 		/**
@@ -190,6 +221,19 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 				id: NestedActionId.taskList,
 				title: Loc.getMessage('IMMOBILE_MESSENGER_NESTED_RECENT_ACTIONS_MENU_TASK_LIST'),
 				iconName: Icon.TASK.getIconName(),
+				sectionCode: RecentMenuSection.project,
+			};
+		}
+
+		/**
+		 * @returns {PopupMenuItem}
+		 */
+		#createFeedItem()
+		{
+			return {
+				id: NestedActionId.feed,
+				title: Loc.getMessage('IMMOBILE_MESSENGER_NESTED_RECENT_ACTIONS_MENU_FEED'),
+				iconName: Icon.NEWSFEED.getIconName(),
 				sectionCode: RecentMenuSection.project,
 			};
 		}
@@ -267,7 +311,21 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 			{
 				case NestedActionId.filterAll:
 				case NestedActionId.filterUnread:
-				case NestedActionId.calendar:
+				{
+					const recent = this.#getNestedRecent();
+					if (!recent)
+					{
+						logger.warn('handleItemSelected: nested recent not found, filter not applied', item.id);
+						break;
+					}
+
+					const filterId = item.id === NestedActionId.filterAll
+						? RecentFilterId.all
+						: RecentFilterId.unread;
+					void recent.applyFilter(filterId);
+					break;
+				}
+
 				case NestedActionId.readAll:
 					Notification.showComingSoon();
 					break;
@@ -276,8 +334,16 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 					void this.#openProjectTasks();
 					break;
 
+				case NestedActionId.feed:
+					void this.#openProjectFeed();
+					break;
+
 				case NestedActionId.files:
 					void this.#openProjectFiles();
+					break;
+
+				case NestedActionId.calendar:
+					void this.#openProjectCalendar();
 					break;
 
 				default:
@@ -295,10 +361,7 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 			}
 		}
 
-		/**
-		 * @return {string|null}
-		 */
-		#getProjectId()
+		#getProjectDialog()
 		{
 			const recentManager = serviceLocator.get('recent-manager');
 			const parentChatId = recentManager.getActiveNestedRecent()?.getParentChatId();
@@ -308,14 +371,40 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 				return null;
 			}
 
-			const dialog = serviceLocator.get('core').getStore().getters['dialoguesModel/getByChatId'](parentChatId);
+			return serviceLocator.get('core').getStore().getters['dialoguesModel/getByChatId'](parentChatId);
+		}
 
-			return Type.isStringFilled(dialog?.entityId) ? dialog.entityId : null;
+		/**
+		 * @param {DialoguesModelState|null} dialog
+		 * @return {string|undefined}
+		 */
+		#getProjectAvatarBackgroundColor(dialog)
+		{
+			if (dialog?.containsCollaber === true)
+			{
+				return Color.collabAccentPrimary.toHex();
+			}
+
+			return Type.isStringFilled(dialog?.color) ? dialog.color : undefined;
+		}
+
+		/**
+		 * @return {{projectId: string|null, hasCollabers: boolean|undefined, color: string|undefined}}
+		 */
+		#getProjectOpenParams()
+		{
+			const dialog = this.#getProjectDialog();
+
+			return {
+				projectId: Type.isStringFilled(dialog?.entityId) ? dialog.entityId : null,
+				hasCollabers: Type.isBoolean(dialog?.containsCollaber) ? dialog.containsCollaber : undefined,
+				color: this.#getProjectAvatarBackgroundColor(dialog),
+			};
 		}
 
 		async #openProjectTasks()
 		{
-			const projectId = this.#getProjectId();
+			const { projectId, hasCollabers, color } = this.#getProjectOpenParams();
 			if (Type.isNull(projectId))
 			{
 				Notification.showErrorToast();
@@ -326,7 +415,7 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 			try
 			{
 				const { ProjectOpener } = await requireLazy('project/opener');
-				void ProjectOpener.openTasks({ projectId: projectId });
+				void ProjectOpener.openTasks({ projectId, hasCollabers, color });
 			}
 			catch (error)
 			{
@@ -335,9 +424,9 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 			}
 		}
 
-		async #openProjectFiles()
+		async #openProjectFeed()
 		{
-			const projectId = this.#getProjectId();
+			const { projectId, hasCollabers, color } = this.#getProjectOpenParams();
 			if (Type.isNull(projectId))
 			{
 				Notification.showErrorToast();
@@ -348,7 +437,51 @@ jn.define('im/messenger/lib/popup-menu/recent-actions/nested-recent-actions-menu
 			try
 			{
 				const { ProjectOpener } = await requireLazy('project/opener');
-				void ProjectOpener.openDisk({ projectId: projectId });
+				void ProjectOpener.openNews({ projectId, hasCollabers, color });
+			}
+			catch (error)
+			{
+				logger.error('openProjectFeed: failed', error);
+				Notification.showErrorToast();
+			}
+		}
+
+		async #openProjectFiles()
+		{
+			const { projectId, hasCollabers, color } = this.#getProjectOpenParams();
+			if (Type.isNull(projectId))
+			{
+				Notification.showErrorToast();
+
+				return;
+			}
+
+			try
+			{
+				const { ProjectOpener } = await requireLazy('project/opener');
+				void ProjectOpener.openDisk({ projectId, hasCollabers, color });
+			}
+			catch (error)
+			{
+				logger.error('openProjectFiles: failed', error);
+				Notification.showErrorToast();
+			}
+		}
+
+		async #openProjectCalendar()
+		{
+			const { projectId, hasCollabers, color } = this.#getProjectOpenParams();
+			if (Type.isNull(projectId))
+			{
+				Notification.showErrorToast();
+
+				return;
+			}
+
+			try
+			{
+				const { ProjectOpener } = await requireLazy('project/opener');
+				void ProjectOpener.openCalendar({ projectId, hasCollabers, color });
 			}
 			catch (error)
 			{

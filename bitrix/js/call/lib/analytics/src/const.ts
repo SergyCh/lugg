@@ -65,8 +65,6 @@ export const AnalyticsEvent = Object.freeze({
 	clickOpenSlots: 'click_open_slots',
 	clickBooking: 'click_booking',
 	openSection: 'open_section',
-	syncTabBannerView: 'view_popup',
-	syncTabBannerButtonClick: 'click_sync',
 });
 
 export const AnalyticsTool = Object.freeze({
@@ -86,7 +84,6 @@ export const AnalyticsCategory = Object.freeze({
 	callRecord: 'call_record',
 	collabCall: 'collab_call',
 	sync: 'sync',
-	syncPopup: 'sync_popup',
 });
 
 export const AnalyticsType = Object.freeze({
@@ -104,7 +101,6 @@ export const AnalyticsType = Object.freeze({
 	aiOn: 'ai_on',
 	turnOnAi: 'turn_on_ai',
 	sync: 'sync',
-	syncTabPromo: 'synctabpromo',
 });
 
 export const AnalyticsSection = Object.freeze({
@@ -119,7 +115,6 @@ export const AnalyticsSection = Object.freeze({
 	callFollowup: 'call_followup',
 	call: 'call',
 	syncPage: 'sync_page',
-	im: 'im',
 });
 
 export const AnalyticsSubSection = Object.freeze({
@@ -175,9 +170,4 @@ export const AnalyticsAIStatus = Object.freeze({
 export const AnalyticsVpnStatus = Object.freeze({
 	vpnOn: 'vpn_on',
 	vpnOff: 'vpn_off',
-});
-
-export const AnalyticsStorageType = Object.freeze({
-	cloud: 'cloud',
-	local: 'local',
 });

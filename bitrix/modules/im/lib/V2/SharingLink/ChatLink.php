@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Im\V2\SharingLink;
 
 use Bitrix\Im\V2\AccessCheckable;
+use Bitrix\Im\V2\ChatHolder;
 use Bitrix\Im\V2\Permission\ChatActionAccessCheckable;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Permission;
@@ -15,7 +16,7 @@ use Bitrix\Im\V2\Result;
 use Bitrix\Im\V2\Service\Locator;
 use Bitrix\Im\V2\SharingLink\Entity\LinkEntityType;
 
-class ChatLink extends SharingLink implements ChatActionAccessCheckable
+class ChatLink extends SharingLink implements ChatActionAccessCheckable, ChatHolder
 {
 	private const GET_PARAM = 'IM_CODE';
 
@@ -32,7 +33,7 @@ class ChatLink extends SharingLink implements ChatActionAccessCheckable
 		return \Bitrix\Im\Common::getPublicDomain() . $path . $getParam . $this->getCode();
 	}
 
-	protected function getChat(): Chat
+	public function getChat(): Chat
 	{
 		return Chat::getInstance((int)$this->getEntityId());
 	}
@@ -90,8 +91,18 @@ class ChatLink extends SharingLink implements ChatActionAccessCheckable
 
 	public function apply(int $userId): Result
 	{
-		$this->getChat()->joinBySharingLink($this, $userId);
+		$result = new Result();
+		$chat = $this->getChat();
+		$authorId = (int)($this->getAuthorId() ?? 0);
+		$inviteRole = Permission::getRoleForActionByType($chat->getExtendedType(false), Action::Extend);
 
-		return new Result();
+		if ($inviteRole !== Chat::ROLE_NONE && ($authorId <= 0 || !$chat->withContextUser($authorId)->canDo(Action::Extend)))
+		{
+			return $result->addError(new SharingLinkError(SharingLinkError::AUTHOR_CANNOT_INVITE));
+		}
+
+		$chat->joinBySharingLink($this, $userId);
+
+		return $result;
 	}
 }

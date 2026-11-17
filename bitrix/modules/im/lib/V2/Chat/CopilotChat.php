@@ -3,7 +3,9 @@
 namespace Bitrix\Im\V2\Chat;
 
 use Bitrix\Im;
+use Bitrix\Im\V2\Application\Features;
 use Bitrix\Im\V2\Chat;
+use Bitrix\Im\V2\Chat\Param\Params as ChatParams;
 use Bitrix\Im\V2\Error;
 use Bitrix\Im\V2\Integration\AI\EngineManager;
 use Bitrix\Im\V2\Integration\AI\AIHelper;
@@ -14,6 +16,8 @@ use Bitrix\Im\V2\Relation\DeleteUserConfig;
 use Bitrix\Im\V2\Result;
 use Bitrix\Im\V2\Service\Context;
 use Bitrix\Im\V2\Message\Params;
+use Bitrix\Im\V2\Message\Send\SendingConfig;
+use Bitrix\Im\V2\Message\Send\SendResult;
 use Bitrix\ImBot\Bot;
 use Bitrix\Imbot\Bot\CopilotChatBot;
 use Bitrix\Main\Loader;
@@ -91,30 +95,26 @@ class CopilotChat extends GroupChat
 	{
 		$result = new AddResult();
 
-		if (!Loader::includeModule('imbot'))
+		$availability = self::checkCopilotAvailability();
+		if (!$availability->isSuccess())
 		{
-			return $result->addError(new ChatError(ChatError::IMBOT_NOT_INSTALLED));
-		}
-
-		if (!self::isAvailable())
-		{
-			return $result->addError(new Error(CopilotError::AI_NOT_AVAILABLE));
-		}
-
-		if (!self::isActive())
-		{
-			return $result->addError(new Error(CopilotError::AI_NOT_ACTIVE));
+			return $result->addErrors($availability->getErrors());
 		}
 
 		$copilotBotId = AIHelper::getCopilotBotId();
 
-		if (!$copilotBotId)
+		if (isset($params['USERS']))
 		{
-			return $result->addError(new Error(ChatError::COPILOT_NOT_INSTALLED));
+			if (!in_array($copilotBotId, $params['USERS'], true))
+			{
+				$params['USERS'][] = $copilotBotId;
+			}
 		}
-
-		$context ??= new Context();
-		$params['USERS'] = [$context->getUserId(), $copilotBotId];
+		else
+		{
+			$context ??= new Context();
+			$params['USERS'] = [$context->getUserId(), $copilotBotId];
+		}
 
 		return parent::add($params, $context);
 	}
@@ -122,17 +122,16 @@ class CopilotChat extends GroupChat
 	protected function getValidUsersToAdd(array $userIds): array
 	{
 		$filterUserIds = parent::getValidUsersToAdd($userIds);
-		$copilotChatBot = Loader::includeModule('imbot') ? CopilotChatBot::getBotId() : null;
+		$copilotChatBotId = Loader::includeModule('imbot') ? CopilotChatBot::getBotId() : 0;
 
-		if (!isset($copilotChatBot) || !in_array($copilotChatBot, $userIds, true))
+		if ($copilotChatBotId <= 0 || !in_array($copilotChatBotId, $userIds, true))
 		{
 			return $filterUserIds;
 		}
 
-		if (!in_array($copilotChatBot, $filterUserIds, true))
-		{
-			$filterUserIds[] = CopilotChatBot::getBotId();
-		}
+		// Keyed by user id as everywhere in the members composition: the bot is taken out of the
+		// invitation message by key.
+		$filterUserIds[$copilotChatBotId] = $copilotChatBotId;
 
 		return $filterUserIds;
 	}
@@ -194,10 +193,30 @@ class CopilotChat extends GroupChat
 		return;
 	}
 
-	public function sendBanner(?int $authorId = null, ?string $copilotName = null, ?bool $isUpdate = false): void
+	public function sendBanner(?int $authorId = null, bool $force = false, ?string $copilotName = null, bool $isUpdate = false): void
 	{
-		$roleManager = (new Im\V2\Integration\AI\RoleManager())->setContextUser($this->getContext()->getUser());
+		if (!$authorId)
+		{
+			$authorId = $this->getAuthorId();
+		}
+
+		// The chat can be created in a system context, which names no copilot: the name comes from the author.
+		$roleManager = (new Im\V2\Integration\AI\RoleManager())->setContextUser($authorId);
 		$copilotCode = $roleManager->getValidRoleCode($roleManager->getMainRole($this->getChatId()));
+		$defaultRoleCode = Im\V2\Integration\AI\RoleManager::getDefaultRoleCode();
+
+		if (
+			!$isUpdate
+			&& !$force
+			&& Features::get()->isBitrixGptV2Available
+			&& Features::get()->isCopilotDraftChatAvailable
+			&& $defaultRoleCode !== null
+			&& $copilotCode === $defaultRoleCode
+			&& !($this->hasParent() && $this->getParentChat() instanceof CollabChat)
+		)
+		{
+			return;
+		}
 
 		if (!isset($copilotName))
 		{
@@ -266,6 +285,52 @@ class CopilotChat extends GroupChat
 		return true;
 	}
 
+	public static function activateDraftIfNeeded(Chat $chat): void
+	{
+		if ($chat instanceof self)
+		{
+			$chat->activateDraftChat();
+		}
+	}
+
+	public function isDraftChat(): bool
+	{
+		return $this->getChatParams()->get(ChatParams::IS_COPILOT_DRAFT) !== null;
+	}
+
+	public function activateDraftChat(): void
+	{
+		if (!$this->isDraftChat())
+		{
+			return;
+		}
+
+		$this->getChatParams()->deleteParam(ChatParams::IS_COPILOT_DRAFT);
+		$this->addIndex();
+	}
+
+	public function sendMessage(Im\V2\Message $message, ?SendingConfig $sendingConfig = null): SendResult
+	{
+		$result = parent::sendMessage($message, $sendingConfig);
+
+		if ($result->isSuccess() && $result->getMessageId())
+		{
+			$this->activateDraftChat();
+		}
+
+		return $result;
+	}
+
+	protected function addIndex(): self
+	{
+		if ($this->isDraftChat())
+		{
+			return $this;
+		}
+
+		return parent::addIndex();
+	}
+
 	private function getUsersForBanner(array $addedUsers): string
 	{
 		$userCodes = [];
@@ -287,13 +352,6 @@ class CopilotChat extends GroupChat
 		return null;
 	}
 
-	protected function prepareParams(array $params = []): Result
-	{
-		unset($params['TITLE']);
-
-		return parent::prepareParams($params);
-	}
-
 	public static function getTitleTemplate(): ?string
 	{
 		return Loc::getMessage('IM_CHAT_COPILOT_CHAT_TITLE');
@@ -301,9 +359,11 @@ class CopilotChat extends GroupChat
 
 	protected function generateTitle(): string
 	{
-		$copilotChatCounter = \CUserOptions::GetOption('im', self::COUNTER_CHAT_CODE, 1, $this->getContext()->getUserId());
+		// The chat can be created in a system context, which owns no counter: the number is the author's.
+		$counterOwnerId = $this->getContext()->getUserId() ?: (int)$this->getAuthorId();
+		$copilotChatCounter = \CUserOptions::GetOption('im', self::COUNTER_CHAT_CODE, 1, $counterOwnerId);
 		$title = Loc::getMessage('IM_CHAT_COPILOT_CHAT_TITLE', ['#NUMBER#' => $copilotChatCounter]);
-		\CUserOptions::SetOption('im', self::COUNTER_CHAT_CODE, $copilotChatCounter + 1);
+		\CUserOptions::SetOption('im', self::COUNTER_CHAT_CODE, $copilotChatCounter + 1, false, $counterOwnerId);
 
 		return $title;
 	}
@@ -350,6 +410,33 @@ class CopilotChat extends GroupChat
 		return (new Restriction())->isAvailable();
 	}
 
+	public static function checkCopilotAvailability(): Result
+	{
+		$result = new Result();
+
+		if (!Loader::includeModule('imbot'))
+		{
+			return $result->addError(new ChatError(ChatError::IMBOT_NOT_INSTALLED));
+		}
+
+		if (!self::isAvailable())
+		{
+			return $result->addError(new Error(CopilotError::AI_NOT_AVAILABLE));
+		}
+
+		if (!self::isActive())
+		{
+			return $result->addError(new Error(CopilotError::AI_NOT_ACTIVE));
+		}
+
+		if (!AIHelper::getCopilotBotId())
+		{
+			return $result->addError(new Error(ChatError::COPILOT_NOT_INSTALLED));
+		}
+
+		return $result;
+	}
+
 	public static function isHistoryAvailable(): bool
 	{
 		return (new Restriction())->isHistoryAvailable();
@@ -363,6 +450,13 @@ class CopilotChat extends GroupChat
 		}
 
 		return parent::deleteUser($userId, $config);
+	}
+
+	protected function getConfigForCascadeAddUsers(AddUsersConfig $config): AddUsersConfig
+	{
+		return parent::getConfigForCascadeAddUsers($config)
+			->addHiddenUserIds([CopilotChatBot::getBotId()])
+		;
 	}
 
 	public function toPullFormat(): array

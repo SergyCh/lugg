@@ -9,6 +9,7 @@ use Bitrix\Main\Config\Option;
 use Bitrix\Main\Event;
 use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\Web\Uri;
 
 /**
  * Bizproc API Helper for external usage.
@@ -334,6 +335,22 @@ class CBPDocument
 		return in_array($operation, $operations);
 	}
 
+	private static function findActiveDebugSession(int $workflowTemplateId): ?Bizproc\Internal\Entity\Debugger\Debug
+	{
+		$currentUserId = Main\Engine\CurrentUser::get()?->getId();
+
+		if ($currentUserId === null)
+		{
+			return null;
+		}
+
+		return Bizproc\Internal\Container::getDebugService()?->getDebug(
+			(int)$currentUserId,
+			$workflowTemplateId,
+			isEnabled: true,
+		);
+	}
+
 	/**
 	 * Method starts workflow.
 	 *
@@ -368,12 +385,7 @@ class CBPDocument
 
 			if (Option::get('bizproc', 'debugger_available', 'N') === 'Y')
 			{
-				$debugService = Bizproc\Internal\Container::getDebugService();
-				$debug = $debugService?->getDebug(
-					Main\Engine\CurrentUser::get()->getId(),
-					$workflowTemplateId,
-					isEnabled: true,
-				);
+				$debug = static::findActiveDebugSession($workflowTemplateId);
 			}
 
 			if ($debug !== null)
@@ -1283,8 +1295,7 @@ class CBPDocument
 
 	public static function _ReplaceTaskURL($str, $documentType)
 	{
-		$chttp = new CHTTP();
-		$baseHref = $chttp->URN2URI('');
+		$baseHref = rtrim((string)(new Uri(''))->toAbsolute(), '/');
 
 		return str_replace(
 			['#HTTP_HOST#', '#TASK_URL#', '#BASE_HREF#'],

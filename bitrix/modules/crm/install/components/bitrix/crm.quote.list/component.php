@@ -4,6 +4,8 @@ use Bitrix\Crm;
 use Bitrix\Crm\Component\EntityList\FieldRestrictionManager;
 use Bitrix\Crm\Component\EntityList\FieldRestrictionManagerTypes;
 use Bitrix\Crm\Component\EntityList\UserField\GridHeaders;
+use Bitrix\Crm\Filter\RelatedEntity;
+use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Tracking;
 use Bitrix\Crm\WebForm\Manager as WebFormManager;
 use Bitrix\Main;
@@ -440,6 +442,11 @@ if($_SERVER['REQUEST_METHOD'] === 'GET')
 }
 
 $arFilter += $filterOptions->GetFilter($arResult['FILTER']);
+
+$relatedEntitiesParameters = ['filter' => $arFilter];
+RelatedEntity\GridFilterApplier::getDefault()->apply($relatedEntitiesParameters, CCrmOwnerType::Quote);
+$arFilter = $relatedEntitiesParameters['filter'];
+
 $CCrmUserType->PrepareListFilterValues($arResult['FILTER'], $arFilter, $arResult['GRID_ID']);
 $USER_FIELD_MANAGER->AdminListAddFilter(CCrmQuote::$sUFEntityID, $arFilter);
 

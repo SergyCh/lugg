@@ -1,21 +1,20 @@
 import { Loc } from 'main.core';
-import { MenuItemDesign } from 'ui.system.menu';
+import { MenuItemDesign, type MenuItemOptions, type MenuOptions } from 'ui.system.menu';
 
-import { ChatService } from 'im.v2.provider.service.chat';
-import { Utils } from 'im.v2.lib.utils';
-import { RecentMenu } from 'im.v2.lib.menu';
-import { LayoutManager } from 'im.v2.lib.layout';
-import { ActionByRole, ActionByUserType, Layout } from 'im.v2.const';
-import { PermissionManager } from 'im.v2.lib.permission';
+import { ActionByRole, ActionByUserType, Layout, type ApplicationContext } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
-import { showDeleteChatConfirm } from 'im.v2.lib.confirm';
-import { Notifier } from 'im.v2.lib.notifier';
 import { ChatManager } from 'im.v2.lib.chat';
+import { showDeleteChatConfirm } from 'im.v2.lib.confirm';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
-
-import type { MenuItemOptions, MenuOptions } from 'ui.system.menu';
-import type { ApplicationContext } from 'im.v2.const';
+import { Feature, FeatureManager, TariffManager } from 'im.v2.lib.feature';
+import { LayoutManager } from 'im.v2.lib.layout';
+import { RecentMenu } from 'im.v2.lib.menu';
+import { Notifier } from 'im.v2.lib.notifier';
+import { PermissionManager } from 'im.v2.lib.permission';
+import { Utils } from 'im.v2.lib.utils';
+import { ChatService } from 'im.v2.provider.service.chat';
+import { Core } from 'im.v2.application.core';
+import { type ImModelChat } from 'im.v2.model';
 
 export class MainMenu extends RecentMenu
 {
@@ -23,6 +22,8 @@ export class MainMenu extends RecentMenu
 
 	static events = {
 		onAddToChatShow: 'onAddToChatShow',
+		onAttachToCollabV2Show: 'onAttachToCollabV2Show',
+		onDetachFromCollabV2Show: 'onDetachFromCollabV2Show',
 	};
 
 	constructor(applicationContext: ApplicationContext)
@@ -47,20 +48,56 @@ export class MainMenu extends RecentMenu
 		return [
 			this.getPinMessageItem(),
 			this.getEditItem(),
+			this.getCopyItem(),
 			this.getAddMembersToChatItem(),
 			this.getOpenProfileItem(),
 			this.getOpenUserCalendarItem(),
 			this.getChatsWithUserItem(),
 			this.getCopyInviteLinkItem(),
 			this.getCopyDialogIdItem(),
+			this.getAttachToCollabV2Item(),
 			this.getHideItem(),
 			this.getLeaveItem(),
 			this.getDeleteItem(),
 		];
 	}
 
+	getAttachToCollabV2Item(): ?MenuItemOptions
+	{
+		const isAttachToCollabV2Available = FeatureManager.isFeatureAvailable(Feature.isAttachToCollabV2Available);
+
+		if (!this.#canAttachToCollabV2() || !isAttachToCollabV2Available)
+		{
+			return null;
+		}
+
+		const { parentChatId }: ImModelChat = Core.getStore().getters['chats/get'](this.context.dialogId);
+		const isAttached = parentChatId === 0;
+
+		return {
+			title: isAttached
+				? Loc.getMessage('IM_SIDEBAR_MENU_ATTACH_TO_COLLAB_V2')
+				: Loc.getMessage('IM_SIDEBAR_MENU_DETACH_FROM_COLLAB_V2'),
+			onClick: () => {
+				if (isAttached)
+				{
+					this.emit(MainMenu.events.onAttachToCollabV2Show);
+
+					return;
+				}
+
+				this.emit(MainMenu.events.onDetachFromCollabV2Show);
+			},
+		};
+	}
+
 	getCopyDialogIdItem(): ?MenuItemOptions
 	{
+		if (this.#isCurrentUserGuest())
+		{
+			return null;
+		}
+
 		if (!FeatureManager.isFeatureAvailable(Feature.chatSharedLinkAvailable))
 		{
 			return null;
@@ -78,17 +115,17 @@ export class MainMenu extends RecentMenu
 
 	getCopyInviteLinkItem(): ?MenuItemOptions
 	{
-		if (FeatureManager.isFeatureAvailable(Feature.chatSharedLinkAvailable))
+		if (this.#isCurrentUserGuest())
 		{
 			return null;
 		}
 
-		if (!BX.clipboard.isCopySupported())
+		if (!BX.clipboard.isCopySupported() || this.isUser())
 		{
 			return null;
 		}
 
-		if (this.isUser() || this.isCollabChat())
+		if (this.isCollabChat() && !this.#isCollabV2())
 		{
 			return null;
 		}
@@ -116,7 +153,7 @@ export class MainMenu extends RecentMenu
 
 	getEditItem(): ?MenuItemOptions
 	{
-		if (!this.permissionManager.canPerformActionByRole(ActionByRole.update, this.context.dialogId))
+		if (!this.#canUpdateChat())
 		{
 			return null;
 		}
@@ -134,9 +171,38 @@ export class MainMenu extends RecentMenu
 		};
 	}
 
+	getCopyItem(): ?MenuItemOptions
+	{
+		if (!this.#canUpdateChat() || !this.#isCollabV2())
+		{
+			return null;
+		}
+
+		const isCollabV2CopyAvailable = TariffManager.collabV2.isCopyAvailable();
+
+		return {
+			isLocked: !isCollabV2CopyAvailable,
+			title: Loc.getMessage('IM_SIDEBAR_MENU_COPY_CHAT'),
+			onClick: () => {
+				if (!isCollabV2CopyAvailable)
+				{
+					TariffManager.collabV2.openCopyFeatureSlider();
+
+					return;
+				}
+
+				void LayoutManager.getInstance().setLayout({
+					name: Layout.copyCollab,
+					entityId: this.context.dialogId,
+				});
+			},
+		};
+	}
+
 	getDeleteItem(): ?MenuItemOptions
 	{
-		if (!this.permissionManager.canPerformActionByRole(ActionByRole.delete, this.context.dialogId))
+		const canDelete = this.permissionManager.canPerformActionByRole(ActionByRole.delete, this.context.dialogId);
+		if (!canDelete || this.#isCollabV2())
 		{
 			return null;
 		}
@@ -171,7 +237,7 @@ export class MainMenu extends RecentMenu
 			return null;
 		}
 
-		if (this.isBot())
+		if (this.isBot() || this.#isCurrentUserGuest() || this.isGuest())
 		{
 			return null;
 		}
@@ -200,8 +266,12 @@ export class MainMenu extends RecentMenu
 			return null;
 		}
 
-		const hasAccessByRole = this.permissionManager.canPerformActionByRole(ActionByRole.extend, this.context.dialogId);
-		if (!hasAccessByRole)
+		const canPerformActionByRole = this.permissionManager.canPerformActionByRole(
+			ActionByRole.extend,
+			this.context.dialogId,
+		);
+		const canPerformActionByUserType = this.permissionManager.canPerformActionByUserType(ActionByUserType.extend);
+		if (!canPerformActionByRole || !canPerformActionByUserType)
 		{
 			return null;
 		}
@@ -218,6 +288,11 @@ export class MainMenu extends RecentMenu
 				this.menuInstance.close();
 			},
 		};
+	}
+
+	#isCurrentUserGuest(): boolean
+	{
+		return this.store.getters['users/isGuest'](this.getCurrentUserId());
 	}
 
 	async #deleteChat(): Promise<void>
@@ -245,5 +320,25 @@ export class MainMenu extends RecentMenu
 		}
 
 		return false;
+	}
+
+	#canUpdateChat(): boolean
+	{
+		const canByRole = this.permissionManager.canPerformActionByRole(ActionByRole.update, this.context.dialogId);
+
+		// Phase 0 (task 718250): superadmin project chat access
+		const dialog: ImModelChat = Core.getStore().getters['chats/get'](this.context.dialogId, true);
+
+		return canByRole || dialog.hasManageCapability;
+	}
+
+	#isCollabV2(): boolean
+	{
+		return this.isCollabChat() && FeatureManager.isFeatureAvailable(Feature.isCollabV2Available);
+	}
+
+	#canAttachToCollabV2(): boolean
+	{
+		return this.permissionManager.canPerformActionByRole(ActionByRole.attachToParent, this.context.dialogId);
 	}
 }

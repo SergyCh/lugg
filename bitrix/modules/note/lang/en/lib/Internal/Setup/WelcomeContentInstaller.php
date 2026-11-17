@@ -1,5 +1,5 @@
 <?php
-$MESS["NOTE_WELCOME_COLLECTION_NAME"] = "My company";
+$MESS["NOTE_WELCOME_COLLECTION_NAME"] = "Sample space";
 $MESS["NOTE_WELCOME_DOC_MARKDOWN"] = ":::zefir
 **Welcome!**
 

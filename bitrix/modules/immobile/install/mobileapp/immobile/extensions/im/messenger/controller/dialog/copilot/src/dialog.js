@@ -5,11 +5,9 @@
  */
 jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, module) => {
 	const { Uuid } = require('utils/uuid');
-	const { Loc } = require('im/messenger/loc');
 
 	const {
 		BotCode,
-		DialogType,
 		DialogWidgetType,
 		OpenDialogContextType,
 	} = require('im/messenger/const');
@@ -18,6 +16,7 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 
 	const { Feature } = require('im/messenger/lib/feature');
 	const { getLogger } = require('im/messenger/lib/logger');
+
 	const { ChatTitle } = require('im/messenger/lib/element/chat-title');
 	const { MessageUiConverter } = require('im/messenger/lib/converter/ui/message');
 
@@ -26,15 +25,6 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 
 	const { BackgroundManager } = require('im/messenger/controller/dialog/lib/background');
 	const { CopilotMentionManager } = require('im/messenger/controller/dialog/copilot/component/mention/manager');
-	const {
-		ReasoningButton,
-		ModeMenuButton,
-		MCPButton,
-		SearchModeButton,
-		AgentButton,
-		AssistantButtonDesign,
-	} = require('im/messenger/controller/dialog/lib/assistant-button-manager');
-	const { Reasoning } = require('im/messenger/lib/reasoning');
 
 	const logger = getLogger('dialog--dialog');
 
@@ -43,7 +33,7 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 	 */
 	class CopilotDialog extends Dialog
 	{
-		getDialogType()
+		getDialogWidgetType()
 		{
 			return DialogWidgetType.copilot;
 		}
@@ -102,7 +92,10 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 		subscribeCopilotStoreEvents()
 		{
 			this.storeManager
-				.on('dialoguesModel/copilotModel/update', this.dialogUpdateHandlerRouter);
+				.on('dialoguesModel/copilotModel/update', this.dialogUpdateHandlerRouter)
+				.on('dialoguesModel/copilotModel/updateCollection', this.copilotCollectionUpdateHandler)
+				.on('dialoguesModel/copilotModel/addCollection', this.copilotCollectionUpdateHandler)
+			;
 		}
 
 		unsubscribeStoreEvents()
@@ -114,7 +107,39 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 		unsubscribeCopilotStoreEvents()
 		{
 			this.storeManager
-				.off('dialoguesModel/copilotModel/update', this.dialogUpdateHandlerRouter);
+				.off('dialoguesModel/copilotModel/update', this.dialogUpdateHandlerRouter)
+				.off('dialoguesModel/copilotModel/updateCollection', this.copilotCollectionUpdateHandler)
+				.off('dialoguesModel/copilotModel/addCollection', this.copilotCollectionUpdateHandler)
+			;
+		}
+
+		bindMethods()
+		{
+			super.bindMethods();
+			/** @private */
+			this.copilotCollectionUpdateHandler = this.copilotCollectionUpdateHandler.bind(this);
+		}
+
+		/**
+		 * @desc setCollection commits addCollection/updateCollection mutations, not update,
+		 * so the header title must be redrawn here as well (e.g. after loadChatWithMessages).
+		 * @param {object} mutation
+		 * @param {MutationPayload<CopilotUpdateCollectionData|CopilotAddCollectionData, CopilotUpdateActions|CopilotAddActions>} mutation.payload
+		 */
+		copilotCollectionUpdateHandler(mutation)
+		{
+			const { updateItems = [], addItems = [] } = mutation.payload.data;
+			const currentDialogId = String(this.getDialogId());
+			const hasCurrentDialogChanges = [...updateItems, ...addItems]
+				.some((item) => String(item.dialogId) === currentDialogId)
+			;
+
+			if (!hasCurrentDialogChanges)
+			{
+				return;
+			}
+
+			void this.headerTitle.renderTitle();
 		}
 
 		/**
@@ -134,7 +159,8 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 		initMentionManager()
 		{
 			const dialogModelState = this.store.getters['dialoguesModel/getById'](this.dialogId);
-			if (dialogModelState && dialogModelState.userCounter > 2)
+			const hasMoreThanTwoUsers = dialogModelState?.userCounter > 2;
+			if (hasMoreThanTwoUsers || Feature.isBitrixGptV2Available)
 			{
 				this.mentionManager = new CopilotMentionManager({
 					view: this.view,
@@ -143,7 +169,7 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 			}
 		}
 
-		async open(options)
+		async open(options, parentWidget = PageManager, openPerfPoint = null)
 		{
 			const {
 				dialogId,
@@ -153,6 +179,8 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 				integrationSettings,
 				onClose = () => {},
 			} = options;
+
+			this.openPerfPoint = openPerfPoint;
 
 			this.onClose = onClose;
 			this.initConfigurator(integrationSettings);
@@ -168,6 +196,7 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 			this.withMessageHighlight = withMessageHighlight ?? false;
 			void this.store.dispatch('applicationModel/openDialogId', dialogId);
 
+			this.openPerfPoint?.startPoint('load-messages-from-db');
 			const hasDialog = await this.loadDialogFromDb();
 			if (hasDialog)
 			{
@@ -184,6 +213,7 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 			});
 
 			this.firstDbPagePromise = this.loadHistoryMessagesFromDb();
+			this.openPerfPoint?.endPoint('load-messages-from-db');
 
 			let titleParams = null;
 			if (dialogTitleParams)
@@ -201,11 +231,13 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 				}
 			}
 
-			this.createWidget(titleParams)
+			this.openPerfPoint?.startPoint('create-widget');
+			await this.createWidget(titleParams)
 				.catch((error) => {
 					logger.error(`${this.constructor.name}.createWidget error:`, error);
 				})
 			;
+			this.openPerfPoint?.endPoint('create-widget');
 		}
 
 		/**
@@ -217,56 +249,6 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 			return ChatTitle.createOptimisticCopilotTitleParams();
 		}
 
-		/**
-		 * @return {Array<AssistantButton>}
-		 */
-		getAssistantButtons()
-		{
-			if (!Feature.isBitrixGptV2Enabled)
-			{
-				return this.#getLegacyAssistantButtons();
-			}
-
-			const buttons = [];
-
-			buttons.push({ ...ModeMenuButton });
-
-			if (Feature.isCopilotMCPButtonAvailable)
-			{
-				buttons.push({ ...MCPButton });
-			}
-
-			if (Feature.isSearchModeButtonAvailable)
-			{
-				buttons.push({ ...SearchModeButton });
-			}
-
-			if (Feature.isAgentButtonAvailable)
-			{
-				buttons.push({ ...AgentButton });
-			}
-
-			return buttons;
-		}
-
-		/**
-		 * @return {Array<AssistantButton>}
-		 */
-		#getLegacyAssistantButtons()
-		{
-			const buttons = [];
-
-			if (Feature.isCopilotReasoningAvailable)
-			{
-				const design = Reasoning.isSupported(this.dialogId)
-					? AssistantButtonDesign.grey
-					: AssistantButtonDesign.disabledAlike;
-
-				buttons.push({ ...ReasoningButton, design });
-			}
-
-			return buttons;
-		}
 
 		/**
 		 *
@@ -309,8 +291,12 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 			}
 			else
 			{
-				this.mentionManager?.unsubscribeEvents();
-				this.mentionManager = null;
+				if (!Feature.isBitrixGptV2Available)
+				{
+					this.mentionManager?.unsubscribeEvents();
+					this.mentionManager = null;
+				}
+
 				this.view.setKeyboardOverContent(false);
 			}
 		}
@@ -326,6 +312,7 @@ jn.define('im/messenger/controller/dialog/copilot/dialog', (require, exports, mo
 			AnalyticsService.getInstance().sendOpenCopilotDialog({
 				dialogId: this.dialogId,
 				context: this.openingContext,
+				modesState: this.locator.get('assistant-button-manager')?.getSettingsSnapshot() ?? null,
 			});
 		}
 	}

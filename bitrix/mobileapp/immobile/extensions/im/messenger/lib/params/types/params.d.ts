@@ -2,9 +2,13 @@ import { UserType } from '../../../const/types/user';
 
 export type PlanLimits = {
 	fullChatHistory?: {
-			isAvailable: boolean,
-			limitDays: number | null,
-		}
+		isAvailable: boolean,
+		limitDays: number | null,
+	},
+	collab?: {
+		isAvailable: boolean,
+		isCopyAvailable: boolean,
+	},
 }
 
 declare type ImFeatures = {
@@ -21,23 +25,27 @@ declare type ImFeatures = {
 	zoomActive: boolean,
 	zoomAvailable: boolean,
 	intranetInviteAvailable: boolean,
-	isBitrixGptV2Available: boolean,
 	messagesAutoDeleteEnabled: boolean,
 	voteCreationAvailable: boolean,
 	aiFileTranscriptionAvailable: boolean,
 	mentionAllAvailable: boolean,
 	isCopilotFileUploadAvailable: boolean,
 	isCopilotMentionAvailable: boolean,
-	isCopilotReasoningAvailable: boolean,
 	videoNoteTranscriptionAvailable: boolean,
-	stickersAvailable: boolean,
 	isBitrixGptV2Available: boolean,
 	aiAssistantMcpSelectorAvailable: boolean,
-	isAddingUserByMentionAvailable: boolean,
-	isMessageBuilderAvailable: boolean,
+	isAiAssistantAgentModeAvailable: boolean,
+	isCopilotForceSearchAvailable: boolean,
+	isCopilotWebSearchEnabledByAdmin: boolean,
+	isCopilotWebSearchAllowedByTariff: boolean,
+	isChatWithGuestsAvailable: boolean,
 	isNestedChatAvailable: boolean,
-	isExternalChatMessageForwardingAvailable: boolean,
-	isChatFoldersAvailable: boolean,
+	isReplyWithMediaAvailable: boolean,
+	isAiAssistantFeedbackAvailable: boolean,
+	isAiAssistantRegenerateAvailable: boolean,
+	collabPreviewSourceEnabled: boolean,
+	isCopilotDraftChatAvailable: boolean,
+	isAttachChatToProjectAvailable: boolean,
 }
 
 declare type UserInfo = {
@@ -53,16 +61,24 @@ declare type MessengerPermissions = {
 }
 
 declare type PermissionsByUserType = {
+	beChatManager: boolean,
 	changeMessagesAutoDeleteDelay: boolean,
 	changeStickerPack: boolean,
 	createChannel: boolean,
 	createChat: boolean,
 	createCollab: boolean,
 	createConference: boolean,
+	createAnyTask: boolean,
+	createCalendarEvent: boolean,
 	createCopilot: boolean,
 	createStickerPack: boolean,
+	editChat: boolean,
 	getChannels: boolean,
 	getMarket: boolean,
 	getOpenlines: boolean,
+	joinChat: boolean,
 	leaveCollab: boolean,
+	openCalendar: boolean,
+	openProfile: boolean,
+	saveFileToDisk: boolean,
 }

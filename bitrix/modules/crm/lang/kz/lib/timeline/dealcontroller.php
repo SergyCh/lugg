@@ -1,6 +1,6 @@
 <?php
 $MESS["CRM_DEAL_BASE_CAPTION_DEAL"] = "Мәміле-дереккөз";
-$MESS["CRM_DEAL_BASE_CAPTION_DEAL_RECURRING"] = "Қалып негізінде";
+$MESS["CRM_DEAL_BASE_CAPTION_DEAL_RECURRING"] = "Үлгі негізінде";
 $MESS["CRM_DEAL_BASE_CAPTION_LEAD"] = "Лид негізінде";
 $MESS["CRM_DEAL_CHECK_TITLE"] = "#DATE_PRINT# күнгі \"#NAME#\" чек";
 $MESS["CRM_DEAL_CREATION"] = "Мәміле құрылды";

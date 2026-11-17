@@ -1,7 +1,9 @@
 <?php
 $MESS["CRM_ACCESS_NOTIFY_MESSAGE"] = "<a href=\"#URL#\">Konfigurieren Sie Kanban Phasen im CRM</a> für mich bitte, oder gewähren Sie mir die entsprechenden Zugriffsrechte, sodass ich das selbst machem kann.";
+$MESS["CRM_ACCESS_NOTIFY_MESSAGE_PLAIN_TEXT"] = "Richten Sie die Phasen ein, oder delegieren Sie diese Aufgabe an jemanden.";
+$MESS["CRM_ACCESS_NOTIFY_MESSAGE_SUBJECT"] = "#AUTHOR# bietet Sie, <a href=\"#URL#\">die Kanban-Phasen im CRM einzurichten</a>.";
 $MESS["CRM_KANBAN_AUTOMATED_SOLUTION_STUB_DESCRIPTION"] = "Erstellen Sie ein Element, um anzufangen.";
-$MESS["CRM_KANBAN_AUTOMATED_SOLUTION_STUB_TITLE"] = "Hier finden Sie Ihre Smartprozesse.";
+$MESS["CRM_KANBAN_AUTOMATED_SOLUTION_STUB_TITLE"] = "Hier finden Sie Ihre Smartprozesse";
 $MESS["CRM_KANBAN_BOOLEAN_0"] = "Nein";
 $MESS["CRM_KANBAN_BOOLEAN_1"] = "Ja";
 $MESS["CRM_KANBAN_CHAR_N"] = "Nein";
@@ -28,6 +30,7 @@ $MESS["CRM_KANBAN_ERROR_STAGE_IS_SYSTEM"] = "Systemphase kann nicht gelöscht we
 $MESS["CRM_KANBAN_ERROR_STAGE_IS_WIN"] = "Die Abschlussphase kann nicht gelöscht werden.";
 $MESS["CRM_KANBAN_FIELD"] = "Beobachter";
 $MESS["CRM_KANBAN_HEADER_OTHER_FIELDS"] = "Sonstiges";
+$MESS["CRM_KANBAN_MODE_NOT_AVAILABLE"] = "Der Ansichtsmodus \"Aktivitäten\" wurde von Ihrem Bitrix24 Administrator deaktiviert.";
 $MESS["CRM_KANBAN_NOT_SUPPORTED"] = "Dieser Elementtyp kann nicht in Kanban angezeigt werden";
 $MESS["CRM_KANBAN_OPEN_ITEM"] = "Öffnen";
 $MESS["CRM_KANBAN_ORDER_TITLE"] = "Bestellung ##ACCOUNT_NUMBER#";

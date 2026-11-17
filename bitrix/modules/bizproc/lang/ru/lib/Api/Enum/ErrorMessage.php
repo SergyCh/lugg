@@ -24,6 +24,7 @@ $MESS['BIZPROC_API_ENUM_ERRORS_TEMPLATE_NOT_FOUND'] = 'Шаблон бизнес
 $MESS['BIZPROC_API_ENUM_ERRORS_ENTITY_NOT_EXISTS'] = 'Запрашиваемая сущность не найдена.';
 $MESS['BIZPROC_API_ENUM_ERRORS_GET_DATA_ERROR'] = 'Не удалось получить данные';
 $MESS['BIZPROC_API_ENUM_ERRORS_CREATE_WORKFLOW'] = 'Не удалось запустить бизнес-процесс';
+$MESS['BIZPROC_API_ENUM_ERRORS_SCRIPT_START_NOT_SUPPORTED'] = 'Запуск умных сценариев не поддерживается';
 $MESS['BIZPROC_API_ENUM_ERRORS_INVALID_USER_ID'] = 'Не указан идентификатор пользователя';
 $MESS['BIZPROC_API_ENUM_ERRORS_NO_AVAILABLE_AI_AGENTS_TO_DELETE'] = 'Выбранные агенты недоступны для удаления';
 

@@ -11,5 +11,5 @@ $MESS["BIZPROC_TEMPLATE_PROCESSES_COLUMN_NAME"] = "Атауы";
 $MESS["BIZPROC_TEMPLATE_PROCESSES_COLUMN_UPDATED_BY"] = "Кім өзгертті";
 $MESS["BIZPROC_TEMPLATE_PROCESSES_DELETE_ERROR"] = "Әрекетті орындау мүмкін болмады, қайталап көріңіз";
 $MESS["BIZPROC_TEMPLATE_PROCESSES_MODULE_ERROR"] = "#MODULE# модулі орнатылмаған";
-$MESS["BIZPROC_TEMPLATE_PROCESSES_TITLE"] = "Процесс қалыптары";
+$MESS["BIZPROC_TEMPLATE_PROCESSES_TITLE"] = "Процесс үлгілері";
 $MESS["BIZPROC_TEMPLATE_PROCESSES_UNAUTHORIZED"] = "Бетті қарау құқығы жеткіліксіз";

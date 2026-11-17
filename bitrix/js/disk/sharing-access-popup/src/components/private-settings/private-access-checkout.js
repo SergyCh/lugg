@@ -26,7 +26,6 @@ export const PrivateAccessCheckout = {
 				<input
 					type="checkbox"
 					:checked="isAllowControl"
-					data-testid="disk-sharing-access-private-allow-control"
 					@change="onToggleIsAllowControl"
 				>
 				<TextSm

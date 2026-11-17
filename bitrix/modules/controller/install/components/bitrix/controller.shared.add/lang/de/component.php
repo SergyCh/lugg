@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS ['CSA_TITLE'] = "Neue Site wird erstellt";
 $MESS ['CSA_MODULE_NOT_INSTALLED'] = "Der Controller-Modul wird installiert";
 $MESS ['CSA_ERROR_DOMAIN_NAME'] = "Domainnamen können nur lateinische Buchstaben, Zahlen, Punkte und Bindestriche enthalten.";
@@ -22,4 +22,3 @@ $MESS ['CSA_ERROR_WRITE_APACHE_CONFIG'] = "Fehler beim Schreiben in die Apache-K
 $MESS ['CSA_ERROR_NGINX_TEMPLATE_NOT_FOUND'] = "nginx-Konfigurationsvorlage ist nicht vorhanden (#FILE#).";
 $MESS ['CSA_ERROR_NOT_FOUND_NGINX_VHOST_DIR'] = "Der Katalog mit nginx-Konfigurationsdateien ist nicht vorhanden oder schreibgeschützt.";
 $MESS ['CSA_ERROR_WRITE_NGINX_CONFIG'] = "Fehler beim Schreiben in die nginx-Konfigurationsdatei.";
-?>

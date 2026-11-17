@@ -23,11 +23,13 @@ const FOCUSABLE_SELECTOR = [
 	'[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
-// Related filter dropdowns mount outside the picker and manage their own focus.
-const RELATED_POPUP_SELECTOR = '.menu-popup.popup-window-show, .main-ui-select-inner.--open';
+// A related filter dropdown mounts outside the popup DOM and manages its own
+// focus; while one is open the trap steps aside so it stays reachable. This
+// covers the filter fields popup, menu popups and the `list` field select
+// dropdown (the object-type field), each rendered on the body.
+const RELATED_POPUP_SELECTOR = '.main-ui-filter-popup, .menu-popup.popup-window-show, .main-ui-select-inner.--open';
 const FILTER_PRESET_SELECTOR = '.main-ui-filter-sidebar-item';
 const OPEN_POPUP_SELECTOR = '.popup-window.--open';
-const FILTER_SEARCH_CONTAINER_SUFFIX = '_search_container';
 
 // Focus target inside the relocated standard filter: its FIND text input.
 const FILTER_FIND_SELECTOR = [
@@ -35,34 +37,6 @@ const FILTER_FIND_SELECTOR = [
 	'input.main-ui-filter-search-filter',
 	'input[name="FIND"]',
 ].join(',');
-
-function getFilterSettingsPopup(filterHost: HTMLElement | null): HTMLElement | null
-{
-	if (!filterHost)
-	{
-		return null;
-	}
-
-	const searchContainer = filterHost.querySelector<HTMLElement>(`[id$="${FILTER_SEARCH_CONTAINER_SUFFIX}"]`);
-	if (!searchContainer?.id)
-	{
-		return null;
-	}
-
-	return [...document.querySelectorAll<HTMLElement>(OPEN_POPUP_SELECTOR)]
-		.find((popup) => popup.id === searchContainer.id && !filterHost.contains(popup))
-		?? null;
-}
-
-function isRelatedFilterTarget(target: Element, filterHost: HTMLElement | null): boolean
-{
-	const settingsPopup = getFilterSettingsPopup(filterHost);
-	const preset = target.closest(FILTER_PRESET_SELECTOR);
-
-	return settingsPopup?.contains(target) === true
-		|| target.closest(RELATED_POPUP_SELECTOR) !== null
-		|| (preset !== null && preset.closest(OPEN_POPUP_SELECTOR) !== null);
-}
 
 // The filter host stays in the DOM regardless of the loading state, so the
 // facade can relocate the standard filter into it right after mount. The full
@@ -83,8 +57,8 @@ export const App = defineComponent({
 	data(): {
 		trapHandler: ((event: KeyboardEvent) => void) | null,
 		escapeHandler: ((event: KeyboardEvent) => void) | null,
-		filterPointerdownHandler: ((event: PointerEvent) => void) | null,
-		filterPointerdownActive: boolean,
+		filterPresetPointerdownHandler: ((event: PointerEvent) => void) | null,
+		filterPresetPointerdownActive: boolean,
 		filterFocusoutHandler: ((event: FocusEvent) => void) | null,
 		filterInputHandler: ((event: Event) => void) | null,
 		resizeObserver: ResizeObserver | null,
@@ -94,8 +68,8 @@ export const App = defineComponent({
 		return {
 			trapHandler: null,
 			escapeHandler: null,
-			filterPointerdownHandler: null,
-			filterPointerdownActive: false,
+			filterPresetPointerdownHandler: null,
+			filterPresetPointerdownActive: false,
 			filterFocusoutHandler: null,
 			filterInputHandler: null,
 			resizeObserver: null,
@@ -153,10 +127,10 @@ export const App = defineComponent({
 		// phase and can keep an Escape inside the open search from closing the picker.
 		this.escapeHandler = (event: KeyboardEvent): void => this.handleDocumentEscape(event);
 		DomEvent.bind(document, 'keyup', this.escapeHandler, true);
-		this.filterPointerdownHandler = (event: PointerEvent): void => {
+		this.filterPresetPointerdownHandler = (event: PointerEvent): void => {
 			this.handleDocumentPointerdown(event);
 		};
-		DomEvent.bind(document, 'pointerdown', this.filterPointerdownHandler, true);
+		DomEvent.bind(document, 'pointerdown', this.filterPresetPointerdownHandler, true);
 
 		const host = this.getFilterHost();
 		if (host)
@@ -188,10 +162,10 @@ export const App = defineComponent({
 			this.escapeHandler = null;
 		}
 
-		if (this.filterPointerdownHandler)
+		if (this.filterPresetPointerdownHandler)
 		{
-			DomEvent.unbind(document, 'pointerdown', this.filterPointerdownHandler, true);
-			this.filterPointerdownHandler = null;
+			DomEvent.unbind(document, 'pointerdown', this.filterPresetPointerdownHandler, true);
+			this.filterPresetPointerdownHandler = null;
 		}
 
 		const host = this.getFilterHost();
@@ -346,21 +320,21 @@ export const App = defineComponent({
 		handleDocumentPointerdown(event: PointerEvent): void
 		{
 			const target = event.target;
-			this.filterPointerdownActive = target instanceof Element
-				&& isRelatedFilterTarget(target, this.getFilterHost());
+			const preset = target instanceof Element ? target.closest(FILTER_PRESET_SELECTOR) : null;
+			this.filterPresetPointerdownActive = preset !== null
+				&& preset.closest(OPEN_POPUP_SELECTOR) !== null;
 
 			setTimeout(() => {
-				this.filterPointerdownActive = false;
+				this.filterPresetPointerdownActive = false;
 			}, 0);
 		},
 		handleFilterFocusout(event: FocusEvent): void
 		{
-			const host = this.getFilterHost();
 			const relatedTarget = event.relatedTarget;
 			const movedToRelatedPopup = relatedTarget instanceof Element
-				&& isRelatedFilterTarget(relatedTarget, host);
-			const filterPointerdownActive = this.filterPointerdownActive;
-			this.filterPointerdownActive = false;
+				&& relatedTarget.closest(RELATED_POPUP_SELECTOR) !== null;
+			const presetPointerdownActive = this.filterPresetPointerdownActive;
+			this.filterPresetPointerdownActive = false;
 
 			// Defer so the incoming focus target is settled; a filter dropdown or menu
 			// rendered outside the host must not be read as leaving the search.
@@ -370,15 +344,14 @@ export const App = defineComponent({
 					return;
 				}
 
+				const host = this.getFilterHost();
 				const active = document.activeElement;
-				const activeInRelatedPopup = active instanceof Element
-					&& isRelatedFilterTarget(active, host);
-				const stillInside = filterPointerdownActive
+				const stillInside = presetPointerdownActive
 					|| movedToRelatedPopup
 					|| (
 						host !== null
 						&& active !== null
-						&& (host.contains(active) || activeInRelatedPopup)
+						&& (host.contains(active) || active.closest(RELATED_POPUP_SELECTOR) !== null)
 					);
 				if (!stillInside && this.isSearchMeaningless())
 				{
@@ -394,7 +367,7 @@ export const App = defineComponent({
 			}
 
 			// An open related filter popup owns its focus; let native focus flow.
-			if (getFilterSettingsPopup(this.getFilterHost()) || document.querySelector(RELATED_POPUP_SELECTOR))
+			if (document.querySelector(RELATED_POPUP_SELECTOR))
 			{
 				return;
 			}

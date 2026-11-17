@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Note\Internal\Repository;
 
 use Bitrix\Main\Application;
+use Bitrix\Main\DB\Ddl\DbType;
 use Bitrix\Main\ORM\Query\Query;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Note\Internal\Entity\RecycleBin\RecycleBinRecord;
@@ -55,9 +56,16 @@ class RecycleBinRepository
 				continue;
 			}
 
-			$sql = 'INSERT IGNORE INTO b_note_recycle_bin'
-				. ' (DOCUMENT_ID, TRASHED_AT, TRASHED_BY, ORIGIN)'
-				. ' VALUES ' . implode(',', $rows);
+			$valuesClause = ' (DOCUMENT_ID, TRASHED_AT, TRASHED_BY, ORIGIN) VALUES ' . implode(',', $rows);
+			// PG does not support INSERT IGNORE; ON CONFLICT DO NOTHING (bare) matches any constraint.
+			if (DbType::getByConnectionType($connection->getType()) === DbType::PostgreSql)
+			{
+				$sql = 'INSERT INTO b_note_recycle_bin' . $valuesClause . ' ON CONFLICT DO NOTHING';
+			}
+			else
+			{
+				$sql = 'INSERT IGNORE INTO b_note_recycle_bin' . $valuesClause;
+			}
 			$connection->queryExecute($sql);
 		}
 	}

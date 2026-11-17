@@ -1,31 +1,25 @@
 import { type JsonObject } from 'main.core';
 
-import { Layout, LocalStorageKey } from 'im.v2.const';
+import { Layout } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
-import { DraftManager } from 'im.v2.lib.draft';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { LayoutManager } from 'im.v2.lib.layout';
 import { SpecialBackground, ThemeManager, type BackgroundStyle } from 'im.v2.lib.theme';
 import { SendingService } from 'im.v2.provider.service.sending';
-import { DropArea } from 'im.v2.component.content.elements';
 
 import { AiAssistantEmptyStateView } from './empty-state-view';
 
 import './css/empty-state.css';
 
-const EMPTY_STATE_TEXTAREA_MIN_HEIGHT = 40;
-
 // @vue/component
 export const AiAssistantEmptyState = {
 	name: 'AiAssistantEmptyState',
-	components: { AiAssistantEmptyStateView, DropArea },
+	components: { AiAssistantEmptyStateView },
 	data(): JsonObject
 	{
 		return {
 			currentDialogId: '',
-			draftDialogId: '',
 			deferredDialogPromise: null,
-			dropAreaContainer: null,
 		};
 	},
 	computed:
@@ -42,28 +36,9 @@ export const AiAssistantEmptyState = {
 		{
 			return FeatureManager.isFeatureAvailable(Feature.isCopilotFileUploadAvailable);
 		},
-		isTempChat(): boolean
-		{
-			return this.$store.getters['copilot/chats/isTempChat'](this.currentDialogId);
-		},
-		withDropArea(): boolean
-		{
-			return this.isFileUploadEnabled && !this.isTempChat && Boolean(this.dropAreaContainer);
-		},
 		suggestions(): string[]
 		{
 			return this.$store.getters['copilot/getSuggests'];
-		},
-		withDraft(): { draftDialogId: string }
-		{
-			return { draftDialogId: this.draftDialogId };
-		},
-		textareaHeightConfig(): { storageKey: string, minHeight: number }
-		{
-			return {
-				storageKey: LocalStorageKey.textareaHeightAiAssistantEmptyState,
-				minHeight: EMPTY_STATE_TEXTAREA_MIN_HEIGHT,
-			};
 		},
 		isCurrentChatActivated(): boolean
 		{
@@ -72,18 +47,7 @@ export const AiAssistantEmptyState = {
 				return false;
 			}
 
-			if (this.$store.getters['recent/get'](this.currentDialogId))
-			{
-				return true;
-			}
-
-			const chatId = this.$store.getters['chats/get'](this.currentDialogId)?.chatId ?? 0;
-			if (chatId <= 0)
-			{
-				return false;
-			}
-
-			return Boolean(this.$store.state.messages.chatCollection[chatId]?.size);
+			return Boolean(this.$store.getters['recent/get'](this.currentDialogId));
 		},
 	},
 	watch:
@@ -100,14 +64,8 @@ export const AiAssistantEmptyState = {
 	{
 		this.copilotManager = new CopilotManager();
 		this.currentDialogId = this.copilotManager.draftChatCreate();
-		this.draftDialogId = this.copilotManager.getEmptyStateDraftKey();
 		this.deferredDialogPromise = this.copilotManager.draftChatGetRealPromise();
-
 		void this.syncRealDialogId();
-	},
-	mounted()
-	{
-		this.dropAreaContainer = this.$refs.container;
 	},
 	beforeUnmount()
 	{
@@ -125,8 +83,6 @@ export const AiAssistantEmptyState = {
 		},
 		openActivatedChat(): void
 		{
-			// the send just activated the draft chat — let ChatOpener cross-fade this specific swap
-			void this.$store.dispatch('copilot/setActivatedChatDialogId', this.currentDialogId);
 			void LayoutManager.getInstance().setLayout({
 				name: Layout.copilot,
 				entityId: this.currentDialogId,
@@ -135,10 +91,6 @@ export const AiAssistantEmptyState = {
 		},
 		async onSuggestionSelect({ text }: { text: string }): Promise<void>
 		{
-			const draftManager = DraftManager.getInstance();
-			draftManager.clearDraft(this.draftDialogId);
-			draftManager.setDraftText(this.draftDialogId, '');
-
 			const realDialogId = await this.copilotManager.draftChatGetRealPromise();
 			if (!realDialogId)
 			{
@@ -149,18 +101,15 @@ export const AiAssistantEmptyState = {
 		},
 	},
 	template: `
-		<div class="bx-im-content-ai-assistant-empty-state__container" :style="backgroundStyle" ref="container">
+		<div class="bx-im-content-ai-assistant-empty-state__container" :style="backgroundStyle">
 			<AiAssistantEmptyStateView
 				:suggestions="suggestions"
 				:dialogId="currentDialogId"
-				:withDraft="withDraft"
 				:withTextArea="true"
 				:deferredDialogPromise="deferredDialogPromise"
 				:isFileUploadEnabled="isFileUploadEnabled"
-				:heightConfig="textareaHeightConfig"
 				@selectSuggestion="onSuggestionSelect"
 			/>
-			<DropArea v-if="withDropArea" :key="currentDialogId" :dialogId="currentDialogId" :container="dropAreaContainer" />
 		</div>
 	`,
 };

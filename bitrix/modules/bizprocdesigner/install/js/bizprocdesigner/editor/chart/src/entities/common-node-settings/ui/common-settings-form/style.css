@@ -141,8 +141,9 @@
 	color: var(--ui-color-palette-gray-50);
 }
 
-.node-settings-content #form-settings {
-	padding: 0 18px 8px 18px;
+.node-settings-content {
+	padding: 0 18px;
+	margin-bottom: 8px;
 }
 
 .node-settings-panel .node-settings-form__section-delimeter {
@@ -484,7 +485,9 @@
 	position: relative;
 }
 
+/* @chef-ignore */
 .node-settings-panel .field-row div:has(.calendar-icon):has(select[name*="tz_"]),
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-table .adm-detail-content-cell-r:has(.calendar-icon):has(select[name*="tz_"]) {
 	display: flex;
 	flex-direction: row;
@@ -493,14 +496,19 @@
 	align-items: flex-start;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-table .adm-detail-content-cell-r:has(.calendar-icon):has(select[name*="tz_"]) > input[type="text"] {
 	margin-bottom: 0 !important;
 	max-width: 40%;
 }
+
+/* @chef-ignore */
 .node-settings-panel .field-row div:has(.calendar-icon):has(select[name*="tz_"]) > input[type="text"] {
 	margin-bottom: 0 !important;
 	max-width: 45%;
 }
+
+/* @chef-ignore */
 .node-settings-panel .field-row div:has(.calendar-icon):has(select[name*="tz_"]) > select[name*="tz_"] {
 	flex: 0 0 auto;
 	min-width: 150px;
@@ -508,6 +516,7 @@
 	margin-bottom: 0 !important;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-table .adm-detail-content-cell-r:has(.calendar-icon):has(select[name*="tz_"]) > select[name*="tz_"] {
 	flex: 0 0 auto;
 	min-width: 150px;
@@ -515,6 +524,7 @@
 	margin-bottom: 0 !important;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-table .adm-detail-content-cell-r:has(.calendar-icon):has(select[name*="tz_"]) > table {
 	flex: 1 1 100%;
 	width: 100%;
@@ -837,10 +847,12 @@ select[name="delay_type"] {
 	opacity: 1 !important;
 }
 
+/* @chef-ignore */
 .node-settings-panel .ui-tile-selector-select-container:has(.ui-tile-selector-input[style*="display: block"]) {
 	padding-right: 28px !important;
 }
 
+/* @chef-ignore */
 .node-settings-panel .ui-tile-selector-select-container:has(.ui-tile-selector-input:not([style*="display: none"])) {
 	padding-right: 28px !important;
 }
@@ -1058,6 +1070,7 @@ select[name="delay_type"] {
 	min-height: 18px;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-cell-r:has(input[type="radio"] + label) {
 	padding: 9px 7px 9px 7px;
 	background: var(--ui-color-bg-content-secondary);
@@ -1109,6 +1122,7 @@ select[name="delay_type"] {
 	background-color: var(--ui-color-design-disabled-content);
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-cell-r:has(> input[type="radio"] + label) {
 	display: grid;
 	grid-template-columns: auto 1fr;
@@ -1120,16 +1134,19 @@ select[name="delay_type"] {
 	width: auto;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-cell-r:has(> input[type="radio"] + label) > input[type="radio"] {
 	margin: 0 !important;
 	grid-column: 1;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-cell-r:has(> input[type="radio"] + label) > label {
 	grid-column: 2;
 	margin: 0 !important;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-cell-r:has(> input[type="radio"] + label) > br {
 	display: none;
 }
@@ -1155,7 +1172,9 @@ select[name="delay_type"] {
 	background-color: var(--ui-color-palette-white-base) !important;
 	border: 1px solid rgba(0, 0, 0, 0.15) !important;
 	overflow-y: auto;
+	/* @chef-ignore */
 	scrollbar-width: thin;
+	/* @chef-ignore */
 	scrollbar-color: var(--ui-color-palette-gray-40) transparent;
 	background-image: none !important;
 	padding: 5px 0 0 5px;
@@ -1330,6 +1349,7 @@ tr[data-cid="StorageId"] span.ui-tag-selector-item-hidden {
 	display: none !important;
 }
 
+/* @chef-ignore */
 .node-settings-panel td:has(label):not(.bizproc-setuptemplateactivity-wrap) {
 	padding: 8px 12px !important;
 	background-color: var(--ui-color-bg-content-secondary) !important;
@@ -1342,6 +1362,7 @@ tr[data-cid="StorageId"] span.ui-tag-selector-item-hidden {
 .bx-core-dialog-overlay,
 .node-settings-alert-text,
 span.ui-tag-selector-item-hidden,
+/* @chef-ignore */
 #bx-admin-prefix:has(.for-camp),
 tr[hidden=""],
 .node-settings-panel input#id_message_from + input[data-role="bp-selector-button"],
@@ -1362,11 +1383,13 @@ tr[hidden=""],
 	display: none !important;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-table td[width="20"]:has(> .calendar-icon) {
 	max-width: 0 !important;
 	padding: 0 !important;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-table .adm-detail-content-cell-r:has(.calendar-icon):has(select[name*="tz_"]) > .calendar-icon {
 	right: 283px;
 	top: 14px;
@@ -1397,6 +1420,7 @@ img.calendar-icon {
 	top: 21px;
 }
 
+/* @chef-ignore */
 .node-settings-panel .field-row div:has(.calendar-icon):has(select[name*="tz_"]) > .calendar-icon {
 	position: relative !important;
 	right: 24px;
@@ -1470,6 +1494,7 @@ table#fieldsContainer {
 	column-gap: 10px;
 }
 
+/* @chef-ignore */
 .node-settings-panel .adm-detail-content-table tr > td[width="30"]:has(> select[name="merge_multiple_fields"]) {
 	width: 20% !important;
 }
@@ -1668,6 +1693,25 @@ tr#tr_time_type_selector_time > td.adm-detail-content-cell-r > table {
 	overflow: hidden;
 	transition: height 0.3s linear;
 	word-break: break-word;
+}
+
+.node-settings-content_rules {
+	margin-top: 12px;
+}
+
+.node-settings-content_rules-title {
+	font-size: 15px;
+	line-height: 20px;
+	font-weight: var(--ui-font-weight-medium);
+	color: var(--ui-color-palette-gray-90);
+	margin-bottom: 4px;
+	margin-top: 0;
+}
+
+.node-settings-content_rules-description {
+	font-size: 12px;
+	line-height: 15px;
+	color: var( --ui-color-gray-70);
 }
 
 .bizproc-type-control-select-wide.--rounded {

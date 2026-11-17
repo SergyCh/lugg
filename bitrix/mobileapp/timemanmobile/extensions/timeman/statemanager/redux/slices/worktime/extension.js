@@ -2,35 +2,10 @@
  * @module timeman/statemanager/redux/slices/worktime
  */
 jn.define('timeman/statemanager/redux/slices/worktime', (require, exports, module) => {
-	/* eslint-disable no-param-reassign */
 	const { ReducerRegistry } = require('statemanager/redux/reducer-registry');
 	const { createSlice } = require('statemanager/redux/toolkit');
-	const { sliceName, initialState, RecordStatus, FetchStatus, ActionStatus } = require('timeman/statemanager/redux/slices/worktime/meta');
-	const {
-		selectRecord,
-		selectRecordId,
-		selectStatus,
-		selectActions,
-		selectShift,
-		selectSchedule,
-		selectFetchStatus,
-		selectIsOpened,
-		selectIsPaused,
-		selectIsClosed,
-		selectIsLoading,
-		selectIsLoaded,
-		selectDuration,
-		selectBreakLength,
-		selectIsExpired,
-		selectStartTime,
-		selectEndTime,
-		selectRecommendedCloseTimestamp,
-		selectIsCompleted,
-		selectCanStart,
-		selectActionStatus,
-		selectIsActionPending,
-		selectWorkdayState,
-	} = require('timeman/statemanager/redux/slices/worktime/selector');
+	const { sliceName, initialState, RecordStatus, FetchStatus } = require('timeman/statemanager/redux/slices/worktime/meta');
+	const selectors = require('timeman/statemanager/redux/slices/worktime/selector');
 	const {
 		fetchCurrentRecord,
 		startWorkday,
@@ -38,24 +13,76 @@ jn.define('timeman/statemanager/redux/slices/worktime', (require, exports, modul
 		continueWorkday,
 		stopWorkday,
 	} = require('timeman/statemanager/redux/slices/worktime/thunk');
-	const {
-		prepareRecord,
-		prepareState,
-		prepareShift,
-		prepareSchedule,
-	} = require('timeman/statemanager/redux/slices/worktime/utils');
-	const {
-		fetchCurrentRecordPending,
-		fetchCurrentRecordFulfilled,
-		fetchCurrentRecordRejected,
-		workdayActionPending,
-		workdayActionRejected,
-		startWorkdayFulfilled,
-		pauseWorkdayFulfilled,
-		continueWorkdayFulfilled,
-		stopWorkdayFulfilled,
-	} = require('timeman/statemanager/redux/slices/worktime/extra-reducer');
-	const { initSubscriptions } = require('timeman/statemanager/redux/slices/worktime/subscription');
+
+	const prepareRecord = (data) => {
+		if (!data)
+		{
+			return null;
+		}
+
+		return {
+			id: Number(data.id),
+			userId: Number(data.userId),
+			startTime: data.startTime ?? null,
+			endTime: data.endTime ?? null,
+			duration: data.duration ?? null,
+			breakLength: data.breakLength ?? null,
+			isApproved: Boolean(data.isApproved),
+		};
+	};
+
+	const prepareState = (data) => {
+		if (!data?.state)
+		{
+			return initialState.state;
+		}
+
+		const { state } = data;
+
+		return {
+			status: state.status ?? RecordStatus.UNKNOWN,
+			actions: {
+				canStart: Boolean(state.actions?.canStart),
+				canPause: Boolean(state.actions?.canPause),
+				canStop: Boolean(state.actions?.canStop),
+				canContinue: Boolean(state.actions?.canContinue),
+				canReopen: Boolean(state.actions?.canReopen),
+			},
+		};
+	};
+
+	const prepareShift = (data) => {
+		if (!data?.shift)
+		{
+			return null;
+		}
+
+		const { shift } = data;
+
+		return {
+			id: Number(shift.id),
+			name: shift.name ?? '',
+			workTimeStart: shift.workTimeStart ?? 0,
+			workTimeEnd: shift.workTimeEnd ?? 0,
+			start: shift.start ?? null,
+			stop: shift.stop ?? null,
+		};
+	};
+
+	const prepareSchedule = (data) => {
+		if (!data?.schedule)
+		{
+			return null;
+		}
+
+		const { schedule } = data;
+
+		return {
+			id: Number(schedule.id),
+			name: schedule.name ?? '',
+			type: schedule.type ?? '',
+		};
+	};
 
 	const worktimeSlice = createSlice({
 		name: sliceName,
@@ -64,53 +91,44 @@ jn.define('timeman/statemanager/redux/slices/worktime', (require, exports, modul
 			worktimeRecordSet: {
 				reducer: (state, { payload }) => {
 					state.record = payload.record;
-					state.status = payload.status;
-					state.actions = payload.actions;
+					state.state = payload.state;
 					state.shift = payload.shift;
 					state.schedule = payload.schedule;
 				},
-				prepare: (data) => {
-					const { status, actions } = prepareState(data);
-
-					return {
-						payload: {
-							record: prepareRecord(data),
-							status,
-							actions,
-							shift: prepareShift(data),
-							schedule: prepareSchedule(data),
-						},
-					};
-				},
+				prepare: (data) => ({
+					payload: {
+						record: prepareRecord(data),
+						state: prepareState(data),
+						shift: prepareShift(data),
+						schedule: prepareSchedule(data),
+					},
+				}),
 			},
 			worktimeRecordCleared: (state) => {
 				state.record = initialState.record;
-				state.status = initialState.status;
-				state.actions = initialState.actions;
+				state.state = initialState.state;
 				state.shift = initialState.shift;
 				state.schedule = initialState.schedule;
 				state.fetchStatus = FetchStatus.IDLE;
-				state.actionStatus = ActionStatus.IDLE;
-				state.recommendedCloseTimestamp = null;
 			},
 		},
 		extraReducers: (builder) => {
 			builder
-				.addCase(fetchCurrentRecord.pending, fetchCurrentRecordPending)
-				.addCase(fetchCurrentRecord.fulfilled, fetchCurrentRecordFulfilled)
-				.addCase(fetchCurrentRecord.rejected, fetchCurrentRecordRejected)
-				.addCase(startWorkday.pending, workdayActionPending)
-				.addCase(startWorkday.fulfilled, startWorkdayFulfilled)
-				.addCase(startWorkday.rejected, workdayActionRejected)
-				.addCase(pauseWorkday.pending, workdayActionPending)
-				.addCase(pauseWorkday.fulfilled, pauseWorkdayFulfilled)
-				.addCase(pauseWorkday.rejected, workdayActionRejected)
-				.addCase(continueWorkday.pending, workdayActionPending)
-				.addCase(continueWorkday.fulfilled, continueWorkdayFulfilled)
-				.addCase(continueWorkday.rejected, workdayActionRejected)
-				.addCase(stopWorkday.pending, workdayActionPending)
-				.addCase(stopWorkday.fulfilled, stopWorkdayFulfilled)
-				.addCase(stopWorkday.rejected, workdayActionRejected);
+				.addCase(fetchCurrentRecord.pending, (state) => {
+					state.fetchStatus = FetchStatus.LOADING;
+				})
+				.addCase(fetchCurrentRecord.fulfilled, (state, { payload }) => {
+					const { record: data } = payload;
+
+					state.record = prepareRecord(data);
+					state.state = prepareState(data);
+					state.shift = prepareShift(data);
+					state.schedule = prepareSchedule(data);
+					state.fetchStatus = FetchStatus.LOADED;
+				})
+				.addCase(fetchCurrentRecord.rejected, (state) => {
+					state.fetchStatus = FetchStatus.ERROR;
+				});
 		},
 	});
 
@@ -123,66 +141,9 @@ jn.define('timeman/statemanager/redux/slices/worktime', (require, exports, modul
 
 	ReducerRegistry.register(sliceName, reducer);
 
-	initSubscriptions(worktimeRecordSet);
-
-	// TODO: remove subscribeToWorkDayState
-	const { subscribe, getState } = require('statemanager/redux/store');
-
-	/**
-	 * Subscribe to workday state changes.
-	 * Fires callback synchronously with current state, then on every relevant store change.
-	 *
-	 * @param {Function} callback - receives WorkdayState value
-	 * @return {Function} unsubscribe
-	 */
-	function subscribeToWorkDayState(callback)
-	{
-		let prevWorkdayState = null;
-		let prevRecord = null;
-
-		const check = () => {
-			const state = getState();
-			const workdayState = selectWorkdayState(state);
-			const record = selectRecord(state);
-
-			if (workdayState !== prevWorkdayState || record !== prevRecord)
-			{
-				prevWorkdayState = workdayState;
-				prevRecord = record;
-				callback(workdayState);
-			}
-		};
-
-		check();
-
-		return subscribe(check);
-	}
-
 	module.exports = {
 		worktimeReducer: reducer,
-		selectRecord,
-		selectRecordId,
-		selectStatus,
-		selectActions,
-		selectShift,
-		selectSchedule,
-		selectFetchStatus,
-		selectIsOpened,
-		selectIsPaused,
-		selectIsClosed,
-		selectIsLoading,
-		selectIsLoaded,
-		selectDuration,
-		selectBreakLength,
-		selectIsExpired,
-		selectStartTime,
-		selectEndTime,
-		selectRecommendedCloseTimestamp,
-		selectIsCompleted,
-		selectCanStart,
-		selectActionStatus,
-		selectIsActionPending,
-		selectWorkdayState,
+		...selectors,
 		worktimeRecordSet,
 		worktimeRecordCleared,
 		fetchCurrentRecord,
@@ -190,9 +151,7 @@ jn.define('timeman/statemanager/redux/slices/worktime', (require, exports, modul
 		pauseWorkday,
 		continueWorkday,
 		stopWorkday,
-		subscribeToWorkDayState,
 		RecordStatus,
 		FetchStatus,
-		ActionStatus,
 	};
 });

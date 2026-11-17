@@ -4,6 +4,7 @@
 jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports, module) => {
 	const { Type } = require('type');
 	const { Uuid } = require('utils/uuid');
+	const { PerfPoint } = require('debug/prism');
 
 	const {
 		ErrorCode,
@@ -284,12 +285,40 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				return;
 			}
 
-			await this.sendingService.sendFiles(this.dialogId, files, text)
-				.catch((error) => logger.error(`${this.constructor.name}.sendFilesWithText`, error))
-			;
+			// Capture replyId synchronously BEFORE any async reset (P1 moves quote to background,
+			// but getQuoteMessage() still returns the quoteMessage at this point).
+			// CAP-01: Only attach replyId on the file path when both native build and server
+			// support reply-with-media (Feature.isReplyWithMediaAvailable).
+			// When false, files are sent without reply link (graceful degradation).
+			// Regular text reply is NOT affected by this gate.
+			const sendParams = {};
+			if (
+				Feature.isReplyWithMediaAvailable
+				&& (this.replyManager.isQuoteInProcess || this.replyManager.isQuoteInBackground)
+			)
+			{
+				const quoteMessage = this.replyManager.getQuoteMessage();
+				const quoteMessageId = Number(quoteMessage?.id);
+				if (Number.isFinite(quoteMessageId) && quoteMessageId > 0)
+				{
+					sendParams.replyId = quoteMessageId;
+				}
+			}
+
+			const point = new PerfPoint('IM Reply With Media', 'sendFilesWithText').start();
+			try
+			{
+				await this.sendingService.sendFiles(this.dialogId, files, text, sendParams)
+					.catch((error) => logger.error(`${this.constructor.name}.sendFilesWithText`, error))
+				;
+			}
+			finally
+			{
+				point.end();
+			}
 
 			this.inputActionManager.startSendingFile();
-			this.replyManager.finishAttachingFiles();
+			this.replyManager.finishAttachingFiles(false);
 			this.view.clearInput();
 			this.draftManager.clearDraft(this.dialogId);
 		}
@@ -420,7 +449,9 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 		async #sendMessage(sendMessageParams, options)
 		{
 			const isCopilotAnimatedScroll = Feature.isCopilotAnimatedScrollSupported && this.dialogHelper?.isCopilotDirect;
-			if (!isCopilotAnimatedScroll)
+			const shouldScrollFirstOwnMessage = this.#shouldScrollFirstOwnMessage(sendMessageParams);
+
+			if (!isCopilotAnimatedScroll && this.#shouldGoToBottomMessageContext())
 			{
 				await this.contextManager.goToBottomMessageContext();
 			}
@@ -437,11 +468,43 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 					{
 						await this.view.scrollToBottomSmoothly();
 					}
+					else if (shouldScrollFirstOwnMessage)
+					{
+						this.view.scrollLastMessageToTop(true);
+					}
 					await this.#sendMessageToServer(sendMessageParams);
 					AppRatingClient.increaseSendMessageCounter(this.dialogHelper?.isCopilot);
 				})
 				.catch((error) => logger.error('sendMessage.error', error))
 			;
+		}
+
+		/**
+		 * @return {boolean}
+		 */
+		#shouldGoToBottomMessageContext()
+		{
+			const messageRenderer = this.messageRenderer;
+			if (!messageRenderer || !Type.isArrayFilled(messageRenderer.messageList))
+			{
+				return true;
+			}
+
+			const dialog = this.store.getters['dialoguesModel/getById'](this.dialogId);
+
+			return dialog?.hasNextPage === true;
+		}
+
+		/**
+		 * @param {SendMessageParams} sendMessageParams
+		 * @return {boolean}
+		 */
+		#shouldScrollFirstOwnMessage(sendMessageParams)
+		{
+			const chatWasEmpty = !Type.isArrayFilled(this.store.getters['messagesModel/getByChatId'](this.chatId));
+			const isMessageFromCurrentUser = sendMessageParams.message.authorId === serviceLocator.get('core').getUserId();
+
+			return chatWasEmpty && isMessageFromCurrentUser;
 		}
 
 		/**
@@ -514,17 +577,10 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				requestParams.copilot = { promptCode };
 			}
 
-			const isReasoningActive = this.assistantButtonManager?.isReasoningActive;
-			if (isReasoningActive)
+			const copilotParams = this.#buildCopilotParams(requestParams.copilot);
+			if (copilotParams)
 			{
-				const copilot = requestParams.copilot ?? {};
-				requestParams.copilot = { ...copilot, reasoning: isReasoningActive };
-			}
-
-			const mcpSelectedAuthId = this.assistantButtonManager?.mcpSelectedAuthId;
-			if (this.dialogHelper?.isAiAssistant && Type.isInteger(mcpSelectedAuthId))
-			{
-				requestParams.aiAssistant = { mcpAuthId: mcpSelectedAuthId };
+				requestParams.copilot = copilotParams;
 			}
 
 			if (Type.isStringFilled(text))
@@ -581,6 +637,43 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				forwardingMessages,
 				requestParams,
 			};
+		}
+
+		/**
+		 * @param {Object|null} currentCopilot
+		 * @return {Object|null}
+		 */
+		#buildCopilotParams(currentCopilot = null)
+		{
+			const manager = this.assistantButtonManager;
+			if (!manager)
+			{
+				return currentCopilot;
+			}
+
+			const copilot = { ...(currentCopilot ?? {}) };
+
+			if (manager.isReasoningActive)
+			{
+				copilot.reasoning = 'Y';
+			}
+
+			if (manager.isSearchModeActive)
+			{
+				copilot.forceSearch = 'Y';
+			}
+
+			if (manager.isAgentModeActive)
+			{
+				copilot.agentMode = 'Y';
+			}
+
+			if (Type.isInteger(manager.mcpSelectedAuthId))
+			{
+				copilot.mcpAuthId = manager.mcpSelectedAuthId;
+			}
+
+			return Object.keys(copilot).length > 0 ? copilot : null;
 		}
 
 		/**
@@ -790,16 +883,16 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				templateId: message.id,
 			};
 
-			const isReasoningActive = this.assistantButtonManager?.isReasoningActive;
-			if (isReasoningActive)
+			const replyId = modelMessage.params?.replyId;
+			if (Number.isInteger(replyId) && replyId > 0)
 			{
-				messageToSend.copilot.reasoning = isReasoningActive;
+				messageToSend.replyId = replyId;
 			}
 
-			const mcpSelectedAuthId = this.assistantButtonManager?.mcpSelectedAuthId;
-			if (this.dialogHelper?.isAiAssistant && Type.isInteger(mcpSelectedAuthId))
+			const copilotParams = this.#buildCopilotParams();
+			if (copilotParams)
 			{
-				messageToSend.aiAssistant = { mcpAuthId: mcpSelectedAuthId };
+				messageToSend.copilot = copilotParams;
 			}
 
 			if (messageIndex > 0)
@@ -831,6 +924,12 @@ jn.define('im/messenger/controller/dialog/lib/message-sender', (require, exports
 				templateId: message.id,
 				stickerParams: modelMessage.stickerParams,
 			};
+
+			const replyId = modelMessage.params?.replyId;
+			if (Number.isInteger(replyId) && replyId > 0)
+			{
+				messageToSend.replyId = replyId;
+			}
 
 			if (messageIndex > 0)
 			{

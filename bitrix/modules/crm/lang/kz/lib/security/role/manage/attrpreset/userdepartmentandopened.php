@@ -6,4 +6,6 @@ $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_F"] = "Бөлім бөлімшелер
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT"] = "Мұрагерлік";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT_MSGVER_1"] = "Ие болады";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_O"] = "Барлық ашықтары";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_ST"] = "Өз командалары мен бағынышты командаларын";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_T"] = "Өз командаларын";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_X_MSGVER_1"] = "Барлық қызметкерлерді";

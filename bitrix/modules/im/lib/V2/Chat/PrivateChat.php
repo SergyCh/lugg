@@ -259,18 +259,23 @@ class PrivateChat extends Chat
 	{
 		$pushFormat = new Message\PushFormat($message);
 		$push = $pushFormat->formatMessageUpdate();
-		$authorId = $message->getAuthorId();
-		$opponentId = $this->getCompanion($authorId)->getId();
 
-		$push['params']['dialogId'] = $authorId;
-		$push['params']['fromUserId'] = $authorId;
-		$push['params']['toUserId'] = $opponentId;
-		Event::add($opponentId, $push);
+		$participantIds = $this->getRelations()->getUserIds();
 
-		$push['params']['dialogId'] = $opponentId;
-		$push['params']['fromUserId'] = $opponentId;
-		$push['params']['toUserId'] = $authorId;
-		Event::add($authorId, $push);
+		foreach ($participantIds as $recipientId)
+		{
+			if ($recipientId <= 0)
+			{
+				continue;
+			}
+
+			$opponentId = $this->getCompanion($recipientId)?->getId() ?: $recipientId;
+
+			$push['params']['dialogId'] = $opponentId;
+			$push['params']['fromUserId'] = $opponentId;
+			$push['params']['toUserId'] = $recipientId;
+			Event::add($recipientId, $push);
+		}
 	}
 
 	protected function getPushService(\Bitrix\Im\V2\Message $message, SendingConfig $config): PushService
@@ -532,13 +537,20 @@ class PrivateChat extends Chat
 			->setSelect(['CHAT_ID', 'USER_ID'])
 			->whereIn('CHAT_ID', $chatIds)
 			->where('MESSAGE_TYPE', Chat::IM_TYPE_PRIVATE)
-			->whereNot('USER_ID', $contextUserId)
 			->fetchAll()
 		;
 
 		foreach ($result as $row)
 		{
-			$dialogIds[(int)$row['CHAT_ID']] = $row['USER_ID'];
+			$chatId = (int)$row['CHAT_ID'];
+
+			// dialogId of a private chat is the companion — the participant other than the context user.
+			// A self-chat ("notes") has only the context user as its relation, so it stays mapped to the own
+			// userId. Prefer a real companion when present; the context user must never overwrite it.
+			if (!isset($dialogIds[$chatId]) || (int)$row['USER_ID'] !== $contextUserId)
+			{
+				$dialogIds[$chatId] = $row['USER_ID'];
+			}
 		}
 
 		return $dialogIds;

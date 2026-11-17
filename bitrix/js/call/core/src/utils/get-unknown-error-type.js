@@ -63,5 +63,5 @@ export function getUnknownErrorType(errorMsg)
 	}
 
 	// If no pattern matches, return the default error type
-	return 'CLIENT_UNCLASSIFIED';
+	return 'UNKNOWN_ERROR';
 }

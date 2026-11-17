@@ -230,7 +230,7 @@ export default class Grid extends Kanban.Grid
 		const itemPreviousState = item.getCurrentState();
 		if(item.hasEmptyMandatoryFields(previousColumn))
 		{
-			if(!previousColumn.canAddItems())
+			if (!item.isCanModify())
 			{
 				this.moveItem(item, item.getStageId(), item.getCurrentState().nextItemId);
 				Kanban.Utils.showErrorDialog(Loc.getMessage('RPA_KANBAN_MOVE_EMPTY_MANDATORY_FIELDS_ERROR'), false);
@@ -278,7 +278,7 @@ export default class Grid extends Kanban.Grid
 				});
 				if(isShowEditor)
 				{
-					if(!previousColumn.canAddItems())
+					if (!item.isCanModify())
 					{
 						BX.UI.Notification.Center.notify({
 							content: Loc.getMessage('RPA_KANBAN_MOVE_ITEM_PERMISSION_NOTIFY').replace('#ITEM#', Text.encode(item.getName())).replace('#STAGE#', Text.encode(previousColumn.getName()))
@@ -392,7 +392,7 @@ export default class Grid extends Kanban.Grid
 	onColumnUpdated(column: Column)
 	{
 		this.startProgress();
-		Ajax.runAction('rpa.stage.update', {
+		Ajax.runAction('rpa.Stage.update', {
 			analyticsLabel: 'rpaKanbanStageUpdate',
 			data: {
 				id: column.getId(),
@@ -423,7 +423,7 @@ export default class Grid extends Kanban.Grid
 		const previousColumnId = previousColumn ? previousColumn.getId() : 0;
 
 		const promise = new BX.Promise();
-		Ajax.runAction('rpa.stage.add', {
+		Ajax.runAction('rpa.Stage.add', {
 			analyticsLabel: 'rpaKanbanStageAdd',
 			data: {
 				fields: {
@@ -455,7 +455,7 @@ export default class Grid extends Kanban.Grid
 	{
 		const promise = new BX.Promise();
 		this.startProgress();
-		Ajax.runAction('rpa.stage.delete', {
+		Ajax.runAction('rpa.Stage.delete', {
 			analyticsLabel: 'rpaKanbanStageDelete',
 			data: {
 				id: column.getId(),
@@ -484,7 +484,7 @@ export default class Grid extends Kanban.Grid
 		const previousColumn = this.getPreviousColumnSibling(column);
 		const previousColumnId = previousColumn ? previousColumn.getId() : 0;
 
-		Ajax.runAction('rpa.stage.update', {
+		Ajax.runAction('rpa.Stage.update', {
 			analyticsLabel: 'rpaKanbanStageMove',
 			data: {
 				id: column.getId(),
@@ -571,7 +571,7 @@ export default class Grid extends Kanban.Grid
 		return promise;
 	}
 
-	insertItem(item: Item)
+	insertItem(item: Item, previousItemId: ?number = null)
 	{
 		if(!(item instanceof Item))
 		{
@@ -582,6 +582,18 @@ export default class Grid extends Kanban.Grid
 		if(newColumn)
 		{
 			beforeItem = newColumn.getFirstItem();
+			if(Type.isNumber(previousItemId) && previousItemId > 0)
+			{
+				const previousItem = this.getItem(previousItemId);
+				if(previousItem && previousItem.getStageId() === item.getStageId())
+				{
+					beforeItem = newColumn.getNextItemSibling(previousItem);
+				}
+			}
+			if(beforeItem === item)
+			{
+				beforeItem = newColumn.getNextItemSibling(item);
+			}
 			this.moveItem(item, item.getStageId(), beforeItem);
 			item.processPermissions();
 		}
@@ -758,7 +770,7 @@ export default class Grid extends Kanban.Grid
 					return;
 				}
 				this.startProgress();
-				Ajax.runAction('rpa.fields.setVisibilitySettings', {
+				Ajax.runAction('rpa.Fields.setVisibilitySettings', {
 					analyticsLabel: 'rpaKanbanSaveVisibleFields',
 					data: {
 						typeId: this.getTypeId(),
@@ -829,7 +841,7 @@ export default class Grid extends Kanban.Grid
 				return;
 			}
 			this.startProgress();
-			Ajax.runAction('rpa.fields.setVisibilitySettings', {
+			Ajax.runAction('rpa.Fields.setVisibilitySettings', {
 				data: {
 					typeId: this.getTypeId(),
 					fields: Array.from(result),
@@ -942,7 +954,7 @@ export default class Grid extends Kanban.Grid
 			return;
 		}
 		this.startProgress();
-		Ajax.runAction('rpa.item.delete', {
+		Ajax.runAction('rpa.Item.delete', {
 			analyticsLabel: 'rpaKanbanItemDelete',
 			data: {
 				typeId: this.getTypeId(),

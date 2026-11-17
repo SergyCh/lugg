@@ -9,3 +9,7 @@ $MESS["UI_TOOLBAR_ITEM_WAS_ADDED_TO_LEFT"] = "Seite wurde<br/>zum linken Menü h
 $MESS["UI_TOOLBAR_ITEM_WAS_DELETED_FROM_LEFT"] = "Seite wurde<br/>aus dem linken Menü entfernt";
 $MESS["UI_TOOLBAR_STAR_TITLE_DEFAULT_PAGE"] = "Die Seite ist bereits im linken Menü";
 $MESS["UI_TOOLBAR_STAR_TITLE_DEFAULT_PAGE_DELETE_ERROR"] = "Die Seite kann nicht aus dem linken Menü entfernt werden";
+$MESS['UI_TOOLBAR_CANCEL_TITLE_EDIT_BUTTON'] = 'Abbrechen';
+$MESS['UI_TOOLBAR_SAVE_TITLE_BUTTON'] = 'Speichern';
+$MESS["UI_TOOLBAR_EDIT_TITLE_BUTTON"] = "Seitenüberschrift bearbeiten";
+$MESS["UI_TOOLBAR_EDIT_TITLE_INPUT_LABEL"] = "Seitenüberschrift";

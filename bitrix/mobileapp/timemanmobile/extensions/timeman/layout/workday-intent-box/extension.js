@@ -5,29 +5,17 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 	const { PureComponent } = require('layout/pure-component');
 	const { downloadImages, makeLibraryImagePath } = require('asset-manager');
 	const { PropTypes } = require('utils/validation');
+	const { showToast } = require('toast');
 	const { Loc } = require('loc');
-	const { Geo } = require('utils/geo');
+	const { Type } = require('type');
 	const { WorkdayIntentId } = require('timeman/workday-intent/workday-intent-id');
 	const { SuccessScreen } = require('timeman/layout/workday-intent-box/src/success-screen');
-	const { IntentScreen } = require('timeman/layout/workday-intent-box/src/intent-screen');
-
-	/** @type {?typeof import('stafftrack/feature').Feature} */
-	let Feature = null;
-	/** @type {?typeof import('stafftrack/layout/check-in-v2/form').CheckInForm} */
-	let CheckInForm = null;
-	try
-	{
-		Feature = require('stafftrack/feature').Feature;
-		CheckInForm = require('stafftrack/layout/check-in-v2/form').CheckInForm;
-	}
-	catch (error)
-	{
-		console.error(error);
-	}
+	const { IntentSelection } = require('timeman/layout/workday-intent-box/src/intent-selection');
+	const { ShiftSelection } = require('timeman/layout/workday-intent-box/src/shift-selection');
+	const { startWorkday, addAbsence } = require('timeman/layout/workday-intent-box/src/api');
 
 	const ContentId = {
-		INTENT_SCREEN: 'intentScreen',
-		CHECK_IN_SCREEN: 'checkInScreen',
+		SELECTION_SCREEN: 'selectionScreen',
 		SUCCESS_SCREEN: 'successScreen',
 	};
 
@@ -48,11 +36,10 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 				modal: true,
 				backdrop: {
 					hideNavigationBar: true,
-					mediumPositionHeight: IntentScreen.getContentHeight(),
+					mediumPositionHeight: IntentSelection.getContentHeight(),
 					onlyMediumPosition: true,
 					forceDismissOnSwipeDown: true,
 					horizontalSwipeAllowed: false,
-					adoptHeightByKeyboard: true,
 				},
 			};
 		}
@@ -61,17 +48,19 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 		{
 			super(props);
 
-			this.bindIntentScreenRef = this.#bindIntentScreenRef.bind(this);
-			this.bindCheckInScreenRef = this.#bindCheckInScreenRef.bind(this);
+			this.bindIntentSelectionRef = this.#bindIntentSelectionRef.bind(this);
+			this.bindShiftSelectionRef = this.#bindShiftSelectionRef.bind(this);
 			this.bindSuccessScreenRef = this.#bindSuccessScreenRef.bind(this);
 			this.onIntentSent = this.#onIntentSent.bind(this);
-			this.onCheckInSent = this.#onCheckInSent.bind(this);
+			this.onBack = this.#onBack.bind(this);
+			this.onShiftSelect = this.#onShiftSelect.bind(this);
 
-			this.preselectedIntentId = this.#getPreselectedIntentId();
+			this.currentSliderPageRef = null;
 
 			this.state = {
-				contentId: ContentId.INTENT_SCREEN,
-				intentId: this.preselectedIntentId,
+				contentId: ContentId.SELECTION_SCREEN,
+				intentId: WorkdayIntentId.WORKDAY,
+				isSending: false,
 			};
 
 			void downloadImages([
@@ -82,47 +71,45 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 
 		render()
 		{
-			switch (this.state.contentId)
+			if (this.state.contentId === ContentId.SUCCESS_SCREEN)
 			{
-				case ContentId.INTENT_SCREEN:
-					return this.#renderSelectionScreen();
-
-				case ContentId.CHECK_IN_SCREEN:
-					return this.#renderCheckInScreen();
-
-				case ContentId.SUCCESS_SCREEN:
-					return this.#renderSuccessScreen();
-
-				default:
-					return null;
+				return this.#renderSuccessScreen();
 			}
+
+			return Slider(
+				{
+					swipeEnabled: false,
+					ref: (ref) => {
+						this.sliderRef = ref;
+					},
+				},
+				this.#renderIntentSelection(),
+				this.#renderShiftSelection(),
+			);
 		}
 
-		#renderSelectionScreen()
+		#renderIntentSelection()
 		{
-			const { intentList, shifts, parentWidget } = this.props;
+			const { intentList, parentWidget } = this.props;
 
-			return new IntentScreen({
+			return new IntentSelection({
 				intentList,
-				shifts,
 				parentWidget,
-				preselectedIntentId: this.preselectedIntentId,
+				isSending: this.state.isSending,
 				testId: 'workday-intent-box',
-				ref: this.bindIntentScreenRef,
+				ref: this.bindIntentSelectionRef,
 				onIntentSent: this.onIntentSent,
 			});
 		}
 
-		#renderCheckInScreen()
+		#renderShiftSelection()
 		{
-			return new CheckInForm({
-				loadingViewStyle: {
-					opacity: 0,
-				},
-				title: Loc.getMessage('TIMEMANMOBILE_CHECK_IN_SCREEN_HEADER'),
-				layoutWidget: this.props.parentWidget,
-				ref: this.bindCheckInScreenRef,
-				onCheckInSent: this.onCheckInSent,
+			return new ShiftSelection({
+				shifts: this.props.shifts,
+				testId: 'workday-intent-box',
+				ref: this.bindShiftSelectionRef,
+				onBack: this.onBack,
+				onSelect: this.onShiftSelect,
 			});
 		}
 
@@ -143,146 +130,120 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 
 		#onIntentSent(intentId)
 		{
-			// Invariant: this event MUST be posted as the first statement, before any await and before
-			// the success-screen. The opener synchronously sets sessionHasTargetAction on it earlier than
-			// onViewRemoved (close) arrives, which is what guards against a double outcome (targetAction + dismiss).
-			BX.postComponentEvent('workday-intent-box.onTargetAction', [{ intentId }]);
+			this.currentSliderPageRef = this.intentSelectionRef;
 
-			this.setState({ intentId }, async () => {
-				if (intentId !== WorkdayIntentId.WORKDAY)
+			if (intentId === WorkdayIntentId.WORKDAY)
+			{
+				this.setState(
+					{ intentId, isSending: true },
+					async () => {
+						if (await startWorkday())
+						{
+							void this.#showSuccessScreen();
+						}
+						else
+						{
+							this.setState({ isSending: false });
+							this.#showToast('TIMEMANMOBILE_WORKDAY_INTENT_BOX_ERROR_START');
+						}
+					},
+				);
+
+				return;
+			}
+
+			if (this.props.shifts.length > 1)
+			{
+				this.setState(
+					{ intentId },
+					() => {
+						this.sliderRef?.nextSlide();
+						this.currentSliderPageRef = this.shiftSelectionRef;
+					},
+				);
+
+				return;
+			}
+
+			this.setState({ intentId }, this.onShiftSelect);
+		}
+
+		#onBack()
+		{
+			this.sliderRef?.prevSlide();
+			this.currentSliderPageRef = this.intentSelectionRef;
+		}
+
+		async #onShiftSelect(shifts = this.props.shifts)
+		{
+			const { intentId } = this.state;
+
+			if (intentId !== WorkdayIntentId.WORKDAY && intentId !== WorkdayIntentId.WEEKEND)
+			{
+				const addAbsenceResult = await addAbsence(intentId, shifts);
+
+				if (addAbsenceResult.errors.some((error) => error.code === 'absence_unavailable'))
 				{
-					// Kept for backward compatibility with external subscribers (see SDD-mobile P2.T1).
-					BX.postComponentEvent('workday-intent-box.onAbsenceAdded');
-					void this.#showSuccessScreen();
-
-					return;
+					this.#closeWithCommonError();
 				}
-
-				if (await this.#shouldShowCheckInScreen())
+				else if (!addAbsenceResult.isSuccess || Type.isArrayFilled(addAbsenceResult.errors))
 				{
-					void this.#showCheckInScreen();
+					this.#showToast('TIMEMANMOBILE_WORKDAY_INTENT_BOX_ERROR_ABSENCE');
 				}
 				else
 				{
-					void this.#showSuccessScreen();
+					this.#onAbsenceSuccess();
 				}
-			});
-		}
 
-		#onCheckInSent()
-		{
-			void this.#showSuccessScreen();
-		}
-
-		async #shouldShowCheckInScreen()
-		{
-			if (
-				!this.props.isDayStartCheckInEnabled
-				|| !CheckInForm
-				|| !Feature?.isCheckinMapSupported()
-			)
-			{
-				return false;
+				return;
 			}
 
-			const locationStatus = await Geo.getLocationStatus();
-
-			return (
-				locationStatus?.isLocationServiceEnabled === true
-				&& (locationStatus.isUserApproximatePermissionGranted || locationStatus.isUserPrecisePermissionGranted)
-			);
+			this.#onAbsenceSuccess();
 		}
 
-		async #showCheckInScreen()
+		#onAbsenceSuccess()
 		{
-			await this.#fadeOutCurrentContent();
+			BX.postComponentEvent('workday-intent-box.onAbsenceAdded');
 
-			this.#updateBottomSheetHeight(ContentId.CHECK_IN_SCREEN);
-			this.setState(
-				{ contentId: ContentId.CHECK_IN_SCREEN },
-				() => this.checkInScreenRef?.fadeIn(),
-			);
+			void this.#showSuccessScreen();
 		}
 
 		async #showSuccessScreen()
 		{
-			await this.#fadeOutCurrentContent();
+			await this.currentSliderPageRef?.fadeOut();
 
-			this.#updateBottomSheetHeight(ContentId.SUCCESS_SCREEN);
+			const { parentWidget, chatIdWithAiAdvice } = this.props;
+			const newHeight = SuccessScreen.getContentHeight(this.state.intentId, chatIdWithAiAdvice);
+
+			parentWidget.setBottomSheetParams({ mediumPositionHeight: newHeight });
+			parentWidget.setBottomSheetHeight(newHeight);
+
 			this.setState(
 				{ contentId: ContentId.SUCCESS_SCREEN },
 				() => this.successScreenRef?.fadeIn(),
 			);
 		}
 
-		async #fadeOutCurrentContent()
+		#showToast(messageKey, parentWidget = this.props.parentWidget)
 		{
-			switch (this.state.contentId)
-			{
-				case ContentId.INTENT_SCREEN:
-					return this.intentScreenRef?.fadeOut();
-
-				case ContentId.CHECK_IN_SCREEN:
-					return this.checkInScreenRef?.fadeOut();
-
-				case ContentId.SUCCESS_SCREEN:
-					return this.successScreenRef?.fadeOut();
-
-				default:
-					return Promise.resolve();
-			}
+			showToast({ message: Loc.getMessage(messageKey) }, parentWidget);
 		}
 
-		#updateBottomSheetHeight(targetContent)
+		#closeWithCommonError()
 		{
-			const { parentWidget, chatIdWithAiAdvice } = this.props;
-
-			let mediumPositionHeight = 0;
-			let onlyMediumPosition = true;
-
-			switch (targetContent)
-			{
-				case ContentId.CHECK_IN_SCREEN:
-					mediumPositionHeight = CheckInForm.getBottomSheetHeight(false, true);
-					onlyMediumPosition = false;
-					break;
-
-				case ContentId.SUCCESS_SCREEN:
-					mediumPositionHeight = SuccessScreen.getContentHeight(this.state.intentId, chatIdWithAiAdvice);
-					break;
-
-				default:
-					break;
-			}
-
-			if (!mediumPositionHeight)
-			{
-				return;
-			}
-
-			parentWidget.setBottomSheetParams({ mediumPositionHeight, onlyMediumPosition });
-			parentWidget.setBottomSheetHeight(mediumPositionHeight);
+			this.props.parentWidget.close(() => {
+				this.#showToast('TIMEMANMOBILE_WORKDAY_INTENT_BOX_ERROR', null);
+			});
 		}
 
-		#getPreselectedIntentId()
+		#bindIntentSelectionRef(ref)
 		{
-			const { preselectedIntentId, intentList } = this.props;
-
-			// guard against server/client version mismatch
-			const isKnownIntent = Object.values(WorkdayIntentId).includes(preselectedIntentId);
-			const isAvailableIntent = Object.values(intentList).some((intent) => intent.id === preselectedIntentId);
-
-			return isKnownIntent && isAvailableIntent ? preselectedIntentId : WorkdayIntentId.WORKDAY;
+			this.intentSelectionRef = ref;
 		}
 
-		#bindIntentScreenRef(ref)
+		#bindShiftSelectionRef(ref)
 		{
-			this.intentScreenRef = ref;
-		}
-
-		#bindCheckInScreenRef(ref)
-		{
-			this.checkInScreenRef = ref;
+			this.shiftSelectionRef = ref;
 		}
 
 		#bindSuccessScreenRef(ref)
@@ -293,9 +254,7 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 
 	WorkdayIntentBox.defaultProps = {
 		chatIdWithAiAdvice: 0,
-		isDayStartCheckInEnabled: false,
 		parentWidget: PageManager,
-		preselectedIntentId: WorkdayIntentId.WORKDAY,
 	};
 
 	WorkdayIntentBox.propTypes = {
@@ -315,9 +274,7 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 			}),
 		).isRequired,
 		chatIdWithAiAdvice: PropTypes.number,
-		isDayStartCheckInEnabled: PropTypes.bool,
 		parentWidget: PropTypes.object,
-		preselectedIntentId: PropTypes.string,
 	};
 
 	module.exports = { WorkdayIntentBox };

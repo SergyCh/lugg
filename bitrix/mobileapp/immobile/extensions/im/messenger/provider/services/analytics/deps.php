@@ -10,6 +10,7 @@ return [
 		'im:messenger/lib/logger',
 		'im:messenger/lib/params',
 		'im:messenger/lib/utils',
+		'im:messenger/lib/feature',
 		'im:messenger/provider/data',
 		'im:messenger/provider/services/analytics/helper',
 	],
@@ -38,6 +39,7 @@ return [
 		'./src/reaction',
 		'./src/service',
 		'./src/sticker',
+		'./src/suggests',
 		'./src/tariff-restrictions',
 		'./src/video-note',
 		'./src/mention',
@@ -45,5 +47,7 @@ return [
 		'./src/search',
 		'./src/recent',
 		'./src/message-menu',
+		'./src/folder',
+		'./src/guest',
 	],
 ];

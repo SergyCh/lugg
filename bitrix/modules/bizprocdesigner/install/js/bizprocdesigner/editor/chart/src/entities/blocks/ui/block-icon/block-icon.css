@@ -48,6 +48,10 @@
 	background-color: rgba(31, 134, 255, 1); /* token will be provided later */
 }
 
+.editor-chart-block-icon.--background-color-9 {
+	background-color: var(--designer-bp-settings-bg);
+}
+
 .editor-chart-block-icon.--deactivated .editor-chart-block-icon__icon {
 	--ui-icon-set__icon-color: var(--ui-color-palette-gray-50) !important;
 }

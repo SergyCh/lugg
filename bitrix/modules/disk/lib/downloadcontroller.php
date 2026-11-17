@@ -2,11 +2,12 @@
 
 namespace Bitrix\Disk;
 
-use Bitrix\Disk\Integration\TransformerManager;
+use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkAccessService;
+use Bitrix\Disk\Internal\Service\UnifiedLink\UnifiedLinkSignature;
 use Bitrix\Disk\Internals\Error\Error;
 use Bitrix\Disk\Security\ParameterSigner;
+use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\EventResult;
-use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 
 Loc::loadMessages(__FILE__);
@@ -18,12 +19,22 @@ class DownloadController extends Internals\Controller
 	const ERROR_BAD_RIGHTS               = 'DISK_DC_22005';
 	const ERROR_COULD_NOT_FIND_REAL_FILE = 'DISK_DC_22006';
 
+	protected UnifiedLinkAccessService $unifiedLinkAccessService;
+	protected UnifiedLinkSignature $unifiedLinkSignature;
 	protected $fileId;
 	protected $versionId;
 	/** @var File */
 	protected $file;
 	/** @var Version */
 	protected $version;
+
+	public function __construct()
+	{
+		parent::__construct();
+
+		$this->unifiedLinkAccessService = ServiceLocator::getInstance()->get(UnifiedLinkAccessService::class);
+		$this->unifiedLinkSignature = new UnifiedLinkSignature();
+	}
 
 	protected function listActions()
 	{
@@ -159,6 +170,11 @@ class DownloadController extends Internals\Controller
 
 	protected function checkPermissions()
 	{
+		if ($this->hasUnifiedLinkAccess())
+		{
+			return;
+		}
+
 		$securityContext = $this->file->getStorage()->getCurrentUserSecurityContext();
 		if(!$this->file->canRead($securityContext))
 		{
@@ -171,6 +187,32 @@ class DownloadController extends Internals\Controller
 			//general for user we show simple message
 			$this->sendResponse(Loc::getMessage('DISK_DOWNLOAD_CONTROLLER_ERROR_BAD_RIGHTS'));
 		}
+	}
+
+	/**
+	 * The `_uls` signature is weighed against what the request actually asks for: a versionId turns
+	 * every action here into one serving that revision, and only the signature of the pair opens it.
+	 * The signature naming the file is handed out with the json of every file, so accepting it for a
+	 * revision would open the whole history along with the document.
+	 */
+	protected function hasUnifiedLinkAccess(): bool
+	{
+		$uls = $this->request->getQuery('_uls');
+		if (
+			!is_string($uls)
+			|| !$this->file->supportsUnifiedLink()
+			|| !$this->unifiedLinkAccessService->check($this->file)->canRead()
+		)
+		{
+			return false;
+		}
+
+		if ($this->versionId)
+		{
+			return $this->unifiedLinkSignature->validateUlsForVersion((int)$this->fileId, (int)$this->versionId, $uls);
+		}
+
+		return $this->unifiedLinkSignature->validateUlsForObjectId((int)$this->fileId, $uls);
 	}
 
 	protected function processActionDownloadFile()

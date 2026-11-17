@@ -16,6 +16,7 @@ jn.define('im/messenger/lib/element/chat-title', (require, exports, module) => {
 		BotCode,
 		UserType,
 		UserInputAction,
+		CopilotRoleType,
 		Color: MessengerColor,
 	} = require('im/messenger/const');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
@@ -141,7 +142,7 @@ jn.define('im/messenger/lib/element/chat-title', (require, exports, module) => {
 			}
 			else if (dialog.type && dialog.type === DialogType.copilot)
 			{
-				this.description = this.getCopilotRoleName();
+				this.#applyCopilotTitle();
 			}
 
 			this.createDialogNameColor(dialog);
@@ -152,12 +153,24 @@ jn.define('im/messenger/lib/element/chat-title', (require, exports, module) => {
 		 */
 		static createOptimisticCopilotTitleParams()
 		{
-			const title = Loc.getMessage('IMMOBILE_ELEMENT_CHAT_TITLE_COPILOT_OPTIMISTIC_TITLE');
+			let title = Loc.getMessage('IMMOBILE_ELEMENT_CHAT_TITLE_COPILOT_OPTIMISTIC_TITLE');
+			let detailText = ChatTitle.getChatDescriptionByDialogType(DialogType.copilot);
+
+			if (Feature.isBitrixGptV2Available)
+			{
+				const agentName = Loc.getCopilotAgentName();
+				if (Type.isStringFilled(agentName))
+				{
+					title = agentName;
+				}
+				detailText = Loc.getMessage('IMMOBILE_MESSENGER_COPILOT_PERSONAL_ASSISTANT');
+			}
+
 			const avatar = ChatAvatar.createOptimisticCopilotAvatar(title);
 
 			return {
 				text: title,
-				detailText: ChatTitle.getChatDescriptionByDialogType(DialogType.copilot),
+				detailText,
 				imageUrl: avatar.uri,
 				useLetterImage: true,
 				avatar,
@@ -186,7 +199,7 @@ jn.define('im/messenger/lib/element/chat-title', (require, exports, module) => {
 
 				case DialogType.collab:
 				{
-					return Loc.getMessage('IMMOBILE_ELEMENT_CHAT_TITLE_COLLAB');
+					return Loc.getMessage('IMMOBILE_ELEMENT_CHAT_TITLE_PROJECT');
 				}
 
 				case DialogType.tasksTask:
@@ -259,7 +272,11 @@ jn.define('im/messenger/lib/element/chat-title', (require, exports, module) => {
 			}
 			else if (user.type === UserType.collaber)
 			{
-				this.description = Loc.getMessage('IMMOBILE_ELEMENT_CHAT_TITLE_USER_COLLABER');
+				this.description = Loc.getMessage('IMMOBILE_ELEMENT_CHAT_TITLE_USER_GUEST');
+			}
+			else if (Feature.isChatWithGuestsAvailable && user.type === UserType.guest)
+			{
+				this.description = Loc.getMessage('IMMOBILE_ELEMENT_CHAT_TITLE_USER_GUEST');
 			}
 			else if (user.extranet)
 			{
@@ -432,6 +449,13 @@ jn.define('im/messenger/lib/element/chat-title', (require, exports, module) => {
 				return;
 			}
 
+			if (Feature.isChatWithGuestsAvailable && user.type === UserType.guest)
+			{
+				this.nameColor = Theme.colors.collabAccentPrimaryAlt;
+
+				return;
+			}
+
 			if (user.extranet === true)
 			{
 				this.nameColor = Theme.colors.accentExtraOrange;
@@ -588,18 +612,15 @@ jn.define('im/messenger/lib/element/chat-title', (require, exports, module) => {
 					if (this.dialogType === DialogType.collab)
 					{
 						const guestCount = this.store.getters['dialoguesModel/collabModel/getGuestCountByDialogId'](this.dialogId);
-						if (guestCount > 0)
-						{
-							const questText = Loc.getMessagePlural(
-								'IMMOBILE_ELEMENT_CHAT_TITLE_COLLAB_GUEST_COUNT',
-								guestCount,
-								{
-									'#COUNT#': guestCount,
-								},
-							);
-
-							titleParams.detailText += ` [color=${Color.collabAccentPrimaryAlt.toHex()}]${questText}[/color]`;
-						}
+						titleParams.detailText += this.#buildGuestCountText(guestCount);
+					}
+					else if (
+						Feature.isChatWithGuestsAvailable
+						&& [DialogType.chat, DialogType.calendar].includes(this.dialogType)
+					)
+					{
+						const dialog = this.store.getters['dialoguesModel/getById'](this.dialogId);
+						titleParams.detailText += this.#buildGuestCountText(dialog?.guestCount);
 					}
 				}
 			}
@@ -893,19 +914,93 @@ jn.define('im/messenger/lib/element/chat-title', (require, exports, module) => {
 		}
 
 		/**
-		 * @desc get name copilot role
+		 * @desc Selected CoPilot role name (or "online" when no role is set).
 		 * @return {string}
 		 * @private
 		 */
 		getCopilotRoleName()
 		{
 			const copilotMainRole = this.store.getters['dialoguesModel/copilotModel/getMainRoleByDialogId'](this.dialogId);
+
 			if (!copilotMainRole || !Type.isStringFilled(copilotMainRole?.name))
 			{
 				return Loc.getMessage('IMMOBILE_ELEMENT_CHAT_TITLE_ONLINE');
 			}
 
 			return copilotMainRole?.name;
+		}
+
+		/**
+		 * @desc CoPilot role is not selected (universal assistant role).
+		 * @return {boolean}
+		 */
+		isCopilotUniversalRole()
+		{
+			const copilotData = this.store.getters['dialoguesModel/copilotModel/getByDialogId'](this.dialogId);
+			const mainRole = copilotData?.roles?.[copilotData?.chats?.[0]?.role];
+
+			return !mainRole || mainRole?.code === CopilotRoleType.copilotUniversalRole;
+		}
+
+		/**
+		 * @desc Single source of CoPilot dialog naming: sets title/description across 3 branches
+		 * so getTitle()/getDescription() stay consistent everywhere.
+		 */
+		#applyCopilotTitle()
+		{
+			if (!Feature.isBitrixGptV2Available)
+			{
+				this.description = this.getCopilotRoleName();
+
+				return;
+			}
+
+			const copilotData = this.store.getters['dialoguesModel/copilotModel/getByDialogId'](this.dialogId);
+			const mainRole = copilotData?.roles?.[copilotData?.chats[0]?.role];
+			const isUniversalRole = !mainRole || mainRole?.code === CopilotRoleType.copilotUniversalRole;
+			if (!isUniversalRole)
+			{
+				this.description = this.getCopilotRoleName();
+
+				return;
+			}
+
+			const agentName = Loc.getCopilotAgentName();
+			const hasCopilotCustomTitle = copilotData?.chats?.[0]?.titleIsCustom
+			if (hasCopilotCustomTitle)
+			{
+				this.description = Type.isStringFilled(agentName) ? agentName : this.getCopilotRoleName();
+
+				return;
+			}
+
+			if (Type.isStringFilled(agentName))
+			{
+				this.name = agentName;
+			}
+			this.description = Loc.getMessage('IMMOBILE_MESSENGER_COPILOT_PERSONAL_ASSISTANT');
+		}
+
+		/**
+		 * @param {number} guestCount
+		 * @return {string}
+		 */
+		#buildGuestCountText(guestCount)
+		{
+			if (!Type.isNumber(guestCount) || guestCount === 0)
+			{
+				return '';
+			}
+
+			const guestText = Loc.getMessagePlural(
+				'IMMOBILE_ELEMENT_CHAT_TITLE_COLLAB_GUEST_COUNT',
+				guestCount,
+				{
+					'#COUNT#': guestCount,
+				},
+			);
+
+			return ` [color=${Color.collabAccentPrimaryAlt.toHex()}]${guestText}[/color]`;
 		}
 	}
 

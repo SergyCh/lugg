@@ -2,12 +2,17 @@ import { defineStore } from 'ui.vue3.pinia';
 
 type SettingsState = {
 	isLoading: boolean;
+	block: Block;
+	ruleForm: HTMLElement;
+	isRuleSaving: boolean;
 };
 
 export const useCommonNodeSettingsStore = defineStore('bizprocdesigner-common-node-settings-store', {
 	state: (): SettingsState => ({
 		isLoading: false,
 		block: null,
+		ruleForm: null,
+		isRuleSaving: false,
 	}),
 	getters:
 	{
@@ -28,6 +33,16 @@ export const useCommonNodeSettingsStore = defineStore('bizprocdesigner-common-no
 		hideSettings(): void
 		{
 			this.block = null;
+			this.ruleForm = null;
+			this.isRuleSaving = false;
+		},
+		setRuleForm(form: HTMLElement): void
+		{
+			this.ruleForm = form;
+		},
+		setRuleSaving(isSaving: boolean): void
+		{
+			this.isRuleSaving = isSaving;
 		},
 	},
 });

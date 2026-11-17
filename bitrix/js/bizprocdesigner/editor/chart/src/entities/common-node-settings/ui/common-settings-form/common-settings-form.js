@@ -2,7 +2,7 @@ import 'window';
 import { BitrixVue, markRaw } from 'ui.vue3';
 import { Dom, Tag, Type, Event, Loc, ajax, Text } from 'main.core';
 import { MenuManager, type MenuItem } from 'main.popup';
-import { EventEmitter, BaseEvent } from 'main.core.events';
+import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { MessageBox } from 'ui.dialogs.messagebox';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 
@@ -14,12 +14,17 @@ import { usePropertyDialog } from '../../../../shared/composables';
 import { diagramStore, BlockHeader, BlockIcon } from '../../../../entities/blocks';
 import { ValueSelector } from './value-selector';
 
-import type { Block, SettingsControls } from '../../../../shared/types';
+import { type Block, type SettingsControls } from '../../../../shared/types';
 
 import './style.css';
 
 const SCROLL_ZONE = 50;
 const SCROLL_SPEED = 10;
+const RULE_FORM_ID = 'form-settings-rule';
+const SETTINGS_FIELDS_IDS = new Set([
+	'row_title',
+	'row_activity_editor_comment',
+]);
 
 // @vue/component
 export const CommonNodeSettingsForm = {
@@ -47,8 +52,29 @@ export const CommonNodeSettingsForm = {
 			type: Boolean,
 			default: false,
 		},
+		/** @type HTMLElement */
+		ruleForm:
+		{
+			type: [Object, null],
+			required: true,
+		},
+		isRulesPanelShown:
+		{
+			type: Boolean,
+			required: true,
+		},
+		isRuleSaving:
+		{
+			type: Boolean,
+			required: true,
+		},
+		isSetupTemplateActivity:
+		{
+			type: Boolean,
+			required: true,
+		},
 	},
-	emits: ['showPreview'],
+	emits: ['showPreview', 'render', 'close', 'submit'],
 	setup(): Object
 	{
 		const store: diagramStore = diagramStore();
@@ -66,6 +92,7 @@ export const CommonNodeSettingsForm = {
 		hasSettings: boolean,
 		currentBlock: Block,
 		settingsForm: HTMLElement | null,
+		settingsFormTitle: string,
 		nodeControls: Array<any> | null,
 		inputListeners: [],
 		shouldShowWithTransition: boolean,
@@ -83,13 +110,14 @@ export const CommonNodeSettingsForm = {
 		}
 	{
 		return {
-			isLoading: false,
+			isLoading: true,
 			isVisible: this.panelAlreadyOpened,
 			hasErrors: false,
 			isSubmitting: false,
 			hasSettings: false,
 			useDocumentContext: false,
 			settingsForm: null,
+			settingsFormTitle: '',
 			nodeControls: null,
 			inputListeners: [],
 			shouldShowWithTransition: false,
@@ -156,6 +184,29 @@ export const CommonNodeSettingsForm = {
 				window.HideShow = this.hideShow;
 				this.blurActiveElementIfNeeded();
 			});
+		},
+		isRulesPanelShown(isShown: boolean): void
+		{
+			if (isShown && !this.ruleForm)
+			{
+				this.renderRule();
+			}
+		},
+		async isRuleSaving(isSaving: boolean): Promise<void>
+		{
+			if (!isSaving)
+			{
+				return;
+			}
+
+			const formData = this.extractFormData();
+			const isSubmitted = await this.submitForm(formData);
+			if (isSubmitted)
+			{
+				this.ruleFormData = ajax.prepareForm(this.ruleForm).data;
+			}
+
+			this.$emit('submit', isSubmitted);
 		},
 	},
 	async mounted()
@@ -234,9 +285,28 @@ export const CommonNodeSettingsForm = {
 			await this.$nextTick();
 			await this.renderControls();
 		},
-		extractFormData(form: HTMLElement): { [key: string]: any }
+		extractFormData(): { [key: string]: any }
 		{
-			const formData = ajax.prepareForm(form).data;
+			let settingsFormData = null;
+			let ruleFormData = null;
+			if (this.isRuleSaving)
+			{
+				settingsFormData = this.settingsFormData;
+				ruleFormData = ajax.prepareForm(this.ruleForm).data;
+			}
+			else
+			{
+				settingsFormData = ajax.prepareForm(this.settingsForm).data;
+				ruleFormData = this.ruleFormData;
+			}
+
+			const formData = this.isSetupTemplateActivity
+				? settingsFormData
+				: {
+					...ruleFormData,
+					title: settingsFormData.title ?? '',
+					activity_editor_comment: settingsFormData.activity_editor_comment ?? '',
+				};
 
 			formData.documentType = this.documentType;
 			formData.activityType = this.currentBlock.activity?.Type ?? '';
@@ -245,7 +315,7 @@ export const CommonNodeSettingsForm = {
 
 			return formData;
 		},
-		async submitForm(formData: { [key: string]: any }): Promise<void>
+		async submitForm(formData: { [key: string]: any }): Promise<boolean>
 		{
 			this.isSubmitting = true;
 
@@ -254,7 +324,7 @@ export const CommonNodeSettingsForm = {
 				this.validateForm(formData);
 				if (this.hasErrors)
 				{
-					return;
+					return false;
 				}
 
 				EventEmitter.emit('Bizproc.NodeSettings:nodeSettingsSaving', { formData });
@@ -265,7 +335,7 @@ export const CommonNodeSettingsForm = {
 				const compatibleTemplate = [{ Type: 'NodeWorkflowActivity', Children: [], Name: 'Template' }];
 				compatibleTemplate[0].Children.push(
 					this.currentBlock.activity,
-					...this.store.getAllBlockAncestors(this.currentBlock).map((b) => b.activity),
+					...this.store.getAllBlockAncestors(this.currentBlock).map(({ block }) => block.activity),
 				);
 
 				preparedSettingsData.arWorkflowTemplate = JSON.stringify(compatibleTemplate);
@@ -281,10 +351,17 @@ export const CommonNodeSettingsForm = {
 						this.store.updateBlockId(this.currentBlock.id, preparedSettingsData.activity_id);
 					}
 
-					this.store.publicDraft();
+					await this.store.publicDraft();
 
-					this.handleFormCancel();
+					if (!this.isRuleSaving)
+					{
+						this.handleFormCancel();
+					}
+
+					return true;
 				}
+
+				return false;
 			}
 			catch (error)
 			{
@@ -292,6 +369,8 @@ export const CommonNodeSettingsForm = {
 				{
 					MessageBox.alert(error.errors[0].message);
 				}
+
+				return false;
 			}
 			finally
 			{
@@ -310,7 +389,7 @@ export const CommonNodeSettingsForm = {
 				return;
 			}
 
-			const formData = this.extractFormData(this.settingsForm);
+			const formData = this.extractFormData();
 			this.submitForm(formData);
 		},
 		handleFormCancel(): void
@@ -372,7 +451,6 @@ export const CommonNodeSettingsForm = {
 		{
 			const selector = new ValueSelector(this.store, this.currentBlock);
 			const targetElement = document.getElementById(id);
-
 			selector
 				.show(targetElement)
 				.then((value) => {
@@ -443,19 +521,15 @@ export const CommonNodeSettingsForm = {
 				</div>
 			`;
 		},
-		async renderControls(): void
+		async getNodeSettingsControls(requestId: number): Promise<{...}>
 		{
-			const requestId = ++this.lastRenderRequestId;
 			window.BPAShowSelector = this.showSelector;
 			window.HideShow = this.hideShow;
 
-			this.isLoading = true;
-			const id = this.currentBlock.activity.Name ?? '';
-			const activity = this.currentBlock.activity.Type ?? '';
 			const compatibleTemplate = [{ Type: 'NodeWorkflowActivity', Children: [], Name: 'Template' }];
 			compatibleTemplate[0].Children.push(
 				this.currentBlock?.activity,
-				...this.store.getAllBlockAncestors(this.currentBlock).map((b) => b.activity),
+				...this.store.getAllBlockAncestors(this.currentBlock).map(({ block }) => block.activity),
 			);
 			const workflowParameters = this.store.template.PARAMETERS;
 			const workflowVariables = this.store.template.VARIABLES;
@@ -471,32 +545,9 @@ export const CommonNodeSettingsForm = {
 				window.arWorkflowConstants = workflowConstants;
 			}
 
-			const { createFormData } = usePropertyDialog();
-			const formData = createFormData({
-				id,
-				documentType: this.documentType,
-				activity,
-				workflow: {
-					parameters: workflowParameters,
-					variables: workflowVariables,
-					template: compatibleTemplate,
-					constants: workflowConstants,
-				},
-			});
-
-			this.isLoading = true;
-
-			if (this.$refs.contentContainer)
-			{
-				this.$refs.contentContainer.innerHTML = '';
-			}
-			this.hasErrors = false;
-			this.nodeControls = [];
-
-			let settingControls = null;
 			try
 			{
-				settingControls = await editorAPI.getNodeSettingsControls({
+				const settingsControls = await editorAPI.getNodeSettingsControls({
 					documentType: this.documentType,
 					activity: this.currentBlock?.activity,
 					workflow: {
@@ -508,31 +559,132 @@ export const CommonNodeSettingsForm = {
 				});
 				if (this.isRenderCancelled(requestId))
 				{
-					return;
+					return null;
 				}
+
+				return settingsControls;
 			}
 			catch (error)
 			{
 				if (this.isRenderCancelled(requestId))
 				{
-					return;
+					return null;
 				}
+
 				handleResponseError(error);
+
+				return null;
+			}
+		},
+		createFormData(): FormData
+		{
+			const id = this.currentBlock.activity.Name ?? '';
+			const activity = this.currentBlock.activity.Type ?? '';
+			const compatibleTemplate = [{ Type: 'NodeWorkflowActivity', Children: [], Name: 'Template' }];
+			compatibleTemplate[0].Children.push(
+				this.currentBlock?.activity,
+				...this.store.getAllBlockAncestors(this.currentBlock).map(({ block }) => block.activity),
+			);
+			const { createFormData } = usePropertyDialog();
+
+			return createFormData({
+				id,
+				documentType: this.documentType,
+				activity,
+				workflow: {
+					parameters: this.store.template.PARAMETERS,
+					variables: this.store.template.VARIABLES,
+					template: compatibleTemplate,
+					constants: this.store.template.CONSTANTS,
+				},
+			});
+		},
+		async renderRule(): Promise<void>
+		{
+			const requestId = ++this.lastRenderRequestId;
+			if (this.nodeControls.length === 0)
+			{
+				const form = await this.renderPropertyDialog(requestId);
+				if (form)
+				{
+					form.id = RULE_FORM_ID;
+					this.$emit('render', form);
+				}
 
 				return;
 			}
 
+			const settingControls = await this.getNodeSettingsControls(requestId);
+			if (!settingControls)
+			{
+				return;
+			}
+
+			const ruleControls = settingControls.controls.filter((control) => {
+				return control.property.FieldName !== 'title'
+					&& control.property.FieldName !== 'activity_editor_comment';
+			});
+			this.ruleSettingsForm.innerHTML = '';
+			this.$refs.ruleContainer.innerHTML = '';
+			Dom.append(this.ruleSettingsForm, this.$refs.ruleContainer);
+			await this.renderNodeControls({
+				...this.settingControls,
+				controls: ruleControls,
+			}, requestId);
+			this.$emit('render', this.ruleSettingsForm);
+		},
+		async renderControls(): Promise<void>
+		{
+			const requestId = ++this.lastRenderRequestId;
+			this.isLoading = true;
+			if (this.$refs.contentContainer)
+			{
+				this.$refs.contentContainer.innerHTML = '';
+			}
+
+			if (this.$refs.ruleContainer)
+			{
+				this.$refs.ruleContainer.innerHTML = '';
+			}
+
+			this.hasErrors = false;
+			this.nodeControls = [];
+
+			const settingControls = await this.getNodeSettingsControls(requestId);
 			this.useDocumentContext = Boolean(settingControls?.useDocumentContext);
 			if (settingControls && Type.isArray(settingControls.controls))
 			{
+				this.settingsForm = Tag.render`<form id="form-settings"></form>`;
+				Dom.append(this.settingsForm, this.$refs.contentContainer);
+				this.ruleSettingsForm = Tag.render`<form></form>`;
+				Dom.append(this.ruleSettingsForm, this.$refs.ruleContainer);
 				await this.renderNodeControls(settingControls, requestId);
 			}
 			else
 			{
-				await this.renderPropertyDialog(formData);
+				this.settingsForm = await this.renderPropertyDialog(requestId);
+				if (this.settingsForm)
+				{
+					Dom.append(this.settingsForm, this.$refs.contentContainer);
+				}
+
+				this.isLoading = false;
+				this.hasSettings = Boolean(this.settingsForm);
 			}
+
+			if (!this.hasSettings || this.isSetupTemplateActivity)
+			{
+				return;
+			}
+
+			this.settingsFormData = ajax.prepareForm(this.settingsForm).data;
+			this.settingsFormTitle = this.settingsFormData.title ?? '';
+			this.ruleFormData = ajax.prepareForm(this.ruleSettingsForm).data;
+			this.ruleSettingsForm.id = RULE_FORM_ID;
+			this.$emit('render', this.ruleSettingsForm);
 		},
-		renderNodeControls(settingControls: SettingsControls, requestId: number): void
+		// eslint-disable-next-line max-lines-per-function
+		renderNodeControls(settingControls: SettingsControls, requestId: number): Promise<void>
 		{
 			this.nodeControls = Type.isArray(settingControls.controls) ? settingControls.controls : [];
 			const brokenLinks = Type.isPlainObject(settingControls.brokenLinks)
@@ -558,6 +710,7 @@ export const CommonNodeSettingsForm = {
 				'designer',
 			);
 
+			// eslint-disable-next-line max-lines-per-function
 			return new Promise((resolve) => {
 				if (this.isRenderCancelled(requestId))
 				{
@@ -566,13 +719,10 @@ export const CommonNodeSettingsForm = {
 					return;
 				}
 
-				const form = Tag.render`<form id="form-settings"></form>`;
-				this.settingsForm = form;
-
 				if (Type.isObject(brokenLinks) && Object.keys(brokenLinks).length > 0)
 				{
 					const brokenLinksAlert = this.renderBrokenLinksAlert(brokenLinks);
-					Dom.append(brokenLinksAlert, form);
+					Dom.append(brokenLinksAlert, this.settingsForm);
 				}
 
 				const activityTypeName = this.currentBlock.activity?.Type ?? '';
@@ -590,6 +740,8 @@ export const CommonNodeSettingsForm = {
 						: null;
 				}
 
+				const settingsFragment = new DocumentFragment();
+				const rulesFragment = new DocumentFragment();
 				this.nodeControls.forEach((field) => {
 					let control = renderedControls[field.controlId];
 
@@ -616,7 +768,7 @@ export const CommonNodeSettingsForm = {
 										'data-component-key': componentKey,
 									},
 								});
-								this.dynamicComponents[componentKey] = rendererOrComponent;
+								this.dynamicComponents[componentKey] = { rendererOrComponent, wrapper };
 								this.customFieldsData[componentKey] = field;
 
 								control = wrapper;
@@ -639,10 +791,19 @@ export const CommonNodeSettingsForm = {
 							this.inputListeners.push(input);
 						}
 
-						Dom.append(row, form);
+						if (SETTINGS_FIELDS_IDS.has(row.id))
+						{
+							Dom.append(row, settingsFragment);
+						}
+						else
+						{
+							Dom.append(row, rulesFragment);
+						}
 					}
 				});
 
+				Dom.append(settingsFragment, this.settingsForm);
+				Dom.append(rulesFragment, this.ruleSettingsForm);
 				if (this.isRenderCancelled(requestId))
 				{
 					resolve();
@@ -650,8 +811,6 @@ export const CommonNodeSettingsForm = {
 					return;
 				}
 
-				this.$refs.contentContainer.innerHTML = '';
-				Dom.append(form, this.$refs.contentContainer);
 				this.mountDynamicComponents();
 
 				this.cancelPendingCollectionRender();
@@ -671,11 +830,16 @@ export const CommonNodeSettingsForm = {
 						if (instance && Type.isFunction(instance.afterFormRender))
 						{
 							const activityFields = this.nodeControls.reduce((acc, field) => {
+								if (field.controlId === 'title' || field.controlId === 'activity_editor_comment')
+								{
+									return acc;
+								}
+
 								acc[field.fieldName] = field;
 
 								return acc;
 							}, {});
-							await instance.afterFormRender(form, activityFields);
+							await instance.afterFormRender(this.ruleSettingsForm, activityFields);
 						}
 						EventEmitter.emit('BX.Bizproc.CommonNodeSettings:onBlocksReady', {
 							blocks: this.store.blocks,
@@ -734,25 +898,60 @@ export const CommonNodeSettingsForm = {
 
 			return alert.root;
 		},
-		async renderPropertyDialog(formData: FormData): Promise<void>
+		createSettingsForm(form: HTMLElement, notRuleNodes: Array<HTMLElement>): HTMLElement
+		{
+			const settingsForm = form.cloneNode(true);
+			const table = settingsForm.querySelector('.adm-detail-content-table');
+			table.innerHTML = '';
+			const tBody = Tag.render`<tbody></tbody>`;
+			Dom.append(tBody, table);
+			notRuleNodes.forEach((node) => Dom.append(node, tBody));
+
+			return settingsForm;
+		},
+		async renderPropertyDialog(requestId: string): Promise<HTMLElement | null>
 		{
 			const { renderPropertyDialog } = usePropertyDialog();
-			const form = await renderPropertyDialog(this.$refs.contentContainer, formData);
-			if (!form)
+			const formData = this.createFormData();
+			const form = await renderPropertyDialog(this.$refs.ruleContainer, formData);
+			if (this.isRenderCancelled(requestId))
 			{
-				this.isLoading = false;
-				this.hasSettings = false;
+				if (form)
+				{
+					Dom.remove(form);
+				}
 
-				return;
+				return null;
 			}
 
-			this.settingsForm = form;
-			this.hasSettings = true;
-			this.isLoading = false;
+			if (!form)
+			{
+				return null;
+			}
+
+			if (this.isSetupTemplateActivity)
+			{
+				return form;
+			}
+
+			const settingsContainer = form.querySelector('.adm-detail-content-table > tbody:has(#bpastitle)');
+			const notRuleNodes = settingsContainer.querySelectorAll('#id_activity_comment, :scope > tr:has(#bpastitle)');
+			notRuleNodes.forEach((node) => Dom.remove(node));
+			if (this.settingsForm)
+			{
+				return form;
+			}
+
+			this.ruleSettingsForm = form;
+
+			const settingsForm = this.createSettingsForm(form, notRuleNodes);
+			settingsForm.name = `${settingsForm.name}_settings`;
+
+			return settingsForm;
 		},
 		getDocuments(): [{ id: string, text: string }]
 		{
-			return this.store.getAllBlockAncestors(this.currentBlock).reduce((acc, block: Block) => {
+			return this.store.getAllBlockAncestors(this.currentBlock).reduce((acc, { block }: Block) => {
 				if (Type.isArrayFilled(block.activity.ReturnProperties))
 				{
 					block.activity.ReturnProperties.forEach((property) => {
@@ -972,8 +1171,7 @@ export const CommonNodeSettingsForm = {
 		mountDynamicComponents(): void
 		{
 			Object.entries(this.dynamicComponents).forEach(([componentKey, component]) => {
-				const escapedKey = CSS.escape(componentKey);
-				const wrapper = this.$el.querySelector(`[data-component-key="${escapedKey}"]`);
+				const wrapper = component.wrapper;
 				if (!wrapper || wrapper.children.length > 0)
 				{
 					return;
@@ -982,7 +1180,7 @@ export const CommonNodeSettingsForm = {
 				const field = this.customFieldsData[componentKey];
 				if (field)
 				{
-					const app = BitrixVue.createApp(component, { field });
+					const app = BitrixVue.createApp(component.rendererOrComponent, { field });
 					app.mount(wrapper);
 					this.childVueApps.push(app);
 				}
@@ -1074,9 +1272,9 @@ export const CommonNodeSettingsForm = {
 	},
 	template: `
 		<transition name="slide-fade">
-			<div 
+			<div
 				v-if="isVisible"
-				class="node-settings-panel"
+				class="node-settings-panel --common"
 				:class="{ '--loading': isLoading }"
 				ref="settingsPanel"
 			>
@@ -1123,6 +1321,23 @@ export const CommonNodeSettingsForm = {
 							<p>{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TEXT')}}</p>
 						</div>
 						<div ref="contentContainer"></div>
+						<div ref="ruleContainer" hidden></div>
+						<slot name="data-inspector-toggle" />
+						<div
+							v-if="!isSetupTemplateActivity"
+							class="node-settings-content_rules"
+						>
+							<p class="node-settings-content_rules-title">
+								{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_TITLE') }}
+							</p>
+							<span class="node-settings-content_rules-description">
+								{{ loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_DESCRIPTION') }}
+							</span>
+							<slot
+								name="common-node-settings-preview"
+								:title="settingsFormTitle"
+							/>
+						</div>
 					</div>
 				</Transition>
 				<div
@@ -1130,8 +1345,9 @@ export const CommonNodeSettingsForm = {
 					class="node-settings-footer"
 				>
 					<template v-if="hasSettings">
-						<button 
+						<button
 							class="ui-btn --air ui-btn-lg --style-outline-fill-accent ui-btn-no-caps"
+							:class="{ 'ui-btn-wait': isSubmitting }"
 							@click="handleFormSave"
 						>
 							{{loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_SAVE')}}

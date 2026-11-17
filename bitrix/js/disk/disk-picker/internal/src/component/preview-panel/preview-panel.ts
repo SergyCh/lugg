@@ -21,38 +21,6 @@ type PreviewProp = {
 	value: string,
 };
 
-type MultiSelectHintPart = {
-	key: string,
-	type: 'text' | 'shortcut' | 'click',
-	text: string,
-};
-
-const MULTI_SELECT_HINT_PLACEHOLDER_PATTERN = /(#SHORTCUT#|#CLICK#)/g;
-
-function parseMultiSelectHint(message: string): MultiSelectHintPart[]
-{
-	return message
-		.split(MULTI_SELECT_HINT_PLACEHOLDER_PATTERN)
-		.filter((part) => part !== '')
-		.map((part, index) => {
-			let type: MultiSelectHintPart['type'] = 'text';
-			if (part === '#SHORTCUT#')
-			{
-				type = 'shortcut';
-			}
-			else if (part === '#CLICK#')
-			{
-				type = 'click';
-			}
-
-			return {
-				key: `${index}:${type}`,
-				type,
-				text: type === 'text' ? part : '',
-			};
-		});
-}
-
 // Right column of the body. Three states with an explicit priority: no active
 // file in the visible list -> hint; active visible with several files selected ->
 // fan of thumbnails, count and total size; otherwise the active file -> its
@@ -90,10 +58,6 @@ export const PreviewPanel = defineComponent({
 		multiSelectShortcut(): string
 		{
 			return Browser.isMac() ? 'Cmd' : 'Ctrl';
-		},
-		multiSelectHintParts(): MultiSelectHintPart[]
-		{
-			return parseMultiSelectHint(this.loc('DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI'));
 		},
 		// Only visible selected files: the fan is never built from hidden ids.
 		selectedItems(): PickerItem[]
@@ -171,18 +135,17 @@ export const PreviewPanel = defineComponent({
 						class="disk-picker-preview-panel__multi-hint"
 						data-testid="universal-disk-picker-preview-empty-shortcut"
 					>
+						<span>{{ loc('DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI') }}</span>
 						<span class="disk-picker-preview-panel__multi-hint-action">
-							<template v-for="part in multiSelectHintParts" :key="part.key">
-								<span v-if="part.type === 'text'">{{ part.text }}</span>
-								<kbd v-else-if="part.type === 'shortcut'">{{ multiSelectShortcut }}</kbd>
-								<span
-									v-else
-									class="disk-picker-preview-panel__click"
-									data-testid="universal-disk-picker-preview-empty-click"
-									role="img"
-									:aria-label="loc('DISK_PICKER_PREVIEW_MOUSE_CLICK_ARIA')"
-								></span>
-							</template>
+							<span>{{ loc('DISK_PICKER_PREVIEW_EMPTY_HINT_MULTI_ACTION') }}</span>
+							<kbd>{{ multiSelectShortcut }}</kbd>
+							<span aria-hidden="true">+</span>
+							<span
+								class="disk-picker-preview-panel__click"
+								data-testid="universal-disk-picker-preview-empty-click"
+								role="img"
+								:aria-label="loc('DISK_PICKER_PREVIEW_MOUSE_CLICK_ARIA')"
+							></span>
 						</span>
 					</TextXs>
 				</div>

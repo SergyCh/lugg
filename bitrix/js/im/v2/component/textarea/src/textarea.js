@@ -1,11 +1,20 @@
 import { Extension, Type, Event, type JsonObject } from 'main.core';
 import { type BaseEvent, EventEmitter } from 'main.core.events';
 import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
-import { getFilesFromDataTransfer, isFilePasted } from 'ui.uploader.core';
 import 'ui.icon-set.outline';
+import { getFilesFromDataTransfer, isFilePasted } from 'ui.uploader.core';
 
+import { Core } from 'im.v2.application.core';
 import { SendButton } from 'im.v2.component.elements.send-button';
-import { EventType, LocalStorageKey, SoundType, TextareaPanelType as PanelType, Color, type InsertTextEvent, type InsertMentionEvent } from 'im.v2.const';
+import {
+	EventType,
+	LocalStorageKey,
+	SoundType,
+	TextareaPanelType as PanelType,
+	Color,
+	type InsertTextEvent,
+	type InsertMentionEvent,
+} from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { DraftManager } from 'im.v2.lib.draft';
 import { EscEventAction } from 'im.v2.lib.esc-manager';
@@ -80,6 +89,10 @@ export const ChatTextarea = {
 			type: Boolean,
 			default: true,
 		},
+		withDraft: {
+			type: Boolean,
+			default: true,
+		},
 		withUploadMenu: {
 			type: Boolean,
 			default: true,
@@ -95,6 +108,18 @@ export const ChatTextarea = {
 		withMention: {
 			type: Boolean,
 			default: true,
+		},
+		withCopilot: {
+			type: Boolean,
+			default: true,
+		},
+		disabled: {
+			type: Boolean,
+			default: false,
+		},
+		deferredDialogPromise: {
+			type: Object,
+			default: null,
 		},
 	},
 	emits: ['mounted'],
@@ -119,23 +144,39 @@ export const ChatTextarea = {
 
 			showFormatToolbar: false,
 			formatToolbarPosition: {},
+
+			dialogReady: !this.deferredDialogPromise,
 		};
 	},
 	computed:
 	{
 		OutlineIcons: () => OutlineIcons,
 		ICON_SIZE: () => ICON_SIZE,
+		isMarkdownInputAvailable(): boolean
+		{
+			return FeatureManager.isFeatureAvailable(Feature.isMarkdownAvailable);
+		},
 		dialog(): ImModelChat
 		{
 			return this.$store.getters['chats/get'](this.dialogId, true);
 		},
 		dialogInited(): boolean
 		{
-			return this.dialog.inited;
+			return this.dialog.inited || !this.dialogReady;
 		},
 		replyMode(): boolean
 		{
 			return this.panelType === PanelType.reply;
+		},
+		replyIdForContent(): number | void
+		{
+			// media/file replies bind to the original only when the server feature is enabled
+			if (!this.replyMode || !FeatureManager.isFeatureAvailable(Feature.isReplyWithMediaAvailable))
+			{
+				return undefined;
+			}
+
+			return this.panelContext.messageId;
 		},
 		forwardMode(): boolean
 		{
@@ -151,6 +192,11 @@ export const ChatTextarea = {
 		},
 		isDisabled(): boolean
 		{
+			if (this.disabled)
+			{
+				return true;
+			}
+
 			return this.text.trim() === '' && !this.editMode && !this.forwardMode;
 		},
 		baseTextareaPlaceholder(): string
@@ -211,13 +257,29 @@ export const ChatTextarea = {
 		{
 			return this.$refs.textarea === document.activeElement;
 		},
+		isGuest(): boolean
+		{
+			return this.$store.getters['users/isGuest'](Core.getUserId());
+		},
+		showMarketIcon(): boolean
+		{
+			return this.withMarket && !this.isGuest;
+		},
 	},
 	watch:
 	{
 		text(newValue)
 		{
 			this.adjustTextareaHeight();
-			this.getDraftManager().setDraftText(this.dialogId, newValue);
+			if (!this.dialogReady)
+			{
+				return;
+			}
+
+			if (this.withDraft)
+			{
+				this.getDraftManager().setDraftText(this.dialogId, newValue);
+			}
 
 			if (Type.isStringFilled(newValue))
 			{
@@ -229,12 +291,12 @@ export const ChatTextarea = {
 	{
 		this.initResizeManager();
 		this.restoreTextareaHeight();
-		void this.restorePanel();
 		this.initSendingService();
 
 		EventEmitter.subscribe(EventType.dialog.onMessageDeleted, this.onMessageDeleted);
 		EventEmitter.subscribe(EventType.textarea.insertText, this.onInsertText);
 		EventEmitter.subscribe(EventType.textarea.getText, this.onGetText);
+		EventEmitter.subscribe(EventType.textarea.closePanel, this.onClosePanelRequest);
 
 		this.getEmitter().subscribe(EventType.textarea.sendMessage, this.onSendMessage);
 		this.getEmitter().subscribe(EventType.textarea.insertText, this.onInsertText);
@@ -246,16 +308,16 @@ export const ChatTextarea = {
 		this.getEmitter().subscribe(EventType.textarea.openUploadPreview, this.onOpenUploadPreview);
 		this.getEmitter().subscribe(EventType.key.onBeforeEscape, this.onBeforeEscape);
 	},
-	mounted()
+	async mounted()
 	{
-		void this.initMentionManager();
-
 		if (this.withAutoFocus)
 		{
 			this.focus();
 		}
 
 		this.$emit('mounted');
+
+		await this.getDialogReadyPromise();
 	},
 	beforeUnmount()
 	{
@@ -266,6 +328,7 @@ export const ChatTextarea = {
 		EventEmitter.unsubscribe(EventType.dialog.onMessageDeleted, this.onMessageDeleted);
 		EventEmitter.unsubscribe(EventType.textarea.insertText, this.onInsertText);
 		EventEmitter.unsubscribe(EventType.textarea.getText, this.onGetText);
+		EventEmitter.unsubscribe(EventType.textarea.closePanel, this.onClosePanelRequest);
 
 		this.getEmitter().unsubscribe(EventType.textarea.sendMessage, this.onSendMessage);
 		this.getEmitter().unsubscribe(EventType.textarea.insertMention, this.onInsertMention);
@@ -290,13 +353,15 @@ export const ChatTextarea = {
 
 			return this.text;
 		},
-		sendMessage()
+		async sendMessage()
 		{
 			this.text = this.text.trim();
 			if (this.isDisabled || !this.dialogInited)
 			{
 				return;
 			}
+
+			await this.getDialogReadyPromise();
 
 			const eventResult = EventEmitter.emit(EventType.textarea.onBeforeSendMessage);
 			if (eventResult.includes(BeforeSendMessageAction.cancel))
@@ -306,7 +371,9 @@ export const ChatTextarea = {
 				return;
 			}
 
-			const text = this.mentionManager.replaceMentions(this.text);
+			const text = this.mentionManager
+				? this.mentionManager.replaceMentions(this.text)
+				: this.text;
 
 			if (this.hasActiveMessageAction())
 			{
@@ -564,7 +631,7 @@ export const ChatTextarea = {
 			if (sendMessageCombination && !newLineCombination)
 			{
 				event.preventDefault();
-				this.sendMessage();
+				void this.sendMessage();
 
 				return;
 			}
@@ -588,7 +655,7 @@ export const ChatTextarea = {
 			if (decorationCombination)
 			{
 				event.preventDefault();
-				this.text = Textarea.handleDecorationTag(this.$refs.textarea, event.code);
+				this.text = Textarea.handleDecorationTag(this.$refs.textarea, event.code, this.isMarkdownInputAvailable);
 
 				return;
 			}
@@ -600,7 +667,7 @@ export const ChatTextarea = {
 				return;
 			}
 
-			this.mentionManager.onKeyDown(event);
+			this.mentionManager?.onKeyDown(event);
 		},
 		handleNewLine()
 		{
@@ -627,13 +694,16 @@ export const ChatTextarea = {
 				this.openEditPanel(lastOwnMessageId);
 			}
 		},
-		onSendMessage(event: BaseEvent<{ text: string, dialogId: string }>)
+		async onSendMessage(event: BaseEvent<{ text: string, dialogId: string }>)
 		{
 			const { text, dialogId } = event.getData();
 			if (this.dialogId !== dialogId)
 			{
 				return;
 			}
+
+			await this.getDialogReadyPromise();
+
 			this.getSendingService().sendMessage({ text, dialogId: this.dialogId });
 		},
 		onResizeStart(event)
@@ -657,7 +727,13 @@ export const ChatTextarea = {
 		},
 		onDiskFileSelect({ files })
 		{
-			this.getUploadingService().uploadFileFromDisk(files, this.dialogId);
+			const replyId = this.replyIdForContent;
+			this.getUploadingService().uploadFileFromDisk(files, this.dialogId, replyId);
+
+			if (replyId > 0)
+			{
+				this.closePanel();
+			}
 		},
 		onInsertMention(event: BaseEvent<InsertMentionEvent>)
 		{
@@ -706,6 +782,15 @@ export const ChatTextarea = {
 			}
 			this.openReplyPanel(messageId);
 		},
+		onClosePanelRequest(event: BaseEvent<{ dialogId: string }>)
+		{
+			const { dialogId } = event.getData();
+			if (this.dialogId !== dialogId)
+			{
+				return;
+			}
+			this.closePanel();
+		},
 		onInsertForward(event: BaseEvent<{ messagesIds: number[], dialogId: string }>)
 		{
 			const { messagesIds, dialogId } = event.getData();
@@ -718,9 +803,9 @@ export const ChatTextarea = {
 		},
 		async onPaste(event: ClipboardEvent)
 		{
-			this.text = Textarea.handlePasteUrl(this.$refs.textarea, event);
+			this.text = Textarea.handlePasteUrl(this.$refs.textarea, event, this.isMarkdownInputAvailable);
 
-			if (!this.withUploadMenu)
+			if (!this.withUploadMenu || !this.dialogReady)
 			{
 				return;
 			}
@@ -816,6 +901,43 @@ export const ChatTextarea = {
 			}
 
 			this.sendingService = SendingService.getInstance();
+		},
+		getDialogReadyPromise(): Promise<void>
+		{
+			if (!this.dialogReadyPromise)
+			{
+				this.dialogReadyPromise = this.initDialogReadyPromise();
+			}
+
+			return this.dialogReadyPromise;
+		},
+		async initDialogReadyPromise(): Promise<void>
+		{
+			if (this.deferredDialogPromise)
+			{
+				try
+				{
+					await this.deferredDialogPromise;
+				}
+				catch (error)
+				{
+					Logger.error('ChatTextarea: deferredDialogPromise rejected', error);
+				}
+				// wait for parent to finish flushing prop updates (withMention/dialogId)
+				await this.$nextTick();
+			}
+
+			if (this.text === '' && this.withDraft)
+			{
+				void this.restorePanel();
+			}
+
+			if (this.withMention)
+			{
+				await this.initMentionManager();
+			}
+
+			this.dialogReady = true;
 		},
 		async initMentionManager()
 		{
@@ -928,6 +1050,8 @@ export const ChatTextarea = {
 		},
 		async onSendFilesFromPreviewPopup(event)
 		{
+			const replyId = this.replyIdForContent;
+
 			this.text = '';
 			const { text, files, sendAsFile } = event;
 			const textWithMentions = this.mentionManager.replaceMentions(text);
@@ -945,8 +1069,14 @@ export const ChatTextarea = {
 				this.getUploadingService().sendMessageWithFiles({
 					uploaderId,
 					text: index === 0 ? textWithMentions : '',
+					replyId,
 				});
 			});
+
+			if (Type.isArrayFilled(multiUploadingResult.uploaderIds))
+			{
+				this.closePanel();
+			}
 
 			this.focus();
 		},
@@ -1003,12 +1133,18 @@ export const ChatTextarea = {
 				/>
 				<div class="bx-im-textarea__content" ref="textarea-content" @click="focus">
 					<div class="bx-im-textarea__top">
-						<UploadMenu
+						<div
+							:class="{'bx-im-textarea__upload-menu-wrapper': true, 'bx-im-textarea__upload-menu-wrapper--muted': !dialogReady }"
 							v-if="withUploadMenu"
-							:dialogId="dialogId" 
-							@fileSelect="onFileSelect" 
-							@diskFileSelect="onDiskFileSelect" 
-						/>
+							:aria-disabled="!dialogReady ? 'true' : undefined"
+							data-testid="im-textarea-upload-menu-wrapper"
+						>
+							<UploadMenu
+								:dialogId="dialogId"
+								@fileSelect="onFileSelect"
+								@diskFileSelect="onDiskFileSelect"
+							/>
+						</div>
 						<textarea
 							v-model="text"
 							:style="textareaStyle"
@@ -1029,7 +1165,7 @@ export const ChatTextarea = {
 							:dialogId="dialogId"
 						/>
 						<BIcon
-							v-if="withMarket"
+							v-if="showMarketIcon"
 							:name="OutlineIcons.APPS"
 							:title="loc('IM_TEXTAREA_ICON_APPLICATION')"
 							:size="ICON_SIZE"
@@ -1042,11 +1178,17 @@ export const ChatTextarea = {
 							:dialogId="dialogId"
 						/>
 						<AudioInput
+							v-if="dialogReady"
 							:dialogId="dialogId"
 							@inputStart="onAudioInputStart"
 							@inputResult="onAudioInputResult"
 						/>
-						<SendButton :dialogId="dialogId" :editMode="editMode" :isDisabled="isDisabled" @click="sendMessage" />
+						<SendButton
+							:dialogId="dialogId"
+							:editMode="editMode"
+							:isDisabled="isDisabled"
+							@click="sendMessage"
+						/>
 					</div>
 				</div>
 			</div>
@@ -1065,14 +1207,16 @@ export const ChatTextarea = {
 				:bindElement="$refs['textarea-content']"
 				:dialogId="dialogId"
 				:query="mentionQuery"
+				:withCopilot="withCopilot"
 				@close="closeMentionPopup"
 				@onFocusTextarea="focus"
 			/>
-			<FormatToolbar 
+			<FormatToolbar
 				v-if="showFormatToolbar"
-				:dialogId="dialogId" 
-				:textarea="$refs.textarea" 
+				:dialogId="dialogId"
+				:textarea="$refs.textarea"
 				:targetPosition="formatToolbarPosition"
+				:useMarkdown="isMarkdownInputAvailable"
 				@updateText="onFormatToolbarUpdateText"
 				@close="showFormatToolbar = false"
 			/>

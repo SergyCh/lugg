@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, im_v2_const, im_v2_lib_createChat, main_core_events, main_popup, im_public, im_v2_component_content_chatForms_elements, im_v2_component_elements_avatar, im_v2_lib_permission, im_v2_provider_service_chat, im_v2_application_core, main_core, im_v2_lib_helpdesk, socialnetwork_collab_accessRights, ui_iconSet_api_vue, im_v2_lib_promo, im_v2_lib_notifier, im_v2_lib_analytics, im_v2_lib_confirm) {
+(function (exports, im_v2_const, im_v2_lib_createChat, main_core_events, main_popup, im_v2_component_content_chatForms_elements, im_v2_component_elements_avatar, im_v2_lib_permission, im_v2_provider_service_chat, im_v2_lib_feature, socialnetwork_v2_application_projectWizard, socialnetwork_v2_model_interface, im_v2_lib_utils, im_v2_lib_layout, im_public, im_v2_application_core, main_core, im_v2_lib_helpdesk, socialnetwork_collab_accessRights, ui_iconSet_api_vue, im_v2_lib_promo, im_v2_lib_notifier, im_v2_lib_analytics, im_v2_lib_confirm) {
 	'use strict';
 
 	// @vue/component
@@ -85,17 +85,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onDescriptionChange(description) {
 				this.settings.description = description;
 			},
-			onManageUsersAddChange(newValue) {
-				this.rights.manageUsersAdd = newValue;
-			},
-			onManageUsersDeleteChange(newValue) {
-				this.rights.manageUsersDelete = newValue;
-			},
-			onManageUiChange(newValue) {
-				this.rights.manageUi = newValue;
-			},
-			onManageMessagesChange(newValue) {
-				this.rights.manageMessages = newValue;
+			onRightChange({
+				name,
+				value
+			}) {
+				this.rights[name] = value;
 			},
 			async onCreateClick() {
 				this.isCreating = true;
@@ -119,13 +113,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				});
 				this.isCreating = false;
 				this.exitByCreation = true;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				void im_public.Messenger.openChat(newDialogId);
+				void im_v2_lib_createChat.CreateChatManager.getInstance().completeChatCreation(newDialogId);
 			},
 			onCancelClick() {
 				this.exitByCancel = true;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				void im_public.Messenger.openChat();
+				void im_v2_lib_createChat.CreateChatManager.getInstance().cancelChatCreation();
 			},
 			onAvatarChange(newAvatarFile) {
 				this.avatarFile = newAvatarFile;
@@ -240,10 +232,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:manageMessages="rights.manageMessages"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@manageUsersAddChange="onManageUsersAddChange"
-				@manageUsersDeleteChange="onManageUsersDeleteChange"
-				@manageUiChange="onManageUiChange"
-				@manageMessagesChange="onManageMessagesChange"
+				@rightChange="onRightChange"
 			/>
 		</div>
 		<ButtonPanel
@@ -252,6 +241,37 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			@create="onCreateClick"
 			@cancel="onCancelClick"
 		/>
+	`
+	};
+
+	// @vue/component
+	const CollabV2Creation = {
+		name: 'CollabV2Creation',
+		mounted() {
+			this.createForm = new socialnetwork_v2_application_projectWizard.ProjectWizard({
+				action: socialnetwork_v2_model_interface.TYPES_PROJECT_WIZARD_ACTION.CREATE,
+				container: this.$refs['form-container'],
+				onCancel: () => this.restoreOriginLayout(),
+				onSave: ({
+					chatId
+				}) => this.openCollab(chatId)
+			});
+			void this.createForm.mount();
+		},
+		beforeUnmount() {
+			this.createForm?.unmount();
+		},
+		methods: {
+			restoreOriginLayout() {
+				void im_v2_lib_layout.LayoutManager.getInstance().restoreOriginLayout();
+			},
+			openCollab(chatId) {
+				const dialogId = im_v2_lib_utils.Utils.dialog.buildChatDialogId(chatId);
+				void im_public.Messenger.openCollab(dialogId);
+			}
+		},
+		template: `
+		<div class="bx-im-content-chat-forms__content --collab-v2" ref="form-container"></div>
 	`
 	};
 
@@ -368,6 +388,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	// @vue/component
 	const CollabCreation = {
 		name: 'CollabCreation',
 		components: {
@@ -476,8 +497,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					});
 					this.isCreating = false;
 					this.exitByCreation = true;
-					im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-					await im_public.Messenger.openChat(newDialogId);
+					await im_v2_lib_createChat.CreateChatManager.getInstance().completeChatCreation(newDialogId);
 					this.getEmitter().emit(im_v2_const.EventType.header.openAddToChatPopup);
 				} catch {
 					this.isCreating = false;
@@ -485,8 +505,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			onCancelClick() {
 				this.exitByCancel = true;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				im_public.Messenger.openChat();
+				void im_v2_lib_createChat.CreateChatManager.getInstance().cancelChatCreation();
 			},
 			onAvatarChange(newAvatarFile) {
 				this.avatarFile = newAvatarFile;
@@ -561,6 +580,24 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	};
 
 	// @vue/component
+	const CollabCreationWrapper = {
+		name: 'CollabCreationWrapper',
+		components: {
+			CollabV2Creation,
+			CollabCreation
+		},
+		computed: {
+			isCollabV2Available() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCollabV2Available);
+			}
+		},
+		template: `
+		<CollabV2Creation v-if="isCollabV2Available" />
+		<CollabCreation v-else />
+	`
+	};
+
+	// @vue/component
 	const DescriptionBanner = {
 		name: 'DescriptionBanner',
 		components: {
@@ -575,7 +612,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		computed: {
 			OutlineIcons: () => ui_iconSet_api_vue.Outline,
 			preparedText() {
-				return this.loc('IM_CREATE_COLLAB_CHAT_BANNER_TEXT', {
+				return this.loc('IM_CREATE_COLLAB_CHAT_BANNER_TEXT_MSGVER_1', {
 					'#BR#': '\n'
 				});
 			}
@@ -642,6 +679,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 			};
 		},
+		computed: {
+			ChatType: () => im_v2_const.ChatType
+		},
 		watch: {
 			chatTitle(newValue) {
 				im_v2_lib_createChat.CreateChatManager.getInstance().setChatTitle(newValue);
@@ -682,20 +722,24 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onDescriptionChange(description) {
 				this.settings.description = description;
 			},
-			onManageUsersAddChange(newValue) {
-				this.rights.manageUsersAdd = newValue;
-			},
-			onManageUsersDeleteChange(newValue) {
-				this.rights.manageUsersDelete = newValue;
-			},
-			onManageUiChange(newValue) {
-				this.rights.manageUi = newValue;
-			},
-			onManageMessagesChange(newValue) {
-				this.rights.manageMessages = newValue;
+			onRightChange({
+				name,
+				value
+			}) {
+				this.rights[name] = value;
 			},
 			async onCreateClick() {
 				this.isCreating = true;
+				const canAddToParent = await im_v2_component_content_chatForms_elements.checkParentAccess({
+					parentChatId: this.parentChatId,
+					memberEntities: this.chatMembers,
+					managerIds: this.rights.managerIds,
+					ownerId: this.rights.ownerId
+				});
+				if (!canAddToParent) {
+					this.isCreating = false;
+					return;
+				}
 				const {
 					newDialogId
 				} = await this.getChatService().createChat({
@@ -716,13 +760,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				});
 				this.isCreating = false;
 				this.exitByCreation = true;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				void im_public.Messenger.openChat(newDialogId);
+				void im_v2_lib_createChat.CreateChatManager.getInstance().completeChatCreation(newDialogId);
 			},
 			onCancelClick() {
 				this.exitByCancel = true;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				void im_public.Messenger.openChat();
+				void im_v2_lib_createChat.CreateChatManager.getInstance().cancelChatCreation();
 			},
 			onAvatarChange(newAvatarFile) {
 				this.avatarFile = newAvatarFile;
@@ -824,12 +866,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:manageUsersDelete="rights.manageUsersDelete"
 				:manageUi="rights.manageUi"
 				:manageMessages="rights.manageMessages"
+				:chatType="ChatType.collab"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@manageUsersAddChange="onManageUsersAddChange"
-				@manageUsersDeleteChange="onManageUsersDeleteChange"
-				@manageUiChange="onManageUiChange"
-				@manageMessagesChange="onManageMessagesChange"
+				@rightChange="onRightChange"
 			/>
 		</div>
 		<ButtonPanel
@@ -879,6 +919,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			};
 		},
 		computed: {
+			ChatType: () => im_v2_const.ChatType,
 			EmptyAvatarType: () => im_v2_component_elements_avatar.EmptyAvatarType
 		},
 		watch: {
@@ -914,17 +955,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onDescriptionChange(description) {
 				this.settings.description = description;
 			},
-			onManageUsersAddChange(newValue) {
-				this.rights.manageUsersAdd = newValue;
-			},
-			onManageUsersDeleteChange(newValue) {
-				this.rights.manageUsersDelete = newValue;
-			},
-			onManageUiChange(newValue) {
-				this.rights.manageUi = newValue;
-			},
-			onManageMessagesChange(newValue) {
-				this.rights.manageMessages = newValue;
+			onRightChange({
+				name,
+				value
+			}) {
+				this.rights[name] = value;
 			},
 			onAvatarChange(newAvatarFile) {
 				this.avatarFile = newAvatarFile;
@@ -965,13 +1000,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					newDialogId
 				} = result;
 				this.isCreating = false;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				void im_public.Messenger.openChat(newDialogId);
+				void im_v2_lib_createChat.CreateChatManager.getInstance().completeChatCreation(newDialogId);
 			},
 			onCancelClick() {
 				this.exitByCancel = true;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				im_public.Messenger.openChat();
+				void im_v2_lib_createChat.CreateChatManager.getInstance().cancelChatCreation();
 			},
 			onScroll() {
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUsersAddMenu)?.close();
@@ -1081,12 +1114,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:manageUsersDelete="rights.manageUsersDelete"
 				:manageUi="rights.manageUi"
 				:manageMessages="rights.manageMessages"
+				:chatType="ChatType.videoconf"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@manageUsersAddChange="onManageUsersAddChange"
-				@manageUsersDeleteChange="onManageUsersDeleteChange"
-				@manageUiChange="onManageUiChange"
-				@manageMessagesChange="onManageMessagesChange"
+				@rightChange="onRightChange"
 			/>
 		</div>
 		<ButtonPanel
@@ -1129,7 +1160,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersAdd: '',
 					manageUsersDelete: '',
 					manageUi: '',
-					manageMessages: ''
+					manageMessages: '',
+					manageGuestInvites: ''
 				}
 			};
 		},
@@ -1175,17 +1207,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onDescriptionChange(description) {
 				this.settings.description = description;
 			},
-			onManageUsersAddChange(newValue) {
-				this.rights.manageUsersAdd = newValue;
-			},
-			onManageUsersDeleteChange(newValue) {
-				this.rights.manageUsersDelete = newValue;
-			},
-			onManageUiChange(newValue) {
-				this.rights.manageUi = newValue;
-			},
-			onManageMessagesChange(newValue) {
-				this.rights.manageMessages = newValue;
+			onRightChange({
+				name,
+				value
+			}) {
+				this.rights[name] = value;
 			},
 			async onCreateClick() {
 				this.isCreating = true;
@@ -1203,19 +1229,18 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersDelete: this.rights.manageUsersDelete,
 					manageUi: this.rights.manageUi,
 					manageMessages: this.rights.manageMessages,
-					messagesAutoDeleteDelay: this.settings.autoDeleteDelay
+					messagesAutoDeleteDelay: this.settings.autoDeleteDelay,
+					manageGuestInvites: this.rights.manageGuestInvites
 				}).catch(() => {
 					this.isCreating = false;
 				});
 				this.isCreating = false;
 				this.exitByCreation = true;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				void im_public.Messenger.openChat(newDialogId);
+				void im_v2_lib_createChat.CreateChatManager.getInstance().completeChatCreation(newDialogId);
 			},
 			onCancelClick() {
 				this.exitByCancel = true;
-				im_v2_lib_createChat.CreateChatManager.getInstance().setCreationStatus(false);
-				im_public.Messenger.openChat();
+				void im_v2_lib_createChat.CreateChatManager.getInstance().cancelChatCreation();
 			},
 			onAvatarChange(newAvatarFile) {
 				this.avatarFile = newAvatarFile;
@@ -1226,6 +1251,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUsersDeleteMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUiMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageMessagesMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageGuestInvitesMenu)?.close();
 			},
 			onLayoutChange(event) {
 				const {
@@ -1267,12 +1293,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersAdd,
 					manageUsersDelete,
 					manageUi,
-					manageMessages
+					manageMessages,
+					manageGuestInvites
 				} = im_v2_lib_permission.PermissionManager.getInstance().getDefaultRolesForActionGroups();
 				this.rights.manageUsersAdd = manageUsersAdd;
 				this.rights.manageUsersDelete = manageUsersDelete;
 				this.rights.manageUi = manageUi;
 				this.rights.manageMessages = manageMessages;
+				this.rights.manageGuestInvites = manageGuestInvites;
 			},
 			getChatService() {
 				if (!this.chatService) {
@@ -1314,13 +1342,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:manageUsersDelete="rights.manageUsersDelete"
 				:manageUi="rights.manageUi"
 				:manageMessages="rights.manageMessages"
+				:manageGuestInvites="rights.manageGuestInvites"
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
-				@manageUsersAddChange="onManageUsersAddChange"
-				@manageUsersDeleteChange="onManageUsersDeleteChange"
-				@manageUiChange="onManageUiChange"
-				@manageMessagesChange="onManageMessagesChange"
-			/> 
+				@rightChange="onRightChange"
+			/>
 		</div>
 		<ButtonPanel
 			:isCreating="isCreating"
@@ -1335,7 +1361,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		[im_v2_lib_createChat.CreatableChatType.chat]: GroupChatCreation,
 		[im_v2_lib_createChat.CreatableChatType.videoconf]: ConferenceCreation,
 		[im_v2_lib_createChat.CreatableChatType.channel]: ChannelCreation,
-		[im_v2_lib_createChat.CreatableChatType.collab]: CollabCreation,
+		[im_v2_lib_createChat.CreatableChatType.collab]: CollabCreationWrapper,
 		[im_v2_lib_createChat.CreatableChatType.collabChat]: CollabChatCreation,
 		default: GroupChatCreation
 	};
@@ -1347,7 +1373,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			GroupChatCreation,
 			ConferenceCreation,
 			ChannelCreation,
-			CollabCreation
+			CollabCreationWrapper
 		},
 		props: {
 			entityId: {
@@ -1370,33 +1396,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		</div>
 	`
 	};
-
-	class ChatMemberDiffManager {
-		#initialManagers = [];
-		#initialMembers = [];
-		setInitialManagers(initialManagers) {
-			this.#initialManagers = initialManagers;
-		}
-		setInitialChatMembers(initialMembers) {
-			this.#initialMembers = initialMembers;
-		}
-		getAddedMemberEntities(modifiedEntities) {
-			const originalSet = new Set(this.#initialMembers.map(elem => JSON.stringify(elem)));
-			return modifiedEntities.filter(elem => !originalSet.has(JSON.stringify(elem)));
-		}
-		getDeletedMemberEntities(modifiedEntities) {
-			const modifiedSet = new Set(modifiedEntities.map(elem => JSON.stringify(elem)));
-			return this.#initialMembers.filter(elem => !modifiedSet.has(JSON.stringify(elem)));
-		}
-		getAddedManagers(modifiedArray) {
-			const originalSet = new Set(this.#initialManagers);
-			return modifiedArray.filter(elem => !originalSet.has(elem));
-		}
-		getDeletedManagers(modifiedArray) {
-			const modifiedSet = new Set(modifiedArray);
-			return this.#initialManagers.filter(elem => !modifiedSet.has(elem));
-		}
-	}
 
 	const ENTITY_ID = 'imUpdateChatCollapsedUsers';
 	const AVATAR_URL = '/bitrix/js/im/v2/component/content/chat-forms/src/css/images/collapsed-users-avatar.svg';
@@ -1463,7 +1462,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersAdd: '',
 					manageUsersDelete: '',
 					manageUi: '',
-					manageMessages: ''
+					manageMessages: '',
+					manageGuestInvites: ''
 				}
 			};
 		},
@@ -1474,6 +1474,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			chatId() {
 				return this.dialog.chatId;
+			},
+			chatType() {
+				return this.dialog.type;
 			},
 			collapsedUsers() {
 				if (!this.areUsersCollapsed) {
@@ -1494,7 +1497,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		async created() {
 			await this.fillForm();
-			this.memberDiffManager = new ChatMemberDiffManager();
+			this.memberDiffManager = new im_v2_component_content_chatForms_elements.ChatMemberDiffManager();
 			this.memberDiffManager.setInitialChatMembers(this.chatMembers);
 			this.memberDiffManager.setInitialManagers(this.rights.managerIds);
 			this.isLoading = false;
@@ -1512,17 +1515,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onManagersChange(managerIds) {
 				this.rights.managerIds = managerIds;
 			},
-			onManageUsersAddChange(newValue) {
-				this.rights.manageUsersAdd = newValue;
-			},
-			onManageUsersDeleteChange(newValue) {
-				this.rights.manageUsersDelete = newValue;
-			},
-			onManageUiChange(newValue) {
-				this.rights.manageUi = newValue;
-			},
-			onManageMessagesChange(newValue) {
-				this.rights.manageMessages = newValue;
+			onRightChange({
+				name,
+				value
+			}) {
+				this.rights[name] = value;
 			},
 			onDescriptionChange(description) {
 				this.settings.description = description;
@@ -1538,6 +1535,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.rights.manageUi = this.dialog.permissions.manageUi;
 				this.rights.manageUsersAdd = this.dialog.permissions.manageUsersAdd;
 				this.rights.manageUsersDelete = this.dialog.permissions.manageUsersDelete;
+				this.rights.manageGuestInvites = this.dialog.permissions.manageGuestInvites;
 				this.settings.isAvailableInSearch = this.dialog.type === im_v2_const.ChatType.open;
 			},
 			async getMemberEntities() {
@@ -1570,7 +1568,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersAdd: this.rights.manageUsersAdd,
 					manageUsersDelete: this.rights.manageUsersDelete,
 					manageUi: this.rights.manageUi,
-					manageMessages: this.rights.manageMessages
+					manageMessages: this.rights.manageMessages,
+					manageGuestInvites: this.rights.manageGuestInvites
 				}).catch(() => {
 					this.isUpdating = false;
 				});
@@ -1590,6 +1589,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUsersDeleteMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUiMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageMessagesMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageGuestInvitesMenu)?.close();
 			},
 			getChatService() {
 				if (!this.chatService) {
@@ -1652,12 +1652,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					:manageUsersDelete="rights.manageUsersDelete"
 					:manageUi="rights.manageUi"
 					:manageMessages="rights.manageMessages"
+					:manageGuestInvites="rights.manageGuestInvites"
+					:chatType="chatType"
 					@ownerChange="onOwnerChange"
 					@managersChange="onManagersChange"
-					@manageUsersAddChange="onManageUsersAddChange"
-					@manageUsersDeleteChange="onManageUsersDeleteChange"
-					@manageUiChange="onManageUiChange"
-					@manageMessagesChange="onManageMessagesChange"
+					@rightChange="onRightChange"
 				/>
 			</template>
 		</div>
@@ -1742,7 +1741,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		async created() {
 			await this.fillForm();
-			this.memberDiffManager = new ChatMemberDiffManager();
+			this.memberDiffManager = new im_v2_component_content_chatForms_elements.ChatMemberDiffManager();
 			this.memberDiffManager.setInitialChatMembers(this.chatMembers);
 			this.memberDiffManager.setInitialManagers(this.rights.managerIds);
 			this.isLoading = false;
@@ -1760,17 +1759,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onDescriptionChange(description) {
 				this.settings.description = description;
 			},
-			onManageUsersAddChange(newValue) {
-				this.rights.manageUsersAdd = newValue;
-			},
-			onManageUsersDeleteChange(newValue) {
-				this.rights.manageUsersDelete = newValue;
-			},
-			onManageUiChange(newValue) {
-				this.rights.manageUi = newValue;
-			},
-			onManageMessagesChange(newValue) {
-				this.rights.manageMessages = newValue;
+			onRightChange({
+				name,
+				value
+			}) {
+				this.rights[name] = value;
 			},
 			onChatTypeChange(isAvailableInSearch) {
 				this.settings.isAvailableInSearch = isAvailableInSearch;
@@ -1912,10 +1905,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					:manageMessages="rights.manageMessages"
 					@ownerChange="onOwnerChange"
 					@managersChange="onManagersChange"
-					@manageUsersAddChange="onManageUsersAddChange"
-					@manageUsersDeleteChange="onManageUsersDeleteChange"
-					@manageUiChange="onManageUiChange"
-					@manageMessagesChange="onManageMessagesChange"
+					@rightChange="onRightChange"
 				/>
 			</template>
 		</div>
@@ -1925,6 +1915,56 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			@create="onUpdateClick"
 			@cancel="onCancelClick"
 		/>
+	`
+	};
+
+	// @vue/component
+	const CollabV2Updating = {
+		name: 'CollabV2Updating',
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			},
+			copyMode: {
+				type: Boolean,
+				default: false
+			}
+		},
+		computed: {
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			},
+			collabId() {
+				return this.dialog.entityLink?.id;
+			}
+		},
+		mounted() {
+			this.updateForm = new socialnetwork_v2_application_projectWizard.ProjectWizard({
+				action: this.copyMode ? socialnetwork_v2_model_interface.TYPES_PROJECT_WIZARD_ACTION.COPY : socialnetwork_v2_model_interface.TYPES_PROJECT_WIZARD_ACTION.UPDATE,
+				projectId: this.collabId,
+				container: this.$refs['form-container'],
+				onCancel: () => this.openChatLayout(),
+				onSave: ({
+					chatId
+				}) => this.openCollab(chatId)
+			});
+			void this.updateForm.mount();
+		},
+		beforeUnmount() {
+			this.updateForm?.unmount();
+		},
+		methods: {
+			openChatLayout() {
+				void im_public.Messenger.openChat(this.dialogId);
+			},
+			openCollab(chatId) {
+				const dialogId = im_v2_lib_utils.Utils.dialog.buildChatDialogId(chatId);
+				void im_public.Messenger.openCollab(dialogId);
+			}
+		},
+		template: `
+		<div class="bx-im-content-chat-forms__content --collab-v2" ref="form-container"></div>
 	`
 	};
 
@@ -1991,7 +2031,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		methods: {
 			initDiffManager() {
-				this.memberDiffManager = new ChatMemberDiffManager();
+				this.memberDiffManager = new im_v2_component_content_chatForms_elements.ChatMemberDiffManager();
 				const managersWithoutOwner = this.dialog.managerList.filter(managerId => {
 					return managerId !== im_v2_application_core.Core.getUserId();
 				});
@@ -2100,6 +2140,30 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	};
 
 	// @vue/component
+	const CollabUpdatingWrapper = {
+		name: 'CollabUpdatingWrapper',
+		components: {
+			CollabV2Updating,
+			CollabUpdating
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		computed: {
+			isCollabV2Available() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCollabV2Available);
+			}
+		},
+		template: `
+		<CollabV2Updating v-if="isCollabV2Available" :dialogId="dialogId" />
+		<CollabUpdating v-else :dialogId="dialogId" />
+	`
+	};
+
+	// @vue/component
 	const CollabChatUpdating = {
 		name: 'CollabChatUpdating',
 		components: {
@@ -2164,7 +2228,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		async created() {
 			await this.fillForm();
-			this.memberDiffManager = new ChatMemberDiffManager();
+			this.memberDiffManager = new im_v2_component_content_chatForms_elements.ChatMemberDiffManager();
 			this.memberDiffManager.setInitialChatMembers(this.chatMembers);
 			this.memberDiffManager.setInitialManagers(this.rights.managerIds);
 			this.isLoading = false;
@@ -2179,17 +2243,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onManagersChange(managerIds) {
 				this.rights.managerIds = managerIds;
 			},
-			onManageUsersAddChange(newValue) {
-				this.rights.manageUsersAdd = newValue;
-			},
-			onManageUsersDeleteChange(newValue) {
-				this.rights.manageUsersDelete = newValue;
-			},
-			onManageUiChange(newValue) {
-				this.rights.manageUi = newValue;
-			},
-			onManageMessagesChange(newValue) {
-				this.rights.manageMessages = newValue;
+			onRightChange({
+				name,
+				value
+			}) {
+				this.rights[name] = value;
 			},
 			onDescriptionChange(description) {
 				this.settings.description = description;
@@ -2223,12 +2281,24 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				im_v2_lib_analytics.Analytics.getInstance().chatEdit.onSubmitForm(this.dialogId);
 				im_v2_lib_analytics.Analytics.getInstance().ignoreNextChatOpen(this.dialogId);
 				this.isUpdating = true;
+				const addedMemberEntities = this.memberDiffManager.getAddedMemberEntities(this.chatMembers);
+				const addedManagers = this.memberDiffManager.getAddedManagers(this.rights.managerIds);
+				const canAddToParent = await im_v2_component_content_chatForms_elements.checkParentAccess({
+					parentChatId: this.dialog.parentChatId,
+					memberEntities: addedMemberEntities,
+					managerIds: addedManagers,
+					ownerId: this.rights.ownerId
+				});
+				if (!canAddToParent) {
+					this.isUpdating = false;
+					return false;
+				}
 				await this.getChatService().updateChat(this.chatId, {
 					title: this.chatTitle,
 					avatar: this.avatarFile,
-					addedMemberEntities: this.memberDiffManager.getAddedMemberEntities(this.chatMembers),
+					addedMemberEntities,
 					deletedMemberEntities: this.memberDiffManager.getDeletedMemberEntities(this.chatMembers),
-					addedManagers: this.memberDiffManager.getAddedManagers(this.rights.managerIds),
+					addedManagers,
 					deletedManagers: this.memberDiffManager.getDeletedManagers(this.rights.managerIds),
 					ownerId: this.rights.ownerId,
 					description: this.settings.description,
@@ -2240,7 +2310,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					this.isUpdating = false;
 				});
 				this.isUpdating = false;
-				return im_public.Messenger.openChat(this.dialogId);
+				await im_public.Messenger.openChat(this.dialogId);
+				return true;
 			},
 			onCancelClick() {
 				im_v2_lib_analytics.Analytics.getInstance().ignoreNextChatOpen(this.dialogId);
@@ -2267,7 +2338,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (!confirmResult) {
 					return;
 				}
-				await this.onUpdateClick();
+				const isUpdated = await this.onUpdateClick();
+				if (!isUpdated) {
+					return;
+				}
 				this.getEmitter().emit(im_v2_const.EventType.sidebar.open, {
 					panel: im_v2_const.SidebarDetailBlock.members,
 					dialogId: this.dialogId
@@ -2315,12 +2389,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					:manageUsersDelete="rights.manageUsersDelete"
 					:manageUi="rights.manageUi"
 					:manageMessages="rights.manageMessages"
+					:chatType="ChatType.collab"
 					@ownerChange="onOwnerChange"
 					@managersChange="onManagersChange"
-					@manageUsersAddChange="onManageUsersAddChange"
-					@manageUsersDeleteChange="onManageUsersDeleteChange"
-					@manageUiChange="onManageUiChange"
-					@manageMessagesChange="onManageMessagesChange"
+					@rightChange="onRightChange"
 				/>
 			</template>
 		</div>
@@ -2339,7 +2411,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		components: {
 			GroupChatUpdating,
 			ChannelUpdating,
-			CollabUpdating,
+			CollabUpdatingWrapper,
 			CollabChatUpdating
 		},
 		props: {
@@ -2381,14 +2453,31 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		<div class="bx-im-content-chat-forms__container">
 			<GroupChatUpdating v-if="isChat" :dialogId="entityId" />
 			<ChannelUpdating v-else-if="isChannel" :dialogId="entityId" />
-			<CollabUpdating v-else-if="isCollab" :dialogId="entityId" />
+			<CollabUpdatingWrapper v-else-if="isCollab" :dialogId="entityId" />
 			<CollabChatUpdating v-else-if="isCollabNestedChat" :dialogId="entityId" />
 		</div>
 	`
 	};
 
+	// @vue/component
+	const CollabV2CopyContent = {
+		name: 'CollabV2CopyContent',
+		components: {
+			CollabV2Updating
+		},
+		props: {
+			entityId: {
+				type: String,
+				required: true
+			}
+		},
+		template: `
+		<CollabV2Updating :dialogId="entityId" :copyMode="true" />
+	`
+	};
+
+	exports.CollabV2CopyContent = CollabV2CopyContent;
 	exports.CreateChatContent = CreateChatContent;
 	exports.UpdateChatContent = UpdateChatContent;
-
-})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Event, BX.Main, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX, BX.Messenger.v2.Lib, BX.Socialnetwork.Collab, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Event??{}, BX?.Main??{}, BX?.Messenger?.v2?.Component?.Content??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Socialnetwork?.V2?.Application??{}, BX?.Socialnetwork?.V2?.Model??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Socialnetwork?.Collab??{}, BX?.UI?.IconSet??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{});;
 //# sourceMappingURL=registry.bundle.js.map
