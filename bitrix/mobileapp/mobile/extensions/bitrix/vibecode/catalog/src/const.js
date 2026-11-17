@@ -11,8 +11,10 @@ jn.define('vibecode/catalog/src/const', (require, exports, module) => {
 	const CATALOG_STATE = Object.freeze({
 		ACTIVE: 'active',
 		HIDDEN: 'hidden',
-		NEW: 'new',
 		ALL: 'all',
+	});
+	const VIBECODE_KIND = Object.freeze({
+		BOT: 'bot',
 	});
 	const VIBECODE_PULL_CONFIG = Object.freeze({
 		shouldReloadDynamically: true,
@@ -25,6 +27,7 @@ jn.define('vibecode/catalog/src/const', (require, exports, module) => {
 		SEARCH_DEBOUNCE_DELAY,
 		VIBECODE_CREATE_URL,
 		VIBECODE_ITEM_TYPE,
+		VIBECODE_KIND,
 		VIBECODE_MENU_SECTION_CODE,
 		VIBECODE_PULL_CONFIG,
 	};

@@ -10,10 +10,10 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 	const { showErrorToast, showToast } = require('toast');
 	const { Icon } = require('assets/icons');
 	const { PopupMenu, PopupMenuPosition } = require('ui-system/popups/popup-menu');
-	const { Logger, LogType } = require('utils/logger');
-	const { VibeCodeAppOpener } = require('vibecode/app-opener');
+	const { openInApp } = require('vibecode/catalog/src/open-in-app');
 	const {
 		CATALOG_STATE,
+		VIBECODE_KIND,
 		VIBECODE_MENU_SECTION_CODE,
 	} = require('vibecode/catalog/src/const');
 	const {
@@ -26,7 +26,7 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 		normalizePositiveInteger,
 	} = require('vibecode/catalog/src/utils');
 
-	const logger = new Logger([LogType.ERROR]);
+	const OPEN_APP_PAGE_PATH = '/mobile/vibecode/open-app/';
 
 	class VibeCodeCatalogItemActionsController
 	{
@@ -44,12 +44,6 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 
 		handleItemClick = (itemId, itemData = null) => {
 			const resolvedItem = this.resolveItem(itemId, itemData);
-			if (this.isItemClickOpensChat())
-			{
-				this.openVibeCodeItemChat(resolvedItem);
-
-				return;
-			}
 
 			this.openVibeCodeItem(resolvedItem);
 		};
@@ -86,90 +80,71 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 				return;
 			}
 
+			if (this.isVibeCodeBotWithChat(item))
+			{
+				const chatId = normalizePositiveInteger(item.chatId);
+
+				this.recordVibeCodeItemOpen(item);
+
+				void requireLazy('im:messenger/api/dialog-opener')
+					.then(({ DialogOpener }) => DialogOpener?.open({ dialogId: `chat${chatId}` }))
+					.catch(console.error)
+				;
+
+				return;
+			}
+
 			const openUrl = this.getVibeCodeItemOpenUrl(item);
 			if (!openUrl)
 			{
 				return;
 			}
 
-			const title = item?.title ?? this.renderer.getHeaderTitle();
-			const catalogItemId = normalizePositiveInteger(item?.id);
+			this.recordVibeCodeItemOpen(item);
 
-			if (!this.canOpenVibeCodeItemAppPage(item))
+			const title = item?.title ?? this.renderer.getHeaderTitle();
+
+			const openAppPageUrl = this.getVibeCodeItemOpenAppPageUrl(item);
+			if (!openAppPageUrl)
 			{
-				if (catalogItemId !== null)
-				{
-					this.handleSharedRecordOpenOutcome(
-						item,
-						() => VibeCodeAppOpener.recordOpen(catalogItemId),
-					);
-				}
+				// Degradation: without externalId (or a valid id) the entry page would render an
+				// error, so fall back to the previous behaviour of opening the external viewUrl.
 				inAppUrl.open(openUrl, { title });
 
 				return;
 			}
 
-			this.handleSharedRecordOpenOutcome(
-				item,
-				() => VibeCodeAppOpener.open({ catalogItemId, title }),
-			);
+			openInApp(openAppPageUrl, { title });
 		}
 
-		canOpenVibeCodeItemAppPage(item = {})
+		getVibeCodeItemOpenAppPageUrl(item = {})
 		{
 			const externalId = String(item?.externalId ?? '').trim();
+			if (externalId === '')
+			{
+				return null;
+			}
 
-			return externalId !== '' && normalizePositiveInteger(item?.id) !== null;
+			const catalogItemId = normalizePositiveInteger(item?.id);
+			if (catalogItemId === null)
+			{
+				return null;
+			}
+
+			return `${OPEN_APP_PAGE_PATH}?catalogItemId=${catalogItemId}`;
+		}
+
+		isVibeCodeBotWithChat(item = {})
+		{
+			return (
+				String(item?.kind ?? '') === VIBECODE_KIND.BOT
+				&& normalizePositiveInteger(item?.chatId) !== null
+			);
 		}
 
 		getVibeCodeItemOpenUrl(item = {})
 		{
 			return normalizeAbsoluteUrl(item?.viewUrl);
-		}
-
-		isItemClickOpensChat()
-		{
-			return this.renderer.isItemClickOpensChat?.() === true;
-		}
-
-		openVibeCodeItemChat(item = {})
-		{
-			const appChatId = this.getVibeCodeItemAppChatId(item);
-			if (appChatId === null)
-			{
-				this.openVibeCodeItem(item);
-
-				return;
-			}
-
-			if (item?.appChatAccessible !== true)
-			{
-				showErrorToast({
-					message: Loc.getMessage('MOBILE_VIBECODE_CATALOG_CHAT_UNAVAILABLE'),
-				}, this.renderer.getParentWidget());
-
-				return;
-			}
-
-			void this.openVibeCodeDialog(`chat${appChatId}`)
-				.then(() => this.recordVibeCodeItemOpen(item))
-				.catch((error) => {
-					logger.error('[vibecode/catalog] failed to open the app chat', error);
-					showErrorToast({
-						message: Loc.getMessage('MOBILE_VIBECODE_CATALOG_CHAT_ERROR'),
-					}, this.renderer.getParentWidget());
-				})
-			;
-		}
-
-		canOpenVibeCodeItemChat(item = {})
-		{
-			return this.getVibeCodeItemAppChatId(item) !== null && item?.appChatAccessible === true;
-		}
-
-		getVibeCodeItemAppChatId(item = {})
-		{
-			return normalizePositiveInteger(item?.appChatId);
 		}
 
 		recordVibeCodeItemOpen(item = {})
@@ -180,43 +155,12 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 				return;
 			}
 
-			this.handleSharedRecordOpenOutcome(
-				item,
-				() => VibeCodeAppOpener.recordOpen(catalogItemId),
-			);
-		}
-
-		handleSharedRecordOpenOutcome(item = {}, recordOpen)
-		{
-			const wasNew = item?.isNew === true;
-
-			try
-			{
-				void Promise.resolve(recordOpen())
-					.then((outcome) => {
-						if (outcome?.isSuccess === true && wasNew)
-						{
-							this.refreshAfterSuccessfulRecordOpen();
-						}
-					})
-					.catch((error) => {
-						console.error('[vibecode/catalog] failed to record item open', error);
-					})
-				;
-			}
-			catch (error)
-			{
-				console.error('[vibecode/catalog] failed to record item open', error);
-			}
-		}
-
-		refreshAfterSuccessfulRecordOpen()
-		{
-			// The item is no longer new server-side; reload rebuilds the list and
-			// rewrites the StatefulList cache so the "new" badge does not resurrect
-			// on the next open of the catalog.
-			this.renderer.refreshNewAppsCount();
-			this.renderer.handleRefresh();
+			void (new RunActionExecutor('vibecodeconnector.Catalog.recordOpen', { catalogItemId }))
+				.call(false)
+				.catch((error) => {
+					console.error('[vibecode/catalog] failed to record item open', error);
+				})
+			;
 		}
 
 		showVibeCodeItemMenu(item = null, targetRef = null)
@@ -253,7 +197,7 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 			const isHidden = item?.isHidden === true;
 			const items = [];
 
-			if (this.getVibeCodeItemOpenUrl(item))
+			if (this.getVibeCodeItemOpenUrl(item) || this.isVibeCodeBotWithChat(item))
 			{
 				items.push({
 					id: 'vibecode-open',
@@ -262,18 +206,6 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 					icon: Icon.OPEN_NEW,
 					sectionCode: VIBECODE_MENU_SECTION_CODE,
 					onItemSelected: () => this.openVibeCodeItem(item),
-				});
-			}
-
-			if (!this.isItemClickOpensChat() && this.canOpenVibeCodeItemChat(item))
-			{
-				items.push({
-					id: 'vibecode-open-chat',
-					testId: this.renderer.getTestId('vibecode-menu-open-chat'),
-					title: Loc.getMessage('MOBILE_VIBECODE_CATALOG_MENU_OPEN_CHAT'),
-					icon: Icon.MESSAGE,
-					sectionCode: VIBECODE_MENU_SECTION_CODE,
-					onItemSelected: () => this.openVibeCodeItemChat(item),
 				});
 			}
 
@@ -300,19 +232,6 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 			}
 
 			return items;
-		}
-
-		async openVibeCodeDialog(dialogId)
-		{
-			const normalizedDialogId = String(dialogId ?? '').trim();
-			if (normalizedDialogId === '')
-			{
-				throw new Error('Failed to resolve the dialog to open');
-			}
-
-			const { DialogOpener } = await requireLazy('im:messenger/api/dialog-opener');
-
-			return DialogOpener.open({ dialogId: normalizedDialogId });
 		}
 
 		getVibeCodeItemHiddenMenuItem(item = {})
@@ -486,13 +405,6 @@ jn.define('vibecode/catalog/src/item-actions-controller', (require, exports, mod
 
 		updateVibeCodeItemHiddenDynamically(item = {}, isHidden = false, options = {})
 		{
-			// Unhide can move an app back into the new set; hiding a non-new app cannot
-			// change the count (the new-apps query is scoped to hiddenState(false)).
-			if (!isHidden || item?.isNew === true)
-			{
-				this.renderer.refreshNewAppsCount();
-			}
-
 			const updatePromise = this.applyVibeCodeItemHiddenState(item, isHidden, options);
 
 			return updatePromise.catch((error) => {

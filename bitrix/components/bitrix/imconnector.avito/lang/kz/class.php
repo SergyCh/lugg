@@ -10,3 +10,4 @@ $MESS["IMCONNECTOR_COMPONENT_AVITO_OK_CONNECT"] = "Тестілеу қосылы
 $MESS["IMCONNECTOR_COMPONENT_AVITO_OK_REGISTER"] = "Тіркеу сәтті өтті";
 $MESS["IMCONNECTOR_COMPONENT_AVITO_OK_SAVE"] = "Деректер сәтті сақталды";
 $MESS["IMCONNECTOR_COMPONENT_AVITO_SESSION_HAS_EXPIRED"] = "Сіздің сессияңыз аяқталды. Нысанды тағы бір мәрте жіберіңіз";
+$MESS["IMCONNECTOR_COMPONENT_AVITO_TARIFF_REQUIRED"] = "Авито Мессенджерді Битрикс24-ке қосу үшін Авито тарифіне жазылу қажет. «Тауарлар» бөліміндегі хабарландырулар үшін -  «Максимальный» тарифі, «Қызметтер» үшін - «Кеңейтілгеннен» бастап";
