@@ -100,6 +100,14 @@ export function useMoveableBlock(blockRef: HTMLElement, block: DiagramBlock): Us
 
 	onBeforeUnmount(() => {
 		Event.unbind(toValue(blockRef), 'mousedown', onMouseDown);
+
+		// Autoscroll is shared by the whole diagram, so stopping it belongs to the instance
+		// that owns the gesture: neighbour blocks unmount while the camera pans for someone else.
+		if (!toValue(isDragged))
+		{
+			return;
+		}
+
 		stopAutoScroll();
 	});
 

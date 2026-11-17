@@ -309,6 +309,8 @@
 .ui-viewer-more-btn.--hidden {
 	opacity: 0;
 	width: 0;
+	overflow: hidden;
+	pointer-events: none;
 }
 
 .ui-viewer-more-btn .ui-viewer-more-btn-icon {

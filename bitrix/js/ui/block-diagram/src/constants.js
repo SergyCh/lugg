@@ -8,6 +8,10 @@ export const DELETE_BUTTON_SIZE = 22;
 export const GRID_SIZE = 100;
 export const STICKING_DISTANCE = 5;
 
+// Max never-measured connection ends mounted for measurement per render cycle, so a
+// large off-screen set drains over several frames instead of one long main-thread task.
+export const FIRST_MEASURE_BATCH_SIZE = 12;
+
 export const HOOK_NAMES = {
 	CHANGED_BLOCKS: 'changedBlocks',
 	CHANGED_CONNECTIONS: 'changedConnections',

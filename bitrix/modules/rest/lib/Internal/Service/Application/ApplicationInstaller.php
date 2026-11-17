@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace Bitrix\Rest\Internal\Service\Application;
 
 use Bitrix\Main;
-use Bitrix\Main\Security\Random;
 use Bitrix\Rest\Internal\Entity\Application\App;
 use Bitrix\Rest\Internal\Entity\Application\AppAttributeCode;
 use Bitrix\Rest\Internal\Exception\Application\ApplicationNotInstalledException;
 use Bitrix\Rest\Internal\Repository\Application\AppRepository;
 use Bitrix\Rest\Internal\Repository\IntegrationRepository;
+use Bitrix\Rest\Internal\Service\Security\SecurityAuditLogger;
 use Bitrix\Rest\Preset\Provider;
 use Bitrix\Rest\Enum\Integration\ElementCodeType;
 
 class ApplicationInstaller
 {
 	public function __construct(
-		private readonly AppRepository
-		$appRepository,
+		private readonly AppRepository $appRepository,
 		private readonly IntegrationRepository $integrationRepository = new IntegrationRepository(),
+		private readonly SecurityAuditLogger $securityAuditLogger = new SecurityAuditLogger(),
 	) {}
 
 	/**
@@ -54,13 +54,13 @@ class ApplicationInstaller
 			],
 			ElementCodeType::APPLICATION->value,
 			$existingIntegration?->getId(),
-			$userId
+			$userId,
 		);
 
 		if (!$integrationResult['status'])
 		{
 			throw new Main\SystemException(
-				implode('; ', $integrationResult['errors'] ?? ['Failed to create integration'])
+				implode('; ', $integrationResult['errors'] ?? ['Failed to create integration']),
 			);
 		}
 
@@ -79,6 +79,14 @@ class ApplicationInstaller
 
 		$this->fireApplicationInstalled($integration->getId(), (int)$savedApp->getId(), $userId);
 
+		$this->securityAuditLogger->logAppInstalled(
+			actingUserId: $userId,
+			appId: (int)$savedApp->getId(),
+			clientId: (string)$savedApp->getClientId(),
+			scopes: $savedApp->getScope(),
+			installType: 'local',
+		);
+
 		return $savedApp;
 	}
 
@@ -91,8 +99,12 @@ class ApplicationInstaller
 		App $app,
 		bool $onlyApi,
 		?string $applicationToken = null,
+		?int $initiatorUserId = null,
+		bool $skipTariffCheck = false,
 	): App
 	{
+		$installerUserId = $initiatorUserId ?? $userId;
+
 		//region Needs to refactor into just Application installation
 		$existingIntegration = null;
 		if ($app->getClientId())
@@ -116,24 +128,40 @@ class ApplicationInstaller
 			],
 			ElementCodeType::APPLICATION->value,
 			$existingIntegration?->getId(),
-			$userId
+			$installerUserId,
+			$skipTariffCheck,
 		);
 		// endregion
 
 		if (!$integrationResult['status'])
 		{
 			throw new ApplicationNotInstalledException(
-				implode('; ', $integrationResult['errors'] ?? ['Failed to create integration'])
+				implode('; ', $integrationResult['errors'] ?? ['Failed to create integration']),
 			);
 		}
 
 		$integration = $this->integrationRepository->getById($integrationResult['ID']);
+
+		if ($installerUserId !== $userId)
+		{
+			$integration->setUserId($userId);
+			$this->integrationRepository->save($integration);
+		}
+
 		$appId = $integration->getAppId();
 
 		$savedApp = $this->appRepository->getById($appId);
 
 		$savedApp->setAccess('U' . $userId);
 		$savedApp->setAttribute(AppAttributeCode::OwnerUserId->value, (string)$userId);
+		if ($skipTariffCheck)
+		{
+			$savedApp->setAttribute(AppAttributeCode::ForceInstalled->value, 'Y');
+		}
+		else
+		{
+			$savedApp->removeAttribute(AppAttributeCode::ForceInstalled->value);
+		}
 		if ($applicationToken !== null)
 		{
 			$savedApp->setApplicationToken($applicationToken);
@@ -143,6 +171,14 @@ class ApplicationInstaller
 		$this->appRepository->save($savedApp);
 
 		$this->fireApplicationInstalled($integration->getId(), (int)$savedApp->getId(), $userId);
+
+		$this->securityAuditLogger->logAppInstalled(
+			actingUserId: $userId,
+			appId: (int)$savedApp->getId(),
+			clientId: (string)$savedApp->getClientId(),
+			scopes: $savedApp->getScope(),
+			installType: 'personal',
+		);
 
 		return $savedApp;
 	}

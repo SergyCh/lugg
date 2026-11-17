@@ -205,7 +205,7 @@ function stemming($sText, $sLang='ru', $bIgnoreStopWords = false, $bReturnPositi
 				{
 					$pos += 5; //Sentence distance
 				}
-				if ($word == '')
+				if ($word === '')
 				{
 					continue;
 				}

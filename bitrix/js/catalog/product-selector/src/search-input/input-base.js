@@ -329,6 +329,9 @@ export class ProductSearchInputBase
 					title: Tag.message`${'CATALOG_SELECTOR_RECENT_TAB_STUB_TITLE'}`,
 				},
 			},
+			popupOptions: {
+				focusTrap: false,
+			},
 			entities: [entity],
 			events: {
 				'Item:onSelect': this.onProductSelect.bind(this),

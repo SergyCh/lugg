@@ -1,3 +1,3 @@
 <?php
-define("SM_VERSION","26.600.0");
-define("SM_VERSION_DATE","2026-05-22 16:00:00"); // YYYY-MM-DD HH:MI:SS
+define("SM_VERSION", "26.750.0");
+define("SM_VERSION_DATE", "2026-08-27 11:49:10"); // YYYY-MM-DD HH:MI:SS

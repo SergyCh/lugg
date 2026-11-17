@@ -4,14 +4,14 @@ IncludeModuleLangFile(__FILE__);
 
 class search extends CModule
 {
-	var $MODULE_ID = 'search';
-	var $MODULE_VERSION;
-	var $MODULE_VERSION_DATE;
-	var $MODULE_NAME;
-	var $MODULE_DESCRIPTION;
-	var $MODULE_CSS;
+	public $MODULE_ID = 'search';
+	public $MODULE_VERSION;
+	public $MODULE_VERSION_DATE;
+	public $MODULE_NAME;
+	public $MODULE_DESCRIPTION;
+	public $MODULE_CSS;
 
-	var $errors;
+	public $errors;
 
 	public function __construct()
 	{
@@ -29,7 +29,7 @@ class search extends CModule
 		$this->MODULE_DESCRIPTION = GetMessage('SEARCH_MODULE_DESC');
 	}
 
-	function InstallDB($arParams = [])
+	public function InstallDB($arParams = [])
 	{
 		global $APPLICATION;
 		$connection = \Bitrix\Main\Application::getConnection();
@@ -46,7 +46,7 @@ class search extends CModule
 		}
 
 		// Database tables creation
-		if (!$DB->TableExists("b_search_content"))
+		if (!$DB->TableExists('b_search_content'))
 		{
 			$this->errors = $DB->RunSQLBatch($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/install/db/' . $connection->getType() . '/install.sql');
 		}
@@ -99,7 +99,7 @@ class search extends CModule
 		}
 	}
 
-	function UnInstallDB($arParams = [])
+	public function UnInstallDB($arParams = [])
 	{
 		global $APPLICATION;
 		$connection = \Bitrix\Main\Application::getConnection();
@@ -143,7 +143,7 @@ class search extends CModule
 		return true;
 	}
 
-	function InstallFiles($arParams = [])
+	public function InstallFiles($arParams = [])
 	{
 		CopyDirFiles($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/install/admin', $_SERVER['DOCUMENT_ROOT'] . '/bitrix/admin');
 		CopyDirFiles($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/install/js', $_SERVER['DOCUMENT_ROOT'] . '/bitrix/js/search', true, true);
@@ -198,7 +198,7 @@ class search extends CModule
 		return true;
 	}
 
-	function UnInstallFiles()
+	public function UnInstallFiles()
 	{
 		DeleteDirFiles($_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/install/admin/', $_SERVER['DOCUMENT_ROOT'] . '/bitrix/admin');
 		DeleteDirFilesEx('/bitrix/images/search/');
@@ -207,7 +207,7 @@ class search extends CModule
 		return true;
 	}
 
-	function DoInstall()
+	public function DoInstall()
 	{
 		global $APPLICATION, $step;
 
@@ -233,7 +233,7 @@ class search extends CModule
 		}
 	}
 
-	function DoUninstall()
+	public function DoUninstall()
 	{
 		global $APPLICATION, $step;
 

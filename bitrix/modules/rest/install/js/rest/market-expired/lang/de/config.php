@@ -1,13 +1,17 @@
 <?php
 $MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_FINAL_TEXT_BITRIX_GPT"] = "<b>Ihr Abonnement für #COPILOT_NAME# + Market ist abgelaufen.</b><br>Abonnieren Sie jetzt, um #COPILOT_NAME# und Ihre Apps weiterhin nutzen zu können.";
+$MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_FINAL_TEXT_BITRIX_GPT_MSGVER_1"] = "<b>Ihr Abonnement für #COPILOT_NAME# + Market ist abgelaufen.</b><br>Abonnieren Sie jetzt, um #COPILOT_NAME# und Ihre Apps weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_FINAL_TEXT_MARKET_PLUS"] = "<b>Ihr Market-Abonnement ist abgelaufen.</b><br>Abonnieren Sie jetzt, um Ihre Apps weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_WARNING_TEXT_BITRIX_GPT"] = "<b>Ihr Abonnement für #COPILOT_NAME# + Market läuft in #DAYS# ab.</b><br>Abonnieren Sie jetzt, um #COPILOT_NAME# und Ihre Apps weiterhin nutzen zu können.";
+$MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_WARNING_TEXT_BITRIX_GPT_MSGVER_1"] = "<b>Ihr Abonnement für #COPILOT_NAME# + Market läuft in #DAYS# ab.</b><br>Abonnieren Sie jetzt, um #COPILOT_NAME# und Ihre Apps weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_SUBSCRIPTION_WARNING_TEXT_MARKET_PLUS"] = "<b>Ihr Market-Abonnement läuft in #DAYS# ab.</b><br>Abonnieren Sie jetzt, um Ihre Apps weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRANSITION_BUTTON"] = "Mehr";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRANSITION_TEXT"] = "<b>Abonnieren Sie jetzt</b>, um Ihre Apps und Lösungen weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_FINAL_TEXT_BITRIX_GPT"] = "<b>Ihre Testversion für #COPILOT_NAME# + Market ist abgelaufen.</b><br>Abonnieren Sie jetzt, um #COPILOT_NAME# und Ihre Apps weiterhin nutzen zu können.";
+$MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_FINAL_TEXT_BITRIX_GPT_MSGVER_1"] = "<b>Ihre Testversion für #COPILOT_NAME# + Market ist abgelaufen.</b><br>Abonnieren Sie jetzt, um #COPILOT_NAME# und Ihre Apps weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_FINAL_TEXT_MARKET_PLUS"] = "<b>Ihre Market-Testversion ist abgelaufen.</b><br>Abonnieren Sie jetzt, um Ihre Apps weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_WARNING_TEXT_BITRIX_GPT"] = "<b>Ihre Testversion für #COPILOT_NAME# + Market läuft in #DAYS# ab.</b><br>Abonnieren Sie jetzt, um #COPILOT_NAME# und Ihre Apps weiterhin nutzen zu können.";
+$MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_WARNING_TEXT_BITRIX_GPT_MSGVER_1"] = "<b>Ihre Testversion für #COPILOT_NAME# + Market läuft in #DAYS# ab.</b><br>Abonnieren Sie jetzt, um #COPILOT_NAME# und Ihre Apps weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_CURTAIN_TRIAL_WARNING_TEXT_MARKET_PLUS"] = "<b>Ihre Market-Testversion läuft in #DAYS# ab.</b><br>Abonnieren Sie jetzt, um Ihre Apps weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_POPUP_BUTTON_DEMO"] = "15-Tage-Testversion aktivieren";
 $MESS["REST_MARKET_EXPIRED_POPUP_BUTTON_HIDE"] = "Ich akzeptiere die Nutzungsbedingungen.";
@@ -23,6 +27,7 @@ $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_SUBSCRIPTION_FINAL_MARKET_PLUS"] = 
 $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_SUBSCRIPTION_WARNING_BITRIX_GPT"] = "Verlängern Sie Ihr Abonnement, um Ihre Apps weiterhin nutzen und installieren zu können. Aktivieren Sie die Funktion der automatischen Verlängerung, um den Zugriff auf Ihre Apps nicht wieder zu verlieren.";
 $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_SUBSCRIPTION_WARNING_MARKET_PLUS"] = "Verlängern Sie Ihr Abonnement, um Ihre Apps weiterhin nutzen und installieren zu können. Aktivieren Sie die Funktion der automatischen Verlängerung, um den Zugriff auf Ihre Apps nicht wieder zu verlieren.";
 $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_BITRIX_GPT"] = "Abonnieren Sie jetzt, um die Apps, #COPILOT_NAME#, MCP-Server, Rest API und Webhooks weiterhin nutzen zu können.";
+$MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_BITRIX_GPT_MSGVER_1"] = "Abonnieren Sie jetzt, um die Apps, #COPILOT_NAME#, MCP-Server, Rest API und Webhooks weiterhin nutzen zu können.";
 $MESS["REST_MARKET_EXPIRED_POPUP_DESCRIPTION_TRIAL_MARKET_PLUS"] = "Market-Apps sind nur im Abonnement verfügbar. Bitte schließen Sie ein Abonnement ab: so können Sie Ihre Apps weiterhin nutzen sowie neue Apps aus über 4.000 Lösungen zur Installation auswählen.";
 $MESS["REST_MARKET_EXPIRED_POPUP_DETAILS"] = "Mehr";
 $MESS["REST_MARKET_EXPIRED_POPUP_DISCOUNT_DESCRIPTION"] = "Sie können jetzt mit einem Rabatt von 50 % abonnieren, entweder monatlich oder jährlich[/white-span]. Infolgedessen werden die Kosten von Bitrix24 um ca. 15-20% steigen. Dies steht im Einklang mit dem allgemeinen Marktpreisanstieg, bietet aber auch Zugang zu Tausenden von Anwendungen und Integrationen.";
@@ -42,7 +47,9 @@ $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_SUBSCRIPTION_WARNING_MARKET_PLUS"] = "Ihr
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_FINAL_BITRIX_GPT"] = "Ihre Testversion für #COPILOT_NAME# + Market ist abgelaufen.";
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_FINAL_MARKET_PLUS"] = "Ihre Market-Testversion ist abgelaufen";
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_BITRIX_GPT"] = "Ihre Testversion für #COPILOT_NAME# + Market läuft in #DAYS# ab.";
+$MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_BITRIX_GPT_MSGVER_1"] = "Ihre Testversion für #COPILOT_NAME# + Market läuft in #DAYS# ab.";
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_TRIAL_WARNING_MARKET_PLUS"] = "Ihre Market-Testversion läuft in #DAYS# ab";
 $MESS["REST_MARKET_EXPIRED_POPUP_TITLE_WARNING"] = "Wichtige Ankündigung über Bitrix24 Marker Service";
 $MESS["REST_MARKET_EXPIRED_POPUP_WARNING_DESCRIPTION"] = "Wenn Sie bereits Integrationen eingerichtet haben, aber kein Abonnement haben, funktionieren sie ab #DATE# nicht mehr. Um Unterbrechungen zu vermeiden, können Sie sich jetzt anmelden.";
 $MESS["REST_MARKET_EXPIRED_POPUP_WARNING_DESCRIPTION_DEMO"] = "Wenn Sie bereits Integrationen eingerichtet haben, aber kein Abonnement haben, funktionieren sie ab #DATE# nicht mehr. Um Unterbrechungen zu vermeiden, können Sie eine kostenlose 15-Tage-Testversion aktivieren und sich während dieser Zeit anmelden.";
+

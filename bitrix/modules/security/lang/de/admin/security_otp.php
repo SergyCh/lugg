@@ -1,9 +1,12 @@
 <?php
+$MESS["SEC_OTP_ALLOW_EMAIL"] = "Senden des Einmalpasswortes per E-Mail erlauben:";
 $MESS["SEC_OTP_ALLOW_RECOVERY_CODES"] = "Reserve-Codes erlauben";
 $MESS["SEC_OTP_ALLOW_REMEMBER"] = "Persistente OTP's erlauben";
+$MESS["SEC_OTP_ALLOW_SMS"] = "Senden des Einmalpasswortes per SMS erlauben:";
 $MESS["SEC_OTP_DEFAULT_YPE"] = "Algorithmus der standardmäßigen Passwortgenerierung";
 $MESS["SEC_OTP_LOG"] = "Protokollieren";
 $MESS["SEC_OTP_LOG_ENABLE"] = "Anforderungen des OTP-Passwortes protokollieren";
+$MESS["SEC_OTP_LOG_SENDING"] = "Das Ereignis des OTP-Sendens (per SMS und E-Mail) protokollieren:";
 $MESS["SEC_OTP_MANDATORY_RIGHTS_SELECT"] = "Nutzer hinzufügen";
 $MESS["SEC_OTP_MANDATORY_SKIP_DAYS"] = "Tage verblieben für Verbindung";
 $MESS["SEC_OTP_NEW_BUTTON_OFF"] = "Zwei-Faktor-Authentifizierung deaktivieren";

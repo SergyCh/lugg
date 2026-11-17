@@ -858,6 +858,7 @@ this.BX.UI = this.BX.UI || {};
 		FILE_WITH_CHECK_2: 'o-file-with-check-2',
 		FILE_WITH_CHECK: 'o-file-with-check',
 		FILE_WITH_CLOCK: 'o-file-with-clock',
+		FILE_SETTINGS: 'o-file-settings',
 		FILE: 'o-file',
 		FILTER_2_LINES: 'o-filter-2-lines',
 		FILTER_FUNNEL: 'o-filter-funnel',
@@ -896,6 +897,7 @@ this.BX.UI = this.BX.UI || {};
 		HOURGLASS: 'o-hourglass',
 		IDEA_LAMP: 'o-idea-lamp',
 		IMAGE: 'o-image',
+		IMAGE_PLUS: 'o-image-plus',
 		INFO_CIRCLE: 'o-info-circle',
 		INTERVAL: 'o-interval',
 		INTRANET: 'o-intranet',
@@ -1385,7 +1387,8 @@ this.BX.UI = this.BX.UI || {};
 		COMMANDS: 'o-commands',
 		FILE_WITH_CALENDAR: 'o-file-with-calendar',
 		FILE_WITH_CROWN: 'o-file-with-crown',
-		FILE_WITH_PERSON: 'o-file-with-person'
+		FILE_WITH_PERSON: 'o-file-with-person',
+		NO_CLOUD_SYNC: 'o-no-cloud-sync'
 	});
 
 	const Solid = Object.freeze({

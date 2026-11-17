@@ -199,6 +199,10 @@ export const BlockDiagram = {
 			cursorType,
 			blockIntersections,
 			isRunUpdateBlocksCommand,
+			blockElMap,
+			purgeBlockGeometry,
+			purgeBlockGeometryExcept,
+			isRenderOptimizationAvailable,
 		} = useBlockDiagram(props);
 
 		const initAppElements = useInitAppElements({
@@ -237,18 +241,38 @@ export const BlockDiagram = {
 				{
 					isRunUpdateBlocksCommand.value = true;
 					blockIntersections.updateBlock(oldBlock, newBlock);
+
+					// Geometry retention/purge only exists under render optimization; under N
+					// nothing is retained (unmount clears rects) — strict no-op. Under Y a
+					// culled node moved programmatically keeps stale retained coordinates with
+					// no remount to refresh them: invalidate so the next mount re-measures.
+					if (toValue(isRenderOptimizationAvailable) && !toValue(blockElMap).has(toValue(newBlock).id))
+					{
+						purgeBlockGeometry(toValue(newBlock).id);
+					}
 				},
 				[HOOK_NAMES.DELETE_BLOCK](block)
 				{
 					isRunUpdateBlocksCommand.value = true;
 					blockIntersections.removeBlock(toValue(block));
+					// Under Y, deleting an already-culled node has no unmount to clear its
+					// retained rect, so purge explicitly. Under N unmount clears it → no-op.
+					if (toValue(isRenderOptimizationAvailable))
+					{
+						purgeBlockGeometry(toValue(block).id);
+					}
 				},
 				[HOOK_NAMES.DELETE_BLOCKS](blocks)
 				{
 					isRunUpdateBlocksCommand.value = true;
+					const renderOptimization = toValue(isRenderOptimizationAvailable);
 					toValue(blocks)
 						.forEach((block) => {
 							blockIntersections.removeBlock(toValue(block));
+							if (renderOptimization)
+							{
+								purgeBlockGeometry(toValue(block).id);
+							}
 						});
 				},
 				[HOOK_NAMES.HISTORY_NEXT]({ snapshot })
@@ -256,12 +280,29 @@ export const BlockDiagram = {
 					isRunUpdateBlocksCommand.value = true;
 					blockIntersections.clear();
 					blockIntersections.load(toValue(snapshot.blocks));
+					// clear() emptied the connection index too; rebuild it now from the
+					// snapshot so a restored connection is not left culled. The props
+					// watcher does re-run loadConnections (revert emits update:blocks/
+					// connections → props change), but only on the next flush — this
+					// immediate rebuild bridges the gap so the index is never empty for a frame.
+					blockIntersections.loadConnectionsFromSnapshot(toValue(snapshot.connections), toValue(snapshot.blocks));
+					// Purge retained geometry of culled nodes dropped by the restore (no
+					// unmount to clear them). Under N nothing is retained → no-op.
+					if (toValue(isRenderOptimizationAvailable))
+					{
+						purgeBlockGeometryExcept(toValue(snapshot.blocks).map((block) => block.id));
+					}
 				},
 				[HOOK_NAMES.HISTORY_PREV]({ snapshot })
 				{
 					isRunUpdateBlocksCommand.value = true;
 					blockIntersections.clear();
 					blockIntersections.load(toValue(snapshot.blocks));
+					blockIntersections.loadConnectionsFromSnapshot(toValue(snapshot.connections), toValue(snapshot.blocks));
+					if (toValue(isRenderOptimizationAvailable))
+					{
+						purgeBlockGeometryExcept(toValue(snapshot.blocks).map((block) => block.id));
+					}
 				},
 			},
 			{
@@ -295,6 +336,7 @@ export const BlockDiagram = {
 			disposeModelValue();
 			disposeWatchProps();
 			disposeRegisterHooks();
+			blockIntersections.clear();
 			initAppElements.onUnmountedAppElements();
 		});
 

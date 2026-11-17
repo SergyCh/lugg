@@ -453,6 +453,13 @@ export class FocusTrap
 	{
 		try
 		{
+			if (this.#restoreFocus === null && this.#shouldKeepCurrentFocus())
+			{
+				this.#scheduleLostFocusRestore(this.#lastFocusedElement);
+
+				return;
+			}
+
 			const restoreFocus = this.#restoreFocus ?? true;
 			if (restoreFocus === false)
 			{
@@ -546,6 +553,68 @@ export class FocusTrap
 		{
 			this.#lastFocusedElement = null;
 		}
+	}
+
+	// Focus already moved outside the trap (e.g. to another trap opened on top),
+	// so the default restore must not steal it back.
+	#shouldKeepCurrentFocus(): boolean
+	{
+		if (FocusNavigator.isFocusLost(this.#container))
+		{
+			return false;
+		}
+
+		const activeElement = FocusNavigator.getActiveElement(this.#container);
+
+		return activeElement !== null && !this.#containsElement(activeElement);
+	}
+
+	// The element holding the focus may die together with this container (a menu
+	// opened from a slider closes right after it), and then nobody restores the
+	// focus at all. Whether it survives is only known after the current task.
+	#scheduleLostFocusRestore(lastFocusedElement: HTMLElement | null): void
+	{
+		setTimeout(() => {
+			if (!FocusNavigator.isFocusLost(this.#container))
+			{
+				return;
+			}
+
+			if (lastFocusedElement !== null && InteractivityChecker.isFocusable(lastFocusedElement))
+			{
+				AccessibilityLogger.logNode('focus-trap', 'back to last focus (lost)', lastFocusedElement);
+
+				FocusNavigator.restoreFocus(lastFocusedElement, { preventScroll: true });
+
+				return;
+			}
+
+			FocusMonitor.Instance.restoreFocus();
+		}, 0);
+	}
+
+	#containsElement(element: HTMLElement): boolean
+	{
+		if (this.contains(element))
+		{
+			return true;
+		}
+
+		// element may be inside a nested iframe —
+		// walk up the frameElement chain until we reach the container
+		let doc = element.ownerDocument;
+		while (doc?.defaultView?.frameElement)
+		{
+			const frame = doc.defaultView.frameElement;
+			if (Type.isElementNode(frame) && this.contains(frame as HTMLElement))
+			{
+				return true;
+			}
+
+			doc = frame.ownerDocument;
+		}
+
+		return false;
 	}
 
 	#setOutsideIsolation(enable: boolean): void

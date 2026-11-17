@@ -1511,7 +1511,9 @@
 		{
 			this.getDownloadButton().setAttribute('href', item.getDownloadUrl());
 
-			if (item.getActions().length > 0)
+			const hasMoreMenuItems = item.getActions().length > 0 || item.getMoreMenuItems().length > 0;
+
+			if (hasMoreMenuItems)
 			{
 				BX.Dom.removeClass(this.getMoreButton(), '--hidden');
 			}

@@ -6,6 +6,10 @@ this.BX = this.BX || {};
 	const CONNECTION_OFFSET = 30;
 	const CONNECTION_BEND_OFFSET = 30;
 	const CONNECTION_BORDER_RADIUS = 10;
+
+	// Max never-measured connection ends mounted for measurement per render cycle, so a
+	// large off-screen set drains over several frames instead of one long main-thread task.
+	const FIRST_MEASURE_BATCH_SIZE = 12;
 	const HOOK_NAMES = {
 		CHANGED_BLOCKS: 'changedBlocks',
 		CHANGED_CONNECTIONS: 'changedConnections',
@@ -375,7 +379,9 @@ this.BX = this.BX || {};
 		REPLACE: 'replace',
 		PUSH: 'push',
 		UPDATE_BY_INDEX: 'updateByIndex',
-		DELETE_BY_INDEX: 'deleteByIndex'
+		DELETE_BY_INDEX: 'deleteByIndex',
+		DELETE_BY_ID: 'deleteById',
+		DELETE_BY_IDS: 'deleteByIds'
 	});
 	const commandExecMap = {
 		[ARRAY_COMMANDS.REPLACE]: ({
@@ -414,6 +420,19 @@ this.BX = this.BX || {};
 			const result = [...source];
 			result.splice(index, 1);
 			return result;
+		},
+		[ARRAY_COMMANDS.DELETE_BY_ID]: ({
+			source,
+			payload
+		}) => {
+			return source.filter(item => item.id !== payload);
+		},
+		[ARRAY_COMMANDS.DELETE_BY_IDS]: ({
+			source,
+			payload
+		}) => {
+			const ids = payload instanceof Set ? payload : new Set(payload);
+			return source.filter(item => !ids.has(item.id));
 		}
 	};
 	function command(commandType, args) {
@@ -438,9 +457,14 @@ this.BX = this.BX || {};
 			payload
 		});
 	}
-	function commandDeleteByIndex(index) {
-		return command(ARRAY_COMMANDS.DELETE_BY_INDEX, {
-			index
+	function commandDeleteById(id) {
+		return command(ARRAY_COMMANDS.DELETE_BY_ID, {
+			payload: id
+		});
+	}
+	function commandDeleteByIds(ids) {
+		return command(ARRAY_COMMANDS.DELETE_BY_IDS, {
+			payload: ids
 		});
 	}
 	function runCommand(sourceArray, commandPayload, callback) {
@@ -1416,6 +1440,11 @@ this.BX = this.BX || {};
 			camera.#zoom = this.#zoom;
 			camera.#rotation = this.#rotation;
 			camera.updateMatrix();
+			camera.#onChangedTransformParams({
+				x: camera.#x,
+				y: camera.#y,
+				zoom: camera.#zoom
+			});
 			return camera;
 		}
 		projection(width, height) {
@@ -1730,32 +1759,47 @@ this.BX = this.BX || {};
 `;
 	const fragmentShader = `
 	#extension GL_OES_standard_derivatives : enable
+
+	// Cross-fade needs the coarse grid lines to land exactly on fine ones, and that
+	// survives only while world coordinates keep their precision: a mediump float
+	// (10-bit mantissa) drifts by a noticeable fraction of a cell a few thousand
+	// world units away from the origin. highp in fragment shaders is optional in
+	// GLSL ES 1.00, so it is taken when the implementation reports it.
+	#ifdef GL_FRAGMENT_PRECISION_HIGH
+	precision highp float;
+	#else
 	precision mediump float;
+	#endif
 
 	uniform vec4 u_BackgroundColor;
-	uniform vec4 u_GridColor;
-	uniform float u_GridSize;
-	uniform float u_ZoomStep;
-	uniform float u_ZoomScale;
+	uniform vec4 u_CoarseColor;
+	uniform vec4 u_FineColor;
+	uniform float u_CoarseSize;
+	uniform float u_FineSize;
+	uniform float u_Blend;
 	varying vec2 v_Position;
 
+	const float MAX_LINE_ALPHA = 0.222;
+
+	float line_coverage(vec2 coord, float size) {
+		vec2 grid = abs(fract(coord / size - 0.5) - 0.5) / fwidth(coord) * size / 0.95;
+
+		return 1.0 - min(min(grid.x, grid.y), 1.0);
+	}
+
 	vec4 render_grid(vec2 coord) {
-		float alpha = 0.0;
-		float gridSize1 = u_GridSize;
-		float gridSize2 = gridSize1 / 4.0;
+		// Each level is capped before the blend is applied: capping the product
+		// instead would saturate the fine level once u_Blend reaches MAX_LINE_ALPHA
+		// and collapse the rest of the fade into the antialiased edges.
+		float coarse = clamp(line_coverage(coord, u_CoarseSize), 0.0, MAX_LINE_ALPHA);
+		float fine = clamp(line_coverage(coord, u_FineSize), 0.0, MAX_LINE_ALPHA);
+		float alpha = max(coarse, fine * u_Blend);
+		// Coarse lines are a subset of the fine ones, so the visible grid belongs to
+		// whichever level the blend currently favours - hence a single interpolated
+		// color rather than one per level. Equal colors reduce to the plain case.
+		vec4 gridColor = mix(u_CoarseColor, u_FineColor, u_Blend);
 
-		vec2 grid1 = abs(fract(coord / gridSize1 - 0.5) - 0.5) / fwidth(coord) * gridSize1 / 0.95;
-		vec2 grid2 = abs(fract(coord / gridSize2 - 0.5) - 0.5) / fwidth(coord) * gridSize2 / 0.75;
-		float v1 = 1.0 - min(min(grid1.x, grid1.y), 1.0);
-		float v2 = 1.0 - min(min(grid2.x, grid2.y), 1.0);
-
-		if (v1 > 0.0) {
-			alpha = clamp(v1, 0.0, 0.222);
-		} else {
-			alpha = v2 * clamp(u_ZoomScale / u_ZoomStep, 0.0, 1.0);
-		}
-
-		return mix(u_BackgroundColor, u_GridColor, alpha);
+		return mix(u_BackgroundColor, gridColor, alpha);
 	}
 
 	void main() {
@@ -1799,6 +1843,135 @@ this.BX = this.BX || {};
 		return [r / 255, g / 255, b / 255];
 	}
 
+	const GRID_DEFAULT_SIZE = 64;
+
+	// Default ladder of discrete cell sizes. Adjacent sizes must be integer multiples
+	// of each other so coarse grid lines stay a subset of the finer level - otherwise
+	// the cross-fade shows duplicated lines. The step above 1.0 keeps the grid
+	// detailing on zoom in: the cross-fade runs in the 0.99 - 2 band, above zoom 2 a
+	// single level stays.
+	const GRID_DEFAULT_ZOOM_STEPS = [{
+		zoom: 2,
+		size: GRID_DEFAULT_SIZE / 5
+	}, {
+		zoom: 0.99,
+		size: GRID_DEFAULT_SIZE
+	}, {
+		zoom: 0.5,
+		size: GRID_DEFAULT_SIZE * 5
+	}, {
+		zoom: 0.25,
+		size: GRID_DEFAULT_SIZE * 25
+	}, {
+		zoom: 0.125,
+		size: GRID_DEFAULT_SIZE * 125
+	}];
+
+	// A level of the built ladder. Keeps the logarithm of its threshold: blending is
+	// logarithmic and render runs every frame, while the thresholds never change.
+
+	// Normalizes the public canvasStyle zoom steps into levels sorted by zoom
+	// descending, filling omitted size and color from the base grid options.
+	// An empty ladder is a supported configuration: it degrades to a single base
+	// level instead of leaving the grid without any level to render.
+	function prepareZoomSteps(zoomSteps, base) {
+		if (!Array.isArray(zoomSteps) || zoomSteps.length === 0) {
+			return [base];
+		}
+		return [...zoomSteps].sort((stepA, stepB) => stepB.zoom - stepA.zoom).map(step => ({
+			zoom: step.zoom,
+			size: 'size' in step ? step.size : base.size,
+			gridColor: 'gridColor' in step ? convHex(step.gridColor) : base.gridColor
+		}));
+	}
+
+	// Names the adjacent sizes that break the cross-fade contract: a coarse level is
+	// drawn on top of a finer one, so its lines must coincide with the finer grid,
+	// which holds only while the sizes are integer multiples.
+	function findNonMultipleLevels(levels) {
+		const broken = [];
+		for (let i = 1; i < levels.length; i++) {
+			const ratio = levels[i].size / levels[i - 1].size;
+			if (Math.abs(ratio - Math.round(ratio)) > 1e-9) {
+				broken.push([levels[i].size, levels[i - 1].size]);
+			}
+		}
+		return broken;
+	}
+
+	// Collapses zoom steps that share a discrete cell size into a single level and
+	// keeps the lowest zoom threshold - the boundary at which that size takes over.
+	// Steps of one size may declare different colors; the collapsed level keeps the
+	// first one, since a single size is a single visual level.
+	// The input must be sorted by zoom descending.
+	function buildGridLevels(steps) {
+		const levels = [];
+		for (const step of steps) {
+			const previous = levels[levels.length - 1];
+			if (previous && previous.size === step.size) {
+				previous.zoom = step.zoom;
+				previous.logZoom = Math.log(step.zoom);
+				continue;
+			}
+			levels.push({
+				zoom: step.zoom,
+				logZoom: Math.log(step.zoom),
+				size: step.size,
+				gridColor: step.gridColor
+			});
+		}
+		const broken = findNonMultipleLevels(levels);
+		if (broken.length > 0) {
+			console.error('Invalid canvasStyle.zoomSteps: adjacent grid sizes are not integer multiples, ' + 'the grid will show duplicated lines while they cross-fade', broken.map(([coarse, fine]) => `${coarse} / ${fine}`).join(', '));
+		}
+		return levels;
+	}
+
+	// Position of zoom between the coarse (logLo) and fine (logHi) thresholds on a
+	// logarithmic scale, since the thresholds form a geometric progression.
+	// Thresholds come in as logarithms - they are precomputed with the ladder, so a
+	// frame only pays for the logarithm of the current zoom.
+	// Returns 0 at logLo (fully coarse) and 1 at logHi (fully fine).
+	function getBlendFactor(logZoom, logLo, logHi) {
+		const t = (logZoom - logLo) / (logHi - logLo);
+		// Coinciding thresholds divide by zero, a zero threshold gives -Infinity;
+		// either way the levels are effectively merged - show the fine one instead of
+		// letting NaN reach the shader alpha.
+		if (!Number.isFinite(t)) {
+			return 1;
+		}
+		return Math.min(Math.max(t, 0), 1);
+	}
+
+	// Picks the two adjacent discrete levels around the current zoom together with
+	// the blend factor between them. blend === 1 shows only the fine (smaller) level,
+	// blend === 0 only the coarse (larger) one. Beyond the outermost thresholds it
+	// degrades to a single level with a stable blend, so there is no jump.
+	function getGridBlendState(levels, zoom) {
+		const coarseIndex = levels.findIndex(level => level.zoom <= zoom);
+		if (coarseIndex === -1) {
+			const coarsest = levels[levels.length - 1];
+			return {
+				coarse: coarsest,
+				fine: coarsest,
+				blend: 0
+			};
+		}
+		const coarse = levels[coarseIndex];
+		if (coarseIndex === 0) {
+			return {
+				coarse,
+				fine: coarse,
+				blend: 1
+			};
+		}
+		const fine = levels[coarseIndex - 1];
+		return {
+			coarse,
+			fine,
+			blend: getBlendFactor(Math.log(zoom), coarse.logZoom, fine.logZoom)
+		};
+	}
 	class Grid {
 		#gl;
 		#program = null;
@@ -1810,17 +1983,16 @@ this.BX = this.BX || {};
 		#viewProjectionInvMatrixLink = null;
 		#backgroundColorLink = null;
 		#backgroundColor = null;
-		#gridColorLink = null;
-		#gridColor = null;
-		#gridColorAlpha = null;
-		#gridSizeLink = null;
+		#coarseColorLink = null;
+		#fineColorLink = null;
+		#gridColor = [];
+		#coarseSizeLink = null;
+		#fineSizeLink = null;
+		#blendLink = null;
 		#gridSize = null;
-		#zoomScaleLink = null;
 		#gridPosition = [-1, -1, -1, 1, 1, -1, 1, 1];
 		#gridPositionBuffer = null;
-		#zoomStepLink = null;
-		#zoomStep = 4;
-		#zoomSteps = [];
+		#gridLevels = [];
 		constructor(canvas, options) {
 			this.#initParams(options);
 			this.#initGrid(canvas);
@@ -1837,47 +2009,28 @@ this.BX = this.BX || {};
 			this.#viewMatrixLink = this.#gl.getUniformLocation(this.#program, 'u_ViewMatrix');
 			this.#viewProjectionInvMatrixLink = this.#gl.getUniformLocation(this.#program, 'u_ViewProjectionInvMatrix');
 			this.#backgroundColorLink = this.#gl.getUniformLocation(this.#program, 'u_BackgroundColor');
-			this.#gridColorLink = this.#gl.getUniformLocation(this.#program, 'u_GridColor');
-			this.#gridSizeLink = this.#gl.getUniformLocation(this.#program, 'u_GridSize');
-			this.#zoomStepLink = this.#gl.getUniformLocation(this.#program, 'u_ZoomStep');
-			this.#zoomScaleLink = this.#gl.getUniformLocation(this.#program, 'u_ZoomScale');
+			this.#coarseColorLink = this.#gl.getUniformLocation(this.#program, 'u_CoarseColor');
+			this.#fineColorLink = this.#gl.getUniformLocation(this.#program, 'u_FineColor');
+			this.#coarseSizeLink = this.#gl.getUniformLocation(this.#program, 'u_CoarseSize');
+			this.#fineSizeLink = this.#gl.getUniformLocation(this.#program, 'u_FineSize');
+			this.#blendLink = this.#gl.getUniformLocation(this.#program, 'u_Blend');
 			this.#gridPositionBuffer = createBufferFromTypedArray(this.#gl, new Float32Array(this.#gridPosition));
-		}
-		#getPreparedZoomSteps(zoomSteps) {
-			return zoomSteps.sort((stepA, stepB) => stepB.zoomStep - stepA.zoomStep).map(step => ({
-				zoomStep: this.#zoomStep,
-				...step,
-				size: 'size' in step ? step.size : this.#gridSize,
-				gridColor: 'gridColor' in step ? convHex(step.gridColor) : this.#gridColor
-			}));
 		}
 		#initParams(options) {
 			const {
 				size,
 				gridColor,
-				gridColorAlpha,
 				backgroundColor,
-				zoomStep,
 				zoomSteps
 			} = options;
 			this.#gridSize = size;
-			this.#zoomStep = zoomStep;
-			this.#gridColor = new Float32Array(convHex(gridColor));
-			this.#gridColorAlpha = gridColorAlpha;
+			this.#gridColor = convHex(gridColor);
 			this.#backgroundColor = new Float32Array(convHex(backgroundColor));
-			this.#zoomSteps = this.#getPreparedZoomSteps(zoomSteps);
-		}
-		#getParamsByZoom(zoom) {
-			for (const step of this.#zoomSteps) {
-				if (step.zoom <= zoom) {
-					return step;
-				}
-			}
-			return {
-				gridColor: this.#gridColor,
+			this.#gridLevels = buildGridLevels(prepareZoomSteps(zoomSteps, {
+				zoom: 0,
 				size: this.#gridSize,
-				zoomStep: this.#zoomStep
-			};
+				gridColor: this.#gridColor
+			}));
 		}
 		render({
 			projectionMatrix,
@@ -1889,18 +2042,19 @@ this.BX = this.BX || {};
 			this.#gl.clear(this.#gl.COLOR_BUFFER_BIT);
 			this.#gl.useProgram(this.#program);
 			const {
-				gridColor,
-				zoomStep,
-				size
-			} = this.#getParamsByZoom(zoomScale);
+				coarse,
+				fine,
+				blend
+			} = getGridBlendState(this.#gridLevels, zoomScale);
 			this.#gl.uniformMatrix3fv(this.#projectionMatrixLink, false, projectionMatrix);
 			this.#gl.uniformMatrix3fv(this.#viewMatrixLink, false, viewMatrix);
 			this.#gl.uniformMatrix3fv(this.#viewProjectionInvMatrixLink, false, viewProjectionMatrixInv);
 			this.#gl.uniform4f(this.#backgroundColorLink, ...this.#backgroundColor, 1);
-			this.#gl.uniform4f(this.#gridColorLink, ...gridColor, 1);
-			this.#gl.uniform1f(this.#gridSizeLink, size);
-			this.#gl.uniform1f(this.#zoomStepLink, zoomStep);
-			this.#gl.uniform1f(this.#zoomScaleLink, zoomScale);
+			this.#gl.uniform4f(this.#coarseColorLink, ...coarse.gridColor, 1);
+			this.#gl.uniform4f(this.#fineColorLink, ...fine.gridColor, 1);
+			this.#gl.uniform1f(this.#coarseSizeLink, coarse.size);
+			this.#gl.uniform1f(this.#fineSizeLink, fine.size);
+			this.#gl.uniform1f(this.#blendLink, blend);
 			this.#gl.enableVertexAttribArray(this.#positionAttributeLocation);
 			this.#gl.bindBuffer(this.#gl.ARRAY_BUFFER, this.#gridPositionBuffer);
 			this.#gl.vertexAttribPointer(this.#positionAttributeLocation, 2, this.#gl.FLOAT, false, 0, 0);
@@ -2455,16 +2609,189 @@ this.BX = this.BX || {};
 		}
 	}
 
+	// A connection item carrying its own routing-aware bounding box, so toBBox stays
+	// self-contained (like BlockRBush reads position/dimensions off the block).
+
+	// Routing parameters of a single connection, taken from state refs (not constants),
+	// so the box matches the geometry actually produced in connection-state.js. The two
+	// firstSegmentSize values are the real per-endpoint first-segment lengths (many-port
+	// count * offset, or single-port (index + 1) * offset), resolved the same way drawing
+	// resolves them (connection-state.js:75-140).
+
+	// Safe minimum padding used when runtime routing values are unavailable. Equals the
+	// single-connection extent (offset + borderRadius + one bend), the same 70px the box
+	// used before routing params were threaded in.
+	const CONNECTION_ROUTE_PADDING = CONNECTION_OFFSET + CONNECTION_BEND_OFFSET + CONNECTION_BORDER_RADIUS;
+
+	// Orthogonal routing bends the path outside the raw union of the endpoint boxes. The
+	// first segment extends by the endpoint's real firstSegmentSize (single-port
+	// (index + 1) * offset, or many-port count * offset); the bend point is then pushed
+	// perpendicular by the endpoint's secondSegmentSize (~block width/height, see
+	// connection-state.js:208-213); the bend itself adds offset + bendOffset * (order + 1)
+	// (connection-state.js:127, 138). We pad by the max of the two endpoints' first and
+	// second segments and the bend extent, plus borderRadius, so no single excursion can
+	// leave the box. The padding is applied symmetrically to every side, so taking the
+	// largest excursion on any axis is safe (the box can only grow). At index 0 / order 0
+	// with zero/absent second segments this equals offset + bendOffset + borderRadius (the
+	// old 70px). Keeping the padding at least as large as the real geometry means culling
+	// never hides a visible connection (a false hide is worse than an extra item in the set).
+	function resolveRoutePadding(routing) {
+		if (routing === null) {
+			return CONNECTION_ROUTE_PADDING;
+		}
+		const {
+			offset,
+			bendOffset,
+			borderRadius,
+			secondSegmentOrder
+		} = routing;
+		if (!Number.isFinite(offset) || !Number.isFinite(bendOffset) || !Number.isFinite(borderRadius)) {
+			return CONNECTION_ROUTE_PADDING;
+		}
+		const order = Number.isFinite(secondSegmentOrder) ? Math.max(secondSegmentOrder, 0) : 0;
+		const sourceFirstSegmentSize = Number.isFinite(routing.sourceFirstSegmentSize) ? Math.max(routing.sourceFirstSegmentSize, 0) : 0;
+		const targetFirstSegmentSize = Number.isFinite(routing.targetFirstSegmentSize) ? Math.max(routing.targetFirstSegmentSize, 0) : 0;
+		const sourceSecondSegmentSize = Number.isFinite(routing.sourceSecondSegmentSize) ? Math.max(routing.sourceSecondSegmentSize, 0) : 0;
+		const targetSecondSegmentSize = Number.isFinite(routing.targetSecondSegmentSize) ? Math.max(routing.targetSecondSegmentSize, 0) : 0;
+		return Math.max(sourceFirstSegmentSize, targetFirstSegmentSize, sourceSecondSegmentSize, targetSecondSegmentSize, offset + bendOffset * (order + 1)) + borderRadius;
+	}
+
+	/**
+	 * ALG-02: box of a connection = union of its endpoint block boxes (taken from the
+	 * MODEL position/dimensions), expanded by the routing padding. When routing params are
+	 * given the padding follows the real geometry; otherwise it falls back to the safe
+	 * minimum. Returns null when an endpoint block is absent from the model — such a
+	 * connection is left out of the index.
+	 */
+	function computeConnectionBBox(connection, getBlockById, routing = null) {
+		const src = getBlockById(connection.sourceBlockId);
+		const tgt = getBlockById(connection.targetBlockId);
+		if (src === null || tgt === null) {
+			return null;
+		}
+		const srcPosition = ui_vue3.toValue(src.position);
+		const srcDimensions = ui_vue3.toValue(src.dimensions);
+		const tgtPosition = ui_vue3.toValue(tgt.position);
+		const tgtDimensions = ui_vue3.toValue(tgt.dimensions);
+		const minX = Math.min(srcPosition.x, tgtPosition.x);
+		const minY = Math.min(srcPosition.y, tgtPosition.y);
+		const maxX = Math.max(srcPosition.x + srcDimensions.width, tgtPosition.x + tgtDimensions.width);
+		const maxY = Math.max(srcPosition.y + srcDimensions.height, tgtPosition.y + tgtDimensions.height);
+		const padding = resolveRoutePadding(routing);
+		return {
+			minX: minX - padding,
+			minY: minY - padding,
+			maxX: maxX + padding,
+			maxY: maxY + padding
+		};
+	}
+	class ConnectionRBush extends RBush {
+		toBBox({
+			minX,
+			minY,
+			maxX,
+			maxY
+		}) {
+			return {
+				minX,
+				minY,
+				maxX,
+				maxY
+			};
+		}
+		compareMinX(a, b) {
+			return a.minX - b.minX;
+		}
+		compareMinY(a, b) {
+			return a.minY - b.minY;
+		}
+	}
+
+	function isPortMeasured(portsRectMap, blockId, portId) {
+		return blockId in portsRectMap && portId in portsRectMap[blockId];
+	}
+
+	// True when the port still exists in the model block and can actually render (and so be
+	// measured). A connection pointing at a deleted/absent port would never write to
+	// portsRectMap, so measuring it must not be requested — otherwise its endpoint block
+	// would stay in the visible set forever and culling for it would be disabled.
+	function isPortRenderable(blockById, blockId, portId) {
+		const block = blockById?.get(blockId);
+		if (block === undefined || block === null) {
+			return false;
+		}
+		const ports = ui_vue3.toValue(block)?.ports ?? [];
+		return ports.some(port => (ui_vue3.toValue(port)?.id ?? port?.id) === portId);
+	}
+
+	/**
+	 * ALG-03 (Phase 3, P3.T1): endpoints of the viewport-crossing connections whose port
+	 * coordinates were never measured (absent from portsRectMap) AND whose port still exists
+	 * in the model (renderable). Such an endpoint started off-screen and was never mounted,
+	 * so Phase 1 has no geometry to retain — it needs one pointed measure-mount. The
+	 * "measured" check mirrors connection-state.js (both block id and port id must be
+	 * present). A connection to a port absent from the model is inconsistent and skipped: it
+	 * would never be measured, so requesting it would pin its block into the visible set.
+	 * Only ends of the given connections are considered, so the set stays bounded by the
+	 * connections that cross the viewport — culling is not disabled.
+	 */
+	function collectEndpointsToMeasure(connections, portsRectMap, blockById) {
+		const endpoints = new Set();
+		for (const connection of connections) {
+			if (!isPortMeasured(portsRectMap, connection.sourceBlockId, connection.sourcePortId) && isPortRenderable(blockById, connection.sourceBlockId, connection.sourcePortId)) {
+				endpoints.add(connection.sourceBlockId);
+			}
+			if (!isPortMeasured(portsRectMap, connection.targetBlockId, connection.targetPortId) && isPortRenderable(blockById, connection.targetBlockId, connection.targetPortId)) {
+				endpoints.add(connection.targetBlockId);
+			}
+		}
+		return endpoints;
+	}
+
+	/**
+	 * P3.T2: up to batchSize never-measured ends to mount this cycle, skipping ends already
+	 * visible and ids absent from the model. Iterates measureIds in insertion order so the
+	 * batch boundary is deterministic; the caller drains the rest over the next cycles as
+	 * measuring each batch drops its ends from measureIds.
+	 */
+	function takeFirstMeasureBatch(measureIds, visibleIds, blockById, batchSize) {
+		const batch = [];
+		for (const blockId of measureIds) {
+			if (batch.length >= batchSize) {
+				break;
+			}
+			if (visibleIds.has(blockId)) {
+				continue;
+			}
+			const block = blockById.get(blockId);
+			if (block !== undefined) {
+				batch.push(block);
+			}
+		}
+		return batch;
+	}
+
 	class BlockIntersections {
-		#throttleTimerId = null;
 		#tree = null;
+		#connectionTree = null;
 		#state = null;
+		#selectVisibleBlocksRafId = null;
+		#selectVisibleConnectionsRafId = null;
+		#loadConnectionsRafId = null;
 		visibleBlocks = ui_vue3.ref([]);
 		visibleBlockIds = ui_vue3.computed(() => {
 			return new Set(ui_vue3.toValue(this.visibleBlocks).map(block => block.id));
 		});
+
+		// P3.T1: ends of viewport-crossing connections whose geometry was never measured.
+		blocksToMeasureIds = ui_vue3.computed(() => {
+			if (!(this.#state?.isRenderOptimizationAvailable ?? false)) {
+				return new Set();
+			}
+			return collectEndpointsToMeasure(ui_vue3.toValue(this.visibleConnections), this.#state?.portsRectMap ?? {}, this.#blockByIdMap(this.#state?.blocks ?? []));
+		});
 		groupedVisibleBlocks = ui_vue3.computed(() => {
-			const blocks = this.#state?.isRenderOptimizationAvailable ?? false ? this.visibleBlocks : this.#state?.blocks ?? [];
+			const blocks = this.#state?.isRenderOptimizationAvailable ?? false ? this.#visibleBlocksWithMeasureEndpoints() : this.#state?.blocks ?? [];
 			return ui_vue3.toValue(blocks).reduce((acc, block) => {
 				const type = block?.type ?? BLOCK_GROUP_DEFAULT_NAME;
 				if (type in acc) {
@@ -2492,9 +2819,245 @@ this.BX = this.BX || {};
 			}
 			return portsMap;
 		});
+		visibleConnections = ui_vue3.ref([]);
+		groupedVisibleConnections = ui_vue3.computed(() => {
+			const connections = this.#state?.isRenderOptimizationAvailable ?? false ? this.visibleConnections : this.#state?.connections ?? [];
+			return ui_vue3.toValue(connections).reduce((acc, connection) => {
+				const type = connection?.type ?? CONNECTION_GROUP_DEFAULT_NAME;
+				if (type in acc) {
+					acc[type].push(connection);
+				} else {
+					acc[type] = [connection];
+				}
+				return acc;
+			}, {
+				[CONNECTION_GROUP_DEFAULT_NAME]: []
+			});
+		});
+		visibleConnectionGroupNames = ui_vue3.computed(() => {
+			return Object.keys(ui_vue3.toValue(this.groupedVisibleConnections));
+		});
 		constructor(ctx) {
 			this.#state = ctx.state;
 			this.#tree = new BlockRBush();
+			this.#connectionTree = new ConnectionRBush();
+		}
+
+		// P3.T2: for one render cycle, append the never-measured connection ends to the
+		// visible set so their ports mount and onMountedPort measures them. After that
+		// Phase 1 retention keeps the geometry, blocksToMeasureIds no longer returns them,
+		// and they are culled again — the measure-mount is strictly one-time per end.
+		//
+		// At most FIRST_MEASURE_BATCH_SIZE ends are added per cycle. Measuring the batch
+		// writes portsRectMap, which blocksToMeasureIds reads, so the computed re-runs, drops
+		// the measured ends, and the next cycle takes the next batch — a large off-screen set
+		// drains over several frames without a single long measure task (no explicit queue).
+		#visibleBlocksWithMeasureEndpoints() {
+			const visible = ui_vue3.toValue(this.visibleBlocks);
+			const measureIds = ui_vue3.toValue(this.blocksToMeasureIds);
+			if (measureIds.size === 0) {
+				return visible;
+			}
+			const visibleIds = ui_vue3.toValue(this.visibleBlockIds);
+			const blockById = this.#blockByIdMap(this.#state?.blocks ?? []);
+			const measureBlocks = takeFirstMeasureBatch(measureIds, visibleIds, blockById, FIRST_MEASURE_BATCH_SIZE);
+			return measureBlocks.length === 0 ? visible : [...visible, ...measureBlocks];
+		}
+
+		// Builds an O(1) id→block lookup once per index rebuild, so connection boxes resolve
+		// their endpoints in O(C + B) instead of O(C × B) (a linear blocks.find per connection).
+		#blockByIdMap(blocks) {
+			return new Map(ui_vue3.toValue(blocks ?? []).map(block => [ui_vue3.toValue(block).id, block]));
+		}
+
+		// Connection index items (connection + routing-aware bbox), skipping any connection
+		// whose endpoint block is absent from the given lookup. Routing params come from the
+		// live state refs so the box matches the geometry connection-state.js actually draws.
+		#buildConnectionItems(connections, blockById) {
+			const offset = ui_vue3.toValue(this.#state?.connectionOffset);
+			const bendOffset = ui_vue3.toValue(this.#state?.connectionBendOffset);
+			const borderRadius = ui_vue3.toValue(this.#state?.connectionBorderRadius);
+			const offsetMap = ui_vue3.toValue(this.#state?.connectionsOffsetMap) ?? {};
+			const portsRectMap = ui_vue3.toValue(this.#state?.portsRectMap) ?? {};
+			return ui_vue3.toValue(connections ?? []).map(connection => {
+				const rawConnection = ui_vue3.toRaw(ui_vue3.unref(connection));
+				const routing = {
+					offset,
+					bendOffset,
+					borderRadius,
+					secondSegmentOrder: this.#connectionSecondSegmentOrder(rawConnection, offsetMap),
+					sourceFirstSegmentSize: this.#endpointFirstSegmentSize(rawConnection.sourceBlockId, rawConnection.sourcePortId, rawConnection.id, offsetMap, portsRectMap, offset, blockById),
+					targetFirstSegmentSize: this.#endpointFirstSegmentSize(rawConnection.targetBlockId, rawConnection.targetPortId, rawConnection.id, offsetMap, portsRectMap, offset, blockById),
+					sourceSecondSegmentSize: this.#endpointSecondSegmentSize(rawConnection.sourceBlockId, rawConnection.sourcePortId, rawConnection.id, offsetMap, portsRectMap, bendOffset, blockById),
+					targetSecondSegmentSize: this.#endpointSecondSegmentSize(rawConnection.targetBlockId, rawConnection.targetPortId, rawConnection.id, offsetMap, portsRectMap, bendOffset, blockById)
+				};
+				const bbox = computeConnectionBBox(rawConnection, blockId => blockById.get(blockId) ?? null, routing);
+				return bbox === null ? null : {
+					...rawConnection,
+					...bbox
+				};
+			}).filter(connection => connection !== null);
+		}
+
+		// Real first-segment length of one connection end, resolved the same way drawing
+		// resolves it (connection-state.js:75-140): a many-connection port uses the per-
+		// connection firstSegmentSize (count * offset), a single-connection port uses the
+		// measured/retained value in portsRectMap ((portIndex + 1) * offset). When the port
+		// was never measured, fall back to a conservative estimate from its index in the
+		// model block's ports, so the bbox never underestimates a high-index port.
+		#endpointFirstSegmentSize(blockId, portId, connectionId, offsetMap, portsRectMap, offset, blockById) {
+			const portOffsets = offsetMap?.[blockId]?.[portId];
+			const hasManyConnection = Object.keys(portOffsets ?? {}).length > 1;
+			if (hasManyConnection) {
+				const size = portOffsets?.[connectionId]?.firstSegmentSize;
+				if (Number.isFinite(size)) {
+					return size;
+				}
+			}
+			const measured = portsRectMap?.[blockId]?.[portId]?.firstSegmentSize;
+			if (Number.isFinite(measured) && measured > 0) {
+				return measured;
+			}
+			return this.#estimateFirstSegmentSize(blockId, portId, offset, blockById);
+		}
+
+		// Conservative first-segment estimate for a never-measured port: (portIndex + 1) *
+		// offset, matching updatePortSegmentSizes (actions.js:508/514). Falls back to a single
+		// offset when the port is not found in the model block.
+		#estimateFirstSegmentSize(blockId, portId, offset, blockById) {
+			const step = Number.isFinite(offset) ? offset : 0;
+			const block = blockById.get(blockId);
+			const ports = ui_vue3.toValue(block)?.ports ?? [];
+			const index = ports.findIndex(port => (ui_vue3.toValue(port)?.id ?? port?.id) === portId);
+			return (index >= 0 ? index + 1 : 1) * step;
+		}
+
+		// Real second-segment length of one connection end, resolved the same way drawing
+		// resolves it (connection-state.js:126-128, 137-139): a many-connection port uses the
+		// measured secondSegmentSizeWithoutOffset plus bendOffset * secondSegmentOrder, a
+		// single-connection port uses the measured secondSegmentSize. When the port was never
+		// measured, fall back to a conservative upper bound from the model block's dimensions,
+		// so the bbox never underestimates the perpendicular bend excursion (~block size).
+		#endpointSecondSegmentSize(blockId, portId, connectionId, offsetMap, portsRectMap, bendOffset, blockById) {
+			const portRect = portsRectMap?.[blockId]?.[portId];
+			const portOffsets = offsetMap?.[blockId]?.[portId];
+			const hasManyConnection = Object.keys(portOffsets ?? {}).length > 1;
+			const step = Number.isFinite(bendOffset) ? bendOffset : 0;
+			if (hasManyConnection) {
+				const withoutOffset = portRect?.secondSegmentSizeWithoutOffset;
+				if (Number.isFinite(withoutOffset) && withoutOffset > 0) {
+					const order = portOffsets?.[connectionId]?.secondSegmentOrder ?? 0;
+					return withoutOffset + step * Math.max(order, 0);
+				}
+			} else {
+				const measured = portRect?.secondSegmentSize;
+				if (Number.isFinite(measured) && measured > 0) {
+					return measured;
+				}
+			}
+			return this.#estimateSecondSegmentSize(blockId, portId, connectionId, offsetMap, step, blockById);
+		}
+
+		// Conservative second-segment estimate for a never-measured port: the drawn value is
+		// blockDimension - portOffset + bendOffset * (order + 1) (actions.js:519-520), and
+		// portOffset >= 0, so max(blockWidth, blockHeight) + bendOffset * (order + 1) is a safe
+		// upper bound regardless of the port's (still unknown) side. Direction is safe — the
+		// padding only grows.
+		#estimateSecondSegmentSize(blockId, portId, connectionId, offsetMap, bendStep, blockById) {
+			const block = blockById.get(blockId);
+			const dimensions = ui_vue3.toValue(block)?.dimensions ?? {};
+			const width = Number.isFinite(dimensions.width) ? dimensions.width : 0;
+			const height = Number.isFinite(dimensions.height) ? dimensions.height : 0;
+			const order = offsetMap?.[blockId]?.[portId]?.[connectionId]?.secondSegmentOrder ?? 0;
+			return Math.max(width, height) + bendStep * (Math.max(order, 0) + 1);
+		}
+
+		// Largest secondSegmentOrder among the connection's two endpoints — a port carrying
+		// several connections fans each bend out by bendOffset * order (connection-state.js).
+		#connectionSecondSegmentOrder(connection, offsetMap) {
+			const {
+				id,
+				sourceBlockId,
+				sourcePortId,
+				targetBlockId,
+				targetPortId
+			} = connection;
+			const sourceOrder = offsetMap?.[sourceBlockId]?.[sourcePortId]?.[id]?.secondSegmentOrder ?? 0;
+			const targetOrder = offsetMap?.[targetBlockId]?.[targetPortId]?.[id]?.secondSegmentOrder ?? 0;
+			return Math.max(sourceOrder, targetOrder);
+		}
+
+		// Clears and reloads the connection index from the given blocks/connections. Shared
+		// by the coalesced current-model rebuild and the synchronous history-snapshot rebuild.
+		#rebuildConnectionIndex(connections, blocks) {
+			const blockById = this.#blockByIdMap(blocks);
+			const prepared = this.#buildConnectionItems(connections, blockById);
+			this.#connectionTree?.clear();
+			this.#connectionTree?.load(prepared);
+			this.#updateVisibleConnections();
+		}
+
+		// Rebuilds the whole connection index from the current model. Connection boxes
+		// derive from block positions, so a block move refreshes them here too; a full
+		// rebuild avoids RBush remove-by-navigation, which is unsafe for items whose
+		// geometry lives outside the item. Coalesced through a RAF so a drag (deep block
+		// watcher firing per mousemove) triggers at most one rebuild per frame. No-op while
+		// render optimization is disabled.
+		loadConnections() {
+			if (!(this.#state?.isRenderOptimizationAvailable ?? false)) {
+				return;
+			}
+			if (this.#loadConnectionsRafId !== null) {
+				return;
+			}
+			this.#loadConnectionsRafId = requestAnimationFrame(() => {
+				this.#loadConnectionsRafId = null;
+				this.#rebuildConnectionIndex(this.#state?.connections ?? [], this.#state?.blocks ?? []);
+			});
+		}
+
+		// Rebuilds the connection index from an explicit snapshot (blocks + connections),
+		// used by history undo/redo. On revert the props watcher does re-run loadConnections
+		// (the revert emits update:blocks/connections → props change), but only on the next
+		// flush; the history hook's clear() empties the index synchronously, so without an
+		// immediate rebuild it would stay empty for a frame while blocks are restored.
+		// Resolves endpoint boxes from the snapshot's own blocks (state refs may not yet
+		// reflect the snapshot at hook time). No-op while render optimization is disabled.
+		loadConnectionsFromSnapshot(connections, blocks) {
+			if (!(this.#state?.isRenderOptimizationAvailable ?? false)) {
+				return;
+			}
+
+			// Intentionally synchronous: closes the one-frame index gap after the history
+			// hook's clear(); must not be coalesced through a RAF.
+			this.#rebuildConnectionIndex(connections, blocks);
+		}
+		selectVisibleConnections() {
+			if (!(this.#state?.isRenderOptimizationAvailable ?? false)) {
+				return;
+			}
+			if (this.#selectVisibleConnectionsRafId !== null) {
+				return;
+			}
+			this.#selectVisibleConnectionsRafId = requestAnimationFrame(() => {
+				this.#selectVisibleConnectionsRafId = null;
+				this.#updateVisibleConnections();
+			});
+		}
+		#updateVisibleConnections() {
+			const {
+				transformX,
+				transformY,
+				zoom,
+				canvasWidth,
+				canvasHeight
+			} = this.#state;
+			this.visibleConnections.value = this.#connectionTree.search({
+				minX: ui_vue3.toValue(transformX),
+				minY: ui_vue3.toValue(transformY),
+				maxX: ui_vue3.toValue(transformX) + ui_vue3.toValue(canvasWidth) / ui_vue3.toValue(zoom),
+				maxY: ui_vue3.toValue(transformY) + ui_vue3.toValue(canvasHeight) / ui_vue3.toValue(zoom)
+			});
 		}
 		load(blocks) {
 			this.#tree?.load(ui_vue3.toRaw(ui_vue3.unref(blocks)));
@@ -2503,25 +3066,53 @@ this.BX = this.BX || {};
 		search(searchRect) {
 			return this.#tree.search(searchRect);
 		}
-		selectVisibleBlocks(throttleDelay = 50) {
-			if (this.#throttleTimerId === null) {
-				this.#throttleTimerId = setTimeout(() => {
-					const {
-						transformX,
-						transformY,
-						zoom,
-						canvasWidth,
-						canvasHeight
-					} = this.#state;
-					this.visibleBlocks.value = this.#tree.search({
-						minX: ui_vue3.toValue(transformX),
-						minY: ui_vue3.toValue(transformY),
-						maxX: ui_vue3.toValue(transformX) + ui_vue3.toValue(canvasWidth) / ui_vue3.toValue(zoom),
-						maxY: ui_vue3.toValue(transformY) + ui_vue3.toValue(canvasHeight) / ui_vue3.toValue(zoom)
-					});
-					this.#throttleTimerId = null;
-				}, throttleDelay);
+		selectVisibleBlocks() {
+			if (this.#selectVisibleBlocksRafId !== null) {
+				return;
 			}
+			this.#selectVisibleBlocksRafId = requestAnimationFrame(() => {
+				this.#selectVisibleBlocksRafId = null;
+				this.#updateVisibleBlocks();
+			});
+		}
+		#updateVisibleBlocks() {
+			const {
+				transformX,
+				transformY,
+				zoom,
+				canvasWidth,
+				canvasHeight
+			} = this.#state;
+			this.visibleBlocks.value = this.#withResizingBlock(this.#tree.search({
+				minX: ui_vue3.toValue(transformX),
+				minY: ui_vue3.toValue(transformY),
+				maxX: ui_vue3.toValue(transformX) + ui_vue3.toValue(canvasWidth) / ui_vue3.toValue(zoom),
+				maxY: ui_vue3.toValue(transformY) + ui_vue3.toValue(canvasHeight) / ui_vue3.toValue(zoom)
+			}));
+		}
+
+		// The index holds the pre-gesture box of a block being resized: its staged geometry
+		// reaches the model only on mouseup. Autoscroll can pan the camera past that box, and
+		// culling the block mid-gesture unmounts it, which tears the gesture down. Keep it in
+		// the visible set until the gesture ends and the index catches up. Every writer of
+		// visibleBlocks goes through here, not just the culling pass: clear() empties the set
+		// synchronously while the refill waits for a RAF, so an unretained block would unmount
+		// for a frame. Duplicates are ruled out by id, so it does not matter that the appended
+		// model block is not always the object the tree holds — insertBlock/updateBlock store
+		// a copy, only load() puts the model objects themselves into the index.
+		#withResizingBlock(blocks) {
+			if (!(this.#state?.isRenderOptimizationAvailable ?? false)) {
+				return blocks;
+			}
+			const resizingId = this.#state?.resizingBlock?.id ?? null;
+			if (resizingId === null || blocks.some(block => ui_vue3.toValue(block).id === resizingId)) {
+				return blocks;
+			}
+
+			// A single block is looked up here on every visibility pass, so it goes without the
+			// intermediate Map: building one would be O(N) allocations per frame.
+			const resizingBlock = ui_vue3.toValue(this.#state?.blocks ?? []).find(block => ui_vue3.toValue(block).id === resizingId);
+			return resizingBlock === undefined ? blocks : [...blocks, ui_vue3.toRaw(ui_vue3.unref(resizingBlock))];
 		}
 		updateBlock(oldBlock, newBlock) {
 			this.removeBlock(oldBlock);
@@ -2546,10 +3137,22 @@ this.BX = this.BX || {};
 			this.selectVisibleBlocks();
 		}
 		clear() {
+			if (this.#selectVisibleBlocksRafId !== null) {
+				cancelAnimationFrame(this.#selectVisibleBlocksRafId);
+				this.#selectVisibleBlocksRafId = null;
+			}
+			if (this.#selectVisibleConnectionsRafId !== null) {
+				cancelAnimationFrame(this.#selectVisibleConnectionsRafId);
+				this.#selectVisibleConnectionsRafId = null;
+			}
+			if (this.#loadConnectionsRafId !== null) {
+				cancelAnimationFrame(this.#loadConnectionsRafId);
+				this.#loadConnectionsRafId = null;
+			}
 			this.#tree?.clear();
-			this.visibleBlocks.value = [];
-			clearTimeout(this.#throttleTimerId);
-			this.#throttleTimerId = null;
+			this.visibleBlocks.value = this.#withResizingBlock([]);
+			this.#connectionTree?.clear();
+			this.visibleConnections.value = [];
 		}
 	}
 
@@ -2936,6 +3539,229 @@ this.BX = this.BX || {};
 		}
 	}
 
+	// Merge registered block ports with opt-in virtual (placeholder) ports so both
+	// participate as snap targets for a new connection. Virtual ports win on id
+	// collision: a materializable placeholder must stay droppable even if a stale
+	// real port with the same id still lingers in the diagram.
+	function buildSnapCandidatePorts(visiblePorts, virtualPortsMap) {
+		const merged = new Map();
+		for (const [blockId, ports] of visiblePorts.entries()) {
+			merged.set(blockId, new Map(ports));
+		}
+		for (const [blockId, entries] of virtualPortsMap.entries()) {
+			if (!merged.has(blockId)) {
+				merged.set(blockId, new Map());
+			}
+			for (const [portId, entry] of entries.entries()) {
+				merged.get(blockId).set(portId, entry.port);
+			}
+		}
+		return merged;
+	}
+
+	// Резервный таймаут (мс) на один шаг анимации. Должен быть заметно больше
+	// длительности видимого перехода (opacity 0.7s в *-queue-transition.css), чтобы
+	// таймер никогда не соперничал с экранным переходом: он срабатывает, только
+	// когда продвигающего перехода не будет вовсе (отсечение блоков вне экрана,
+	// добавление/удаление без изменений).
+	const ANIMATION_STEP_FALLBACK_MS = 1200;
+	/**
+	 * Управляет продвижением очереди анимации так, чтобы каждый yield-шаг
+	 * продвигался РОВНО ОДИН РАЗ — тем, что наступит первым: совпавшим экранным
+	 * переходом или резервным таймером; проигравший игнорируется.
+	 *
+	 * Чистая логика (без Vue и DOM): таймеры инъектируются, поэтому класс
+	 * тестируется с поддельными часами. Сопоставление элемента с текущим шагом (какой
+	 * переход относится к текущему шагу) остаётся в компонентах переходов — этот
+	 * контроллер лишь обеспечивает инвариант «одно продвижение на шаг» через
+	 * монотонный токен шага.
+	 */
+	class AnimationStepController {
+		#token = 0;
+		#settledToken = 0;
+		#timerId = null;
+		#fallbackMs;
+		#onAdvance;
+		#setTimeoutFn;
+		#clearTimeoutFn;
+		constructor(options = {}) {
+			const {
+				fallbackMs = ANIMATION_STEP_FALLBACK_MS,
+				onAdvance = null,
+				// Таймеры по умолчанию связываем с глобальным объектом: нативные
+				// setTimeout/clearTimeout требуют this === window, иначе браузер бросает
+				// «Illegal invocation» при вызове как метода инстанса. Инъекция таймеров
+				// для тестов (sinon) остаётся приоритетной и перекрывает значение по умолчанию.
+				setTimeoutFn = globalThis.setTimeout.bind(globalThis),
+				clearTimeoutFn = globalThis.clearTimeout.bind(globalThis)
+			} = options;
+			this.#fallbackMs = fallbackMs;
+			this.#onAdvance = onAdvance;
+			this.#setTimeoutFn = setTimeoutFn;
+			this.#clearTimeoutFn = clearTimeoutFn;
+		}
+		setAdvanceHandler(onAdvance) {
+			this.#onAdvance = onAdvance;
+		}
+		get currentToken() {
+			return this.#token;
+		}
+
+		/**
+		 * Открывает новый шаг: увеличивает токен и вооружает резервный таймер. Таймер
+		 * от предыдущего незавершённого шага снимается. Возвращает токен нового шага.
+		 */
+		openStep() {
+			this.#clearTimer();
+			this.#token += 1;
+			const token = this.#token;
+			this.#timerId = this.#setTimeoutFn(() => {
+				this.#settle(token);
+			}, this.#fallbackMs);
+			return token;
+		}
+
+		/**
+		 * Запрашивает продвижение для указанного токена шага (вызывается совпавшим
+		 * переходом). Продвигает, только если токен всё ещё соответствует текущему
+		 * незавершённому шагу; иначе запрос игнорируется. Возвращает, произошло ли
+		 * продвижение.
+		 */
+		settle(token) {
+			return this.#settle(token);
+		}
+		#settle(token) {
+			if (token !== this.#token) {
+				// Устаревший токен: относится к уже сменённому шагу.
+				return false;
+			}
+			if (this.#settledToken >= token) {
+				// Этот шаг уже был продвинут (гонка таймера и перехода).
+				return false;
+			}
+			this.#settledToken = token;
+			this.#clearTimer();
+			this.#onAdvance?.();
+			return true;
+		}
+		#clearTimer() {
+			if (this.#timerId !== null) {
+				this.#clearTimeoutFn(this.#timerId);
+				this.#timerId = null;
+			}
+		}
+		stop() {
+			this.#clearTimer();
+			this.#token = 0;
+			this.#settledToken = 0;
+		}
+	}
+
+	// Чистая проверка: соответствует ли DOM-элемент завершившегося перехода текущему
+	// элементу очереди. Точное сопоставление по data-id (MoveableBlock и Connection
+	// кладут его на корень своего элемента). Вынесено из *-queue-transition, чтобы
+	// логику можно было покрыть unit-тестами без Vue и DOM.
+	//
+	// Правила:
+	//  - item отсутствует → false (переход относится к уже завершённой очереди);
+	//  - у элемента нет data-id → true (грубая деградация к тип-фильтру и резервному
+	//    таймеру контроллера, сохраняем прежнее поведение);
+	//  - иначе сравниваем строковые представления data-id и item.id.
+	function matchesTransitionEl(el, item) {
+		if (!item) {
+			return false;
+		}
+		const elId = el?.getAttribute?.('data-id');
+		if (elId === null || elId === undefined) {
+			return true;
+		}
+		return String(elId) === String(item.id);
+	}
+
+	function promiseWithResolvers() {
+		let resolve = null;
+		let reject = null;
+		const promise = new Promise((res, rej) => {
+			resolve = res;
+			reject = rej;
+		});
+		return {
+			promise,
+			resolve,
+			reject
+		};
+	}
+
+	const TRANSFORM_LAYOUT_SELECTOR = '.ui-block-diagram-canvas-transform__transform';
+	function getCanvasRect(element) {
+		const layout = element?.closest(TRANSFORM_LAYOUT_SELECTOR);
+		if (!layout) {
+			return null;
+		}
+		const layoutRect = layout.getBoundingClientRect();
+		const elementRect = element.getBoundingClientRect();
+		const {
+			transform
+		} = getComputedStyle(layout);
+		const scale = transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
+		return {
+			x: (elementRect.x - layoutRect.x) / scale,
+			y: (elementRect.y - layoutRect.y) / scale,
+			width: elementRect.width / scale,
+			height: elementRect.height / scale
+		};
+	}
+
+	/**
+	 * ALG-01: retain a node's measured geometry when its port/block unmounts only
+	 * while render optimization culls the node out of the viewport yet it stays in
+	 * the model. Any other unmount is a real removal and its geometry must be cleared.
+	 */
+	function shouldRetainGeometry(isRenderOptimizationAvailable, blockIdsInModel, blockId) {
+		return isRenderOptimizationAvailable === true && blockIdsInModel.has(blockId);
+	}
+
+	/**
+	 * ALG-01 (port level): retain a port's measured geometry only while the block stays
+	 * in the model AND the port itself is still present in that block's ports. Culling
+	 * unmounts an offscreen node but keeps its ports in the model — retain. Deleting a
+	 * single port (setPorts without it) drops it from the model — clear, even though the
+	 * block remains, so no connection is drawn to a port that no longer exists.
+	 */
+	function shouldRetainPortGeometry(isRenderOptimizationAvailable, blockIdsInModel, blockId, blockPortIdsInModel, portId) {
+		return shouldRetainGeometry(isRenderOptimizationAvailable, blockIdsInModel, blockId) && blockPortIdsInModel.has(portId);
+	}
+
+	/**
+	 * Port ids a block currently exposes in the LIVE model, read through getBlockById
+	 * rather than a captured prop. An immutable setPorts swaps the block object, so an
+	 * unmounting port that closed over the old block would still see the dropped port and
+	 * wrongly retain its geometry; resolving the block from the current model instead makes
+	 * the removed port absent here — so retention clears it. A block removed entirely yields
+	 * an empty set (getBlockById returns null).
+	 */
+	function collectModelPortIds(getBlockById, blockId) {
+		const block = getBlockById(blockId);
+		const ports = ui_vue3.toValue(block?.ports) ?? [];
+		return new Set(ports.map(port => ui_vue3.toValue(port)?.id));
+	}
+
+	// Chrome on Windows hands the custom drag image to the OS as a bitmap and degrades it into a blurred
+	// blob once its longer side grows too large; the blur depends on the longer side only, not on the area.
+	// DRAG_IMAGE_SIDE_LIMIT is not a measured-safe side (260 already blurred in the tests): it only marks
+	// where previews that already worked are left untouched, so scaling applies to clearly oversized nodes only.
+	// DRAG_IMAGE_TARGET_SIDE is the side measured as still sharp; a preview above the limit is zoomed down
+	// so its longer side becomes the target.
+	const DRAG_IMAGE_SIDE_LIMIT = 260;
+	const DRAG_IMAGE_TARGET_SIDE = 240;
+	function resolveDragImageScale(width, height) {
+		const maxSide = Math.max(width, height);
+		if (!Number.isFinite(maxSide) || maxSide <= DRAG_IMAGE_SIDE_LIMIT) {
+			return 1;
+		}
+		return DRAG_IMAGE_TARGET_SIDE / maxSide;
+	}
+
 	const isRenderOptimizationAvailable = main_core.Extension.getSettings('ui.block-diagram').get('isRenderOptimizationAvailable');
 	const RENDER_OPTIMIZATION = {
 		enabled: 'Y'
@@ -2950,9 +3776,9 @@ this.BX = this.BX || {};
 			cursorType: 'default',
 			isResizing: false,
 			isDisabled: false,
-			waitAllBlocksMounted: Promise.withResolvers(),
+			waitAllBlocksMounted: promiseWithResolvers(),
 			waitedBlockIds: new Set(),
-			waitAllPortsMounted: Promise.withResolvers(),
+			waitAllPortsMounted: promiseWithResolvers(),
 			waitedBlockPortsIds: new Set(),
 			isRunUpdateBlocksCommand: false,
 			blocks: [],
@@ -2967,6 +3793,7 @@ this.BX = this.BX || {};
 			portsRectMap: {},
 			portsValidationsFnMap: new Map(),
 			validPortsMap: new Map(),
+			virtualPortsMap: ui_vue3.markRaw(new Map()),
 			newConnection: null,
 			movingBlockId: null,
 			resizingBlock: null,
@@ -3014,15 +3841,15 @@ this.BX = this.BX || {};
 				y: 0
 			},
 			isKeyboardInitialized: false,
-			isRenderOptimizationAvailable: isRenderOptimizationAvailable === RENDER_OPTIMIZATION.enabled,
-			waitForTransformEnd: null
+			isRenderOptimizationAvailable: isRenderOptimizationAvailable === RENDER_OPTIMIZATION.enabled
 		};
 	}
 
 	function useInstances(ctx) {
 		return {
 			portsNearest: new PortsNearest(ctx),
-			blockIntersections: new BlockIntersections(ctx)
+			blockIntersections: new BlockIntersections(ctx),
+			animationStep: new AnimationStepController()
 		};
 	}
 
@@ -3105,142 +3932,6 @@ this.BX = this.BX || {};
 		};
 	}
 
-	// eslint-disable-next-line max-lines-per-function
-	function useHistory(options = {}) {
-		const commonSnapshotHandler = newState => {
-			return ui_vue3.markRaw({
-				blocks: ui_vue3.markRaw(JSON.parse(JSON.stringify(newState.blocks))),
-				connections: ui_vue3.markRaw(JSON.parse(JSON.stringify(newState.connections)))
-			});
-		};
-		const commonRevertHandler = snapshot => {
-			hooks.changedBlocks.trigger(commandReplace(snapshot.blocks));
-			hooks.changedConnections.trigger(commandReplace(snapshot.connections));
-		};
-		const commonEmptyHistorySnapshot = {
-			blocks: [],
-			connections: []
-		};
-		const instance = useBlockDiagram();
-		const {
-			headSnapshot,
-			tailSnapshot,
-			currentSnapshot,
-			maxCountSnapshots,
-			hooks,
-			snapshotHandler,
-			revertHandler,
-			setHistoryHandlers,
-			historyCurrentState
-		} = instance;
-		const {
-			snapshotHandler: newSnapshotHandler = null,
-			revertHandler: newRevertHandler = null,
-			emptyHistorySnapshot = commonEmptyHistorySnapshot,
-			maxCount
-		} = options;
-		setHandlers({
-			});
-		maxCountSnapshots.value = maxCount || ui_vue3.toValue(maxCountSnapshots);
-		const hasNext = ui_vue3.computed(() => ui_vue3.toValue(currentSnapshot) && ui_vue3.toValue(currentSnapshot).next !== null);
-		const hasPrev = ui_vue3.computed(() => ui_vue3.toValue(currentSnapshot) && ui_vue3.toValue(currentSnapshot).prev !== null);
-		function setHandlers(newHandlerOptions) {
-			const handlerOptions = {
-				snapshotHandler: newHandlerOptions.snapshotHandler ?? ui_vue3.toValue(snapshotHandler) ?? commonSnapshotHandler,
-				revertHandler: newHandlerOptions.revertHandler ?? ui_vue3.toValue(revertHandler) ?? commonRevertHandler
-			};
-			setHistoryHandlers(handlerOptions);
-		}
-		function getCountSnapshots() {
-			let count = 0;
-			let current = ui_vue3.toValue(headSnapshot);
-			while (current) {
-				current = current.next;
-				count += 1;
-			}
-			return count;
-		}
-		function makeSnapshot(options = {}) {
-			const {
-				snapshotHandler: newSnapshotHandler = null,
-				revertHandler: newRevertHandler = null,
-				emptySnapshot: newEmptySnapshot = null
-			} = options;
-			const snapshotHistoryHandler = newSnapshotHandler || ui_vue3.toValue(snapshotHandler);
-			const revertHistoryHandler = newRevertHandler || ui_vue3.toValue(revertHandler);
-			const emptySnapshot = newEmptySnapshot || emptyHistorySnapshot;
-			const newSnapshot = ui_vue3.markRaw({
-				snapshot: snapshotHistoryHandler(ui_vue3.toValue(historyCurrentState)),
-				revertHandler: revertHistoryHandler,
-				emptySnapshot,
-				next: null,
-				prev: tailSnapshot.value
-			});
-			if (ui_vue3.toValue(currentSnapshot) && ui_vue3.toValue(currentSnapshot)?.next !== null) {
-				currentSnapshot.value.next = newSnapshot;
-				newSnapshot.prev = currentSnapshot.value;
-				tailSnapshot.value.prev = null;
-				tailSnapshot.value.next = null;
-				tailSnapshot.value = newSnapshot;
-			} else if (ui_vue3.toValue(headSnapshot) === null) {
-				headSnapshot.value = newSnapshot;
-				tailSnapshot.value = newSnapshot;
-			} else {
-				tailSnapshot.value.next = newSnapshot;
-				tailSnapshot.value = newSnapshot;
-			}
-			currentSnapshot.value = newSnapshot;
-			if (getCountSnapshots() <= ui_vue3.toValue(maxCountSnapshots) + 1) {
-				return;
-			}
-			const firstSnapshot = headSnapshot.value;
-			headSnapshot.value = firstSnapshot.next;
-			headSnapshot.value.prev = null;
-			firstSnapshot.next = null;
-		}
-		async function revertState({
-			revertHandler,
-			snapshot,
-			emptySnapshot
-		}) {
-			revertHandler(emptySnapshot);
-			await ui_vue3.nextTick();
-			revertHandler(snapshot);
-		}
-		async function next() {
-			if (ui_vue3.toValue(currentSnapshot) === null || ui_vue3.toValue(currentSnapshot).next === null) {
-				return;
-			}
-			await revertState(ui_vue3.toValue(currentSnapshot).next);
-			currentSnapshot.value = ui_vue3.toValue(currentSnapshot).next;
-			hooks.historyNext.trigger(currentSnapshot.value);
-		}
-		async function prev() {
-			if (ui_vue3.toValue(currentSnapshot) === null || ui_vue3.toValue(currentSnapshot).prev === null) {
-				return;
-			}
-			await revertState(ui_vue3.toValue(currentSnapshot).prev);
-			currentSnapshot.value = ui_vue3.toValue(currentSnapshot).prev;
-			hooks.historyPrev.trigger(currentSnapshot.value);
-		}
-		function clear() {
-			headSnapshot.value = null;
-			tailSnapshot.value = null;
-			currentSnapshot.value = null;
-		}
-		return {
-			hasNext,
-			hasPrev,
-			setHandlers,
-			makeSnapshot: () => ui_vue3.nextTick(() => makeSnapshot()),
-			next,
-			prev,
-			clear,
-			commonSnapshotHandler,
-			commonRevertHandler
-		};
-	}
-
 	/* eslint-disable no-param-reassign */
 	// eslint-disable-next-line max-lines-per-function
 	function useActions({
@@ -3258,7 +3949,7 @@ this.BX = this.BX || {};
 		function setUnmountedBlocks(newBlocks, oldBlocks = []) {
 			const oldBlockIdsMap = new Set(oldBlocks.map(block => block.id));
 			const arrWaitedBlockIds = newBlocks.filter(block => !oldBlockIdsMap.has(block.id)).map(block => block.id);
-			state.waitAllBlocksMounted = Promise.withResolvers();
+			state.waitAllBlocksMounted = promiseWithResolvers();
 			state.waitedBlockIds = new Set(arrWaitedBlockIds);
 		}
 		function blockMounted(blockId) {
@@ -3278,7 +3969,7 @@ this.BX = this.BX || {};
 			}, new Set());
 			const arrNewBlockPortIds = newBlocks.flatMap(block => block.ports.map(port => `${block.id}_${port.id}`)).filter(blockPortId => !oldBlockPortsIds.has(blockPortId));
 			state.waitedBlockPortsIds = new Set(arrNewBlockPortIds);
-			state.waitAllPortsMounted = Promise.withResolvers();
+			state.waitAllPortsMounted = promiseWithResolvers();
 		}
 		function portMounted(blockId, portId) {
 			const {
@@ -3375,8 +4066,7 @@ this.BX = this.BX || {};
 			}
 		};
 		const deleteConnectionById = connectionId => {
-			const connections = state.connections.filter(connection => connection.id !== connectionId);
-			hooks.changedConnections.trigger(commandReplace(connections));
+			hooks.changedConnections.trigger(commandDeleteById(connectionId));
 			hooks.deleteConnection.trigger(connectionId);
 		};
 		const deleteConnectionByBlockIdAndPortId = (blockId, portId) => {
@@ -3384,8 +4074,9 @@ this.BX = this.BX || {};
 			if (!block) {
 				return;
 			}
-			const portIdMap = new Set([...(block.ports?.input ?? []), ...(block.ports?.output ?? [])].map(port => port.id));
-			const newConnections = state.connections.filter(connection => {
+			const ports = main_core.Type.isArray(block.ports) ? block.ports : [];
+			const portIdMap = new Set(ports.map(port => port.id));
+			const removeConnectionIds = state.connections.filter(connection => {
 				const {
 					sourceBlockId,
 					sourcePortId,
@@ -3394,18 +4085,24 @@ this.BX = this.BX || {};
 				} = connection;
 				const isSource = sourceBlockId === blockId && portIdMap.has(sourcePortId);
 				const isTarget = targetBlockId === blockId && portIdMap.has(targetPortId);
-				return !isSource && !isTarget;
-			});
-			hooks.changedConnections.trigger(commandReplace(newConnections));
+				return isSource || isTarget;
+			}).map(connection => connection.id);
+			if (removeConnectionIds.length === 0) {
+				return;
+			}
+			hooks.changedConnections.trigger(commandDeleteByIds(removeConnectionIds));
 		};
 		const deleteBlockById = blockId => {
-			const blockIndex = state.blocks.findIndex(block => block.id === blockId);
-			if (blockIndex === -1) {
+			const block = state.blocks.find(stateBlock => stateBlock.id === blockId);
+			if (!block) {
 				return;
 			}
 			deleteConnectionByBlockIdAndPortId(blockId);
-			hooks.changedBlocks.trigger(commandDeleteByIndex(blockIndex));
-			hooks.deleteBlock.trigger(state.blocks[blockIndex]);
+			hooks.changedBlocks.trigger(commandDeleteById(blockId));
+			hooks.deleteBlock.trigger(block);
+		};
+		const getBlockById = blockId => {
+			return state.blocks.find(block => block.id === blockId) ?? null;
 		};
 		const addBlock = block => {
 			setUnmountedPorts([block]);
@@ -3423,8 +4120,8 @@ this.BX = this.BX || {};
 			deleteBlockById(ui_vue3.toValue(block).id);
 		};
 		const deleteBlocks = blocks => {
-			const deleteBlockMapIds = new Set(ui_vue3.toValue(blocks).map(block => block.id));
-			hooks.changedBlocks.trigger(commandReplace(state.blocks.filter(block => !deleteBlockMapIds.has(block.id))));
+			const ids = ui_vue3.toValue(blocks).map(block => block.id);
+			hooks.changedBlocks.trigger(commandDeleteByIds(ids));
 			hooks.deleteBlocks.trigger(blocks);
 		};
 		const addBlocksAndConnections = (newBlocks, newConnections) => {
@@ -3472,6 +4169,22 @@ this.BX = this.BX || {};
 				...rect
 			};
 		};
+
+		// Release geometry retained under culling. The only path that frees a retained
+		// node's coordinates when it leaves the model without producing an unmount.
+		const purgeBlockGeometry = blockId => {
+			delete state.portsRectMap[blockId];
+			delete state.blocksRectMap[blockId];
+		};
+		const purgeBlockGeometryExcept = keepBlockIds => {
+			const keep = new Set(ui_vue3.toValue(keepBlockIds));
+			const trackedIds = new Set([...Object.keys(state.blocksRectMap), ...Object.keys(state.portsRectMap)]);
+			trackedIds.forEach(blockId => {
+				if (!keep.has(blockId)) {
+					purgeBlockGeometry(blockId);
+				}
+			});
+		};
 		const setHistoryHandlers = ({
 			snapshotHandler: newSnapshotHandler = null,
 			revertHandler: newRevertHandler = null
@@ -3490,37 +4203,25 @@ this.BX = this.BX || {};
 			const {
 				blockElMap,
 				blocksRectMap,
-				zoom,
-				transformX,
-				transformY,
-				blockDiagramLeft,
-				blockDiagramTop,
 				blocks
 			} = state;
-			const {
-				x: newX = 0,
-				y: newY = 0,
-				width: newWidth = 0,
-				height: newHeight = 0
-			} = ui_vue3.toValue(blockElMap).get(ui_vue3.toValue(blockId))?.getBoundingClientRect() ?? {};
-			const x = newX / ui_vue3.toValue(zoom) + ui_vue3.toValue(transformX) - ui_vue3.toValue(blockDiagramLeft) / ui_vue3.toValue(zoom);
-			const y = newY / ui_vue3.toValue(zoom) + ui_vue3.toValue(transformY) - ui_vue3.toValue(blockDiagramTop) / ui_vue3.toValue(zoom);
+			const rect = getCanvasRect(ui_vue3.toValue(blockElMap).get(ui_vue3.toValue(blockId)));
+			if (!rect) {
+				return;
+			}
 			blocksRectMap[ui_vue3.toValue(blockId)] = {
-				x,
-				y,
-				width: newWidth,
-				height: newHeight
+				...rect
 			};
 			const block = ui_vue3.toValue(blocks).find(b => b.id === ui_vue3.toValue(blockId));
 			updateBlock({
 				...ui_vue3.toValue(block),
 				position: {
-					x,
-					y
+					x: rect.x,
+					y: rect.y
 				},
 				dimensions: {
-					width: newWidth / zoom,
-					height: newHeight / zoom
+					width: rect.width,
+					height: rect.height
 				}
 			});
 		};
@@ -3532,28 +4233,21 @@ this.BX = this.BX || {};
 		const updatePortRect = (blockId, portId) => {
 			const {
 				portsElMap,
-				portsRectMap,
-				blockDiagramLeft,
-				blockDiagramTop,
-				zoom,
-				transformX,
-				transformY
+				portsRectMap
 			} = state;
 			const hasBlock = ui_vue3.toValue(portsElMap).has(blockId);
 			const hasPort = hasBlock && ui_vue3.toValue(portsElMap).get(blockId).has(portId);
 			if (!hasBlock || !hasPort) {
 				return;
 			}
-			const {
-				x = 0,
-				y = 0,
-				width = 0,
-				height = 0
-			} = portsElMap.get(blockId)?.get(portId)?.getBoundingClientRect() ?? {};
-			portsRectMap[blockId][portId].x = x / zoom + ui_vue3.toValue(transformX) - ui_vue3.toValue(blockDiagramLeft) / zoom;
-			portsRectMap[blockId][portId].y = y / zoom + ui_vue3.toValue(transformY) - ui_vue3.toValue(blockDiagramTop) / zoom;
-			portsRectMap[blockId][portId].width = width / zoom;
-			portsRectMap[blockId][portId].height = height / zoom;
+			const rect = getCanvasRect(portsElMap.get(blockId)?.get(portId));
+			if (!rect) {
+				return;
+			}
+			portsRectMap[blockId][portId].x = rect.x;
+			portsRectMap[blockId][portId].y = rect.y;
+			portsRectMap[blockId][portId].width = rect.width;
+			portsRectMap[blockId][portId].height = rect.height;
 		};
 		const updatePortSegmentSizes = (blockId, portId, order) => {
 			const {
@@ -3631,6 +4325,7 @@ this.BX = this.BX || {};
 			addConnection,
 			addConnections,
 			deleteConnectionById,
+			getBlockById,
 			addBlock,
 			addBlocks,
 			deleteBlock,
@@ -3644,6 +4339,8 @@ this.BX = this.BX || {};
 			resetMovingBlock,
 			setHistoryHandlers,
 			setPortOffsetByBlockId,
+			purgeBlockGeometry,
+			purgeBlockGeometryExcept,
 			updatePort,
 			updatePortRect,
 			updateBlockRectById,
@@ -3689,6 +4386,9 @@ this.BX = this.BX || {};
 		const connectionGroupNames = ui_vue3.computed(() => {
 			return Object.keys(ui_vue3.toValue(groupedConnections));
 		});
+		const blockIdsInModel = ui_vue3.computed(() => {
+			return new Set(state.blocks.map(block => block.id));
+		});
 		const isAnimate = ui_vue3.computed(() => {
 			return state.animationQueue !== null;
 		});
@@ -3700,6 +4400,7 @@ this.BX = this.BX || {};
 			canvasId,
 			groupedConnections,
 			connectionGroupNames,
+			blockIdsInModel,
 			isAnimate,
 			isDisabledBlockDiagram,
 			isMakeNewConnection
@@ -3879,6 +4580,173 @@ this.BX = this.BX || {};
 	}
 
 	// eslint-disable-next-line max-lines-per-function
+	function useHistory(options = {}) {
+		const commonSnapshotHandler = newState => {
+			return ui_vue3.markRaw({
+				blocks: ui_vue3.markRaw(JSON.parse(JSON.stringify(newState.blocks))),
+				connections: ui_vue3.markRaw(JSON.parse(JSON.stringify(newState.connections)))
+			});
+		};
+		const commonRevertHandler = snapshot => {
+			hooks.changedBlocks.trigger(commandReplace(snapshot.blocks));
+			hooks.changedConnections.trigger(commandReplace(snapshot.connections));
+		};
+		const commonEmptyHistorySnapshot = {
+			blocks: [],
+			connections: []
+		};
+		const instance = useBlockDiagram();
+		const {
+			headSnapshot,
+			tailSnapshot,
+			currentSnapshot,
+			maxCountSnapshots,
+			hooks,
+			snapshotHandler,
+			revertHandler,
+			setHistoryHandlers,
+			historyCurrentState
+		} = instance;
+		const {
+			snapshotHandler: newSnapshotHandler = null,
+			revertHandler: newRevertHandler = null,
+			emptyHistorySnapshot = commonEmptyHistorySnapshot,
+			maxCount
+		} = options;
+		setHandlers({
+			});
+		maxCountSnapshots.value = maxCount || ui_vue3.toValue(maxCountSnapshots);
+		const hasNext = ui_vue3.computed(() => ui_vue3.toValue(currentSnapshot) && ui_vue3.toValue(currentSnapshot).next !== null);
+		const hasPrev = ui_vue3.computed(() => ui_vue3.toValue(currentSnapshot) && ui_vue3.toValue(currentSnapshot).prev !== null);
+		function setHandlers(newHandlerOptions) {
+			const handlerOptions = {
+				snapshotHandler: newHandlerOptions.snapshotHandler ?? ui_vue3.toValue(snapshotHandler) ?? commonSnapshotHandler,
+				revertHandler: newHandlerOptions.revertHandler ?? ui_vue3.toValue(revertHandler) ?? commonRevertHandler
+			};
+			setHistoryHandlers(handlerOptions);
+		}
+		function getCountSnapshots() {
+			let count = 0;
+			let current = ui_vue3.toValue(headSnapshot);
+			while (current) {
+				current = current.next;
+				count += 1;
+			}
+			return count;
+		}
+		let serializedSnapshot = null;
+		let serializedSnapshotSource = null;
+
+		// Serialized form of the current snapshot, cached by snapshot reference so a burst
+		// of makeSnapshot calls (see dedup below) reuses the string instead of re-stringifying
+		// the whole graph each time. Reference change (new snapshot, undo/redo, clear) invalidates it.
+		function getSerializedCurrentSnapshot() {
+			const current = ui_vue3.toValue(currentSnapshot);
+			const snapshot = current?.snapshot ?? null;
+			if (snapshot === null) {
+				serializedSnapshotSource = null;
+				serializedSnapshot = null;
+				return null;
+			}
+			if (current !== serializedSnapshotSource) {
+				serializedSnapshotSource = current;
+				serializedSnapshot = JSON.stringify(snapshot);
+			}
+			return serializedSnapshot;
+		}
+		function makeSnapshot(options = {}) {
+			const {
+				snapshotHandler: newSnapshotHandler = null,
+				revertHandler: newRevertHandler = null,
+				emptySnapshot: newEmptySnapshot = null
+			} = options;
+			const snapshotHistoryHandler = newSnapshotHandler || ui_vue3.toValue(snapshotHandler);
+			const revertHistoryHandler = newRevertHandler || ui_vue3.toValue(revertHandler);
+			const emptySnapshot = newEmptySnapshot || emptyHistorySnapshot;
+			const nextSnapshotState = snapshotHistoryHandler(ui_vue3.toValue(historyCurrentState));
+			const nextSerializedState = JSON.stringify(nextSnapshotState);
+
+			// Skip the history step when the serialized new state equals the current snapshot.
+			// A single user action can trigger several hooks (endDragBlock/addBlock/deleteBlock/...),
+			// each scheduling makeSnapshot; deferred to nextTick they all read the same final state
+			// and would otherwise create identical snapshots that surface as dead empty undo steps.
+			const currentSerializedState = getSerializedCurrentSnapshot();
+			if (currentSerializedState !== null && nextSerializedState === currentSerializedState) {
+				return;
+			}
+			const newSnapshot = ui_vue3.markRaw({
+				snapshot: nextSnapshotState,
+				revertHandler: revertHistoryHandler,
+				emptySnapshot,
+				next: null,
+				prev: tailSnapshot.value
+			});
+			if (ui_vue3.toValue(currentSnapshot) && ui_vue3.toValue(currentSnapshot)?.next !== null) {
+				currentSnapshot.value.next = newSnapshot;
+				newSnapshot.prev = currentSnapshot.value;
+				tailSnapshot.value.prev = null;
+				tailSnapshot.value.next = null;
+				tailSnapshot.value = newSnapshot;
+			} else if (ui_vue3.toValue(headSnapshot) === null) {
+				headSnapshot.value = newSnapshot;
+				tailSnapshot.value = newSnapshot;
+			} else {
+				tailSnapshot.value.next = newSnapshot;
+				tailSnapshot.value = newSnapshot;
+			}
+			currentSnapshot.value = newSnapshot;
+			if (getCountSnapshots() <= ui_vue3.toValue(maxCountSnapshots) + 1) {
+				return;
+			}
+			const firstSnapshot = headSnapshot.value;
+			headSnapshot.value = firstSnapshot.next;
+			headSnapshot.value.prev = null;
+			firstSnapshot.next = null;
+		}
+		async function revertState({
+			revertHandler,
+			snapshot,
+			emptySnapshot
+		}) {
+			revertHandler(emptySnapshot);
+			await ui_vue3.nextTick();
+			revertHandler(snapshot);
+		}
+		async function next() {
+			if (ui_vue3.toValue(currentSnapshot) === null || ui_vue3.toValue(currentSnapshot).next === null) {
+				return;
+			}
+			await revertState(ui_vue3.toValue(currentSnapshot).next);
+			currentSnapshot.value = ui_vue3.toValue(currentSnapshot).next;
+			hooks.historyNext.trigger(currentSnapshot.value);
+		}
+		async function prev() {
+			if (ui_vue3.toValue(currentSnapshot) === null || ui_vue3.toValue(currentSnapshot).prev === null) {
+				return;
+			}
+			await revertState(ui_vue3.toValue(currentSnapshot).prev);
+			currentSnapshot.value = ui_vue3.toValue(currentSnapshot).prev;
+			hooks.historyPrev.trigger(currentSnapshot.value);
+		}
+		function clear() {
+			headSnapshot.value = null;
+			tailSnapshot.value = null;
+			currentSnapshot.value = null;
+		}
+		return {
+			hasNext,
+			hasPrev,
+			setHandlers,
+			makeSnapshot: () => ui_vue3.nextTick(() => makeSnapshot()),
+			next,
+			prev,
+			clear,
+			commonSnapshotHandler,
+			commonRevertHandler
+		};
+	}
+
+	// eslint-disable-next-line max-lines-per-function
 	function useNewConnection(options) {
 		const {
 			isDisabledBlockDiagram,
@@ -3886,6 +4754,7 @@ this.BX = this.BX || {};
 			portsRectMap,
 			portsValidationsFnMap,
 			validPortsMap,
+			virtualPortsMap,
 			addConnection,
 			portsNearest,
 			blockIntersections,
@@ -3895,7 +4764,8 @@ this.BX = this.BX || {};
 			block,
 			port,
 			position,
-			normalyzeConnectionFn = null
+			normalyzeConnectionFn = null,
+			isVirtual = false
 		} = options;
 		const isSourcePort = ui_vue3.ref(false);
 		const isTargetPort = ui_vue3.computed(() => {
@@ -3921,7 +4791,11 @@ this.BX = this.BX || {};
 			const filteredPortsMap = new Map();
 			for (const [blockId, ports] of ui_vue3.toValue(portsMap).entries()) {
 				for (const [portId, targetPort] of ports.entries()) {
-					const rules = ui_vue3.toValue(portsValidationsFnMap).get(blockId).get(portId);
+					// Invariant: every snap candidate (real or virtual) must register a
+					// validation fn on mount (usePortState.addValidationFn), otherwise
+					// validateConnection treats undefined rules as universally valid. The
+					// optional chaining only guards a port that unmounted mid-drag.
+					const rules = ui_vue3.toValue(portsValidationsFnMap).get(blockId)?.get(portId);
 					const isValidConnection = validateConnection(rules, {
 						...ui_vue3.toValue(connection),
 						targetBlockId: blockId,
@@ -3955,7 +4829,10 @@ this.BX = this.BX || {};
 		}
 		function onMouseDownPort(event) {
 			event.stopPropagation();
-			if (ui_vue3.toValue(isDisabledBlockDiagram)) {
+
+			// Virtual (placeholder) ports are drop-only targets: they never originate
+			// a connection, otherwise a drag would start from a not-yet-created port.
+			if (ui_vue3.toValue(isDisabledBlockDiagram) || isVirtual) {
 				return;
 			}
 			isSourcePort.value = true;
@@ -3980,7 +4857,7 @@ this.BX = this.BX || {};
 				center,
 				end: null
 			};
-			validPortsMap.value = getValidPorts(blockIntersections.visiblePorts, newConnection);
+			validPortsMap.value = getValidPorts(buildSnapCandidatePorts(ui_vue3.toValue(blockIntersections.visiblePorts), ui_vue3.toValue(virtualPortsMap)), newConnection);
 			portsNearest.init(ui_vue3.toValue(validPortsMap));
 			main_core.Event.bind(document, 'mousemove', onMouseMove);
 			main_core.Event.bind(document, 'mouseup', onMouseUp);
@@ -4030,7 +4907,20 @@ this.BX = this.BX || {};
 			const hasSourceIds = sourceBlockId !== null && sourcePortId !== null;
 			const hasTargetIds = targetBlockId !== null && targetPortId !== null;
 			if (!isSamePort && hasSourceIds && hasTargetIds) {
-				addConnection(normalyzeNewConnection(ui_vue3.toValue(newConnection), normalyzeConnectionFn));
+				const virtualEntry = ui_vue3.toValue(virtualPortsMap).get(targetBlockId)?.get(targetPortId) ?? null;
+				if (virtualEntry) {
+					// Virtual target: hand the drop intent to the consumer BEFORE
+					// resetting the drag state so it materializes the real port and
+					// wires the connection to its real id. A virtual target without a
+					// handler is cancelled — the engine must never commit a connection
+					// to the placeholder id itself.
+					virtualEntry.onDrop?.({
+						...ui_vue3.toValue(newConnection)
+					});
+				} else {
+					// Real target: standard commit.
+					addConnection(normalyzeNewConnection(ui_vue3.toValue(newConnection), normalyzeConnectionFn));
+				}
 			}
 			newConnection.value = null;
 			isSourcePort.value = false;
@@ -4054,13 +4944,12 @@ this.BX = this.BX || {};
 			blocksRectMap,
 			highlitedBlockIds,
 			isDisabledBlockDiagram,
-			zoom,
-			transformX,
-			transformY,
-			blockDiagramLeft,
-			blockDiagramTop,
 			movingBlockId,
-			blockMounted
+			blockMounted,
+			isRenderOptimizationAvailable,
+			blockIdsInModel,
+			updatePortSegmentSizes,
+			portsRectMap
 		} = useBlockDiagram();
 		const isHiglitedBlock = ui_vue3.computed(() => {
 			return ui_vue3.toValue(highlitedBlockIds).includes(ui_vue3.toValue(block)?.id);
@@ -4083,29 +4972,56 @@ this.BX = this.BX || {};
 				zIndex: BLOCK_INDEXES.STANDING
 			};
 		});
+
+		// Under culling an off-screen block never mounts, so waitAllBlocksMounted never
+		// resolves and the deferred updatePortSegmentSizes in onMountedPort never runs — the
+		// port keeps zero-length segments and its retained routing geometry stays empty. The
+		// block's ports mount before it (children before parent) and its rect is written just
+		// above, so compute the segments here directly, bypassing the global barrier (the same
+		// direct-compute precedent as connections-queue-transition.js). The promise path stays
+		// and recomputes idempotently if the barrier ever resolves. Order comes from the rect
+		// captured at port mount, matching the order the drawing path uses.
+		function measurePortSegments(blockId) {
+			const portsRect = ui_vue3.toValue(portsRectMap)[blockId];
+			if (!portsRect) {
+				return;
+			}
+			for (const portId of Object.keys(portsRect)) {
+				updatePortSegmentSizes(blockId, portId, portsRect[portId].order ?? 0);
+			}
+		}
 		function onMountedBlock() {
-			if (!ui_vue3.toValue(blockElMap).has(ui_vue3.toValue(block).id)) {
-				ui_vue3.toValue(blockElMap).set(ui_vue3.toValue(block).id, ui_vue3.toValue(blockRef));
+			const blockId = ui_vue3.toValue(block).id;
+			if (!ui_vue3.toValue(blockElMap).has(blockId)) {
+				ui_vue3.toValue(blockElMap).set(blockId, ui_vue3.toValue(blockRef));
 			}
 			const {
+				x = 0,
+				y = 0,
+				width = 0,
+				height = 0
+			} = getCanvasRect(ui_vue3.toValue(blockRef)) ?? {};
+			blocksRectMap.value[blockId] = {
 				x,
 				y,
 				width,
 				height
-			} = ui_vue3.toValue(blockRef)?.getBoundingClientRect() ?? {};
-			blocksRectMap.value[ui_vue3.toValue(block).id] = {
-				x: x / ui_vue3.toValue(zoom) + ui_vue3.toValue(transformX) - ui_vue3.toValue(blockDiagramLeft) / ui_vue3.toValue(zoom),
-				y: y / ui_vue3.toValue(zoom) + ui_vue3.toValue(transformY) - ui_vue3.toValue(blockDiagramTop) / ui_vue3.toValue(zoom),
-				width: width / ui_vue3.toValue(zoom),
-				height: height / ui_vue3.toValue(zoom)
 			};
-			blockMounted(ui_vue3.toValue(block).id);
+			if (ui_vue3.toValue(isRenderOptimizationAvailable)) {
+				measurePortSegments(blockId);
+			}
+			blockMounted(blockId);
 		}
 		function onUnmountedBlock() {
-			if (ui_vue3.toValue(blockElMap).has(ui_vue3.toValue(block).id)) {
-				ui_vue3.toValue(blockElMap).delete(ui_vue3.toValue(block).id);
+			const blockId = ui_vue3.toValue(block).id;
+			ui_vue3.toValue(blockElMap).delete(blockId);
+
+			// Retain measured rect while the node stays in the model under culling
+			// (see onUnmountedPort). Real removal clears it via purgeBlockGeometry.
+			const retain = shouldRetainGeometry(ui_vue3.toValue(isRenderOptimizationAvailable), ui_vue3.toValue(blockIdsInModel), blockId);
+			if (!retain) {
+				delete blocksRectMap.value[blockId];
 			}
-			delete blocksRectMap[ui_vue3.toValue(block).id];
 		}
 		return {
 			isHiglitedBlock,
@@ -4183,6 +5099,12 @@ this.BX = this.BX || {};
 		});
 		ui_vue3.onBeforeUnmount(() => {
 			main_core.Event.unbind(ui_vue3.toValue(blockRef), 'mousedown', onMouseDown);
+
+			// Autoscroll is shared by the whole diagram, so stopping it belongs to the instance
+			// that owns the gesture: neighbour blocks unmount while the camera pans for someone else.
+			if (!ui_vue3.toValue(isDragged)) {
+				return;
+			}
 			stopAutoScroll();
 		});
 		const onMouseDown = event => {
@@ -4348,6 +5270,47 @@ this.BX = this.BX || {};
 		};
 	}
 
+	function blockGeometryKey(block) {
+		const {
+			x = 0,
+			y = 0
+		} = ui_vue3.toValue(block.position) ?? {};
+		const {
+			width = 0,
+			height = 0
+		} = ui_vue3.toValue(block.dimensions) ?? {};
+		const ports = ui_vue3.toValue(block.ports) ?? [];
+		return JSON.stringify({
+			x,
+			y,
+			width,
+			height,
+			ports
+		});
+	}
+	function buildBlockModel(list) {
+		return new Map(ui_vue3.toValue(list ?? []).map(block => [block.id, blockGeometryKey(block)]));
+	}
+
+	// Free geometry that the model no longer backs: (a) blocks removed from the model,
+	// (b) unmounted (culled) blocks whose position/size changed — their retained
+	// coordinates are now stale and no unmount will fire to clear them.
+	function purgeStaleGeometry(previousModel, newModel, blockElMap, purgeBlockGeometry) {
+		for (const blockId of previousModel.keys()) {
+			if (!newModel.has(blockId)) {
+				purgeBlockGeometry(blockId);
+			}
+		}
+		for (const [blockId, geometry] of newModel) {
+			if (ui_vue3.toValue(blockElMap)?.has(blockId) ?? false) {
+				continue;
+			}
+			const previous = previousModel.get(blockId);
+			if (previous !== undefined && previous !== geometry) {
+				purgeBlockGeometry(blockId);
+			}
+		}
+	}
 	function useWatchProps(props) {
 		const {
 			blocks,
@@ -4363,9 +5326,17 @@ this.BX = this.BX || {};
 			setHistoryBlocksCurrentState,
 			setHistoryConnectionsCurrentState,
 			blockIntersections,
-			isRunUpdateBlocksCommand
+			isRunUpdateBlocksCommand,
+			purgeBlockGeometry,
+			blockElMap,
+			isRenderOptimizationAvailable
 		} = useBlockDiagram();
 		const scope = ui_vue3.effectScope(true);
+
+		// Own snapshot of the previous block model (id → geometry key). Independent of the
+		// watcher's oldValue, which is unreliable: props.blocks mutated in place yields
+		// oldBlocks === newBlocks, so a diff against it sees no change.
+		let previousBlockModel = new Map();
 		scope.run(() => {
 			ui_vue3.watch([() => props.blocks, () => props.blocks.length], ([newBlocks = [], newLength = 0], [oldBlocks = [], oldLength = 0]) => {
 				if (newBlocks && Array.isArray(newBlocks)) {
@@ -4373,11 +5344,26 @@ this.BX = this.BX || {};
 					setUnmountedPorts(newBlocks, oldBlocks);
 					setUnmountedBlocks(newBlocks, oldBlocks);
 					blocks.value = newBlocks;
+					const optimizationEnabled = ui_vue3.toValue(isRenderOptimizationAvailable);
+					const newBlockModel = optimizationEnabled ? buildBlockModel(newBlocks) : null;
 					if (!ui_vue3.toValue(isRunUpdateBlocksCommand)) {
+						// Direct props.blocks mutation bypasses DELETE_BLOCK hooks, so retained
+						// geometry of removed or shifted culled nodes would leak: purge via the
+						// own snapshot instead of the unreliable oldBlocks diff.
+						if (optimizationEnabled) {
+							purgeStaleGeometry(previousBlockModel, newBlockModel, blockElMap, purgeBlockGeometry);
+						}
 						blockIntersections.clear();
 						blockIntersections.load(blocks.value);
 					}
+					if (optimizationEnabled) {
+						previousBlockModel = newBlockModel;
+					}
 					isRunUpdateBlocksCommand.value = false;
+
+					// Connection boxes derive from block positions, so any block change
+					// (move/add/delete) must rebuild the connection index too.
+					blockIntersections.loadConnections();
 				}
 			}, {
 				immediate: true,
@@ -4387,6 +5373,7 @@ this.BX = this.BX || {};
 				setConnectionsOffsets(newConnections);
 				setHistoryConnectionsCurrentState(newConnections);
 				connections.value = [...newConnections];
+				blockIntersections.loadConnections();
 			}, {
 				immediate: true,
 				deep: true
@@ -4408,16 +5395,22 @@ this.BX = this.BX || {};
 			});
 			ui_vue3.watch(() => props.connectionOffset, newConnectionOffset => {
 				connectionOffset.value = newConnectionOffset;
+				// Routing param feeds connection bbox padding: rebuild the index to match.
+				blockIntersections.loadConnections();
 			}, {
 				immediate: true
 			});
 			ui_vue3.watch(() => props.connectionBendOffset, newConnectionOffsetBend => {
 				connectionBendOffset.value = newConnectionOffsetBend;
+				// Routing param feeds connection bbox padding: rebuild the index to match.
+				blockIntersections.loadConnections();
 			}, {
 				immediate: true
 			});
 			ui_vue3.watch(() => props.connectionBorderRadius, newConnectionBorderRadius => {
 				connectionBorderRadius.value = newConnectionBorderRadius;
+				// Routing param feeds connection bbox padding: rebuild the index to match.
+				blockIntersections.loadConnections();
 			}, {
 				immediate: true
 			});
@@ -4529,9 +5522,8 @@ this.BX = this.BX || {};
 		function setCamera(params) {
 			ui_vue3.toValue(canvasInstance)?.setCamera(params);
 		}
-		function goToBlockById(id) {
-			const block = ui_vue3.toValue(blocks).find(block => block.id === id);
-			if (!block) {
+		function goToBlock(block) {
+			if (!block?.position || !block?.dimensions) {
 				return;
 			}
 			const {
@@ -4549,11 +5541,15 @@ this.BX = this.BX || {};
 				y: centerY - ui_vue3.toValue(canvasHeight) / 2 / ui_vue3.toValue(zoom) - ui_vue3.toValue(blockDiagramTop) / ui_vue3.toValue(zoom)
 			});
 		}
+		function goToBlockById(id) {
+			goToBlock(ui_vue3.toValue(blocks).find(block => block.id === id));
+		}
 		return {
 			zoomIn,
 			zoomOut,
 			setZoom,
 			setCamera,
+			goToBlock,
 			goToBlockById
 		};
 	}
@@ -4604,7 +5600,9 @@ this.BX = this.BX || {};
 			port,
 			position = PORT_POSITION.LEFT,
 			validationRules = [],
-			index = 0
+			index = 0,
+			isVirtual = false,
+			onVirtualDrop = null
 		} = options;
 		const {
 			isMakeNewConnection,
@@ -4612,18 +5610,16 @@ this.BX = this.BX || {};
 			portsElMap,
 			portsRectMap,
 			portsValidationsFnMap,
-			zoom,
-			transformX,
-			transformY,
-			blockDiagramTop,
-			blockDiagramLeft,
+			virtualPortsMap,
 			highlitedBlockIds,
 			movingBlockId,
 			isDisabledBlockDiagram,
 			updatePortSegmentSizes,
 			portMounted,
 			validPortsMap,
-			waitForTransformEnd
+			isRenderOptimizationAvailable,
+			blockIdsInModel,
+			getBlockById
 		} = useBlockDiagram();
 		const isMaybePortForNewConnection = ui_vue3.computed(() => {
 			const hasBlock = ui_vue3.toValue(validPortsMap).has(ui_vue3.toValue(block).id);
@@ -4660,13 +5656,17 @@ this.BX = this.BX || {};
 				y = 0,
 				width = 0,
 				height = 0
-			} = ui_vue3.toValue(portEl)?.getBoundingClientRect() ?? {};
+			} = getCanvasRect(ui_vue3.toValue(portEl)) ?? {};
 			ui_vue3.toValue(portsRectMap)[blockId][portId] = {
-				x: x / ui_vue3.toValue(zoom) + ui_vue3.toValue(transformX) - ui_vue3.toValue(blockDiagramLeft) / ui_vue3.toValue(zoom),
-				y: y / ui_vue3.toValue(zoom) + ui_vue3.toValue(transformY) - ui_vue3.toValue(blockDiagramTop) / ui_vue3.toValue(zoom),
-				width: width / ui_vue3.toValue(zoom),
-				height: height / ui_vue3.toValue(zoom),
+				x,
+				y,
+				width,
+				height,
 				position,
+				// The port's fan-out order within its side, captured here so onMountedBlock can
+				// recompute the segments with the same order the drawing/promise path uses — under
+				// culling that promise path never runs (see block-state.js onMountedBlock).
+				order: index,
 				firstSegmentSize: 0,
 				secondSegmentSize: 0,
 				secondSegmentSizeWithoutOffset: 0
@@ -4696,12 +5696,38 @@ this.BX = this.BX || {};
 			}
 			ui_vue3.toValue(portsValidationsFnMap)?.get(ui_vue3.toValue(block).id)?.delete(ui_vue3.toValue(port).id);
 		}
-		async function onMountedPort() {
-			// Workaround to fix connections render after they are in viewport. Should be removed later
-			await waitForTransformEnd.value?.promise;
+		function addVirtualPort() {
+			if (!isVirtual) {
+				return;
+			}
+			if (!ui_vue3.toValue(virtualPortsMap).has(ui_vue3.toValue(block).id)) {
+				ui_vue3.toValue(virtualPortsMap).set(ui_vue3.toValue(block).id, new Map());
+			}
+			ui_vue3.toValue(virtualPortsMap).get(ui_vue3.toValue(block).id).set(ui_vue3.toValue(port).id, {
+				port: {
+					...ui_vue3.toValue(port)
+				},
+				onDrop: onVirtualDrop
+			});
+		}
+		function deleteVirtualPort() {
+			if (!isVirtual) {
+				return;
+			}
+			const ports = ui_vue3.toValue(virtualPortsMap).get(ui_vue3.toValue(block).id);
+			if (!ports) {
+				return;
+			}
+			ports.delete(ui_vue3.toValue(port).id);
+			if (ports.size === 0) {
+				ui_vue3.toValue(virtualPortsMap).delete(ui_vue3.toValue(block).id);
+			}
+		}
+		function onMountedPort() {
 			addPortElement(ui_vue3.toValue(block).id, ui_vue3.toValue(port).id, portRef);
 			addPortRect(ui_vue3.toValue(block).id, ui_vue3.toValue(port).id, portRef);
 			addValidationFn();
+			addVirtualPort();
 			waitAllBlocksMounted.value?.promise.then(() => {
 				if (!(ui_vue3.toValue(block).id in ui_vue3.toValue(portsRectMap))) {
 					return;
@@ -4710,12 +5736,25 @@ this.BX = this.BX || {};
 				portMounted(ui_vue3.toValue(block).id, ui_vue3.toValue(port).id);
 			});
 		}
-		async function onUnmountedPort() {
-			// Workaround to fix connections render after they are in viewport. Should be removed later
-			await waitForTransformEnd.value?.promise;
-			deletePortElement(ui_vue3.toValue(block).id, ui_vue3.toValue(port).id);
-			deletePortRect(ui_vue3.toValue(block).id, ui_vue3.toValue(port).id);
+		function onUnmountedPort() {
+			const blockId = ui_vue3.toValue(block).id;
+			const portId = ui_vue3.toValue(port).id;
+			deletePortElement(blockId, portId);
 			deleteValidationFn();
+			deleteVirtualPort();
+
+			// Under render optimization culling unmounts the offscreen node while it
+			// stays in the model: retain measured port coordinates so the connection
+			// path can still be resolved. A real removal — the block gone, or this port
+			// dropped from a surviving block's ports — clears them (see purgeBlockGeometry).
+			// Read the port composition from the CURRENT model (getBlockById), not the prop
+			// captured in setup: an immutable setPorts swaps the block, and the stale prop
+			// would still list the removed port and wrongly retain its geometry.
+			const blockPortIdsInModel = collectModelPortIds(getBlockById, blockId);
+			const retain = shouldRetainPortGeometry(ui_vue3.toValue(isRenderOptimizationAvailable), ui_vue3.toValue(blockIdsInModel), blockId, blockPortIdsInModel, portId);
+			if (!retain) {
+				deletePortRect(blockId, portId);
+			}
 		}
 		return {
 			isDisabled,
@@ -5016,33 +6055,87 @@ this.BX = this.BX || {};
 			isStopAnimation,
 			animationQueue,
 			currentAnimationItem,
+			isRenderOptimizationAvailable,
+			blockIntersections,
+			animationStep,
 			addConnection,
 			deleteConnectionById,
 			addBlock,
 			deleteBlockById
 		} = useBlockDiagram();
+		const {
+			goToBlock
+		} = useCanvas();
+		const history = useHistory();
+
+		// Единая точка продвижения очереди. Вызывается ровно один раз на каждый
+		// yield-шаг — либо совпавшим экранным переходом (переходом отрисованного
+		// элемента), либо резервным таймером (см. AnimationStepController). Гарантия
+		// «ровно один advance на шаг» лежит на контроллере; здесь — само действие
+		// продвижения генератора.
+		function advance() {
+			const queue = animationQueue.value;
+			if (!queue) {
+				return;
+			}
+			const {
+				done = false
+			} = queue.next() ?? {};
+			if (done) {
+				animationQueue.value = null;
+				// Снимок истории делаем ОДИН раз при завершении очереди, а не на
+				// каждом шаге — иначе O(N^2) клонов и засорение undo.
+				history.makeSnapshot();
+			}
+		}
+		animationStep.setAdvanceHandler(advance);
+
+		// Отрисован ли блок сейчас. При выключенной оптимизации рендерятся все блоки;
+		// при включённой — только попавшие в видимый набор (видимая область).
+		function isBlockRendered(blockId) {
+			return !ui_vue3.toValue(isRenderOptimizationAvailable) || ui_vue3.toValue(blockIntersections.visibleBlockIds).has(blockId);
+		}
+
+		// Возвращает true, если элемент даст переход (enter/leave), которым очередь
+		// продвинется дальше через onAfter* в *-queue-transition. Если перехода не
+		// будет (удаление неотрисованного блока), очередь не должна его ждать.
 		function animateItem(animatedItem) {
 			switch (animatedItem.type) {
 				case ANIMATED_TYPES.BLOCK:
 					{
+						// Доводим камеру до блока ДО его отрисовки. При включённой
+						// оптимизации рендерятся только блоки в видимой области: блок вне видимой
+						// области не смонтируется, его enter-переход не сработает и очередь
+						// встанет. Центрирование камеры синхронно обновляет transform, из-за
+						// чего selectVisibleBlocks включит блок в видимый набор и он
+						// отрисуется — очередь продолжится, а пользователь «доезжает» до
+						// каждого блока независимо от размера графа. (onEnter в
+						// blocks-queue-transition уточняет центрирование уже после монтажа.)
+						goToBlock(animatedItem.item);
 						addBlock(animatedItem.item);
-						break;
+						return true;
 					}
 				case ANIMATED_TYPES.CONNECTION:
 					{
 						addConnection(animatedItem.item);
-						break;
+						return true;
 					}
 				case ANIMATED_TYPES.REMOVE_BLOCK:
 					{
+						// Leave-переход возможен только для отрисованного блока. Блок вне экрана
+						// (при оптимизации не в DOM) удаляется без перехода — ждать его
+						// нельзя, иначе очередь встанет. Видимый удаляется с затуханием как обычно.
+						const willAnimate = isBlockRendered(animatedItem.item.id);
 						deleteBlockById(animatedItem.item.id);
-						break;
+						return willAnimate;
 					}
 				case ANIMATED_TYPES.REMOVE_CONNECTION:
 					{
 						deleteConnectionById(animatedItem.item.id);
-						break;
+						return true;
 					}
+				default:
+					return false;
 			}
 		}
 		function* animationQueueFn(animatedQueueItems) {
@@ -5055,8 +6148,18 @@ this.BX = this.BX || {};
 				}
 				currentAnimationItem.value = animatedItem;
 				if (animatedItem.type && animatedItem.item) {
-					animateItem(animatedItem);
-					yield animatedItem;
+					const willAnimate = animateItem(animatedItem);
+
+					// Ждём завершения перехода только если он будет. Иначе (удаление
+					// неотрисованного блока) сразу переходим к следующему элементу — так
+					// удаления блоков вне экрана проходят мгновенно и очередь не зависает.
+					if (willAnimate) {
+						// Открываем шаг: вооружаем резервный таймер и получаем токен.
+						// Продвинет шаг первый из {совпавший переход, таймер}, второй —
+						// идемпотентно игнорируется контроллером.
+						animationStep.openStep();
+						yield animatedItem;
+					}
 				}
 			}
 			stop();
@@ -5067,6 +6170,7 @@ this.BX = this.BX || {};
 			} = options ?? {};
 			zoom.value = 1;
 			isStopAnimation.value = false;
+			animationStep.stop();
 			animationQueue.value = animationQueueFn(shouldAnimatedItems);
 			if (shouldAnimatedItems.length > 0) {
 				setTimeout(() => play(), 100);
@@ -5086,6 +6190,8 @@ this.BX = this.BX || {};
 			isPauseAnimation.value = false;
 			currentAnimationItem.value = null;
 			animationQueue.value = null;
+			// Снимаем вооружённый резервный таймер и сбрасываем состояние шага.
+			animationStep.stop();
 		}
 		return {
 			start,
@@ -5098,35 +6204,10 @@ this.BX = this.BX || {};
 	const CANVAS_STYLE_DEFAULT_OPTIONS = {
 		grid: {
 			options: {
-				size: 64,
+				size: GRID_DEFAULT_SIZE,
 				gridColor: '#A1B8D9',
 				backgroundColor: '#ECF0F2',
-				zoomStep: 4,
-				zoomSteps: [{
-					zoom: 1.1,
-					size: 64,
-					zoomStep: 4
-				}, {
-					zoom: 1,
-					size: 64,
-					zoomStep: 4
-				}, {
-					zoom: 0.99,
-					size: 64,
-					zoomStep: 4
-				}, {
-					zoom: 0.5,
-					size: 64 * 5,
-					zoomStep: 0.5
-				}, {
-					zoom: 0.25,
-					size: 64 * 25,
-					zoomStep: 0.25
-				}, {
-					zoom: 0.125,
-					size: 64 * 125,
-					zoomStep: 0.125
-				}]
+				zoomSteps: GRID_DEFAULT_ZOOM_STEPS
 			},
 			instance: Grid
 		}
@@ -5153,14 +6234,12 @@ this.BX = this.BX || {};
 			canvasWidth,
 			canvasHeight,
 			canvasInstance,
-			blockIntersections,
-			waitForTransformEnd
+			blockIntersections
 		} = useBlockDiagram();
 		const dragOn = ui_vue3.ref(false);
 		const isDragging = ui_vue3.ref(false);
 		const zooming = ui_vue3.ref(false);
 		let requestAnimationId = null;
-		let transformEndTimer = null;
 		function getCanvasStyleOptions(canvasStyle) {
 			if (canvasStyle && canvasStyle.style in CANVAS_STYLE_DEFAULT_OPTIONS) {
 				return {
@@ -5189,21 +6268,9 @@ this.BX = this.BX || {};
 				canvasWidth.value = payload.width;
 				canvasHeight.value = payload.height;
 				blockIntersections.selectVisibleBlocks();
-				waitTransformEnd();
+				blockIntersections.selectVisibleConnections();
 			});
 			render();
-		}
-		function waitTransformEnd() {
-			if (!waitForTransformEnd.value) {
-				waitForTransformEnd.value = Promise.withResolvers();
-			}
-			if (transformEndTimer) {
-				clearTimeout(transformEndTimer);
-			}
-			transformEndTimer = setTimeout(() => {
-				waitForTransformEnd.value?.resolve();
-				waitForTransformEnd.value = null;
-			}, 150);
 		}
 		function onUnmounted() {
 			ui_vue3.toValue(canvasInstance)?.destroy();
@@ -5276,8 +6343,7 @@ this.BX = this.BX || {};
 	function useDragAndDrop() {
 		const {
 			zoom,
-			blockDiagramTop,
-			blockDiagramLeft,
+			blockDiagramRef,
 			transformX,
 			transformY,
 			addBlock,
@@ -5291,12 +6357,20 @@ this.BX = this.BX || {};
 				width,
 				height
 			} = receivedData.dimensions;
+			const el = ui_vue3.toValue(blockDiagramRef);
+			const {
+				left,
+				top
+			} = el?.getBoundingClientRect() ?? {
+				left: 0,
+				top: 0
+			};
 			receivedData.position.x = (event.clientX - width * ui_vue3.toValue(zoom) / 2) / ui_vue3.toValue(zoom);
 			receivedData.position.y = (event.clientY - height * ui_vue3.toValue(zoom) / 2) / ui_vue3.toValue(zoom);
 			receivedData.position.x += ui_vue3.toValue(transformX);
 			receivedData.position.y += ui_vue3.toValue(transformY);
-			receivedData.position.x -= ui_vue3.toValue(blockDiagramLeft) / ui_vue3.toValue(zoom);
-			receivedData.position.y -= ui_vue3.toValue(blockDiagramTop) / ui_vue3.toValue(zoom);
+			receivedData.position.x -= left / ui_vue3.toValue(zoom);
+			receivedData.position.y -= top / ui_vue3.toValue(zoom);
 			addBlock(receivedData);
 			hooks.dropNewBlock.trigger(receivedData);
 		}
@@ -5319,7 +6393,10 @@ this.BX = this.BX || {};
 			transformX,
 			transformY,
 			zoom,
-			updateBlock
+			updateBlock,
+			startAutoScroll,
+			stopAutoScroll,
+			updateMousePosition
 		} = useBlockDiagram();
 		const {
 			block,
@@ -5339,11 +6416,23 @@ this.BX = this.BX || {};
 		let prevBlockY = 0;
 		let prevBlockWidth = 0;
 		let prevBlockHeight = 0;
+		let activeResizeHandlers = [];
+		let lastResizeEvent = null;
+		let isAutoScrollStarted = false;
 		const sizeBlockStyle = ui_vue3.computed(() => {
 			if (ui_vue3.toValue(isResize)) {
+				const {
+					position,
+					dimensions
+				} = ui_vue3.toValue(resizingBlock);
+
+				// Staged position has to win over blockPositionStyle: the model block keeps its
+				// own position until mouseup, so left/top resize would not move the block.
 				return {
-					width: `${ui_vue3.toValue(resizingBlock).dimensions.width}px`,
-					height: `${ui_vue3.toValue(resizingBlock).dimensions.height}px`,
+					top: `${position.y}px`,
+					left: `${position.x}px`,
+					width: `${dimensions.width}px`,
+					height: `${dimensions.height}px`,
 					cursor: ui_vue3.toValue(cursorType)
 				};
 			}
@@ -5353,6 +6442,24 @@ this.BX = this.BX || {};
 				cursor: ui_vue3.toValue(cursorType)
 			};
 		});
+
+		// While resizing the model block keeps its old size, so slot content has to read the
+		// staged geometry to stay in step with the frame it lives in.
+		const blockDimensions = ui_vue3.computed(() => {
+			const staged = ui_vue3.toValue(resizingBlock);
+			return ui_vue3.toValue(isResize) && staged !== null ? staged.dimensions : ui_vue3.toValue(block).dimensions;
+		});
+		function isGeometryStaged() {
+			const staged = ui_vue3.toValue(resizingBlock);
+			if (staged === null) {
+				return false;
+			}
+			const {
+				position,
+				dimensions
+			} = ui_vue3.toValue(block);
+			return staged.position.x !== position.x || staged.position.y !== position.y || staged.dimensions.width !== dimensions.width || staged.dimensions.height !== dimensions.height;
+		}
 		function updateResizableBlock() {
 			updateBlock({
 				...ui_vue3.toValue(block),
@@ -5385,25 +6492,91 @@ this.BX = this.BX || {};
 			main_core.Event.unbind(ui_vue3.toValue(rightBottomCornerRef), 'mousedown', onMouseDownRightBottomCorner);
 			main_core.Event.unbind(ui_vue3.toValue(leftTopCornerRef), 'mousedown', onMouseDownLeftTopCorner);
 			main_core.Event.unbind(ui_vue3.toValue(leftBottomCornerRef), 'mousedown', onMouseDownLeftBottomCorner);
+
+			// Autoscroll and the staged geometry belong to the whole diagram, so only the instance
+			// that owns the gesture may wind it down: under render optimization neighbour blocks
+			// are culled and unmounted exactly while the camera pans for this gesture.
+			if (!ui_vue3.toValue(isResize)) {
+				return;
+			}
+
+			// The block is gone, so the staged geometry is dropped without reaching the model.
+			teardownGesture();
 		}
-		function startResize(event, curType) {
+		function teardownGesture() {
+			stopAutoScroll();
+			main_core.Event.unbind(document, 'mousemove', onMouseMove);
+			main_core.Event.unbind(document, 'mouseup', endResize);
+			cursorType.value = 'default';
+			isResize.value = false;
+			resizingBlock.value = null;
+			activeResizeHandlers = [];
+			lastResizeEvent = null;
+			isAutoScrollStarted = false;
+		}
+		function startResize(event, curType, resizeHandlers) {
 			event.stopPropagation();
 			cursorType.value = curType;
+			// Geometry is staged in its own objects. Sharing position/dimensions with the model
+			// block turns every resize step into a deep mutation of props.blocks, which makes
+			// useWatchProps rebuild the intersections index; under render optimization that
+			// unmounts the block mid-gesture and onUnmounted then tears the gesture down.
 			resizingBlock.value = {
-				...ui_vue3.toValue(block)
+				...ui_vue3.toValue(block),
+				position: {
+					...ui_vue3.toValue(block).position
+				},
+				dimensions: {
+					...ui_vue3.toValue(block).dimensions
+				}
 			};
 			prevBlockX = ui_vue3.toValue(block).position.x;
 			prevBlockY = ui_vue3.toValue(block).position.y;
 			prevBlockWidth = ui_vue3.toValue(block).dimensions.width;
 			prevBlockHeight = ui_vue3.toValue(block).dimensions.height;
 			isResize.value = true;
+			activeResizeHandlers = resizeHandlers;
+			main_core.Event.bind(document, 'mousemove', onMouseMove);
+			main_core.Event.bind(document, 'mouseup', endResize);
 		}
 		function endResize(event) {
 			event.stopPropagation();
-			cursorType.value = 'default';
-			updateResizableBlock();
-			isResize.value = false;
-			resizingBlock.value = null;
+
+			// A click on a handle without a move stages nothing: emitting the command anyway would
+			// mark the document dirty and wake autosave for an unchanged block.
+			if (isGeometryStaged()) {
+				// The staged geometry is dropped as soon as the command is out, so the consumer has
+				// to apply update:blocks synchronously: until the model catches up the block is drawn
+				// with its pre-gesture position and size.
+				updateResizableBlock();
+			}
+			teardownGesture();
+		}
+		function applyResize() {
+			if (!ui_vue3.toValue(isResize) || !lastResizeEvent) {
+				return;
+			}
+			for (const resize of activeResizeHandlers) {
+				resize(lastResizeEvent);
+			}
+		}
+		function onMouseMove(event) {
+			event.stopPropagation();
+			if (!ui_vue3.toValue(isResize)) {
+				return;
+			}
+			lastResizeEvent = event;
+			if (isAutoScrollStarted) {
+				updateMousePosition(event);
+			} else {
+				// Autoscroll moves the camera, so the same cursor point maps to a new world point.
+				// It waits for the first move on purpose: started on mousedown it would resize a
+				// block whose handle sits in the edge threshold on a plain click, with no move at
+				// all. start() takes the cursor position from the event, so no extra update here.
+				isAutoScrollStarted = true;
+				startAutoScroll(event, applyResize);
+			}
+			applyResize();
 		}
 		function resizeTopSide(event) {
 			let newY = event.clientY / ui_vue3.toValue(zoom);
@@ -5454,148 +6627,33 @@ this.BX = this.BX || {};
 			resizingBlock.value.dimensions.width = newWidth < ui_vue3.toValue(minWidth) || newX >= fixedPositionX ? ui_vue3.toValue(minWidth) : newWidth;
 		}
 		function onMouseDownRightSide(event) {
-			startResize(event, CURSOR_TYPES.EW_RESIZE);
-			main_core.Event.bind(document, 'mousemove', onMouseMoveRightSide);
-			main_core.Event.bind(document, 'mouseup', onMouseUpRightSide);
-		}
-		function onMouseMoveRightSide(event) {
-			event.stopPropagation();
-			if (!ui_vue3.toValue(isResize)) {
-				return;
-			}
-			resizeRightSide(event);
-		}
-		function onMouseUpRightSide(event) {
-			endResize(event);
-			main_core.Event.unbind(document, 'mousemove', onMouseMoveRightSide);
-			main_core.Event.unbind(document, 'mouseup', onMouseUpRightSide);
+			startResize(event, CURSOR_TYPES.EW_RESIZE, [resizeRightSide]);
 		}
 		function onMouseDownBottomSide(event) {
-			startResize(event, CURSOR_TYPES.NS_RESIZE);
-			main_core.Event.bind(document, 'mousemove', onMouseMoveBottomSide);
-			main_core.Event.bind(document, 'mouseup', onMouseUpBottomSide);
-		}
-		function onMouseMoveBottomSide(event) {
-			event.stopPropagation();
-			if (!ui_vue3.toValue(isResize)) {
-				return;
-			}
-			resizeBottomSide(event);
-		}
-		function onMouseUpBottomSide(event) {
-			endResize(event);
-			main_core.Event.unbind(document, 'mousemove', onMouseMoveBottomSide);
-			main_core.Event.unbind(document, 'mouseup', onMouseUpBottomSide);
+			startResize(event, CURSOR_TYPES.NS_RESIZE, [resizeBottomSide]);
 		}
 		function onMouseDownLeftSide(event) {
-			startResize(event, CURSOR_TYPES.EW_RESIZE);
-			main_core.Event.bind(document, 'mousemove', onMouseMoveLeftSide);
-			main_core.Event.bind(document, 'mouseup', onMouseUpLeftSide);
-		}
-		function onMouseMoveLeftSide(event) {
-			event.stopPropagation();
-			if (!ui_vue3.toValue(isResize)) {
-				return;
-			}
-			resizeLeftSide(event);
-		}
-		function onMouseUpLeftSide(event) {
-			endResize(event);
-			main_core.Event.unbind(document, 'mousemove', onMouseMoveLeftSide);
-			main_core.Event.unbind(document, 'mouseup', onMouseUpLeftSide);
+			startResize(event, CURSOR_TYPES.EW_RESIZE, [resizeLeftSide]);
 		}
 		function onMouseDownTopSide(event) {
-			startResize(event, CURSOR_TYPES.NS_RESIZE);
-			main_core.Event.bind(document, 'mousemove', onMouseMoveTopSide);
-			main_core.Event.bind(document, 'mouseup', onMouseUpTopSide);
-		}
-		function onMouseMoveTopSide(event) {
-			event.stopPropagation();
-			if (!ui_vue3.toValue(isResize)) {
-				return;
-			}
-			resizeTopSide(event);
-		}
-		function onMouseUpTopSide(event) {
-			endResize(event);
-			main_core.Event.unbind(document, 'mousemove', onMouseMoveTopSide);
-			main_core.Event.unbind(document, 'mouseup', onMouseUpTopSide);
+			startResize(event, CURSOR_TYPES.NS_RESIZE, [resizeTopSide]);
 		}
 		function onMouseDownRightBottomCorner(event) {
-			startResize(event, CURSOR_TYPES.NWSE_RESIZE);
-			main_core.Event.bind(document, 'mousemove', onMouseMoveRightBottomCorner);
-			main_core.Event.bind(document, 'mouseup', onMouseUpRightBottomCorner);
-		}
-		function onMouseMoveRightBottomCorner(event) {
-			event.stopPropagation();
-			if (!ui_vue3.toValue(isResize)) {
-				return;
-			}
-			resizeRightSide(event);
-			resizeBottomSide(event);
-		}
-		function onMouseUpRightBottomCorner(event) {
-			endResize(event);
-			main_core.Event.unbind(document, 'mousemove', onMouseMoveRightBottomCorner);
-			main_core.Event.unbind(document, 'mouseup', onMouseUpRightBottomCorner);
+			startResize(event, CURSOR_TYPES.NWSE_RESIZE, [resizeRightSide, resizeBottomSide]);
 		}
 		function onMouseDownRightTopCorner(event) {
-			startResize(event, CURSOR_TYPES.NESW_RESIZE);
-			main_core.Event.bind(document, 'mousemove', onMouseMoveRightTopCorner);
-			main_core.Event.bind(document, 'mouseup', onMouseUpRightTopCorner);
-		}
-		function onMouseMoveRightTopCorner(event) {
-			event.stopPropagation();
-			if (!ui_vue3.toValue(isResize)) {
-				return;
-			}
-			resizeTopSide(event);
-			resizeRightSide(event);
-		}
-		function onMouseUpRightTopCorner(event) {
-			endResize(event);
-			main_core.Event.unbind(document, 'mousemove', onMouseMoveRightTopCorner);
-			main_core.Event.unbind(document, 'mouseup', onMouseUpRightTopCorner);
+			startResize(event, CURSOR_TYPES.NESW_RESIZE, [resizeTopSide, resizeRightSide]);
 		}
 		function onMouseDownLeftBottomCorner(event) {
-			startResize(event, CURSOR_TYPES.NESW_RESIZE);
-			main_core.Event.bind(document, 'mousemove', onMouseMoveLeftBottomCorner);
-			main_core.Event.bind(document, 'mouseup', onMouseUpLeftBottomCorner);
-		}
-		function onMouseMoveLeftBottomCorner(event) {
-			event.stopPropagation();
-			if (!ui_vue3.toValue(isResize)) {
-				return;
-			}
-			resizeLeftSide(event);
-			resizeBottomSide(event);
-		}
-		function onMouseUpLeftBottomCorner(event) {
-			endResize(event);
-			main_core.Event.unbind(document, 'mousemove', onMouseMoveLeftBottomCorner);
-			main_core.Event.unbind(document, 'mouseup', onMouseUpLeftBottomCorner);
+			startResize(event, CURSOR_TYPES.NESW_RESIZE, [resizeLeftSide, resizeBottomSide]);
 		}
 		function onMouseDownLeftTopCorner(event) {
-			startResize(event, CURSOR_TYPES.NWSE_RESIZE);
-			main_core.Event.bind(document, 'mousemove', onMouseMoveLeftTopCorner);
-			main_core.Event.bind(document, 'mouseup', onMouseUpLeftTopCorner);
-		}
-		function onMouseMoveLeftTopCorner(event) {
-			event.stopPropagation();
-			if (!ui_vue3.toValue(isResize)) {
-				return;
-			}
-			resizeLeftSide(event);
-			resizeTopSide(event);
-		}
-		function onMouseUpLeftTopCorner(event) {
-			endResize(event);
-			main_core.Event.unbind(document, 'mousemove', onMouseMoveLeftTopCorner);
-			main_core.Event.unbind(document, 'mouseup', onMouseUpLeftTopCorner);
+			startResize(event, CURSOR_TYPES.NWSE_RESIZE, [resizeLeftSide, resizeTopSide]);
 		}
 		return {
 			isResize,
 			sizeBlockStyle,
+			blockDimensions,
 			onMounted,
 			onUnmounted
 		};
@@ -6352,7 +7410,7 @@ this.BX = this.BX || {};
 			};
 		},
 		template: `
-		<svg :class="connectionClassNames">
+		<svg :class="connectionClassNames" :data-id="connection.id">
 			<g class="ui-block-diagram-connection__group">
 				<path
 					:d="connectionPathInfo.path"
@@ -6466,36 +7524,57 @@ this.BX = this.BX || {};
 			const {
 				isAnimate,
 				currentAnimationItem,
-				animationQueue,
+				animationStep,
 				hooks
 			} = useBlockDiagram();
 			const canvas = useCanvas();
-			const history = useHistory();
 			const highlighted = useHighlightedBlocks();
-			function nextAnimationItem() {
-				const {
-					done = false
-				} = ui_vue3.toValue(animationQueue)?.next() ?? {};
-				if (done) {
-					animationQueue.value = null;
-				} else {
-					history.makeSnapshot();
-				}
+
+			// Совпадает ли завершившийся переход с текущим элементом очереди. Логика
+			// сопоставления вынесена в чистую matchesTransitionEl; здесь только достаём
+			// текущий элемент очереди. Без сопоставления по data-id отсечение при
+			// движении камеры выталкивает соседние блоки из этой же TransitionGroup, их
+			// сторонние enter/leave продвинули бы чужой шаг рывками.
+			function isCurrentTransitionEl(el) {
+				return matchesTransitionEl(el, ui_vue3.toValue(currentAnimationItem)?.item);
+			}
+			function advanceForCurrent() {
+				// Продвигаем шаг через контроллер: он гарантирует ровно одно
+				// продвижение на шаг (переход vs резервный таймер) по токену шага.
+				animationStep.settle(animationStep.currentToken);
 			}
 			function onBeforeEnter() {
 				hooks.blockTransitionStart.trigger(ui_vue3.toValue(currentAnimationItem)?.item);
 			}
 			function onEnter() {
+				// Сторонний enter-переход (отсечение при движении камеры) может сработать
+				// уже ПОСЛЕ завершения очереди, когда stop() обнулил currentAnimationItem.
+				// В этом случае подсвечивать и двигать камеру нечего — просто выходим.
+				const current = ui_vue3.toValue(currentAnimationItem);
+				if (!current?.item) {
+					return;
+				}
 				highlighted.clear();
-				highlighted.add(ui_vue3.toValue(currentAnimationItem).item.id);
-				canvas.goToBlockById(ui_vue3.toValue(currentAnimationItem).item.id);
+				highlighted.add(current.item.id);
+				// Наводим камеру по уже готовому объекту блока из очереди, без линейного
+				// поиска по id (O(N) на каждый блок).
+				canvas.goToBlock(current.item);
 			}
-			function onAfterEnter() {
+			function onAfterEnter(el) {
 				hooks.blockTransitionEnd.trigger(ui_vue3.toValue(currentAnimationItem)?.item);
-				nextAnimationItem();
+				// Продвигаем очередь только для перехода текущего элемента-блока. При
+				// включённой оптимизации центрирование камеры выталкивает ранее
+				// показанные блоки из видимой области, отсечение убирает их из этой же
+				// TransitionGroup и запускает сторонние enter/leave-переходы. Тип-фильтр
+				// плюс сопоставление по id отсекают их; контроллер — двойное продвижение.
+				if (ui_vue3.toValue(currentAnimationItem)?.type === ANIMATED_TYPES.BLOCK && isCurrentTransitionEl(el)) {
+					advanceForCurrent();
+				}
 			}
-			function onAfterLeave() {
-				nextAnimationItem();
+			function onAfterLeave(el) {
+				if (ui_vue3.toValue(currentAnimationItem)?.type === ANIMATED_TYPES.REMOVE_BLOCK && isCurrentTransitionEl(el)) {
+					advanceForCurrent();
+				}
 			}
 			return {
 				isAnimate,
@@ -6731,15 +7810,33 @@ this.BX = this.BX || {};
 			const {
 				isAnimate,
 				currentAnimationItem,
-				animationQueue,
-				updatePortPosition,
+				animationStep,
+				updatePort,
 				hooks
 			} = useBlockDiagram();
-			const history = useHistory();
+
+			// Совпадает ли завершившийся переход с текущим элементом-связью. Логика
+			// сопоставления по data-id корня связи (Connection кладёт его на <svg>)
+			// вынесена в чистую matchesTransitionEl. Если data-id недоступен — грубый
+			// тип-фильтр + резервный таймер контроллера.
+			function isCurrentTransitionEl(el) {
+				return matchesTransitionEl(el, ui_vue3.toValue(currentAnimationItem)?.item);
+			}
+			function advanceForCurrent() {
+				// Контроллер гарантирует ровно одно продвижение на шаг (переход vs
+				// резервный таймер) по токену шага.
+				animationStep.settle(animationStep.currentToken);
+			}
 			function onBeforeEnter() {
 				const {
 					item: connection
 				} = ui_vue3.toValue(currentAnimationItem) ?? {};
+				// Сторонний enter-переход может сработать после завершения очереди, когда
+				// stop() обнулил currentAnimationItem — тогда connection отсутствует и
+				// деструктуризация/updatePort ниже упали бы. Просто выходим.
+				if (!connection) {
+					return;
+				}
 				hooks.connectionTransitionStart.trigger(connection);
 				const {
 					sourceBlockId,
@@ -6747,25 +7844,28 @@ this.BX = this.BX || {};
 					targetBlockId,
 					targetPortId
 				} = connection;
-				updatePortPosition(sourceBlockId, sourcePortId);
-				updatePortPosition(targetBlockId, targetPortId);
+
+				// Полный рефреш геометрии обоих портов перед входом связи: rect + segment
+				// sizes. Во время поблочной анимации updatePortSegmentSizes ещё не отработал
+				// (он ждёт waitAllBlocksMounted), поэтому одного updatePortRect мало —
+				// связь отрисуется без сегментов. updatePort покрывает block rect + port
+				// rect + segment sizes самодостаточно.
+				updatePort(sourceBlockId, sourcePortId);
+				updatePort(targetBlockId, targetPortId);
 			}
-			function nextAnimatedItem() {
-				const {
-					done = false
-				} = ui_vue3.toValue(animationQueue)?.next() ?? {};
-				if (done) {
-					animationQueue.value = null;
-				} else {
-					history.makeSnapshot();
+			function onAfterEnter(el) {
+				hooks.connectionTransitionEnd.trigger(ui_vue3.toValue(currentAnimationItem)?.item);
+				// Как и в blocks-queue-transition: продвигаем очередь только для перехода
+				// текущего элемента-связи, чтобы сторонний переход (в т.ч. вызванный
+				// отсечением при движении камеры) не дал лишнее продвижение.
+				if (ui_vue3.toValue(currentAnimationItem)?.type === ANIMATED_TYPES.CONNECTION && isCurrentTransitionEl(el)) {
+					advanceForCurrent();
 				}
 			}
-			function onAfterEnter() {
-				hooks.connectionTransitionEnd.trigger(ui_vue3.toValue(currentAnimationItem)?.item);
-				nextAnimatedItem();
-			}
-			function onAfterLeave() {
-				nextAnimatedItem();
+			function onAfterLeave(el) {
+				if (ui_vue3.toValue(currentAnimationItem)?.type === ANIMATED_TYPES.REMOVE_CONNECTION && isCurrentTransitionEl(el)) {
+					advanceForCurrent();
+				}
 			}
 			return {
 				isAnimate,
@@ -6800,24 +7900,21 @@ this.BX = this.BX || {};
 		},
 		setup() {
 			const {
-				groupedConnections,
-				connectionGroupNames,
-				newConnections
+				blockIntersections
 			} = useBlockDiagram();
 			return {
-				groupedConnections,
-				connectionGroupNames,
-				getGroupConnectionSlotName,
-				newConnections
+				groupedVisibleConnections: blockIntersections.groupedVisibleConnections,
+				visibleConnectionGroupNames: blockIntersections.visibleConnectionGroupNames,
+				getGroupConnectionSlotName
 			};
 		},
 		template: `
 		<ConnectionsQueueTransition>
 			<slot
-				v-for="connection in connectionGroupNames"
+				v-for="connection in visibleConnectionGroupNames"
 				:key="connection"
 				:name="getGroupConnectionSlotName(connection)"
-				:connections="groupedConnections[connection]"
+				:connections="groupedVisibleConnections[connection]"
 			/>
 			<NewConnection/>
 		</ConnectionsQueueTransition>
@@ -6962,6 +8059,16 @@ this.BX = this.BX || {};
 			disabled: {
 				type: Boolean,
 				default: false
+			},
+			/** Opt-in: a placeholder port that is a valid drop target but never a source. */
+			isVirtual: {
+				type: Boolean,
+				default: false
+			},
+			/** @type DiagramVirtualPortDropFn | null - invoked on drop when isVirtual. */
+			onVirtualDrop: {
+				type: Function,
+				default: null
 			}
 		},
 		setup(props, {
@@ -6980,7 +8087,9 @@ this.BX = this.BX || {};
 				port: props.port,
 				position: props.position,
 				validationRules: props.validationRules,
-				index: props.index
+				index: props.index,
+				isVirtual: props.isVirtual,
+				onVirtualDrop: props.onVirtualDrop
 			});
 			const {
 				isSourcePort,
@@ -6991,7 +8100,8 @@ this.BX = this.BX || {};
 				port: props.port,
 				position: props.position,
 				index: props.index,
-				normalyzeConnectionFn: props.normalyzeConnectionFn
+				normalyzeConnectionFn: props.normalyzeConnectionFn,
+				isVirtual: props.isVirtual
 			});
 			const isActive = ui_vue3.computed(() => {
 				return (ui_vue3.toValue(isSourcePort) || ui_vue3.toValue(isMaybePortForNewConnection) || ui_vue3.toValue(isTargetPort) || ui_vue3.toValue(isIncludedPortInSelectedBlock)) && !ui_vue3.toValue(isIncludedPortInMovingBlock);
@@ -7287,7 +8397,11 @@ this.BX = this.BX || {};
 				groupedConnections,
 				cursorType,
 				blockIntersections,
-				isRunUpdateBlocksCommand
+				isRunUpdateBlocksCommand,
+				blockElMap,
+				purgeBlockGeometry,
+				purgeBlockGeometryExcept,
+				isRenderOptimizationAvailable
 			} = useBlockDiagram(props);
 			const initAppElements = useInitAppElements({
 				blockDiagramRef: ui_vue3.useTemplateRef('blockDiagram')
@@ -7324,15 +8438,32 @@ this.BX = this.BX || {};
 				[HOOK_NAMES.UPDATE_BLOCK](oldBlock, newBlock) {
 					isRunUpdateBlocksCommand.value = true;
 					blockIntersections.updateBlock(oldBlock, newBlock);
+
+					// Geometry retention/purge only exists under render optimization; under N
+					// nothing is retained (unmount clears rects) — strict no-op. Under Y a
+					// culled node moved programmatically keeps stale retained coordinates with
+					// no remount to refresh them: invalidate so the next mount re-measures.
+					if (ui_vue3.toValue(isRenderOptimizationAvailable) && !ui_vue3.toValue(blockElMap).has(ui_vue3.toValue(newBlock).id)) {
+						purgeBlockGeometry(ui_vue3.toValue(newBlock).id);
+					}
 				},
 				[HOOK_NAMES.DELETE_BLOCK](block) {
 					isRunUpdateBlocksCommand.value = true;
 					blockIntersections.removeBlock(ui_vue3.toValue(block));
+					// Under Y, deleting an already-culled node has no unmount to clear its
+					// retained rect, so purge explicitly. Under N unmount clears it → no-op.
+					if (ui_vue3.toValue(isRenderOptimizationAvailable)) {
+						purgeBlockGeometry(ui_vue3.toValue(block).id);
+					}
 				},
 				[HOOK_NAMES.DELETE_BLOCKS](blocks) {
 					isRunUpdateBlocksCommand.value = true;
+					const renderOptimization = ui_vue3.toValue(isRenderOptimizationAvailable);
 					ui_vue3.toValue(blocks).forEach(block => {
 						blockIntersections.removeBlock(ui_vue3.toValue(block));
+						if (renderOptimization) {
+							purgeBlockGeometry(ui_vue3.toValue(block).id);
+						}
 					});
 				},
 				[HOOK_NAMES.HISTORY_NEXT]({
@@ -7341,6 +8472,17 @@ this.BX = this.BX || {};
 					isRunUpdateBlocksCommand.value = true;
 					blockIntersections.clear();
 					blockIntersections.load(ui_vue3.toValue(snapshot.blocks));
+					// clear() emptied the connection index too; rebuild it now from the
+					// snapshot so a restored connection is not left culled. The props
+					// watcher does re-run loadConnections (revert emits update:blocks/
+					// connections → props change), but only on the next flush — this
+					// immediate rebuild bridges the gap so the index is never empty for a frame.
+					blockIntersections.loadConnectionsFromSnapshot(ui_vue3.toValue(snapshot.connections), ui_vue3.toValue(snapshot.blocks));
+					// Purge retained geometry of culled nodes dropped by the restore (no
+					// unmount to clear them). Under N nothing is retained → no-op.
+					if (ui_vue3.toValue(isRenderOptimizationAvailable)) {
+						purgeBlockGeometryExcept(ui_vue3.toValue(snapshot.blocks).map(block => block.id));
+					}
 				},
 				[HOOK_NAMES.HISTORY_PREV]({
 					snapshot
@@ -7348,6 +8490,10 @@ this.BX = this.BX || {};
 					isRunUpdateBlocksCommand.value = true;
 					blockIntersections.clear();
 					blockIntersections.load(ui_vue3.toValue(snapshot.blocks));
+					blockIntersections.loadConnectionsFromSnapshot(ui_vue3.toValue(snapshot.connections), ui_vue3.toValue(snapshot.blocks));
+					if (ui_vue3.toValue(isRenderOptimizationAvailable)) {
+						purgeBlockGeometryExcept(ui_vue3.toValue(snapshot.blocks).map(block => block.id));
+					}
 				}
 			}, {
 				...props.historyHooks.reduce((acc, hookName) => {
@@ -7378,6 +8524,7 @@ this.BX = this.BX || {};
 				disposeModelValue();
 				disposeWatchProps();
 				disposeRegisterHooks();
+				blockIntersections.clear();
 				initAppElements.onUnmountedAppElements();
 			});
 			function onDragEnter(event) {
@@ -8692,7 +9839,9 @@ this.BX = this.BX || {};
 			const blockRef = ui_vue3.useTemplateRef('blockEl');
 			const {
 				isHiglitedBlock,
-				isDisabled
+				isDisabled,
+				onMountedBlock,
+				onUnmountedBlock
 			} = useBlockState({
 				block,
 				blockRef
@@ -8705,6 +9854,7 @@ this.BX = this.BX || {};
 			const {
 				isResize,
 				sizeBlockStyle,
+				blockDimensions,
 				onMounted: onMountedResizableBlock,
 				onUnmounted: onUnmountedResizableBlock
 			} = useResizableBlock({
@@ -8740,10 +9890,12 @@ this.BX = this.BX || {};
 				}
 			});
 			ui_vue3.onMounted(() => {
+				onMountedBlock();
 				onMountedResizableBlock();
 			});
 			ui_vue3.onUnmounted(() => {
 				highlightedBlocks.remove(props.block.id);
+				onUnmountedBlock();
 				onUnmountedResizableBlock();
 			});
 			function onMouseDownSelectBlock() {
@@ -8756,6 +9908,7 @@ this.BX = this.BX || {};
 				isResize,
 				isDragged,
 				blockStyle,
+				blockDimensions,
 				onMouseDownSelectBlock
 			};
 		},
@@ -8806,8 +9959,8 @@ this.BX = this.BX || {};
 					:isDragged="isDragged"
 					:isResize="isResize"
 					:isDisabled="isDisabled"
-					:width="block.dimensions.width"
-					:height="block.dimensions.height"
+					:width="blockDimensions.width"
+					:height="blockDimensions.height"
 				/>
 			</div>
 		</div>
@@ -8917,7 +10070,17 @@ this.BX = this.BX || {};
 			width,
 			height
 		} = copiedDragItem.getBoundingClientRect();
-		event.dataTransfer.setDragImage(copiedDragItem, width / 2, height / 2);
+		const dragImageScale = resolveDragImageScale(width, height);
+		if (dragImageScale < 1) {
+			main_core.Dom.style(copiedDragItem, {
+				zoom: dragImageScale
+			});
+		}
+
+		// anchor on the size the bitmap is actually rendered at, which also keeps the anchor correct
+		// in browsers that ignore zoom (Firefox below 126)
+		const rendered = copiedDragItem.getBoundingClientRect();
+		event.dataTransfer.setDragImage(copiedDragItem, rendered.width / 2, rendered.height / 2);
 		event.dataTransfer.setData('text/plain', JSON.stringify({
 			...ui_vue3.toValue(dragData),
 			dimensions: {
@@ -8971,6 +10134,7 @@ this.BX = this.BX || {};
 		}
 	};
 
+	exports.ANIMATED_TYPES = ANIMATED_TYPES;
 	exports.BlockDiagram = BlockDiagram;
 	exports.Connection = Connection;
 	exports.DeleteConnectionBtn = DeleteConnectionBtn;

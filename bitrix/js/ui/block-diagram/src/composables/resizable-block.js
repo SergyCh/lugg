@@ -3,6 +3,8 @@ import { toValue, ref, computed } from 'ui.vue3';
 import { useBlockDiagram } from './block-diagram';
 import { CURSOR_TYPES } from '../constants';
 
+type ResizeHandler = (event: MouseEvent) => void;
+
 // eslint-disable-next-line max-lines-per-function
 export function useResizableBlock(options): {...}
 {
@@ -15,6 +17,9 @@ export function useResizableBlock(options): {...}
 		transformY,
 		zoom,
 		updateBlock,
+		startAutoScroll,
+		stopAutoScroll,
+		updateMousePosition,
 	} = useBlockDiagram();
 	const {
 		block,
@@ -35,13 +40,22 @@ export function useResizableBlock(options): {...}
 	let prevBlockY = 0;
 	let prevBlockWidth = 0;
 	let prevBlockHeight = 0;
+	let activeResizeHandlers: ResizeHandler[] = [];
+	let lastResizeEvent: MouseEvent | null = null;
+	let isAutoScrollStarted = false;
 
 	const sizeBlockStyle = computed(() => {
 		if (toValue(isResize))
 		{
+			const { position, dimensions } = toValue(resizingBlock);
+
+			// Staged position has to win over blockPositionStyle: the model block keeps its
+			// own position until mouseup, so left/top resize would not move the block.
 			return {
-				width: `${toValue(resizingBlock).dimensions.width}px`,
-				height: `${toValue(resizingBlock).dimensions.height}px`,
+				top: `${position.y}px`,
+				left: `${position.x}px`,
+				width: `${dimensions.width}px`,
+				height: `${dimensions.height}px`,
 				cursor: toValue(cursorType),
 			};
 		}
@@ -52,6 +66,33 @@ export function useResizableBlock(options): {...}
 			cursor: toValue(cursorType),
 		};
 	});
+
+	// While resizing the model block keeps its old size, so slot content has to read the
+	// staged geometry to stay in step with the frame it lives in.
+	const blockDimensions = computed(() => {
+		const staged = toValue(resizingBlock);
+
+		return toValue(isResize) && staged !== null
+			? staged.dimensions
+			: toValue(block).dimensions;
+	});
+
+	function isGeometryStaged(): boolean
+	{
+		const staged = toValue(resizingBlock);
+
+		if (staged === null)
+		{
+			return false;
+		}
+
+		const { position, dimensions } = toValue(block);
+
+		return staged.position.x !== position.x
+			|| staged.position.y !== position.y
+			|| staged.dimensions.width !== dimensions.width
+			|| staged.dimensions.height !== dimensions.height;
+	}
 
 	function updateResizableBlock(): void
 	{
@@ -92,27 +133,112 @@ export function useResizableBlock(options): {...}
 		Event.unbind(toValue(rightBottomCornerRef), 'mousedown', onMouseDownRightBottomCorner);
 		Event.unbind(toValue(leftTopCornerRef), 'mousedown', onMouseDownLeftTopCorner);
 		Event.unbind(toValue(leftBottomCornerRef), 'mousedown', onMouseDownLeftBottomCorner);
+
+		// Autoscroll and the staged geometry belong to the whole diagram, so only the instance
+		// that owns the gesture may wind it down: under render optimization neighbour blocks
+		// are culled and unmounted exactly while the camera pans for this gesture.
+		if (!toValue(isResize))
+		{
+			return;
+		}
+
+		// The block is gone, so the staged geometry is dropped without reaching the model.
+		teardownGesture();
 	}
 
-	function startResize(event: MouseEvent, curType: string): void
+	function teardownGesture(): void
+	{
+		stopAutoScroll();
+		Event.unbind(document, 'mousemove', onMouseMove);
+		Event.unbind(document, 'mouseup', endResize);
+		cursorType.value = 'default';
+		isResize.value = false;
+		resizingBlock.value = null;
+		activeResizeHandlers = [];
+		lastResizeEvent = null;
+		isAutoScrollStarted = false;
+	}
+
+	function startResize(event: MouseEvent, curType: string, resizeHandlers: ResizeHandler[]): void
 	{
 		event.stopPropagation();
 		cursorType.value = curType;
-		resizingBlock.value = { ...toValue(block) };
+		// Geometry is staged in its own objects. Sharing position/dimensions with the model
+		// block turns every resize step into a deep mutation of props.blocks, which makes
+		// useWatchProps rebuild the intersections index; under render optimization that
+		// unmounts the block mid-gesture and onUnmounted then tears the gesture down.
+		resizingBlock.value = {
+			...toValue(block),
+			position: { ...toValue(block).position },
+			dimensions: { ...toValue(block).dimensions },
+		};
 		prevBlockX = toValue(block).position.x;
 		prevBlockY = toValue(block).position.y;
 		prevBlockWidth = toValue(block).dimensions.width;
 		prevBlockHeight = toValue(block).dimensions.height;
 		isResize.value = true;
+		activeResizeHandlers = resizeHandlers;
+
+		Event.bind(document, 'mousemove', onMouseMove);
+		Event.bind(document, 'mouseup', endResize);
 	}
 
 	function endResize(event: MouseEvent): void
 	{
 		event.stopPropagation();
-		cursorType.value = 'default';
-		updateResizableBlock();
-		isResize.value = false;
-		resizingBlock.value = null;
+
+		// A click on a handle without a move stages nothing: emitting the command anyway would
+		// mark the document dirty and wake autosave for an unchanged block.
+		if (isGeometryStaged())
+		{
+			// The staged geometry is dropped as soon as the command is out, so the consumer has
+			// to apply update:blocks synchronously: until the model catches up the block is drawn
+			// with its pre-gesture position and size.
+			updateResizableBlock();
+		}
+
+		teardownGesture();
+	}
+
+	function applyResize(): void
+	{
+		if (!toValue(isResize) || !lastResizeEvent)
+		{
+			return;
+		}
+
+		for (const resize of activeResizeHandlers)
+		{
+			resize(lastResizeEvent);
+		}
+	}
+
+	function onMouseMove(event: MouseEvent): void
+	{
+		event.stopPropagation();
+
+		if (!toValue(isResize))
+		{
+			return;
+		}
+
+		lastResizeEvent = event;
+
+		if (isAutoScrollStarted)
+		{
+			updateMousePosition(event);
+		}
+		else
+		{
+			// Autoscroll moves the camera, so the same cursor point maps to a new world point.
+			// It waits for the first move on purpose: started on mousedown it would resize a
+			// block whose handle sits in the edge threshold on a plain click, with no move at
+			// all. start() takes the cursor position from the event, so no extra update here.
+			isAutoScrollStarted = true;
+			startAutoScroll(event, applyResize);
+		}
+
+		applyResize();
 	}
 
 	function resizeTopSide(event: MouseEvent): void
@@ -197,219 +323,48 @@ export function useResizableBlock(options): {...}
 
 	function onMouseDownRightSide(event: MouseEvent): void
 	{
-		startResize(event, CURSOR_TYPES.EW_RESIZE);
-		Event.bind(document, 'mousemove', onMouseMoveRightSide);
-		Event.bind(document, 'mouseup', onMouseUpRightSide);
-	}
-
-	function onMouseMoveRightSide(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		resizeRightSide(event);
-	}
-
-	function onMouseUpRightSide(event: MouseEvent): void
-	{
-		endResize(event);
-		Event.unbind(document, 'mousemove', onMouseMoveRightSide);
-		Event.unbind(document, 'mouseup', onMouseUpRightSide);
+		startResize(event, CURSOR_TYPES.EW_RESIZE, [resizeRightSide]);
 	}
 
 	function onMouseDownBottomSide(event: MouseEvent): void
 	{
-		startResize(event, CURSOR_TYPES.NS_RESIZE);
-		Event.bind(document, 'mousemove', onMouseMoveBottomSide);
-		Event.bind(document, 'mouseup', onMouseUpBottomSide);
-	}
-
-	function onMouseMoveBottomSide(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		resizeBottomSide(event);
-	}
-
-	function onMouseUpBottomSide(event: MouseEvent): void
-	{
-		endResize(event);
-		Event.unbind(document, 'mousemove', onMouseMoveBottomSide);
-		Event.unbind(document, 'mouseup', onMouseUpBottomSide);
+		startResize(event, CURSOR_TYPES.NS_RESIZE, [resizeBottomSide]);
 	}
 
 	function onMouseDownLeftSide(event: MouseEvent): void
 	{
-		startResize(event, CURSOR_TYPES.EW_RESIZE);
-		Event.bind(document, 'mousemove', onMouseMoveLeftSide);
-		Event.bind(document, 'mouseup', onMouseUpLeftSide);
-	}
-
-	function onMouseMoveLeftSide(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		resizeLeftSide(event);
-	}
-
-	function onMouseUpLeftSide(event: MouseEvent): void
-	{
-		endResize(event);
-		Event.unbind(document, 'mousemove', onMouseMoveLeftSide);
-		Event.unbind(document, 'mouseup', onMouseUpLeftSide);
+		startResize(event, CURSOR_TYPES.EW_RESIZE, [resizeLeftSide]);
 	}
 
 	function onMouseDownTopSide(event: MouseEvent): void
 	{
-		startResize(event, CURSOR_TYPES.NS_RESIZE);
-		Event.bind(document, 'mousemove', onMouseMoveTopSide);
-		Event.bind(document, 'mouseup', onMouseUpTopSide);
-	}
-
-	function onMouseMoveTopSide(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		resizeTopSide(event);
-	}
-
-	function onMouseUpTopSide(event: MouseEvent)
-	{
-		endResize(event);
-		Event.unbind(document, 'mousemove', onMouseMoveTopSide);
-		Event.unbind(document, 'mouseup', onMouseUpTopSide);
+		startResize(event, CURSOR_TYPES.NS_RESIZE, [resizeTopSide]);
 	}
 
 	function onMouseDownRightBottomCorner(event: MouseEvent): void
 	{
-		startResize(event, CURSOR_TYPES.NWSE_RESIZE);
-		Event.bind(document, 'mousemove', onMouseMoveRightBottomCorner);
-		Event.bind(document, 'mouseup', onMouseUpRightBottomCorner);
-	}
-
-	function onMouseMoveRightBottomCorner(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		resizeRightSide(event);
-		resizeBottomSide(event);
-	}
-
-	function onMouseUpRightBottomCorner(event: MouseEvent): void
-	{
-		endResize(event);
-		Event.unbind(document, 'mousemove', onMouseMoveRightBottomCorner);
-		Event.unbind(document, 'mouseup', onMouseUpRightBottomCorner);
+		startResize(event, CURSOR_TYPES.NWSE_RESIZE, [resizeRightSide, resizeBottomSide]);
 	}
 
 	function onMouseDownRightTopCorner(event: MouseEvent): void
 	{
-		startResize(event, CURSOR_TYPES.NESW_RESIZE);
-		Event.bind(document, 'mousemove', onMouseMoveRightTopCorner);
-		Event.bind(document, 'mouseup', onMouseUpRightTopCorner);
-	}
-
-	function onMouseMoveRightTopCorner(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		resizeTopSide(event);
-		resizeRightSide(event);
-	}
-
-	function onMouseUpRightTopCorner(event: MouseEvent): void
-	{
-		endResize(event);
-		Event.unbind(document, 'mousemove', onMouseMoveRightTopCorner);
-		Event.unbind(document, 'mouseup', onMouseUpRightTopCorner);
+		startResize(event, CURSOR_TYPES.NESW_RESIZE, [resizeTopSide, resizeRightSide]);
 	}
 
 	function onMouseDownLeftBottomCorner(event: MouseEvent): void
 	{
-		startResize(event, CURSOR_TYPES.NESW_RESIZE);
-		Event.bind(document, 'mousemove', onMouseMoveLeftBottomCorner);
-		Event.bind(document, 'mouseup', onMouseUpLeftBottomCorner);
-	}
-
-	function onMouseMoveLeftBottomCorner(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		resizeLeftSide(event);
-		resizeBottomSide(event);
-	}
-
-	function onMouseUpLeftBottomCorner(event: MouseEvent): void
-	{
-		endResize(event);
-		Event.unbind(document, 'mousemove', onMouseMoveLeftBottomCorner);
-		Event.unbind(document, 'mouseup', onMouseUpLeftBottomCorner);
+		startResize(event, CURSOR_TYPES.NESW_RESIZE, [resizeLeftSide, resizeBottomSide]);
 	}
 
 	function onMouseDownLeftTopCorner(event: MouseEvent): void
 	{
-		startResize(event, CURSOR_TYPES.NWSE_RESIZE);
-		Event.bind(document, 'mousemove', onMouseMoveLeftTopCorner);
-		Event.bind(document, 'mouseup', onMouseUpLeftTopCorner);
-	}
-
-	function onMouseMoveLeftTopCorner(event: MouseEvent): void
-	{
-		event.stopPropagation();
-
-		if (!toValue(isResize))
-		{
-			return;
-		}
-
-		resizeLeftSide(event);
-		resizeTopSide(event);
-	}
-
-	function onMouseUpLeftTopCorner(event: MouseEvent): void
-	{
-		endResize(event);
-		Event.unbind(document, 'mousemove', onMouseMoveLeftTopCorner);
-		Event.unbind(document, 'mouseup', onMouseUpLeftTopCorner);
+		startResize(event, CURSOR_TYPES.NWSE_RESIZE, [resizeLeftSide, resizeTopSide]);
 	}
 
 	return {
 		isResize,
 		sizeBlockStyle,
+		blockDimensions,
 		onMounted,
 		onUnmounted,
 	};

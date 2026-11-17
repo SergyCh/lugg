@@ -1,10 +1,10 @@
 import { getCurrentInstance, reactive, toRefs } from 'ui.vue3';
-import { State, Getters } from '../types';
+import type { State, Getters } from '../types';
 import { useState } from './state';
 import { useInstances } from './instances';
-import { useActions, UseActions } from './actions';
+import { useActions, type UseActions } from './actions';
 import { useGetters } from './getters';
-import { useHooks, UseHooks } from './hooks';
+import { useHooks, type UseHooks } from './hooks';
 
 export type UseBlockDiagran = {
 	...State,

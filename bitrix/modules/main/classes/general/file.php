@@ -165,8 +165,9 @@ class CFile
 			return GetMessage("MAIN_BAD_FILENAME1");
 		}
 
-		if (mb_strlen($strFileName) > 255)
+		if (strlen($strFileName) > 255)
 		{
+			// 255 bytes (not symbols) for xfs, ext* file systems
 			return GetMessage("MAIN_BAD_FILENAME_LEN");
 		}
 
@@ -197,6 +198,8 @@ class CFile
 	public static function SaveFile($arFile, $strSavePath, $forceRandom = false, $skipExtension = false, $dirAdd = '')
 	{
 		$arFile["name"] = (string)($arFile["name"] ?? '');
+		$forceRandom = (bool)$forceRandom;
+		$skipExtension = (bool)$skipExtension;
 
 		if (isset($arFile["del"]) && $arFile["del"] <> '')
 		{
@@ -1599,7 +1602,7 @@ class CFile
 		}
 
 		//translit, replace unsafe chars, etc.
-		$result = static::transformName($arFile, $bForceMD5, $bSkipExt);
+		$result = static::transformName($arFile, (bool)$bForceMD5, (bool)$bSkipExt);
 		if (!$result->isSuccess())
 		{
 			return $result->getError()->getMessage();

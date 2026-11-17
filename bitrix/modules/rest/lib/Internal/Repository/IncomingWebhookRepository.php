@@ -163,6 +163,15 @@ class IncomingWebhookRepository implements IncomingWebhookRepositoryInterface
 		;
 	}
 
+	public function exists(WebhookFilter $filter): bool
+	{
+		return $this->buildFilterQuery($filter)
+			->setSelect(['ID'])
+			->setLimit(1)
+			->fetch() !== false
+		;
+	}
+
 	private function buildFilterQuery(WebhookFilter $filter): Query
 	{
 		$query = PasswordTable::query();
@@ -170,10 +179,19 @@ class IncomingWebhookRepository implements IncomingWebhookRepositoryInterface
 		$userId = $filter->getUserId();
 		if ($userId !== null)
 		{
-			$query
-				->where('USER_ID', $userId)
-				->where('TYPE', PasswordType::User->value)
-			;
+			$query->where('USER_ID', $userId);
+		}
+
+		$type = $filter->getType();
+		if ($type !== null)
+		{
+			$query->where('TYPE', $type->value);
+		}
+
+		$active = $filter->getActive();
+		if ($active !== null)
+		{
+			$query->where('ACTIVE', $active ? PasswordTable::ACTIVE : PasswordTable::INACTIVE);
 		}
 
 		$scopes = $filter->getScopes();
@@ -181,14 +199,19 @@ class IncomingWebhookRepository implements IncomingWebhookRepositoryInterface
 		{
 			$query->whereIn('ID', PermissionTable::query()
 				->setSelect(['PASSWORD_ID'])
-				->whereIn('PERM', $scopes))
-			;
+				->whereIn('PERM', $scopes));
 		}
 
 		$attributes = $filter->getExternalAttributes();
 		if ($attributes !== null)
 		{
 			$query->whereIn('ID', $this->buildPasswordIdsByExternalAttributesQuery($attributes));
+		}
+
+		$excludedAttributes = $filter->getExcludedExternalAttributes();
+		if ($excludedAttributes !== null)
+		{
+			$query->whereNotIn('ID', $this->buildPasswordIdsByExternalAttributesQuery($excludedAttributes));
 		}
 
 		return $query;

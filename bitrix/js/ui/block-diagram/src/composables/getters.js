@@ -4,6 +4,7 @@ import type {
 	Getters,
 	GroupedConnections,
 	ConnectionGroupNames,
+	DiagramBlockId,
 	Transform,
 } from '../types';
 
@@ -48,6 +49,10 @@ export function useGetters(state): Getters
 		return Object.keys(toValue(groupedConnections));
 	});
 
+	const blockIdsInModel = computed((): Set<DiagramBlockId> => {
+		return new Set(state.blocks.map((block) => block.id));
+	});
+
 	const isAnimate = computed((): boolean => {
 		return state.animationQueue !== null;
 	});
@@ -61,6 +66,7 @@ export function useGetters(state): Getters
 		canvasId,
 		groupedConnections,
 		connectionGroupNames,
+		blockIdsInModel,
 		isAnimate,
 		isDisabledBlockDiagram,
 		isMakeNewConnection,

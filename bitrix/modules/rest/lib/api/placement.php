@@ -1,10 +1,10 @@
 <?php
+
 namespace Bitrix\Rest\Api;
 
 
+use Bitrix\Main;
 use Bitrix\Main\Application;
-use Bitrix\Main\ArgumentException;
-use Bitrix\Main\ArgumentNullException;
 use Bitrix\Main\Entity\ExpressionField;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
@@ -20,10 +20,17 @@ use Bitrix\Rest\RestException;
 use Bitrix\Rest\Exceptions;
 use Bitrix\Rest\Lang;
 use Bitrix\Main\ArgumentTypeException;
+use Bitrix\Rest\Internal\Access\AppAccessChecker;
+use Bitrix\Rest\Internal\Entity\Application\App;
+use Bitrix\Main\DI\ServiceLocator;
 
 class Placement extends \IRestService
 {
 	const SCOPE_PLACEMENT = 'placement';
+
+	private const PERMISSION_BIND = 'permission.bind';
+	private const PERMISSION_UNBIND = 'permission.unbind';
+	private const PERMISSION_GET = 'permission.get';
 
 	public static function onRestServiceBuildDescription()
 	{
@@ -97,7 +104,7 @@ class Placement extends \IRestService
 
 	public static function bind($params, $n, \CRestServer $server)
 	{
-		static::checkPermission($server);
+		static::checkPermission($server, self::PERMISSION_BIND);
 
 		$params = array_change_key_case($params, CASE_UPPER);
 
@@ -158,23 +165,36 @@ class Placement extends \IRestService
 				);
 			}
 
+			static::checkTargetUserAccess($server, (int)$placementBind['USER_ID']);
+
 			$langList = Lang::listLanguage();
 			$langDefault = reset($langList);
+
+			$ensureValueIsString = static function (mixed $value, string $field = ''): void
+			{
+				if (!is_string($value))
+				{
+					throw new Exceptions\ArgumentTypeException($field, 'string');
+				}
+			};
 
 			if (empty($params['LANG_ALL']))
 			{
 				if (!empty($params['TITLE']))
 				{
+					$ensureValueIsString($params['TITLE'], 'TITLE');
 					$placementLangList[$langDefault]['TITLE'] = trim($params['TITLE']);
 				}
 
 				if (!empty($params['DESCRIPTION']))
 				{
+					$ensureValueIsString($params['DESCRIPTION'], 'DESCRIPTION');
 					$placementLangList[$langDefault]['DESCRIPTION'] = trim($params['DESCRIPTION']);
 				}
 
 				if (!empty($params['GROUP_NAME']))
 				{
+					$ensureValueIsString($params['GROUP_NAME'], 'GROUP_NAME');
 					$placementLangList[$langDefault]['GROUP_NAME'] = trim($params['GROUP_NAME']);
 				}
 			}
@@ -189,6 +209,7 @@ class Placement extends \IRestService
 				{
 					foreach ($fieldList as $field)
 					{
+						$ensureValueIsString($langItem[$field] ?? '', 'LANG_ALL.' . $langCode . '.' . $field);
 						$placementLangList[$langCode][$field] = trim($langItem[$field] ?? '');
 					}
 				}
@@ -341,7 +362,7 @@ class Placement extends \IRestService
 		{
 			if (!empty($requiredOptions))
 			{
-				throw new ArgumentTypeException('options', 'array');
+				throw new Exceptions\ArgumentTypeException('options', 'array');
 			}
 
 			return $defaultOptions;
@@ -376,7 +397,7 @@ class Placement extends \IRestService
 				case 'array':
 					if (!is_array($optionValue))
 					{
-						throw new ArgumentTypeException($optionName, 'array');
+						throw new Exceptions\ArgumentTypeException($optionName, 'array');
 					}
 					$result[$optionName] = self::prepareCompositeOptions($optionValue, $optionSetting);
 
@@ -392,14 +413,14 @@ class Placement extends \IRestService
 	 * @param array $paramOptionData
 	 * @param array $optionSetting
 	 * @return array
-	 * @throws ArgumentTypeException
+	 * @throws Main\ArgumentTypeException
 	 */
 	private static function prepareCompositeOptions(array $paramOptionData, array $optionSetting): array
 	{
 		$result = [];
 		if (!is_array($optionSetting['typeValue']))
 		{
-			throw new ArgumentTypeException('typeValue', 'array');
+			throw new Main\ArgumentTypeException('typeValue', 'array');
 		}
 
 		$allowedTypes = ['integer', 'string', 'array'];
@@ -478,7 +499,7 @@ class Placement extends \IRestService
 	 * @param array $paramsOptions
 	 * @param array $requiredOptions
 	 * @return void
-	 * @throws ArgumentNullException
+	 * @throws Exceptions\ArgumentNullException
 	 */
 	private static function checkRequiredOptionsInParamsOptions(array $paramsOptions, array $requiredOptions): void
 	{
@@ -486,7 +507,7 @@ class Placement extends \IRestService
 		{
 			if (!array_key_exists($requiredOption, $paramsOptions))
 			{
-				throw new ArgumentNullException($requiredOption);
+				throw new Exceptions\ArgumentNullException($requiredOption);
 			}
 		}
 	}
@@ -527,7 +548,7 @@ class Placement extends \IRestService
 
 	public static function unbind($params, $n, \CRestServer $server)
 	{
-		static::checkPermission($server);
+		static::checkPermission($server, self::PERMISSION_UNBIND);
 
 		$params = array_change_key_case($params, CASE_UPPER);
 
@@ -557,9 +578,19 @@ class Placement extends \IRestService
 				'=PLACEMENT' => $placement,
 			);
 
+			$userId = (int)($server->getAuthData()['user_id'] ?? null);
 			if (array_key_exists('USER_ID', $params))
 			{
-				$filter['USER_ID'] = (int)$params['USER_ID'];
+				$targetUserId = (int)$params['USER_ID'];
+				static::checkTargetUserAccess($server, $targetUserId);
+				$filter['USER_ID'] = $targetUserId;
+			}
+			elseif (!\CRestUtil::isAdmin($userId))
+			{
+				$filter['=USER_ID'] = [
+					PlacementTable::DEFAULT_USER_ID_VALUE,
+					$userId,
+				];
 			}
 
 			if($placementHandler <> '')
@@ -587,16 +618,35 @@ class Placement extends \IRestService
 
 	public static function get($params, $n, \CRestServer $server)
 	{
-		static::checkPermission($server);
+		static::checkPermission($server, self::PERMISSION_GET);
+
+		$params = array_change_key_case($params, CASE_UPPER);
 
 		$result = array();
 
 		$appInfo = static::getApplicationInfo($server);
 
+		$filter = array(
+			"=APP_ID" => $appInfo["ID"],
+		);
+
+		$userId = (int)($server->getAuthData()['user_id'] ?? null);
+		if (array_key_exists('USER_ID', $params))
+		{
+			$targetUserId = (int)$params['USER_ID'];
+			static::checkTargetUserAccess($server, $targetUserId);
+			$filter['=USER_ID'] = $targetUserId;
+		}
+		elseif (!\CRestUtil::isAdmin($userId))
+		{
+			$filter['=USER_ID'] = [
+				PlacementTable::DEFAULT_USER_ID_VALUE,
+				$userId,
+			];
+		}
+
 		$dbRes = PlacementTable::getList(array(
-			"filter" => array(
-				"=APP_ID" => $appInfo["ID"],
-			),
+			"filter" => $filter,
 			'order' => array(
 				"ID" => "ASC",
 			)
@@ -640,14 +690,72 @@ class Placement extends \IRestService
 		return $result;
 	}
 
-	protected static function checkPermission(\CRestServer $server)
+	protected static function checkPermission(\CRestServer $server, ?string $permission = null)
 	{
 		if($server->getAuthType() !== Auth::AUTH_TYPE)
 		{
 			throw new AuthTypeException("Application context required");
 		}
 
-		if(!\CRestUtil::isAdmin())
+		$userId = (int)($server->getAuthData()['user_id'] ?? null);
+
+		if(\CRestUtil::isAdmin($userId))
+		{
+			return;
+		}
+
+		$allowedPermissions = [
+			self::PERMISSION_BIND,
+			self::PERMISSION_UNBIND,
+			self::PERMISSION_GET,
+		];
+
+		if ($permission === null || !in_array($permission, $allowedPermissions) || $userId <= 0)
+		{
+			throw new AccessException();
+		}
+
+		$app = static::getApplicationEntity($server);
+		if ($app === null)
+		{
+			throw new AccessException();
+		}
+
+		$accessChecker = (new AppAccessChecker($userId));
+
+		$hasAccess = false;
+		switch ($permission)
+		{
+			case self::PERMISSION_BIND:
+				$hasAccess = $accessChecker->canInstallEmbedding($app);
+				break;
+			case self::PERMISSION_UNBIND:
+				$hasAccess = $accessChecker->canUninstallEmbedding($app);
+				break;
+			case self::PERMISSION_GET:
+				$hasAccess = $accessChecker->canViewEmbeddingList($app);
+				break;
+		}
+
+		if (!$hasAccess)
+		{
+			throw new AccessException();
+		}
+	}
+
+	protected static function checkTargetUserAccess(\CRestServer $server, int $targetUserId): void
+	{
+		$userId = (int)($server->getAuthData()['user_id'] ?? null);
+
+		if (\CRestUtil::isAdmin($userId))
+		{
+			return;
+		}
+
+		if (
+			$targetUserId !== PlacementTable::DEFAULT_USER_ID_VALUE
+			&& $targetUserId !== $userId
+		)
 		{
 			throw new AccessException();
 		}
@@ -681,6 +789,16 @@ class Placement extends \IRestService
 		}
 
 		return AppTable::getByClientId($server->getClientId());
+	}
+
+	protected static function getApplicationEntity(\CRestServer $server): ?App
+	{
+		if (empty($server->getClientId()))
+		{
+			return null;
+		}
+
+		return ServiceLocator::getInstance()->get('rest.repository.app')?->getByClientId($server->getClientId());
 	}
 
 	protected static function getPlacementList(\CRestServer $server, $scopeList = null)

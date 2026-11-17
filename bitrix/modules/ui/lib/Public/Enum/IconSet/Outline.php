@@ -127,6 +127,7 @@ enum Outline: string
 	case FILE_WITH_CHECK_2 = 'o-file-with-check-2';
 	case FILE_WITH_CHECK = 'o-file-with-check';
 	case FILE_WITH_CLOCK = 'o-file-with-clock';
+	case FILE_SETTINGS = 'o-file-settings';
 	case FILE_WITH_CROWN = 'o-file-with-crown';
 	case FILE_WITH_PERSON = 'o-file-with-person';
 	case FILE = 'o-file';
@@ -167,6 +168,7 @@ enum Outline: string
 	case HOURGLASS = 'o-hourglass';
 	case IDEA_LAMP = 'o-idea-lamp';
 	case IMAGE = 'o-image';
+	case IMAGE_PLUS = 'o-image-plus';
 	case INFO_CIRCLE = 'o-info-circle';
 	case INTERVAL = 'o-interval';
 	case INTRANET = 'o-intranet';
@@ -648,4 +650,5 @@ enum Outline: string
 	case EXCLAMATION_M = 'exclamation-m';
 	case EXCLAMATION_L = 'exclamation-l';
 	case EXCLAMATION_CIRCLE = 'o-exclamation-circle';
+	case NO_CLOUD_SYNC = 'o-no-cloud-sync';
 }

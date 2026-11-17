@@ -101,6 +101,33 @@ export function useHistory(options: UseHistoryOptions = {}): UseHistory
 		return count;
 	}
 
+	let serializedSnapshot = null;
+	let serializedSnapshotSource = null;
+
+	// Serialized form of the current snapshot, cached by snapshot reference so a burst
+	// of makeSnapshot calls (see dedup below) reuses the string instead of re-stringifying
+	// the whole graph each time. Reference change (new snapshot, undo/redo, clear) invalidates it.
+	function getSerializedCurrentSnapshot(): string | null
+	{
+		const current = toValue(currentSnapshot);
+		const snapshot = current?.snapshot ?? null;
+		if (snapshot === null)
+		{
+			serializedSnapshotSource = null;
+			serializedSnapshot = null;
+
+			return null;
+		}
+
+		if (current !== serializedSnapshotSource)
+		{
+			serializedSnapshotSource = current;
+			serializedSnapshot = JSON.stringify(snapshot);
+		}
+
+		return serializedSnapshot;
+	}
+
 	function makeSnapshot(options: HandlerOptions = {}): void
 	{
 		const {
@@ -113,8 +140,22 @@ export function useHistory(options: UseHistoryOptions = {}): UseHistory
 		const revertHistoryHandler = newRevertHandler || toValue(revertHandler);
 		const emptySnapshot = newEmptySnapshot || emptyHistorySnapshot;
 
+		const nextSnapshotState = snapshotHistoryHandler(toValue(historyCurrentState));
+		const nextSerializedState = JSON.stringify(nextSnapshotState);
+
+		// Skip the history step when the serialized new state equals the current snapshot.
+		// A single user action can trigger several hooks (endDragBlock/addBlock/deleteBlock/...),
+		// each scheduling makeSnapshot; deferred to nextTick they all read the same final state
+		// and would otherwise create identical snapshots that surface as dead empty undo steps.
+		const currentSerializedState = getSerializedCurrentSnapshot();
+		if (currentSerializedState !== null
+			&& nextSerializedState === currentSerializedState)
+		{
+			return;
+		}
+
 		const newSnapshot = markRaw({
-			snapshot: snapshotHistoryHandler(toValue(historyCurrentState)),
+			snapshot: nextSnapshotState,
 			revertHandler: revertHistoryHandler,
 			emptySnapshot,
 			next: null,

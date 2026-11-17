@@ -1,5 +1,5 @@
 import { SnapshotHandler, RevertHandler } from './composables';
-import { PortsNearest, BlockIntersections } from './utils';
+import { PortsNearest, BlockIntersections, AnimationStepController } from './utils';
 
 export type Point = {
 	x: number;
@@ -64,6 +64,15 @@ export type DiagramNearestPort = {
 };
 
 export type DiagramPortsMap = Map<DiagramBlockId, Map<DiagramPortId, DiagramPort>>;
+
+export type DiagramVirtualPortDropFn = (newConnection: DiagramNewConnection) => void;
+
+export type DiagramVirtualPortEntry = {
+	port: DiagramPort;
+	onDrop: DiagramVirtualPortDropFn | null;
+};
+
+export type DiagramVirtualPortsMap = Map<DiagramBlockId, Map<DiagramPortId, DiagramVirtualPortEntry>>;
 
 export type DiagramBlockPorts = {
 	input: Array<DiagramPort>;
@@ -147,6 +156,7 @@ export type DiagramInstancesContext = {
 export type DiagramInstances = {
 	portsNearest: typeof PortsNearest;
 	blockIntersections: typeof BlockIntersections;
+	animationStep: typeof AnimationStepController;
 };
 
 export type DiagramSearchBlockRect = {
@@ -178,6 +188,8 @@ export type State = {
 
 	portsElMap: Map<DiagramBlockId, Map<DiagramPortId, HTMLElement>>;
 	portsRectMap: { [DiagramBlockId]: { [DiagramPortId]: DiagramPortRect } };
+
+	virtualPortsMap: DiagramVirtualPortsMap;
 
 	newConnection: DiagramNewConnection | null;
 
@@ -232,6 +244,7 @@ export type Getters = {
 	canvasId: string | null;
 	groupedConnections: GroupedConnections;
 	connectionGroupNames: ConnectionGroupNames;
+	blockIdsInModel: Set<DiagramBlockId>;
 	isAnimate: boolean;
 	isDisabledBlockDiagram: boolean;
 	isMakeNewConnection: boolean;

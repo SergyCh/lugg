@@ -1,17 +1,10 @@
 import { toValue, markRaw } from 'ui.vue3';
+import { Type } from 'main.core';
 import { PORT_POSITION } from '../constants';
-import { commandToArray } from '../utils';
+import { commandToArray, promiseWithResolvers, getCanvasRect } from '../utils';
 import { useAutoScroll } from './autoscroll';
-import { HandlerOptions } from './history';
-import type {
-	DiagramBlockId,
-	DiagramBlock,
-	DiagramConnectionId,
-	DiagramConnection,
-	DiagramAddConnection,
-	DiagramPortId,
-	Point,
-} from '../types';
+import { type HandlerOptions } from './history';
+import { type DiagramBlockId, type DiagramBlock, type DiagramConnectionId, type DiagramConnection, type DiagramAddConnection, type DiagramPortId, type Point } from '../types';
 
 export type UseActions = {
 	setState: () => void,
@@ -37,6 +30,8 @@ export type UseActions = {
 	resetMovingBlock: () => void,
 	setHistoryHandlers: (HandlerOptions) => void,
 	setPortOffsetByBlockId: (blockId: string, offsets: { x: number, y: number }) => void;
+	purgeBlockGeometry: (blockId: DiagramBlockId) => void;
+	purgeBlockGeometryExcept: (keepBlockIds: DiagramBlockId[]) => void;
 };
 
 /* eslint-disable no-param-reassign */
@@ -59,7 +54,7 @@ export function useActions({ state, getters, hooks }): UseActions
 			.filter((block) => !oldBlockIdsMap.has(block.id))
 			.map((block) => block.id);
 
-		state.waitAllBlocksMounted = Promise.withResolvers();
+		state.waitAllBlocksMounted = promiseWithResolvers();
 		state.waitedBlockIds = new Set(arrWaitedBlockIds);
 	}
 
@@ -88,7 +83,7 @@ export function useActions({ state, getters, hooks }): UseActions
 			.filter((blockPortId) => !oldBlockPortsIds.has(blockPortId));
 		state.waitedBlockPortsIds = new Set(arrNewBlockPortIds);
 
-		state.waitAllPortsMounted = Promise.withResolvers();
+		state.waitAllPortsMounted = promiseWithResolvers();
 	}
 
 	function portMounted(blockId: DiagramBlockId, portId: DiagramPortId): void
@@ -228,11 +223,8 @@ export function useActions({ state, getters, hooks }): UseActions
 	};
 
 	const deleteConnectionById = (connectionId: DiagramConnectionId): void => {
-		const connections = state.connections
-			.filter((connection) => connection.id !== connectionId);
-
 		hooks.changedConnections.trigger(
-			commandToArray.commandReplace(connections),
+			commandToArray.commandDeleteById(connectionId),
 		);
 		hooks.deleteConnection.trigger(connectionId);
 	};
@@ -245,34 +237,39 @@ export function useActions({ state, getters, hooks }): UseActions
 			return;
 		}
 
+		const ports = Type.isArray(block.ports) ? block.ports : [];
 		const portIdMap = new Set(
-			[
-				...(block.ports?.input ?? []),
-				...(block.ports?.output ?? []),
-			].map((port) => port.id),
+			ports.map((port) => port.id),
 		);
-		const newConnections = state.connections.filter((connection) => {
-			const {
-				sourceBlockId,
-				sourcePortId,
-				targetBlockId,
-				targetPortId,
-			} = connection;
-			const isSource = sourceBlockId === blockId && portIdMap.has(sourcePortId);
-			const isTarget = targetBlockId === blockId && portIdMap.has(targetPortId);
+		const removeConnectionIds = state.connections
+			.filter((connection) => {
+				const {
+					sourceBlockId,
+					sourcePortId,
+					targetBlockId,
+					targetPortId,
+				} = connection;
+				const isSource = sourceBlockId === blockId && portIdMap.has(sourcePortId);
+				const isTarget = targetBlockId === blockId && portIdMap.has(targetPortId);
 
-			return !isSource && !isTarget;
-		});
+				return isSource || isTarget;
+			})
+			.map((connection) => connection.id);
+
+		if (removeConnectionIds.length === 0)
+		{
+			return;
+		}
 
 		hooks.changedConnections.trigger(
-			commandToArray.commandReplace(newConnections),
+			commandToArray.commandDeleteByIds(removeConnectionIds),
 		);
 	};
 
 	const deleteBlockById = (blockId: DiagramBlockId): void => {
-		const blockIndex = state.blocks.findIndex((block) => block.id === blockId);
+		const block = state.blocks.find((stateBlock) => stateBlock.id === blockId);
 
-		if (blockIndex === -1)
+		if (!block)
 		{
 			return;
 		}
@@ -280,9 +277,14 @@ export function useActions({ state, getters, hooks }): UseActions
 		deleteConnectionByBlockIdAndPortId(blockId);
 
 		hooks.changedBlocks.trigger(
-			commandToArray.commandDeleteByIndex(blockIndex),
+			commandToArray.commandDeleteById(blockId),
 		);
-		hooks.deleteBlock.trigger(state.blocks[blockIndex]);
+		hooks.deleteBlock.trigger(block);
+	};
+
+	const getBlockById = (blockId: DiagramBlockId): DiagramBlock | null => {
+		return state.blocks
+			.find((block) => block.id === blockId) ?? null;
 	};
 
 	const addBlock = (block: DiagramBlock): void => {
@@ -308,12 +310,10 @@ export function useActions({ state, getters, hooks }): UseActions
 	};
 
 	const deleteBlocks = (blocks: DiagramBlock[]): void => {
-		const deleteBlockMapIds = new Set(toValue(blocks).map((block) => block.id));
+		const ids = toValue(blocks).map((block) => block.id);
 
 		hooks.changedBlocks.trigger(
-			commandToArray.commandReplace(
-				state.blocks.filter((block) => !deleteBlockMapIds.has(block.id)),
-			),
+			commandToArray.commandDeleteByIds(ids),
 		);
 		hooks.deleteBlocks.trigger(blocks);
 	};
@@ -369,6 +369,28 @@ export function useActions({ state, getters, hooks }): UseActions
 		};
 	};
 
+	// Release geometry retained under culling. The only path that frees a retained
+	// node's coordinates when it leaves the model without producing an unmount.
+	const purgeBlockGeometry = (blockId: DiagramBlockId): void => {
+		delete state.portsRectMap[blockId];
+		delete state.blocksRectMap[blockId];
+	};
+
+	const purgeBlockGeometryExcept = (keepBlockIds: DiagramBlockId[]): void => {
+		const keep = new Set(toValue(keepBlockIds));
+		const trackedIds = new Set([
+			...Object.keys(state.blocksRectMap),
+			...Object.keys(state.portsRectMap),
+		]);
+
+		trackedIds.forEach((blockId) => {
+			if (!keep.has(blockId))
+			{
+				purgeBlockGeometry(blockId);
+			}
+		});
+	};
+
 	const setHistoryHandlers = ({
 		snapshotHandler: newSnapshotHandler = null,
 		revertHandler: newRevertHandler = null,
@@ -391,41 +413,28 @@ export function useActions({ state, getters, hooks }): UseActions
 		const {
 			blockElMap,
 			blocksRectMap,
-			zoom,
-			transformX,
-			transformY,
-			blockDiagramLeft,
-			blockDiagramTop,
 			blocks,
 		} = state;
-		const {
-			x: newX = 0,
-			y: newY = 0,
-			width: newWidth = 0,
-			height: newHeight = 0,
-		} = toValue(blockElMap).get(toValue(blockId))?.getBoundingClientRect() ?? {};
+		const rect = getCanvasRect(toValue(blockElMap).get(toValue(blockId)));
 
-		const x = (newX / toValue(zoom)) + toValue(transformX) - (toValue(blockDiagramLeft) / toValue(zoom));
-		const y = (newY / toValue(zoom)) + toValue(transformY) - (toValue(blockDiagramTop) / toValue(zoom));
+		if (!rect)
+		{
+			return;
+		}
 
-		blocksRectMap[toValue(blockId)] = {
-			x,
-			y,
-			width: newWidth,
-			height: newHeight,
-		};
+		blocksRectMap[toValue(blockId)] = { ...rect };
 
 		const block = toValue(blocks).find((b) => b.id === toValue(blockId));
 
 		updateBlock({
 			...toValue(block),
 			position: {
-				x,
-				y,
+				x: rect.x,
+				y: rect.y,
 			},
 			dimensions: {
-				width: newWidth / zoom,
-				height: newHeight / zoom,
+				width: rect.width,
+				height: rect.height,
 			},
 		});
 	};
@@ -444,11 +453,6 @@ export function useActions({ state, getters, hooks }): UseActions
 		const {
 			portsElMap,
 			portsRectMap,
-			blockDiagramLeft,
-			blockDiagramTop,
-			zoom,
-			transformX,
-			transformY,
 		} = state;
 		const hasBlock = toValue(portsElMap).has(blockId);
 		const hasPort = hasBlock && toValue(portsElMap).get(blockId).has(portId);
@@ -458,17 +462,17 @@ export function useActions({ state, getters, hooks }): UseActions
 			return;
 		}
 
-		const {
-			x = 0,
-			y = 0,
-			width = 0,
-			height = 0,
-		} = portsElMap.get(blockId)?.get(portId)?.getBoundingClientRect() ?? {};
+		const rect = getCanvasRect(portsElMap.get(blockId)?.get(portId));
 
-		portsRectMap[blockId][portId].x = (x / zoom) + toValue(transformX) - (toValue(blockDiagramLeft) / zoom);
-		portsRectMap[blockId][portId].y = (y / zoom) + toValue(transformY) - (toValue(blockDiagramTop) / zoom);
-		portsRectMap[blockId][portId].width = width / zoom;
-		portsRectMap[blockId][portId].height = height / zoom;
+		if (!rect)
+		{
+			return;
+		}
+
+		portsRectMap[blockId][portId].x = rect.x;
+		portsRectMap[blockId][portId].y = rect.y;
+		portsRectMap[blockId][portId].width = rect.width;
+		portsRectMap[blockId][portId].height = rect.height;
 	};
 
 	const updatePortSegmentSizes = (
@@ -564,6 +568,7 @@ export function useActions({ state, getters, hooks }): UseActions
 		addConnection,
 		addConnections,
 		deleteConnectionById,
+		getBlockById,
 		addBlock,
 		addBlocks,
 		deleteBlock,
@@ -577,6 +582,8 @@ export function useActions({ state, getters, hooks }): UseActions
 		resetMovingBlock,
 		setHistoryHandlers,
 		setPortOffsetByBlockId,
+		purgeBlockGeometry,
+		purgeBlockGeometryExcept,
 		updatePort,
 		updatePortRect,
 		updateBlockRectById,

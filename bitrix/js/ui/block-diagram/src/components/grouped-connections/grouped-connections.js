@@ -10,8 +10,8 @@ import type {
 } from '../../types';
 
 type GroupedConnectionsSetup = {
-	groupedConnections: TGroupedConnections;
-	connectionGroupNames: ConnectionGroupNames;
+	groupedVisibleConnections: TGroupedConnections;
+	visibleConnectionGroupNames: ConnectionGroupNames;
 	getGroupConnectionSlotName: typeof getGroupConnectionSlotName;
 };
 
@@ -25,26 +25,21 @@ export const GroupedConnections = {
 	},
 	setup(): GroupedConnectionsSetup
 	{
-		const {
-			groupedConnections,
-			connectionGroupNames,
-			newConnections,
-		} = useBlockDiagram();
+		const { blockIntersections } = useBlockDiagram();
 
 		return {
-			groupedConnections,
-			connectionGroupNames,
+			groupedVisibleConnections: blockIntersections.groupedVisibleConnections,
+			visibleConnectionGroupNames: blockIntersections.visibleConnectionGroupNames,
 			getGroupConnectionSlotName,
-			newConnections,
 		};
 	},
 	template: `
 		<ConnectionsQueueTransition>
 			<slot
-				v-for="connection in connectionGroupNames"
+				v-for="connection in visibleConnectionGroupNames"
 				:key="connection"
 				:name="getGroupConnectionSlotName(connection)"
-				:connections="groupedConnections[connection]"
+				:connections="groupedVisibleConnections[connection]"
 			/>
 			<NewConnection/>
 		</ConnectionsQueueTransition>

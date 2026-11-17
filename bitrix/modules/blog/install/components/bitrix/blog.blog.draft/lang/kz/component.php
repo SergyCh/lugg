@@ -9,5 +9,5 @@ $MESS["B_B_DRAFT_M_DEL"] = "Хабарлама жойылды";
 $MESS["B_B_DRAFT_M_DEL_ERR"] = "Хабарламаны жою қателігі";
 $MESS["B_B_DRAFT_M_DEL_RIGHTS"] = "Сіздің бұл хабарламаны өшіруге құқығыңыз жоқ";
 $MESS["B_B_DRAFT_NO_R_CR"] = "Сізде бұл блогта хабарламалар құруға құқық жоқ";
-$MESS["B_B_DRAFT_TITLE"] = "Бастапқы үлгілер";
-$MESS["B_B_DRAFT_TITLE_BLOG"] = "Бастапқы үлгілер";
+$MESS["B_B_DRAFT_TITLE"] = "Шимайлар";
+$MESS["B_B_DRAFT_TITLE_BLOG"] = "Шимайлар";

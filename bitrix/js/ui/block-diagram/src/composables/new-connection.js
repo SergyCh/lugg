@@ -1,15 +1,9 @@
 import { toValue, ref, computed } from 'ui.vue3';
 import { Event, Text, Type } from 'main.core';
+
 import { useBlockDiagram } from './block-diagram';
-import type {
-	DiagramBlock,
-	DiagramPort,
-	DiagramAddConnection,
-	DiagramNewConnection,
-	DiagramValidationPortRuleFn,
-	DiagramNormalyzeConnectionFn,
-	DiagramPortsMap,
-} from '../types';
+import { buildSnapCandidatePorts } from '../utils';
+import { type DiagramBlock, type DiagramPort, type DiagramAddConnection, type DiagramNewConnection, type DiagramValidationPortRuleFn, type DiagramNormalyzeConnectionFn, type DiagramPortsMap } from '../types';
 
 export type UseNewConnection = {
 	isSourcePort: boolean;
@@ -23,6 +17,7 @@ export type useNewConnectionOptions = {
 	position: DiagramPortPosition,
 	validationRules: Array<DiagramValidationPortRuleFn> | null,
 	normalyzeConnectionFn: DiagramNormalyzeConnectionFn | null,
+	isVirtual?: boolean,
 };
 
 // eslint-disable-next-line max-lines-per-function
@@ -34,6 +29,7 @@ export function useNewConnection(options: useNewConnectionOptions): UseNewConnec
 		portsRectMap,
 		portsValidationsFnMap,
 		validPortsMap,
+		virtualPortsMap,
 		addConnection,
 		portsNearest,
 		blockIntersections,
@@ -44,6 +40,7 @@ export function useNewConnection(options: useNewConnectionOptions): UseNewConnec
 		port,
 		position,
 		normalyzeConnectionFn = null,
+		isVirtual = false,
 	} = options;
 	const isSourcePort = ref(false);
 
@@ -90,7 +87,11 @@ export function useNewConnection(options: useNewConnectionOptions): UseNewConnec
 		{
 			for (const [portId, targetPort] of ports.entries())
 			{
-				const rules = toValue(portsValidationsFnMap).get(blockId).get(portId);
+				// Invariant: every snap candidate (real or virtual) must register a
+				// validation fn on mount (usePortState.addValidationFn), otherwise
+				// validateConnection treats undefined rules as universally valid. The
+				// optional chaining only guards a port that unmounted mid-drag.
+				const rules = toValue(portsValidationsFnMap).get(blockId)?.get(portId);
 				const isValidConnection = validateConnection(rules, {
 					...toValue(connection),
 					targetBlockId: blockId,
@@ -138,7 +139,9 @@ export function useNewConnection(options: useNewConnectionOptions): UseNewConnec
 	{
 		event.stopPropagation();
 
-		if (toValue(isDisabledBlockDiagram))
+		// Virtual (placeholder) ports are drop-only targets: they never originate
+		// a connection, otherwise a drag would start from a not-yet-created port.
+		if (toValue(isDisabledBlockDiagram) || isVirtual)
 		{
 			return;
 		}
@@ -166,7 +169,10 @@ export function useNewConnection(options: useNewConnectionOptions): UseNewConnec
 		};
 
 		validPortsMap.value = getValidPorts(
-			blockIntersections.visiblePorts,
+			buildSnapCandidatePorts(
+				toValue(blockIntersections.visiblePorts),
+				toValue(virtualPortsMap),
+			),
 			newConnection,
 		);
 		portsNearest.init(toValue(validPortsMap));
@@ -238,12 +244,29 @@ export function useNewConnection(options: useNewConnectionOptions): UseNewConnec
 
 		if (!isSamePort && hasSourceIds && hasTargetIds)
 		{
-			addConnection(
-				normalyzeNewConnection(
-					toValue(newConnection),
-					normalyzeConnectionFn,
-				),
-			);
+			const virtualEntry = toValue(virtualPortsMap)
+				.get(targetBlockId)
+				?.get(targetPortId) ?? null;
+
+			if (virtualEntry)
+			{
+				// Virtual target: hand the drop intent to the consumer BEFORE
+				// resetting the drag state so it materializes the real port and
+				// wires the connection to its real id. A virtual target without a
+				// handler is cancelled — the engine must never commit a connection
+				// to the placeholder id itself.
+				virtualEntry.onDrop?.({ ...toValue(newConnection) });
+			}
+			else
+			{
+				// Real target: standard commit.
+				addConnection(
+					normalyzeNewConnection(
+						toValue(newConnection),
+						normalyzeConnectionFn,
+					),
+				);
+			}
 		}
 
 		newConnection.value = null;

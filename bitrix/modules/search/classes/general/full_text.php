@@ -27,13 +27,13 @@ class CSearchFullText
 			}
 			elseif ($full_text_engine === 'opensearch')
 			{
-				require_once($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/main/classes/general/backup.php");
+				require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/main/classes/general/backup.php';
 				self::$instance = new CSearchOpenSearch;
 				self::$instance->connect(
 					COption::GetOptionString('search', 'opensearch_connection'),
 					COption::GetOptionString('search', 'opensearch_user'),
 					CPasswordStorage::Get('search@opensearch_password'),
-					COption::GetOptionString('search', 'opensearch_index'),
+					CPageOption::GetOptionString('search', 'opensearch_index') ?: COption::GetOptionString('search', 'opensearch_index'),
 				);
 			}
 			elseif ($full_text_engine === 'mysql')
@@ -54,7 +54,7 @@ class CSearchFullText
 		return static::$instance;
 	}
 
-	public function connect($connectionString)
+	public function connect($connectionString = '')
 	{
 		return true;
 	}
@@ -75,12 +75,16 @@ class CSearchFullText
 	{
 	}
 
+	public function syncPermission($permission, $arFilter)
+	{
+	}
+
 	public function search($arParams, $aSort, $aParamsEx, $bTagsCloud)
 	{
 		return false;
 	}
 
-	function searchTitle($phrase = '', $arPhrase = [], $nTopCount = 5, $arParams = [], $bNotFilter = false, $order = '')
+	public function searchTitle($phrase = '', $arPhrase = [], $nTopCount = 5, $arParams = [], $bNotFilter = false, $order = '')
 	{
 		return false;
 	}
@@ -95,7 +99,7 @@ class CSearchFullText
 		return 0;
 	}
 
-	function getRowFormatter()
+	public function getRowFormatter()
 	{
 		return null;
 	}
@@ -103,7 +107,7 @@ class CSearchFullText
 
 class CSearchFormatter
 {
-	function format($r)
+	public function format($r)
 	{
 		return $r;
 	}

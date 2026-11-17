@@ -1,5 +1,6 @@
 <?php
 $MESS["IMOL_OPERATOR_ERROR_ACCESS_DENIED"] = "Sie haben keinen Zugriff auf diesen Chat";
+$MESS["IMOL_OPERATOR_ERROR_ANSWER_ALREADY_TAKEN"] = "Ein anderer Mitarbeiter arbeitet bereits mit dieser Konversation.";
 $MESS["IMOL_OPERATOR_ERROR_CANT_OPEN_NEW_DIALOG"] = "Ein gleichzeitiger Chat konnte nicht erstellt werden. Sie können diesen Chat schließen und einen neuen starten.";
 $MESS["IMOL_OPERATOR_ERROR_CANT_OPEN_NEW_DIALOG_MSGVER_1"] = "Ein gleichzeitiger Chat konnte nicht erstellt werden. Sie können diesen Chat schließen und einen neuen starten.";
 $MESS["IMOL_OPERATOR_ERROR_CANT_OPEN_NEW_DIALOG_VERSION_LOWER_THAN_REQUIRED"] = "Ein gleichzeitiger Chat konnte nicht erstellt werden, weil das Modul Bitrix24 Chatbot veraltet ist.";

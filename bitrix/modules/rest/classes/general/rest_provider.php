@@ -94,6 +94,11 @@ class CRestProvider extends IRestService
 					'user.option.get' => array(__CLASS__, 'userOptionGet'),
 					'user.option.set' => array(__CLASS__, 'userOptionSet'),
 
+					CRestUtil::METHOD_DOWNLOAD => array(
+						\Bitrix\Rest\Internal\Service\DeferredBatch\ResultDownloader::class,
+						'download',
+					),
+
 					CRestUtil::EVENTS => array(
 						'OnAppUninstall' => array(
 							'rest',
@@ -874,6 +879,11 @@ class CRestProvider extends IRestService
 	public static function OnAppEvent($arParams, $arHandler)
 	{
 		$arEventFields = $arParams[0];
+		if ($arEventFields instanceof \Bitrix\Main\Event)
+		{
+			$arEventFields = $arEventFields->getParameters();
+		}
+
 		if($arEventFields['APP_ID'] == $arHandler['APP_ID'] || $arEventFields['APP_ID'] == $arHandler['APP_CODE'])
 		{
 			$arEventFields["LANGUAGE_ID"] = CRestUtil::getLanguage();

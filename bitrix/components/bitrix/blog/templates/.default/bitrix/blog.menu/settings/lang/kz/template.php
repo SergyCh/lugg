@@ -1,7 +1,7 @@
 <?php
 $MESS["BLOG_MENU_ADD_MESSAGE"] = "Жаңа хабарлама";
 $MESS["BLOG_MENU_ADD_MESSAGE_TITLE"] = "Жаңа хабарламаны жазу";
-$MESS["BLOG_MENU_DRAFT_MESSAGES"] = "Бастапқы үлгілер";
+$MESS["BLOG_MENU_DRAFT_MESSAGES"] = "Шимайлар";
 $MESS["BLOG_MENU_DRAFT_MESSAGES_TITLE"] = "Аяғына дейін жазылмаған хабарламалар";
 $MESS["BLOG_MENU_FRIENDS"] = "Достар лентасы";
 $MESS["BLOG_MENU_FRIENDS_TITLE"] = "Достардың хабарламаларын қарап шығу";

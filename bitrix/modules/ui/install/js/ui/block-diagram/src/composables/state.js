@@ -1,6 +1,7 @@
 import { Extension } from 'main.core';
 import { markRaw } from 'ui.vue3';
 import { CONNECTION_OFFSET, CONNECTION_BEND_OFFSET, CONNECTION_BORDER_RADIUS } from '../constants';
+import { promiseWithResolvers } from '../utils';
 import type { State } from '../types';
 
 const isRenderOptimizationAvailable = Extension.getSettings('ui.block-diagram').get('isRenderOptimizationAvailable');
@@ -23,10 +24,10 @@ export function useState(): State
 		isResizing: false,
 		isDisabled: false,
 
-		waitAllBlocksMounted: Promise.withResolvers(),
+		waitAllBlocksMounted: promiseWithResolvers(),
 		waitedBlockIds: new Set(),
 
-		waitAllPortsMounted: Promise.withResolvers(),
+		waitAllPortsMounted: promiseWithResolvers(),
 		waitedBlockPortsIds: new Set(),
 
 		isRunUpdateBlocksCommand: false,
@@ -46,6 +47,7 @@ export function useState(): State
 		portsRectMap: {},
 		portsValidationsFnMap: new Map(),
 		validPortsMap: new Map(),
+		virtualPortsMap: markRaw(new Map()),
 
 		newConnection: null,
 
@@ -101,6 +103,5 @@ export function useState(): State
 		mousePosition: { x: 0, y: 0 },
 		isKeyboardInitialized: false,
 		isRenderOptimizationAvailable: isRenderOptimizationAvailable === RENDER_OPTIMIZATION.enabled,
-		waitForTransformEnd: null,
 	};
 }

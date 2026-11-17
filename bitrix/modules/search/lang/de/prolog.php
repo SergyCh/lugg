@@ -1,3 +1,2 @@
-<?
-$MESS["SEARCH_PROLOG_ALT"] = "Modul \"Suche\"";
-?>
+<?php
+$MESS['SEARCH_PROLOG_ALT'] = "Modul \"Suche\"";

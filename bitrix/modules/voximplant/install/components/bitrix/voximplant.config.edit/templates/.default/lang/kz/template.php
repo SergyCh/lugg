@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["LM_ADD1"] = "Қызметкерлерді қосу";
 $MESS["LM_ADD2"] = "Тағы қосу";
 $MESS["TELEPHONY_ALREADY_CONNECT_RENT"] = "Сізде жалға алынған нөмір қосылған, осы опцияны қолданар алдында барлық жалға алынған нөмірлерді өшіру керек.";
@@ -87,6 +87,13 @@ $MESS["VI_CONFIG_EDIT_DEALING_WITH_OMITTED_CALL_3_2"] = "Қоңырауды қы
 $MESS["VI_CONFIG_EDIT_DEALING_WITH_OMITTED_CALL_3_3"] = "Қоңырауды менеджердің телефонына қайта бағыттау";
 $MESS["VI_CONFIG_EDIT_DOWNLOAD_TUNE"] = "Әуеніңізді жүктеу";
 $MESS["VI_CONFIG_EDIT_DOWNLOAD_TUNE_TIP_MSGVER_1"] = "mp3 пішімінде 2 Мб артық емес";
+$MESS["VI_CONFIG_EDIT_DTMF_TYPE"] = "DTMF түрі";
+$MESS["VI_CONFIG_EDIT_DTMF_TYPE_ALL"] = "Барлық түрлері (әдепкі)";
+$MESS["VI_CONFIG_EDIT_DTMF_TYPE_CHANGE"] = "DTMF түрін өзгерту";
+$MESS["VI_CONFIG_EDIT_DTMF_TYPE_INBAND"] = "In-band";
+$MESS["VI_CONFIG_EDIT_DTMF_TYPE_RFC2833"] = "RFC 2833";
+$MESS["VI_CONFIG_EDIT_DTMF_TYPE_SIPINFO"] = "SIP INFO";
+$MESS["VI_CONFIG_EDIT_DTMF_TYPE_TIP"] = "Әдепкі бойынша DTMF барлық түрлері қабылданады. Егер жолақта (мысалы, SIP қосқышы) қосымша нөмірі дұрыс танылмаса, өзгертіңіз: бірінші сан екі еселенеді немесе тондар танылмайды.";
 $MESS["VI_CONFIG_EDIT_ERROR"] = "Қате";
 $MESS["VI_CONFIG_EDIT_EXT_NUM_PROCESSING"] = "Қосымша нөмірді өңдеу";
 $MESS["VI_CONFIG_EDIT_EXT_NUM_PROCESSING_HELP"] = "Бұл функционалдың дұрыс жұмыс істеуі үшін нөмір баптауларында сәлемдесу ойнатылуы керек.";

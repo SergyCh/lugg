@@ -13,31 +13,18 @@ class CreateIncomingWebhookCommand extends AbstractCreateIncomingWebhookCommand
 		?string $title,
 		array $scopes,
 		array $attributes = [],
+		?string $comment = null,
 		public readonly ?int $ownerUserId = null,
 	)
 	{
-		parent::__construct($userId, $title, $scopes, $attributes);
+		parent::__construct($userId, $title, $scopes, $attributes, $comment);
 	}
 
 	protected function execute(): Main\Result
 	{
-		$result = new Main\Result();
+		$data = (new CreateIncomingWebhookCommandHandler())($this);
 
-		try
-		{
-			$data = (new CreateIncomingWebhookCommandHandler())($this);
-			$result->setData([$data]);
-		}
-		catch (Main\AccessDeniedException | Main\ObjectNotFoundException $e)
-		{
-			$result->addError(new Main\Error($e->getMessage(), $e->getCode()));
-		}
-		catch (Main\ArgumentException $e)
-		{
-			$result->addError(new Main\Error($e->getMessage(), 'INVALID_ARGUMENT'));
-		}
-
-		return $result;
+		return (new Main\Result())->setData([$data]);
 	}
 
 	public function toArray(): array

@@ -2,22 +2,25 @@
 require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/main/include/prolog_admin_before.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/search/prolog.php';
 IncludeModuleLangFile(__FILE__);
-/** @global CMain $APPLICATION */
+/** @var CMain $APPLICATION */
 global $APPLICATION;
 /** @var CAdminMessage $message */
+/** @var \Bitrix\Main\HttpRequest $request */
+$request = \Bitrix\Main\Context::getCurrent()->getRequest();
+
 $searchDB = CDatabase::GetModuleConnection('search');
 $searchDB->StartUsingMasterOnly();
 
-$POST_RIGHT = $APPLICATION->GetGroupRight('search');
+$POST_RIGHT = CMain::GetGroupRight('search');
 if ($POST_RIGHT == 'D')
 {
 	$APPLICATION->AuthForm(GetMessage('ACCESS_DENIED'));
 }
 
 $res = false;
-$bFull = !isset($_REQUEST['Full']) || $_REQUEST['Full'] != 'N';
+$bFull = !isset($request['Full']) || $request['Full'] != 'N';
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && $_REQUEST['Reindex'] == 'Y')
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && $request['Reindex'] == 'Y')
 {
 	@set_time_limit(0);
 
@@ -30,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && $_REQUEST['Reindex'] == 'Y')
 	else
 	{
 		$NS = [];
-		$max_execution_time = intval($max_execution_time);
+		$max_execution_time = intval($request['max_execution_time']);
 		if ($max_execution_time <= 0)
 		{
 			$max_execution_time = '';
@@ -38,13 +41,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && $_REQUEST['Reindex'] == 'Y')
 		COption::SetOptionString('search', 'max_execution_time', $max_execution_time);
 		if (!$bFull)
 		{
-			if (isset($_REQUEST['site_id']) && $_REQUEST['site_id'] != '')
+			if (isset($request['site_id']) && $request['site_id'] != '')
 			{
-				$NS['SITE_ID'] = $_REQUEST['site_id'];
+				$NS['SITE_ID'] = $request['site_id'];
 			}
-			if (isset($_REQUEST['module_id']) && $_REQUEST['module_id'] != '')
+			if (isset($request['module_id']) && $request['module_id'] != '')
 			{
-				$NS['MODULE_ID'] = $_REQUEST['module_id'];
+				$NS['MODULE_ID'] = $request['module_id'];
 			}
 		}
 	}
@@ -70,9 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && $_REQUEST['Reindex'] == 'Y')
 		$NS['CLEAR'] = 'Y';
 	}
 
-	$res = CSearch::ReIndexAll($bFull, COption::GetOptionInt('search', 'max_execution_time'), $NS, $_REQUEST['clear_suggest'] === 'Y');
+	$res = CSearch::ReIndexAll($bFull, COption::GetOptionInt('search', 'max_execution_time'), $NS, $request['clear_suggest'] === 'Y');
 	if (is_array($res)):
-		$jsNS = CUtil::PhpToJSObject(['NS' => $res]);
+		$jsNS = \Bitrix\Main\Web\Json::encode(['NS' => $res]);
 		$urlNS = '';
 		foreach ($res as $key => $value)
 		{
@@ -171,7 +174,7 @@ function StartReindex()
 function DoNext(NS)
 {
 	var queryString = 'Reindex=Y'
-		+ '&lang=<?php echo htmlspecialcharsbx(LANG)?>';
+		+ '&lang=<?php echo htmlspecialcharsbx(LANGUAGE_ID)?>';
 
 	if(!NS)
 	{
@@ -261,7 +264,7 @@ function Full_OnClick(full_checked)
 }
 
 </script>
-<form method="POST" action="<?php echo $APPLICATION->GetCurPage()?>?lang=<?php echo htmlspecialcharsbx(LANG)?>" name="fs1">
+<form method="POST" action="<?php echo $APPLICATION->GetCurPage()?>?lang=<?php echo htmlspecialcharsbx(LANGUAGE_ID)?>" name="fs1">
 <?php
 $tabControl->Begin();
 $tabControl->BeginNextTab();
@@ -283,7 +286,7 @@ if ($max_execution_time <= 0)
 	</tr>
 	<tr>
 		<td><?=GetMessage('SEARCH_REINDEX_SITE')?></td>
-		<td><?php echo CLang::SelectBox('LID', $str_LID, GetMessage('SEARCH_REINDEX_ALL'), '', 'id="LID"');?></td>
+		<td><?php echo CLang::SelectBox('LID', $request['LID'], GetMessage('SEARCH_REINDEX_ALL'), '', 'id="LID"');?></td>
 	</tr>
 	<tr>
 		<td><?=GetMessage('SEARCH_REINDEX_MODULE')?></td>
@@ -312,9 +315,9 @@ $tabControl->Buttons();
 $tabControl->End();
 ?>
 </form>
-<?php if ($Continue == 'Y'):?>
+<?php if ($request['Continue'] === 'Y'):?>
 <script>
-	savedNS = <?php echo CUtil::PhpToJSObject(['NS' => $_GET['NS']]);?>;
+	savedNS = <?php echo \Bitrix\Main\Web\Json::encode(['NS' => $_GET['NS']]);?>;
 	<?php if ($_GET['Full'] == 'Y'):?>
 		document.getElementById('Full').checked = false;
 		Full_OnClick(false);
