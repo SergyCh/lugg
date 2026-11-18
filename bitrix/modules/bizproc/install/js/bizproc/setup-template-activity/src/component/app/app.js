@@ -474,6 +474,7 @@ export const BlocksAppComponent = {
 					<template #footer>
 						<AddElementBtn
 							:constantIds="allConstantIds"
+							:constantConfigurationList="constantConfigurationList"
 							@add:element="onAddItem(blockIndex, $event)"
 							@create:constant="onCreateConstant(blockIndex, $event)"
 						/>

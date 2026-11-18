@@ -46,4 +46,6 @@ $MESS["BPCGWF_DEBUG_TRACE_SEND_EVENT"] = "Сыртқы оқиға алынды";
 $MESS["BPCGWF_DEBUG_TRACE_SEND_EVENT_RESUME"] = "Workflow орындалмайды, жұмысты жалғастыру";
 $MESS["BPCGWF_DEBUG_TRACE_TERMINATE"] = "Бизнес-процесті қатемен аяқтау";
 $MESS["BPCGWF_EXCEPTION_TITLE"] = "Қате";
+$MESS["BPCGWF_SKIP_NOTE_CONDITION"] = "Әрекет өткізіп жіберілді: шарт орындалмады";
+$MESS["BPCGWF_SKIP_NOTE_DEACTIVATED"] = "Әрекет өткізіп жіберілді: процесс үлгісінде өшірілген";
 $MESS["BPCGWF_TERMINATED_MSGVER_1"] = "Орындау тоқтатылды";

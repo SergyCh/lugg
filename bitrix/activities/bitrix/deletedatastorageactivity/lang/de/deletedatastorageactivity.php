@@ -5,6 +5,7 @@ $MESS["BIZPROC_SDA_DELETE_MODE"] = "Löschmodus";
 $MESS["BIZPROC_SDA_DELETE_MODE_ALL"] = "Alle Einträge löschen";
 $MESS["BIZPROC_SDA_DELETE_MODE_MULTIPLE"] = "Einträge löschen, die dem Filter entsprechen";
 $MESS["BIZPROC_SDA_EMPTY_STORAGE_ID_OR_CODE"] = "Speicher nicht ausgewählt, oder symbolischer Code des Speichers nicht angegeben.";
+$MESS["BIZPROC_SDA_EMPTY_STORAGE_ID_OR_CODE_MSGVER_1"] = "Das Feld \"Speicher\" ist erforderlich.";
 $MESS["BIZPROC_SDA_FILTER_FIELDS_COLLAPSED_TEXT"] = "Filter angewendet, zum Anzeigen auf Maximieren klicken";
 $MESS["BIZPROC_SDA_FILTER_FIELDS_PROPERTY"] = "Filter nach Feldern";
 $MESS["BIZPROC_SDA_INVALID_DELETE_MODE"] = "Inkorrekter Löschmodus ausgewählt.";

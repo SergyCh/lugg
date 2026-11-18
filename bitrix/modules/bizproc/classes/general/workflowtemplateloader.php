@@ -1121,6 +1121,31 @@ class CBPWorkflowTemplateLoader
 		return true;
 	}
 
+	public static function checkImportedTemplateActivities(array $template, CBPWorkflowTemplateUser $user): \Bitrix\Main\Result
+	{
+		$result = new \Bitrix\Main\Result();
+
+		try
+		{
+			$isValid = self::WalkThroughWorkflowTemplate(
+				$template,
+				["CBPWorkflowTemplateLoader", "ImportTemplateChecker"],
+				$user
+			);
+
+			if ($isValid !== true)
+			{
+				$result->addError(new \Bitrix\Main\Error('Imported template activities check failed'));
+			}
+		}
+		catch (\Throwable $e)
+		{
+			$result->addError(new \Bitrix\Main\Error($e->getMessage()));
+		}
+
+		return $result;
+	}
+
 	public static function importTemplate($id, $documentType, $autoExecute, $name, $description, $datum, $systemCode = null, $systemImport = false)
 	{
 
@@ -1262,6 +1287,7 @@ class CBPWorkflowTemplateLoader
 	{
 		$this->prepareTemplatesSelect($select);
 		$this->prepareTemplatesFilter($filter);
+		$this->prepareTemplatesOrder($order);
 
 		if (is_array($group) && empty($group))
 		{
@@ -1389,6 +1415,48 @@ class CBPWorkflowTemplateLoader
 				}
 			}
 		}
+	}
+
+	/**
+	 * Sanitizes the requested sort order against the entity map.
+	 *
+	 * The legacy CBPHelper::PrepareSql() implementation silently ignored any sort
+	 * field/direction that was not part of the whitelist. The ORM query, on the
+	 * contrary, throws Main\ArgumentException ("Unknown field definition") for an
+	 * unknown field and for an invalid direction. Untrusted input (e.g. the grid
+	 * "by"/"order" URL parameters) must not be able to trigger a fatal, so we drop
+	 * unknown fields and normalize the direction, restoring the tolerant behavior.
+	 */
+	protected function prepareTemplatesOrder(array &$order): void
+	{
+		if (empty($order))
+		{
+			return;
+		}
+
+		$entity = WorkflowTemplateTable::getEntity();
+
+		$orderableFields = [];
+		foreach ($entity->getScalarFields() as $field)
+		{
+			$orderableFields[mb_strtoupper($field->getName())] = $field->getName();
+		}
+
+		$preparedOrder = [];
+		foreach ($order as $fieldName => $direction)
+		{
+			$upperName = mb_strtoupper((string)$fieldName);
+			if (!isset($orderableFields[$upperName]))
+			{
+				continue;
+			}
+
+			$preparedOrder[$orderableFields[$upperName]] =
+				mb_strtoupper(trim((string)$direction)) === 'DESC' ? 'DESC' : 'ASC'
+			;
+		}
+
+		$order = $preparedOrder;
 	}
 
 	/**

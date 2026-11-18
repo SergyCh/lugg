@@ -16,7 +16,7 @@ use Bitrix\Main\Text\Encoding;
 
 use Bitrix\Crm\Integration\Analytics\Dictionary;
 
-class CBPMailActivity extends CBPActivity
+class CBPMailActivity extends CBPActivity implements IBPConfigurableActivity
 {
 	const DEFAULT_SEPARATOR = ',';
 
@@ -300,7 +300,7 @@ class CBPMailActivity extends CBPActivity
 		return $dialog;
 	}
 
-	protected static function getPropertiesMap(array $documentType, array $context = []): array
+	public static function getPropertiesMap(array $documentType, array $context = []): array
 	{
 		return [
 			'MailUserFrom' => [
@@ -317,6 +317,7 @@ class CBPMailActivity extends CBPActivity
 				'Required' => true,
 				'Multiple' => true,
 				'Getter' => static::getMailUserPropertyGetter(),
+				'Setter' => static::getMailUserToPropertySetter(),
 				'Default' => \Bitrix\Bizproc\Automation\Helper::getResponsibleUserExpression($documentType),
 			],
 			'MailSubject' => [
@@ -352,11 +353,13 @@ class CBPMailActivity extends CBPActivity
 				'Name' => Loc::getMessage('BPSNMA_MESSAGE'),
 				'FieldName' => 'mail_charset',
 				'Type' => 'string',
+				'Default' => 'windows-1251',
 			],
 			'DirrectMail' => [
 				'Name' => Loc::getMessage('BPSNMA_MESSAGE'),
 				'FieldName' => 'dirrect_mail',
 				'Type' => 'string',
+				'Default' => 'Y',
 			],
 			'MailSite' => [
 				'Name' => Loc::getMessage('BPSNMA_MESSAGE'),
@@ -675,6 +678,31 @@ class CBPMailActivity extends CBPActivity
 		}
 
 		return [$users, $emails];
+	}
+
+	/**
+	 * Symmetric counterpart of getMailUserPropertyGetter() for the node-action save path.
+	 *
+	 * The Getter reads recipients out of the MailUserToArray property; on save this Setter routes the
+	 * internalised form value back into that same MailUserToArray (the array of user expressions that
+	 * Execute()/getMailUserTo() resolves) and keeps MailUserTo as the literal-email string. It reproduces
+	 * the split the legacy GetPropertiesDialogValues performs (UsersStringToArray → MailUserToArray users
+	 * + MailUserTo emails), which the generic getPropertiesMap extraction cannot express on its own.
+	 * Robot dialogs never invoke this — it is honoured only by the node-action internalisation bridge.
+	 */
+	private static function getMailUserToPropertySetter()
+	{
+		return static function ($value): array {
+			$users = CBPHelper::MakeArrayFlat(is_array($value) ? $value : [$value]);
+			$users = array_values(
+				array_filter($users, static fn($user) => $user !== null && $user !== '')
+			);
+
+			return [
+				'MailUserToArray' => $users,
+				'MailUserTo' => '',
+			];
+		};
 	}
 
 	private static function getMailUserPropertyGetter()

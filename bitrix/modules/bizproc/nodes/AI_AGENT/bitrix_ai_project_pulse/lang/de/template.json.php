@@ -47,6 +47,8 @@ Termine:
 
 **Nutzeranfrage:**
 {=A4779_5099_8251_9257:Message}";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_STORAGE_ERROR"] = "Der Speicher für die Ergebnisse, die vom Assistenten für Projektmanagement erzeugt wurden, konnte nicht erstellt werden. Versuchen Sie, den Agenten neu zu starten.";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_STORAGE_TITLE"] = "Zusammenfassungen des Agenten für Projektmanagement";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_2"] = "Füllen Sie die erforderlichen Felder aus. Der Agent wird diese Informationen verwenden, um das Projekt zu verwalten.";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_3"] = "Prompt";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TEXT_4"] = "Der Agent verwendet diesen Prompt als ein Set von Anweisungen zur Kontrolle von Logik, Verhalten und Kommunikationsstil.";
@@ -70,4 +72,4 @@ $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_17"] = "Daten löschen";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_18"] = "Speicher erstellen";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_19"] = "Chatbot hat eine Nachricht erhalten";
 $MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_20"] = "Eine Chatbot-Nachricht senden";
-$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_22"] = "Nutzerbenachrichtigung";
+$MESS["BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_TITLE_22"] = "Nutzer benachrichtigen";

@@ -5,16 +5,21 @@ import {
 	AirButtonStyle,
 	ButtonSize,
 } from 'ui.vue3.components.button';
+import { BIcon, Outline } from 'ui.icon-set.api.vue';
+import { TextXs } from 'ui.system.typography.vue';
 import { CONSTANT_TYPES } from '../../constants';
+import { normalizeUserValue } from '../../lib/user-value';
 import './edit-constant-popup-form.css';
 // eslint-disable-next-line no-unused-vars
 import type { ConstantItem, ConstantConfiguration } from '../../types';
 
 type OptionModel = {
+	value: string,
 	name: string,
 };
 
 import { EntitySelectorConstantSettings } from '../constant-settings/entity-selector/entity-selector';
+import { ConstantValueUser } from '../constant-value/user';
 
 const CONSTANT_SETTINGS_COMPONENT = Object.freeze({
 	[CONSTANT_TYPES.ENTITY_SELECTOR]: EntitySelectorConstantSettings,
@@ -41,7 +46,10 @@ export const EditConstantPopupForm = {
 	name: 'EditConstantPopupForm',
 	components: {
 		UiButton,
+		BIcon,
+		TextXs,
 		EntitySelectorConstantSettings,
+		ConstantValueUser,
 	},
 	props: {
 		/** @type ConstantItem */
@@ -65,6 +73,7 @@ export const EditConstantPopupForm = {
 		return {
 			AirButtonStyle,
 			ButtonSize,
+			Outline,
 		};
 	},
 	data(): EditConstantPopupFormData
@@ -98,6 +107,10 @@ export const EditConstantPopupForm = {
 		{
 			return this.constantType === CONSTANT_TYPES.ENTITY_SELECTOR;
 		},
+		isUserType(): boolean
+		{
+			return this.constantType === CONSTANT_TYPES.USER;
+		},
 		submitButtonText(): string
 		{
 			const key = this.isCreation
@@ -114,7 +127,12 @@ export const EditConstantPopupForm = {
 				|| this.multiple !== this.item.multiple
 				|| this.required !== this.item.required
 				|| this.description !== this.item.description
-				|| this.defaultValue !== this.item.default
+				|| (
+					this.isUserType
+						? JSON.stringify(normalizeUserValue(this.defaultValue, this.multiple))
+							!== JSON.stringify(normalizeUserValue(this.item.default, this.item.multiple))
+						: this.defaultValue !== this.item.default
+				)
 				|| JSON.stringify(this.options) !== this.initialOptionsSnapshot;
 		},
 		errorMessages(): string
@@ -147,6 +165,20 @@ export const EditConstantPopupForm = {
 		constantType(): void
 		{
 			this.options = [];
+			this.defaultValue = '';
+		},
+		multiple(value: boolean): void
+		{
+			if (!this.isUserType)
+			{
+				return;
+			}
+
+			// Keep defaultValue in sync with the multiple flag without discarding the user's choice:
+			// scalar -> array on enable, array -> first element (or empty string) on disable. Matches
+			// how ConstantValueUser.syncValue emits (single -> string, multiple -> array).
+			const normalized = normalizeUserValue(this.defaultValue, value);
+			this.defaultValue = value ? normalized : (normalized[0] ?? '');
 		},
 		isChanged(value: boolean): void
 		{
@@ -160,8 +192,10 @@ export const EditConstantPopupForm = {
 	methods: {
 		onAddOption(): void
 		{
+			const optionLabel = this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_OPTION_LABEL');
 			this.options.push({
-				name: '',
+				value: '',
+				name: `${optionLabel} ${this.options.length + 1}`,
 			});
 			this.errors.options.push('');
 		},
@@ -204,6 +238,12 @@ export const EditConstantPopupForm = {
 
 			return true;
 		},
+		getOptionValue(option: OptionModel): string
+		{
+			const value = option.value.trim();
+
+			return Type.isStringFilled(value) ? value : option.name.trim();
+		},
 		validateOption(index: number): boolean
 		{
 			const name = this.options[index].name.trim();
@@ -216,9 +256,10 @@ export const EditConstantPopupForm = {
 				return false;
 			}
 
+			const value = this.getOptionValue(this.options[index]);
 			for (const [optionKey: number, option: OptionModel] of this.options.entries())
 			{
-				if (optionKey !== index && option.name.trim() === name)
+				if (optionKey !== index && this.getOptionValue(option) === value)
 				{
 					this.errors.options[index] = this.errorMessages.optionUnique;
 
@@ -300,10 +341,10 @@ export const EditConstantPopupForm = {
 		convertMapToOptionsModelArray(options: Record<string, string>): Array<OptionModel>
 		{
 			const models = [];
-			Object.values(options).forEach((value: string) => {
+			Object.entries(options).forEach(([value: string, name: string]) => {
 				if (Type.isStringFilled(value))
 				{
-					models.push({ name: value });
+					models.push({ value, name });
 				}
 			});
 
@@ -314,9 +355,10 @@ export const EditConstantPopupForm = {
 			const options: Record<string, string> = {};
 			for (const model of models)
 			{
-				if (Type.isStringFilled(model.name))
+				const value = this.getOptionValue(model);
+				if (Type.isStringFilled(value))
 				{
-					options[model.name] = model.name;
+					options[value] = model.name.trim();
 				}
 			}
 
@@ -332,7 +374,10 @@ export const EditConstantPopupForm = {
 		},
 	},
 	template: `
-		<div class="bizproc-setuptemplateactivity-edit-constant-popup">
+		<div
+			class="bizproc-setuptemplateactivity-edit-constant-popup"
+			data-testid="bizproc-setup-template-constant-editor"
+		>
 			<div class="bizproc-setuptemplateactivity-edit-constant-popup__content">
 				<div class="bizproc-setuptemplateactivity-edit-constant-popup__block">
 					<div class="ui-ctl-container">
@@ -347,6 +392,7 @@ export const EditConstantPopupForm = {
 								class="ui-ctl-element"
 								:class="{ '--error': errors.name !== '' }"
 								type="text"
+								data-testid="bizproc-setup-template-constant-edit-name-input"
 								@blur="validateName"
 							/>
 						</div>
@@ -427,7 +473,7 @@ export const EditConstantPopupForm = {
 							{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_REQUIRED_LABEL') }}
 						</label>
 					</div>
-					<div class="ui-ctl-container" v-if="!isEntitySelector">
+					<div class="ui-ctl-container" v-if="!isEntitySelector && !isUserType">
 						<div class="ui-ctl-top">
 							<label class="ui-ctl-title">
 								{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_VALUE') }}
@@ -442,37 +488,87 @@ export const EditConstantPopupForm = {
 						</div>
 					</div>
 
+					<div
+						class="ui-ctl-container"
+						v-if="isUserType"
+						data-testid="bizproc-setup-template-constant-edit-value-user"
+					>
+						<div class="ui-ctl-top">
+							<label class="ui-ctl-title">
+								{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_VALUE') }}
+							</label>
+						</div>
+						<ConstantValueUser
+							:item="item"
+							:multiple="multiple"
+							v-model="defaultValue"
+						/>
+					</div>
+
 					<template v-if="isSelectType">
-						<div
-							v-for="(option, index) in options"
-							class="ui-ctl-container"
-						>
-							<div class="ui-ctl-top">
-								<div class="ui-ctl-title">
-									{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_OPTION_LABEL')  }} {{ index + 1 }}
+							<div
+								v-for="(option, index) in options"
+								:key="index"
+								class="bizproc-setuptemplateactivity-edit-constant-popup__option"
+							>
+								<div class="bizproc-setuptemplateactivity-edit-constant-popup__option-fields">
+									<div class="bizproc-setuptemplateactivity-edit-constant-popup__option-bracket" aria-hidden="true"></div>
+									<div class="bizproc-setuptemplateactivity-edit-constant-popup__option-fields-inner">
+										<div class="bizproc-setuptemplateactivity-edit-constant-popup__option-field">
+											<TextXs className="bizproc-setuptemplateactivity-edit-constant-popup__option-field-label">
+												{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_OPTION_NAME_LABEL') }}
+											</TextXs>
+											<div
+												class="bizproc-setuptemplateactivity-edit-constant-popup__option-field-control"
+												:class="{ '--error': errors.options[index] !== '' }"
+											>
+												<input
+													v-model="option.name"
+													class="bizproc-setuptemplateactivity-edit-constant-popup__option-field-input"
+													type="text"
+													:aria-label="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_OPTION_NAME_LABEL')"
+													:aria-invalid="errors.options[index] !== ''"
+													:aria-describedby="errors.options[index] ? ('bizproc-setuptemplateactivity-option-error-' + index) : null"
+													@blur="validateOption(index)"
+												/>
+											</div>
+										</div>
+										<div class="bizproc-setuptemplateactivity-edit-constant-popup__option-field">
+											<TextXs className="bizproc-setuptemplateactivity-edit-constant-popup__option-field-label">
+												{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_OPTION_VALUE_LABEL') }}
+											</TextXs>
+											<div class="bizproc-setuptemplateactivity-edit-constant-popup__option-field-control">
+												<input
+													v-model="option.value"
+													class="bizproc-setuptemplateactivity-edit-constant-popup__option-field-input"
+													type="text"
+													:aria-label="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_OPTION_VALUE_LABEL')"
+													:aria-invalid="errors.options[index] !== ''"
+													:aria-describedby="errors.options[index] ? ('bizproc-setuptemplateactivity-option-error-' + index) : null"
+													@blur="validateOption(index)"
+												/>
+											</div>
+										</div>
+										<div
+											v-if="errors.options[index]"
+											:id="'bizproc-setuptemplateactivity-option-error-' + index"
+											class="ui-ctl-label-text-error"
+											role="alert"
+										>
+											{{ errors.options[index] }}
+										</div>
+									</div>
 								</div>
-							</div>
-							<div class="ui-ctl ui-ctl-w100 ui-ctl-sm">
-								<div
-									class="ui-ctl-after ui-ctl-icon-clear"
+								<button
+									type="button"
+									class="bizproc-setuptemplateactivity-edit-constant-popup__option-delete"
+									:aria-label="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_DELETE_OPTION')"
 									@click="onDeleteOption(index)"
 								>
-								</div>
-								<input
-									v-model="option.name"
-									class="ui-ctl-element"
-									:class="{ '--error': errors.options[index] !== '' }"
-									type="text"
-									@blur="validateOption(index)"
-								/>
+									<BIcon :name="Outline.CROSS_L" :color="'var(--ui-color-base-4)'" :size="20"/>
+								</button>
 							</div>
-							<div
-								v-if="errors.options[index]"
-								class="ui-ctl-label-text-error">
-								{{ errors.options[index] }}
-							</div>
-						</div>
-					</template>
+						</template>
 
 					<div
 						v-if="isSelectType"

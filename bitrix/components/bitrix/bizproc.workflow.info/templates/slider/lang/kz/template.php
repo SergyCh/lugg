@@ -19,6 +19,7 @@ $MESS["BPWFI_SLIDER_NOT_MY_PROCESS"] = "Сіз #USER# қызметкерінің
 $MESS["BPWFI_SLIDER_NOT_MY_TASK"] = "Сіз #USER# қызметкерінің тапсырмасын аштыңыз";
 $MESS["BPWFI_SLIDER_PROCESS"] = "Процесс";
 $MESS["BPWFI_SLIDER_STATUS"] = "Мәртебесі";
+$MESS["BPWFI_SLIDER_TABS_NAV_LABEL"] = "Карта бөлімдері";
 $MESS["BPWFI_SLIDER_TASK"] = "Тапсырма";
 $MESS["BPWFI_SLIDER_TIMELINE_MSGVER_1"] = "Хаттама";
 $MESS["BPWFI_SLIDER_TYPE"] = "Процесс түрі";

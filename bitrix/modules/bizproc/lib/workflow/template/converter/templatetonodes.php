@@ -5,6 +5,7 @@ namespace Bitrix\Bizproc\Workflow\Template\Converter;
 use Bitrix\Bizproc\Activity\ActivityDescription;
 use Bitrix\Bizproc\Activity\Dto\NodePorts;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
+use Bitrix\Bizproc\Internal\Service\Container;
 use Bitrix\Bizproc\Runtime\ActivitySearcher\Searcher;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Bizproc\Activity\ContentBlockResolver;
@@ -12,7 +13,8 @@ use Bitrix\Bizproc\Activity\ContentBlockResolver;
 final class TemplateToNodes
 {
 	public function __construct(
-		private readonly array $template
+		private readonly array $template,
+		private readonly bool $relationsRuntimeAvailable = false,
 	)
 	{}
 
@@ -72,12 +74,14 @@ final class TemplateToNodes
 				->sort()
 		;
 
+		$nodeTypesMap = [];
 		$iconMap = [];
 		$auxCapabilityMap = [];
+		$relationsAvailableMap = [];
 		/* @var ActivityDescription $activity*/
 		foreach ($defaultActivities as $activity)
 		{
-			$class  = $activity->getClass();
+			$class = $activity->getClass();
 			if (!$class)
 			{
 				continue;
@@ -95,6 +99,7 @@ final class TemplateToNodes
 						'CONTENT_BLOCK_COLOR' => $presetActivity->getContentBlockColor(),
 					];
 					$auxCapabilityMap[$id] = $presetActivity->getNodeSettings()?->ports?->aux !== null;
+					$relationsAvailableMap[$id] = $this->resolveRelationsAvailable($presetActivity);
 				}
 			}
 			else
@@ -105,15 +110,18 @@ final class TemplateToNodes
 					'CONTENT_BLOCK_COLOR' => $activity->getContentBlockColor(),
 				];
 				$auxCapabilityMap[$class] = $activity->getNodeSettings()?->ports?->aux !== null;
+				$relationsAvailableMap[$class] = $this->resolveRelationsAvailable($activity);
 			}
+
+			$nodeTypesMap[$class] = $activity->getNodeType();
 		}
 
 		return array_map(
-			static function ($child) use ($iconMap, $auxCapabilityMap) {
+			static function ($child) use ($iconMap, $auxCapabilityMap, $relationsAvailableMap, $nodeTypesMap) {
 				$node = $child['Node'];
 				unset($child['Node']);
 
-				$nodeType = $node['type'] ?? 'simple';
+				$nodeType = $nodeTypesMap[$child['Type']] ?? $node['type'] ?? 'simple';
 				if (str_ends_with($child['Type'], 'Trigger'))
 				{
 					$nodeType = 'trigger';
@@ -133,6 +141,11 @@ final class TemplateToNodes
 
 				$shouldShowAuxPorts = $activityType !== null && ($auxCapabilityMap[$activityType] ?? false);
 
+				// Per-node relations-block availability so the canvas gate matches the
+				// node-settings store WITHOUT opening settings. Non-null only for nodes with
+				// an explicit availableBlocks descriptor; null keeps the legacy fallback path.
+				$relationsAvailable = $activityType !== null ? ($relationsAvailableMap[$activityType] ?? null) : null;
+
 				return [
 					'id' => $node['id'],
 					'type' => $nodeType,
@@ -141,16 +154,12 @@ final class TemplateToNodes
 					'ports' => $nodePorts->toArray(), // normalize ports structure
 					'activity' => $child,
 					'node' => [
+						...($node['node'] ?? []),
 						'type' => $nodeType,
-						'title' => $node['node']['title'],
 						'colorIndex' => $color,
-						'frameColorName' => $node['node']['frameColorName'] ?? null,
-						'frameTextAlign' => $node['node']['frameTextAlign'] ?? null,
-						'frameSeparatorPosition' => $node['node']['frameSeparatorPosition'] ?? null,
 						'icon' => $icon,
-						'updated' => $node['node']['updated'] ?? null,
-						'published' => $node['node']['published'] ?? null,
 						'shouldShowAuxPorts' => $shouldShowAuxPorts,
+						'relationsAvailable' => $relationsAvailable,
 						'contentBlockColor' => $activityType && isset($iconMap[$activityType]['CONTENT_BLOCK_COLOR'])
 							? $iconMap[$activityType]['CONTENT_BLOCK_COLOR']
 							: null,
@@ -159,6 +168,20 @@ final class TemplateToNodes
 			},
 			$this->transformBlockActivities($activities)
 		);
+	}
+
+	/**
+	 * Relations-block availability for a node: its explicit availableBlocks descriptor intersected
+	 * with the same runtime gate CapabilityCatalogService applies for loadSettings, so the canvas
+	 * and the settings panel always agree. Returns null when the node has no explicit descriptor
+	 * (legacy nodes) so the frontend keeps its prior feature-flag fallback and behaviour does not change.
+	 */
+	private function resolveRelationsAvailable(ActivityDescription $description): ?bool
+	{
+		return Container::instance()
+			->getCapabilityCatalogService()
+			->getRelationsAvailabilityForNode($description, $this->relationsRuntimeAvailable)
+		;
 	}
 
 	/**

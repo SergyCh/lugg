@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Bizproc = this.BX.Bizproc || {};
-(function (exports, main_core, main_core_events, bizproc_automation, ui_alerts, main_popup, ui_buttons, ui_hint, ui_notification, bizproc_condition, ui_iconSet_main, ui_iconSet_actions, ui_draganddrop_draggable, main_date, ui_entitySelector, bizproc_globals, ui_designTokens, ui_fonts_opensans, ui_tour) {
+(function (exports, main_core, main_core_events, bizproc_automation, ui_alerts, main_popup, ui_buttons, ui_hint, ui_notification, bizproc_condition, ui_entitySelector, bizproc_globals, ui_designTokens, ui_fonts_opensans, ui_tour) {
 	'use strict';
 
 	class TemplateScope {
@@ -1452,425 +1452,6 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		}
 	}
 
-	class DelayInterval {
-		static BASIS_TYPE = {
-			CurrentDate: '{=System:Date}',
-			CurrentDateTime: '{=System:Now}',
-			CurrentDateTimeLocal: '{=System:NowLocal}'
-		};
-		static DELAY_TYPE = {
-			After: 'after',
-			Before: 'before',
-			In: 'in'
-		};
-		#basis = DelayInterval.BASIS_TYPE.CurrentDateTime;
-		#type = DelayInterval.DELAY_TYPE.After;
-		#value = 0;
-		#valueType = 'i';
-		#workTime = false;
-		#waitWorkDay = false;
-		#inTime;
-		constructor(params) {
-			if (main_core.Type.isPlainObject(params)) {
-				if (params.type) {
-					this.setType(params.type);
-				}
-				if (params.value) {
-					this.setValue(params.value);
-				}
-				if (params.valueType) {
-					this.setValueType(params.valueType);
-				}
-				if (params.basis) {
-					this.setBasis(params.basis);
-				}
-				if (params.workTime) {
-					this.setWorkTime(params.workTime);
-				}
-				if (params.waitWorkDay) {
-					this.setWaitWorkDay(params.waitWorkDay);
-				}
-				if (params.inTime) {
-					this.setInTime(params.inTime);
-				}
-			}
-		}
-		get basis() {
-			return this.#basis;
-		}
-		get type() {
-			return this.#type;
-		}
-		get value() {
-			return this.#value;
-		}
-		get valueType() {
-			return this.#valueType;
-		}
-		get workTime() {
-			return this.#workTime;
-		}
-		get waitWorkDay() {
-			return this.#waitWorkDay;
-		}
-		get inTime() {
-			if (!this.#inTime) {
-				return null;
-			}
-			return this.#toUserInTime(this.#inTime);
-		}
-		get inTimeString() {
-			if (!this.#inTime) {
-				return '';
-			}
-			const userInTime = this.#toUserInTime(this.#inTime);
-			const hourString = String(userInTime[0]).padStart(2, '0');
-			const minString = String(userInTime[1]).padStart(2, '0');
-			return `${hourString}:${minString}`;
-		}
-		clone() {
-			return new DelayInterval({
-				type: this.#type,
-				value: this.#value,
-				valueType: this.#valueType,
-				basis: this.#basis,
-				workTime: this.#workTime,
-				waitWorkDay: this.#waitWorkDay,
-				inTime: this.#inTime ? [...this.#inTime] : null
-			});
-		}
-		static isSystemBasis(basis) {
-			return basis === this.BASIS_TYPE.CurrentDate || basis === this.BASIS_TYPE.CurrentDateTime || basis === this.BASIS_TYPE.CurrentDateTimeLocal;
-		}
-		static fromString(intervalString, basisFields) {
-			if (!intervalString) {
-				return new DelayInterval();
-			}
-			intervalString = intervalString.toString().trimStart().replace(/^=/, '');
-			const params = {
-				basis: DelayInterval.BASIS_TYPE.CurrentDateTime,
-				workTime: false,
-				inTime: null
-			};
-			const values = {
-				i: 0,
-				h: 0,
-				d: 0
-			};
-			if (intervalString.indexOf('settime(') === 0) {
-				intervalString = intervalString.substring(8, intervalString.length - 1);
-				const intervalParts = intervalString.split(')');
-				const setTimeArgs = intervalParts.pop()?.split(',') || [];
-				const userOffset = setTimeArgs.length > 3 ? parseInt(setTimeArgs.pop().trim(), 10) : 0;
-				const minute = parseInt(setTimeArgs.pop().trim(), 10);
-				const hour = parseInt(setTimeArgs.pop().trim(), 10);
-				intervalString = intervalParts.join(')') + setTimeArgs.join(',');
-				params.inTime = [hour || 0, minute || 0];
-				if (userOffset > 0) {
-					params.inTime.push(userOffset);
-				}
-			}
-			if (intervalString.indexOf('dateadd(') === 0 || intervalString.indexOf('workdateadd(') === 0) {
-				if (intervalString.indexOf('workdateadd(') === 0) {
-					intervalString = intervalString.substring(12, intervalString.length - 1);
-					params.workTime = true;
-				} else {
-					intervalString = intervalString.substring(8, intervalString.length - 1);
-				}
-				const fnArgs = intervalString.split(',');
-				params.basis = fnArgs[0].trim();
-				fnArgs[1] = (fnArgs[1] || '').replace(/['")]+/g, '');
-				params.type = fnArgs[1].indexOf('-') === 0 ? DelayInterval.DELAY_TYPE.Before : DelayInterval.DELAY_TYPE.After;
-				let match;
-				const re = /s*([\d]+)\s*(i|h|d)\s*/ig;
-				while (match = re.exec(fnArgs[1])) {
-					values[match[2]] = parseInt(match[1], 10);
-				}
-			} else {
-				params.basis = intervalString;
-				if (params.basis === DelayInterval.BASIS_TYPE.CurrentDateTime) {
-					params.type = DelayInterval.DELAY_TYPE.After;
-				} else {
-					params.type = DelayInterval.DELAY_TYPE.In;
-				}
-			}
-			if (!DelayInterval.isSystemBasis(params.basis) && BX.type.isArray(basisFields)) {
-				let found = false;
-				for (let i = 0, s = basisFields.length; i < s; ++i) {
-					if (params.basis === basisFields[i].SystemExpression || params.basis === basisFields[i].Expression) {
-						params.basis = basisFields[i].SystemExpression;
-						found = true;
-						break;
-					}
-				}
-				if (!found) {
-					params.basis = DelayInterval.BASIS_TYPE.CurrentDateTime;
-				}
-			}
-			const minutes = values.i + values.h * 60 + values.d * 60 * 24;
-			if (minutes % 1440 === 0) {
-				params.value = minutes / 1440;
-				params.valueType = 'd';
-			} else if (minutes % 60 === 0) {
-				params.value = minutes / 60;
-				params.valueType = 'h';
-			} else {
-				params.value = minutes;
-				params.valueType = 'i';
-			}
-			if (!params.value && (params.basis !== DelayInterval.BASIS_TYPE.CurrentDateTime || params.inTime) && params.basis) {
-				params.type = DelayInterval.DELAY_TYPE.In;
-			}
-			return new DelayInterval(params);
-		}
-		static fromMinutes(minutes) {
-			let value;
-			let type;
-			if (minutes % 1440 === 0) {
-				value = minutes / 1440;
-				type = 'd';
-			} else if (minutes % 60 === 0) {
-				value = minutes / 60;
-				type = 'h';
-			} else {
-				value = minutes;
-				type = 'i';
-			}
-			return [value, type];
-		}
-		static toMinutes(value, valueType) {
-			let result = 0;
-			switch (valueType) {
-				case 'i':
-					result = value;
-					break;
-				case 'h':
-					result = value * 60;
-					break;
-				case 'd':
-					result = value * 60 * 24;
-					break;
-				default:
-					result = 0;
-			}
-			return result;
-		}
-		setType(type) {
-			if (type !== DelayInterval.DELAY_TYPE.After && type !== DelayInterval.DELAY_TYPE.Before && type !== DelayInterval.DELAY_TYPE.In) {
-				type = DelayInterval.DELAY_TYPE.After;
-			}
-			this.#type = type;
-			return this;
-		}
-		setValue(value) {
-			value = parseInt(value, 10);
-			this.#value = value >= 0 ? value : 0;
-			return this;
-		}
-		setValueType(valueType) {
-			if (valueType !== 'i' && valueType !== 'h' && valueType !== 'd') {
-				valueType = 'i';
-			}
-			this.#valueType = valueType;
-			return this;
-		}
-		setBasis(basis) {
-			if (main_core.Type.isString(basis) && basis !== '') {
-				this.#basis = basis;
-			}
-			return this;
-		}
-		setWorkTime(flag) {
-			this.#workTime = Boolean(flag);
-			return this;
-		}
-		setWaitWorkDay(flag) {
-			this.#waitWorkDay = Boolean(flag);
-			return this;
-		}
-		setInTime(value) {
-			this.#inTime = value;
-			if (value && !main_core.Type.isNumber(value[2])) {
-				this.#inTime[2] = this.#getUserOffset();
-			}
-			return this;
-		}
-		isNow() {
-			return this.#type === DelayInterval.DELAY_TYPE.After && this.#basis === DelayInterval.BASIS_TYPE.CurrentDateTime && !this.#value && !this.workTime && !this.inTime;
-		}
-		setNow() {
-			this.setType(DelayInterval.DELAY_TYPE.After);
-			this.setValue(0);
-			this.setValueType('i');
-			this.setBasis(DelayInterval.BASIS_TYPE.CurrentDateTime);
-			this.setInTime(null);
-		}
-		serialize() {
-			return {
-				type: this.#type,
-				value: this.#value,
-				valueType: this.#valueType,
-				basis: this.#basis,
-				workTime: this.#workTime ? 1 : 0,
-				waitWorkDay: this.#waitWorkDay ? 1 : 0,
-				inTime: this.#inTime ? [...this.#inTime] : null
-			};
-		}
-		toExpression(basisFields, workerExpression) {
-			let basis = this.#basis ?? DelayInterval.BASIS_TYPE.CurrentDate;
-			if (!DelayInterval.isSystemBasis(basis) && main_core.Type.isArray(basisFields)) {
-				for (let i = 0, s = basisFields.length; i < s; ++i) {
-					if (basis === basisFields[i].SystemExpression) {
-						basis = basisFields[i].Expression;
-						break;
-					}
-				}
-			}
-			if (this.isNow() || this.#type === DelayInterval.DELAY_TYPE.In && !this.#workTime && !this.#inTime) {
-				return basis;
-			}
-			let days = 0;
-			let hours = 0;
-			let minutes = 0;
-			switch (this.#valueType) {
-				case 'i':
-					minutes = this.#value;
-					break;
-				case 'h':
-					hours = this.#value;
-					break;
-				case 'd':
-					days = this.#value;
-					break;
-			}
-			let add = '';
-			if (days > 0) {
-				add += `${days}d`;
-			}
-			if (hours > 0) {
-				add += `${hours}h`;
-			}
-			if (minutes > 0) {
-				add += `${minutes}i`;
-			}
-			if (add !== '' && this.#type === DelayInterval.DELAY_TYPE.Before) {
-				add = `-${add}`;
-			}
-			const fn = this.#workTime ? 'workdateadd' : 'dateadd';
-			if (fn === 'workdateadd' && add === '') {
-				add = '0d';
-			}
-			let worker = '';
-			if (fn === 'workdateadd' && workerExpression) {
-				worker = workerExpression;
-			}
-			let result = basis;
-			let isFunctionInResult = false;
-			if (add !== '') {
-				result = `${fn}(${basis},"${add}"${worker ? ',' + worker : ''})`;
-				isFunctionInResult = true;
-			}
-			if (this.#inTime) {
-				result = `settime(${result}, ${this.#inTime[0] || 0}, ${this.#inTime[1] || 0}, ${this.#inTime[2] || 0})`;
-				isFunctionInResult = true;
-			}
-			return isFunctionInResult ? `=${result}` : result;
-		}
-		format(emptyText, fields) {
-			let str = emptyText;
-			if (this.#type === DelayInterval.DELAY_TYPE.In) {
-				str = main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_IN_TIME_2');
-				if (main_core.Type.isArray(fields)) {
-					for (const field of fields) {
-						if (this.#basis === field.SystemExpression) {
-							str += ` ${field.Name}`;
-							break;
-						}
-					}
-				}
-				if (this.inTime) {
-					str += ` ${this.inTimeString}`;
-				}
-			} else if (this.#value) {
-				const prefix = this.#type === DelayInterval.DELAY_TYPE.After ? main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_THROUGH_3') : main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_FOR_TIME_3');
-				str = `${prefix} ${this.getFormattedPeriodLabel(this.#value, this.#valueType)}`;
-				if (main_core.Type.isArray(fields)) {
-					const fieldSuffix = this.#type === DelayInterval.DELAY_TYPE.After ? main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_AFTER') : main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_BEFORE_1');
-					for (const field of fields) {
-						if (this.#basis === field.SystemExpression) {
-							str += ` ${fieldSuffix} ${field.Name}`;
-							break;
-						}
-					}
-				}
-			}
-			if (this.#workTime) {
-				str += `, ${main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_IN_WORKTIME')}`;
-			}
-			return str;
-		}
-		getFormattedPeriodLabel(value, type) {
-			const label = `${value} `;
-			let labelIndex = 0;
-			if (value > 20) {
-				value %= 10;
-			}
-			if (value === 1) {
-				labelIndex = 0;
-			} else if (value > 1 && value < 5) {
-				labelIndex = 1;
-			} else {
-				labelIndex = 2;
-			}
-			const labels = DelayInterval.getPeriodLabels(type);
-			return label + (labels ? labels[labelIndex] : '');
-		}
-		static getPeriodLabels(period) {
-			let labels = [];
-			switch (period) {
-				case 'i':
-					{
-						labels = [main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_MIN1'), main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_MIN2'), main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_MIN3')];
-						break;
-					}
-				case 'h':
-					{
-						labels = [main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_HOUR1'), main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_HOUR2'), main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_HOUR3')];
-						break;
-					}
-				case 'd':
-					{
-						labels = [main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_DAY1'), main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_DAY2'), main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_DAY3')];
-						break;
-					}
-				default:
-					labels = [];
-			}
-			return labels;
-		}
-		#getUserOffset() {
-			const userOffset = Number(main_core.Loc.getMessage('USER_TZ_OFFSET'));
-			if (main_core.Type.isNumber(userOffset)) {
-				return userOffset;
-			}
-			return 0;
-		}
-		#toUserInTime(inTime) {
-			const userOffset = this.#getUserOffset();
-			if (!main_core.Type.isNumber(inTime[2]) || inTime[2] === userOffset) {
-				return [...inTime];
-			}
-			const diffOffsetMin = Math.floor((inTime[2] - userOffset) / 60);
-			let allMinutes = inTime[0] * 60 + inTime[1] - diffOffsetMin;
-			if (allMinutes < 0) {
-				allMinutes += 24 * 60;
-			}
-			const userHour = Math.floor(allMinutes / 60);
-			const userMin = allMinutes % 60;
-			return [userHour, userMin, userOffset];
-		}
-	}
-
 	class HelpHint {
 		static bindAll(node) {
 			node.querySelectorAll('[data-text]').forEach(element => HelpHint.bindToNode(element));
@@ -2245,7 +1826,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			this.#viewMode = ViewMode.none();
 			this.#tracker = params.tracker;
 			this.#isDraft = false;
-			this.#delay = new DelayInterval();
+			this.#delay = new bizproc_condition.DelayInterval();
 		}
 		get node() {
 			return this.#node;
@@ -2307,7 +1888,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				this.#data.Name = Robot.generateName();
 			}
 			this.#data.Activated = main_core.Type.isNil(this.#data.Activated) ? true : main_core.Text.toBoolean(this.#data.Activated);
-			this.#delay = new DelayInterval(this.#data.Delay);
+			this.#delay = new bizproc_condition.DelayInterval(this.#data.Delay);
 			this.#condition = new bizproc_automation.ConditionGroup(this.#data.Condition);
 			if (!this.#data.Condition) {
 				this.#condition.type = bizproc_automation.ConditionGroup.CONDITION_TYPE.Mixed;
@@ -4414,7 +3995,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			return root;
 		}
 		setDelaySettingsFromForm(formFields, robot) {
-			const delay = new DelayInterval();
+			const delay = new bizproc_condition.DelayInterval();
 			delay.setType(formFields.delay_type);
 			delay.setValue(formFields.delay_value);
 			delay.setValueType(formFields.delay_value_type);
@@ -4918,602 +4499,29 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		}
 	}
 
-	class Condition {
-		#object;
-		#field;
-		#operator;
-		#value;
-		constructor(params, group) {
-			this.#object = 'Document';
-			this.#field = '';
-			this.#operator = '!empty';
-			this.#value = '';
-			this.parentGroup = null;
-			if (main_core.Type.isPlainObject(params)) {
-				if (params.object) {
-					this.setObject(params.object);
-				}
-				if (params.field) {
-					this.setField(params.field);
-				}
-				if (params.operator) {
-					this.setOperator(params.operator);
-				}
-				if ('value' in params) {
-					this.setValue(params.value);
-				}
-			}
-			if (group) {
-				this.parentGroup = group;
-			}
-		}
-		clone() {
-			return new Condition({
-				object: this.#object,
-				field: this.#field,
-				operator: this.#operator,
-				value: this.#value
-			}, this.parentGroup);
-		}
-		setObject(object) {
-			if (main_core.Type.isStringFilled(object)) {
-				this.#object = object;
-			}
-		}
-		get object() {
-			return this.#object;
-		}
-		setField(field) {
-			if (main_core.Type.isStringFilled(field)) {
-				this.#field = field;
-			}
-		}
-		get field() {
-			return this.#field;
-		}
-		setOperator(operator) {
-			this.#operator = operator ?? bizproc_condition.Operator.EQUAL;
-		}
-		get operator() {
-			return this.#operator;
-		}
-		setValue(value) {
-			this.#value = value;
-			if (this.#operator === bizproc_condition.Operator.EQUAL && this.#value === '') {
-				this.#operator = 'empty';
-			} else if (this.#operator === bizproc_condition.Operator.NOT_EQUAL && this.#value === '') {
-				this.#operator = '!empty';
-			}
-		}
-		get value() {
-			return this.#value;
-		}
-		serialize() {
-			return {
-				object: this.#object,
-				field: this.#field,
-				operator: this.#operator,
-				value: this.#value
-			};
-		}
-	}
-
-	class ConditionGroup {
-		static CONDITION_TYPE = {
-			Field: 'field',
-			Mixed: 'mixed'
-		};
-		static JOINER = {
-			And: 'AND',
-			Or: 'OR',
-			message(type) {
-				if (type === this.Or) {
-					return main_core.Loc.getMessage('BIZPROC_AUTOMATION_ROBOT_CONDITION_OR');
-				}
-				return main_core.Loc.getMessage('BIZPROC_AUTOMATION_ROBOT_CONDITION_AND');
-			}
-		};
-		#type;
-		#items;
-		#activityNames;
-		constructor(params) {
-			this.#type = ConditionGroup.CONDITION_TYPE.Field;
-			this.#items = [];
-			if (main_core.Type.isPlainObject(params)) {
-				if (params.type) {
-					this.#type = params.type;
-				}
-				if (main_core.Type.isArray(params.items)) {
-					params.items.forEach(item => {
-						const condition = new Condition(item[0], this);
-						this.addItem(condition, item[1]);
-					});
-				}
-				if (main_core.Type.isPlainObject(params.activityNames)) {
-					this.#activityNames = params.activityNames;
-				}
-			}
-		}
-		clone() {
-			const clonedGroup = new ConditionGroup({
-				type: this.#type
-			});
-			this.#items.forEach(([condition, joiner]) => {
-				const clonedCondition = condition.clone();
-				clonedCondition.parentGroup = clonedGroup;
-				clonedGroup.addItem(clonedCondition, joiner);
-			});
-			return clonedGroup;
-		}
-		get conditionNamesList() {
-			if (main_core.Type.isPlainObject(this.#activityNames)) {
-				return [this.#activityNames.Activity, this.#activityNames.Branch1, this.#activityNames.Branch2];
-			}
-			return [];
-		}
-		get type() {
-			return this.#type;
-		}
-		set type(type) {
-			if (Object.values(ConditionGroup.CONDITION_TYPE).includes(type)) {
-				this.#type = type;
-			}
-			return this;
-		}
-		get items() {
-			return this.#items;
-		}
-		static createFromForm(formFields, prefix) {
-			const conditionGroup = new ConditionGroup();
-			if (!prefix) {
-				prefix = 'condition_';
-			}
-			if (main_core.Type.isArray(formFields[prefix + 'field'])) {
-				for (let i = 0, valueIndex = 0; i < formFields[prefix + 'field'].length; ++i, ++valueIndex) {
-					if (formFields[prefix + 'field'][i] === '') {
-						continue;
-					}
-					const condition = new Condition({}, conditionGroup);
-					condition.setObject(formFields[prefix + 'object'][i]);
-					condition.setField(formFields[prefix + 'field'][i]);
-					condition.setOperator(formFields[prefix + 'operator'][i]);
-					const value = condition.operator === bizproc_condition.Operator.BETWEEN ? [formFields[prefix + 'value'][valueIndex], formFields[prefix + 'value'][valueIndex + 1]] : formFields[prefix + 'value'][valueIndex];
-					condition.setValue(value);
-					let joiner = ConditionGroup.JOINER.And;
-					if (formFields[prefix + 'joiner'] && formFields[prefix + 'joiner'][i] === ConditionGroup.JOINER.Or) {
-						joiner = ConditionGroup.JOINER.Or;
-					}
-					if (condition.operator === bizproc_condition.Operator.BETWEEN) {
-						valueIndex++;
-					}
-					conditionGroup.addItem(condition, joiner);
-				}
-			}
-			return conditionGroup;
-		}
-		addItem(condition, joiner) {
-			this.#items.push([condition, joiner]);
-		}
-		getItems() {
-			return this.#items;
-		}
-		serialize() {
-			const itemsArray = [];
-			this.#items.forEach(item => {
-				if (item.field !== '') {
-					itemsArray.push([item[0].serialize(), item[1]]);
-				}
-			});
-			return {
-				type: this.#type,
-				items: itemsArray,
-				activityNames: this.#activityNames
-			};
-		}
-	}
-
-	class ConditionSelector extends main_core_events.EventEmitter {
-		#condition;
+	/**
+	 * Robot-flavoured ConditionContext. Fields/documentType/title come from
+	 * the robots designer environment (`getGlobalContext` / `Designer`); the
+	 * value-selector and field-menu are built from the robots infrastructure
+	 * (`SelectorManager` / `SelectorContext` / `InlineSelectorCondition`). This is the
+	 * only place the condition control reaches into `bizproc.automation` internals.
+	 */
+	class AutomationConditionContext extends bizproc_condition.ConditionContext {
 		#fields;
-		#joiner;
-		#fieldPrefix;
-		#rootGroupTitle;
-		#onOpenFieldMenu;
-		#onOpenMenu;
-		#showValuesSelector;
-		#valueNode2 = null;
-		#selectedField;
-		#customSelectorFn = null;
-		constructor(condition, options) {
+		constructor(options) {
 			super();
-			this.setEventNamespace('BX.Bizproc.Automation.Condition');
-			this.#condition = condition;
 			this.#fields = [];
-			this.#joiner = bizproc_automation.ConditionGroup.JOINER.And;
-			this.#fieldPrefix = 'condition_';
-			if (main_core.Type.isPlainObject(options)) {
-				if (main_core.Type.isArray(options.fields)) {
-					this.#fields = options.fields.map(field => {
-						field.ObjectId = 'Document';
-						return field;
-					});
-				}
-				if (options.joiner && options.joiner === bizproc_automation.ConditionGroup.JOINER.Or) {
-					this.#joiner = bizproc_automation.ConditionGroup.JOINER.Or;
-				}
-				if (options.fieldPrefix) {
-					this.#fieldPrefix = options.fieldPrefix;
-				}
-				this.#rootGroupTitle = options.rootGroupTitle;
-				this.#onOpenFieldMenu = options.onOpenFieldMenu;
-				this.#onOpenMenu = options.onOpenMenu;
-				this.#showValuesSelector = options.showValuesSelector ?? true;
-				this.#customSelectorFn = options.customSelectorFn;
+			if (main_core.Type.isPlainObject(options) && main_core.Type.isArray(options.fields)) {
+				this.#fields = options.fields;
 			}
 		}
-		createNode() {
-			const value = main_core.Type.isArrayFilled(this.#condition.value) ? this.#condition.value[0] : this.#condition.value;
-			const conditionValueNode = this.#createValueNode(value);
-			const conditionValueNode2 = this.#condition.operator === bizproc_condition.Operator.BETWEEN ? this.#createValueNode(main_core.Type.isArrayFilled(this.#condition.value) && this.#condition.value.length > 1 ? this.#condition.value[1] : '') : '';
-			const {
-				root,
-				conditionObjectNode,
-				conditionFieldNode,
-				conditionOperatorNode,
-				labelNode
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-settings__condition-selector ui-draggable--item">
-				<div class="bizproc-automation-popup-settings__condition-item">
-					<input
-						ref="conditionObjectNode"
-						type="hidden"
-						name="${main_core.Text.encode(`${this.#fieldPrefix}object[]`)}"
-						value="${main_core.Text.encode(this.#condition.object)}"
-					/>
-					<input
-						ref="conditionFieldNode"
-						type="hidden"
-						name="${main_core.Text.encode(`${this.#fieldPrefix}field[]`)}"
-						value="${main_core.Text.encode(this.#condition.field)}"
-					/>
-					<input
-						ref="conditionOperatorNode"
-						type="hidden"
-						name="${main_core.Text.encode(`${this.#fieldPrefix}operator[]`)}"
-						value="${main_core.Text.encode(this.#condition.operator)}"
-					/>
-					${conditionValueNode}
-					${conditionValueNode2}
-					<div class="bizproc-automation-popup-settings__condition-item_draggable">
-						<div class="ui-icon-set --more-points"></div>
-					</div>
-					<div
-						ref="labelNode"
-						class="bizproc-automation-popup-settings__condition-item_content"
-					></div>
-					${this.#createRemoveButton()}
-				</div>
-				${this.#createJoinerSwitcher()}
-			</div>
-		`;
-			this.node = root;
-			this.objectNode = conditionObjectNode;
-			this.fieldNode = conditionFieldNode;
-			this.operatorNode = conditionOperatorNode;
-			this.valueNode = conditionValueNode;
-			this.#valueNode2 = conditionValueNode2 === '' ? null : conditionValueNode2;
-			this.labelNode = labelNode;
-			this.setLabelText();
-			this.bindLabelNode();
-			return this.node;
+		getFields() {
+			return this.#fields;
 		}
-		#createValueNode(value) {
-			return main_core.Tag.render`
-			<input
-				type="hidden"
-				name="${main_core.Text.encode(`${this.#fieldPrefix}value[]`)}"
-				value="${main_core.Text.encode(value)}"
-			>
-		`;
+		setFields(fields) {
+			this.#fields = main_core.Type.isArray(fields) ? fields : [];
 		}
-		#createRemoveButton() {
-			const {
-				root,
-				removeButtonNode
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-settings__condition-item_close">
-				<div ref="removeButtonNode" class="ui-icon-set --cross-20"></div>
-			</div>
-		`;
-			main_core.Event.bind(removeButtonNode, 'click', this.removeCondition.bind(this));
-			return root;
-		}
-		#createJoinerSwitcher() {
-			const {
-				root,
-				switcherBtnAnd,
-				switcherBtnOr,
-				inputNode
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-settings__condition-switcher">
-				<div class="bizproc-automation-popup-settings__condition-switcher_wrapper">
-					<span
-						ref="switcherBtnAnd"
-						class="bizproc-automation-popup-settings__condition-switcher_btn ${this.#joiner === 'AND' ? '--active' : ''}"
-					>
-						${main_core.Loc.getMessage('BIZPROC_AUTOMATION_ROBOT_CONDITION_AND')}
-					</span>
-					<span
-						ref="switcherBtnOr"
-						class="bizproc-automation-popup-settings__condition-switcher_btn ${this.#joiner === 'OR' ? '--active' : ''}"
-					>
-						${main_core.Loc.getMessage('BIZPROC_AUTOMATION_ROBOT_CONDITION_OR')}
-					</span>
-				</div>
-				<input
-					ref="inputNode"
-					type="hidden"
-					name="${main_core.Text.encode(`${this.#fieldPrefix}joiner[]`)}"
-					value="${main_core.Text.encode(this.#joiner)}"
-				/>
-			</div>
-		`;
-			this.joinerNode = inputNode;
-			main_core.Event.bind(root, 'click', () => {
-				this.#joiner = this.#joiner === bizproc_automation.ConditionGroup.JOINER.Or ? bizproc_automation.ConditionGroup.JOINER.And : bizproc_automation.ConditionGroup.JOINER.Or;
-				if (this.joinerNode) {
-					this.joinerNode.value = this.#joiner;
-				}
-				main_core.Dom.toggleClass(switcherBtnOr, '--active');
-				main_core.Dom.toggleClass(switcherBtnAnd, '--active');
-			});
-			return root;
-		}
-		init(condition) {
-			this.#condition = condition;
-			this.setLabelText();
-			this.bindLabelNode();
-		}
-		setLabelText() {
-			if (!this.labelNode || !this.#condition) {
-				return;
-			}
-			main_core.Dom.clean(this.labelNode);
-			if (this.#condition.field === '') {
-				main_core.Dom.append(main_core.Tag.render`
-					<span class="bizproc-automation-popup-settings__condition-text">
-						${main_core.Text.encode(this.getOperatorLabel(bizproc_condition.Operator.EMPTY))}
-					</span>
-				`, this.labelNode);
-			} else {
-				const field = this.getField(this.#condition.object, this.#condition.field) || '?';
-				const valueLabel = this.#getValueLabel(field, this.labelNode);
-				main_core.Dom.append(main_core.Tag.render`<span class="bizproc-automation-popup-settings__condition-text">${main_core.Text.encode(field.Name)}</span>`, this.labelNode);
-				main_core.Dom.append(main_core.Tag.render`
-					<span class="bizproc-automation-popup-settings__condition-text">
-						${main_core.Text.encode(this.getOperatorLabel(this.#condition.operator))}
-					</span>
-				`, this.labelNode);
-				if (valueLabel) {
-					main_core.Dom.append(main_core.Tag.render`<span data-role="value-label" class="bizproc-automation-popup-settings__condition-text">${main_core.Text.encode(valueLabel)}</span>`, this.labelNode);
-				}
-			}
-		}
-		#getValueLabel(field, labelNode) {
-			const operator = this.#condition.operator;
-			const value = this.#condition.value;
-			if (operator === 'between') {
-				return main_core.Loc.getMessage('BIZPROC_AUTOMATION_ROBOT_CONDITION_BETWEEN_VALUE_1', {
-					'#VALUE_1#': BX.Bizproc.FieldType.formatValuePrintable(field, main_core.Type.isArrayFilled(value) ? value[0] : value),
-					'#VALUE_2#': BX.Bizproc.FieldType.formatValuePrintable(field, main_core.Type.isArrayFilled(value) ? value[1] : '')
-				});
-			}
-			if (!operator.includes('empty')) {
-				return BX.Bizproc.FieldType.formatValuePrintable(field, value, labelNode);
-			}
-			return null;
-		}
-		bindLabelNode() {
-			if (this.labelNode) {
-				main_core.Event.bind(this.labelNode, 'click', this.onLabelClick.bind(this));
-			}
-		}
-		onLabelClick() {
-			this.showPopup();
-		}
-		showPopup() {
-			if (this.popup) {
-				this.popup.show();
-				return;
-			}
-			const fields = this.filterFields();
-			const objectSelect = main_core.Tag.render`<input type="hidden" class="bizproc-automation-popup-settings-dropdown"/>`;
-			const {
-				root: fieldSelectLabel,
-				fieldSelect
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-settings-dropdown" readonly="readonly">
-				<input ref="fieldSelect" type="hidden" class="bizproc-automation-popup-settings-dropdown"/>
-			</div>
-		`;
-			main_core.Event.bind(fieldSelectLabel, 'click', this.onFieldSelectorClick.bind(this, fieldSelectLabel, fieldSelect, fields, objectSelect));
-			let selectedField = this.getField(this.#condition.object, this.#condition.field);
-			if (!this.#condition.field) {
-				selectedField = fields[0];
-			}
-			this.#selectedField = selectedField;
-			fieldSelect.value = selectedField.Id;
-			objectSelect.value = selectedField.ObjectId;
-			fieldSelectLabel.textContent = selectedField.Name;
-			const valueInput = this.#getValueNode(selectedField, this.#condition.value, this.#condition.operator);
-			const valueWrapper = main_core.Tag.render`<div class="bizproc-automation-popup-settings">${valueInput}</div>`;
-			const operatorSelect = this.createOperatorNode(selectedField, valueWrapper);
-			if (this.#condition.field !== '') {
-				operatorSelect.value = this.#condition.operator;
-			}
-			const {
-				root: form,
-				operatorWrapper
-			} = main_core.Tag.render`
-			<form class="bizproc-automation-popup-select-block">
-				<div class="bizproc-automation-popup-settings">${fieldSelectLabel}</div>
-				<div ref="operatorWrapper" class="bizproc-automation-popup-settings">${operatorSelect}</div>
-				${valueWrapper}
-			</form>
-		`;
-			main_core.Event.bind(fieldSelect, 'change', this.onFieldChange.bind(this, fieldSelect, operatorWrapper, valueWrapper, objectSelect));
-			this.popup = new main_popup.Popup({
-				id: 'bizproc-automation-popup-set',
-				bindElement: this.labelNode,
-				content: form,
-				closeByEsc: true,
-				buttons: [new ui_buttons.Button({
-					color: ui_buttons.Button.Color.PRIMARY,
-					text: main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_CHOOSE_BUTTON_CAPS'),
-					onclick: () => {
-						this.#condition.setObject(objectSelect.value);
-						this.#condition.setField(fieldSelect.value);
-						this.#condition.setOperator(operatorWrapper.firstChild.value);
-						const valueInputs = valueWrapper.querySelectorAll(`[name^="${this.#fieldPrefix}value"]`);
-						if (valueInputs.length > 0) {
-							let value = valueInputs[valueInputs.length - 1].value;
-							if (this.#condition.operator === bizproc_condition.Operator.BETWEEN && valueInputs.length > 1) {
-								value = [valueInputs[0].value, valueInputs[1].value];
-							}
-							this.#condition.setValue(value);
-						} else {
-							this.#condition.setValue('');
-						}
-						this.setLabelText();
-						const field = this.getField(this.#condition.object, this.#condition.field);
-						if (field && field.Type === 'UF:address') {
-							const input = valueWrapper.querySelector(`[name="${this.#fieldPrefix}value"]`);
-							this.#condition.setValue(input ? input.value : '');
-						}
-						this.updateValueNode();
-						this.popup.close();
-					}
-				}), new ui_buttons.CancelButton({
-					text: main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_CANCEL_BUTTON_CAPS'),
-					onclick: () => {
-						this.popup.close();
-					}
-				})],
-				className: 'bizproc-automation-popup-set',
-				closeIcon: false,
-				autoHide: false,
-				events: {
-					onClose: () => {
-						this.popup.destroy();
-						if (this.fieldDialog) {
-							this.fieldDialog.destroy();
-							delete this.fieldDialog;
-						}
-						delete this.popup;
-					}
-				},
-				titleBar: false,
-				angle: true,
-				overlay: {
-					backgroundColor: 'transparent'
-				},
-				offsetLeft: 45
-			});
-			this.popup.show();
-		}
-		onFieldSelectorClick(fieldSelectLabel, fieldSelect, fields, objectSelect, event) {
-			if (!this.fieldDialog) {
-				const globalContext = bizproc_automation.getGlobalContext();
-				const fields = main_core.Runtime.clone(main_core.Type.isArrayFilled(this.#fields) ? this.#fields : globalContext.document.getFields());
-				this.fieldDialog = new bizproc_automation.InlineSelectorCondition({
-					context: new bizproc_automation.SelectorContext({
-						fields,
-						rootGroupTitle: globalContext.document.title
-					}),
-					condition: this.#condition
-				});
-				if (main_core.Type.isFunction(this.#onOpenFieldMenu)) {
-					this.fieldDialog.subscribe('onOpenMenu', this.#onOpenFieldMenu);
-				}
-				this.fieldDialog.subscribe('change', event => {
-					const property = event.getData().field;
-					fieldSelectLabel.textContent = property.Name;
-					fieldSelect.value = property.Id;
-					objectSelect.value = property.ObjectId;
-					BX.fireEvent(fieldSelect, 'change');
-				});
-				this.fieldDialog.renderTo(fieldSelectLabel);
-			}
-			this.fieldDialog.openMenu(event);
-		}
-		updateValueNode() {
-			if (this.#condition) {
-				if (this.objectNode) {
-					this.objectNode.value = this.#condition.object;
-				}
-				if (this.fieldNode) {
-					this.fieldNode.value = this.#condition.field;
-				}
-				if (this.operatorNode) {
-					this.operatorNode.value = this.#condition.operator;
-				}
-				if (this.valueNode) {
-					this.valueNode.value = main_core.Type.isArrayFilled(this.#condition.value) ? this.#condition.value[0] : this.#condition.value;
-				}
-				if (this.#condition.operator === bizproc_condition.Operator.BETWEEN) {
-					const value2 = this.#condition.value[1] || '';
-					if (this.#valueNode2) {
-						this.#valueNode2.value = value2;
-					} else {
-						this.#valueNode2 = this.#createValueNode(value2);
-						main_core.Dom.append(this.#valueNode2, this.node);
-					}
-				} else if (main_core.Type.isDomNode(this.#valueNode2)) {
-					main_core.Dom.remove(this.#valueNode2);
-					this.#valueNode2 = null;
-				}
-			}
-		}
-		onFieldChange(selectNode, conditionWrapper, valueWrapper, objectSelect) {
-			const field = this.getField(objectSelect.value, selectNode.value);
-			const operatorNode = this.createOperatorNode(field, valueWrapper);
-
-			// clean value if field types are different
-			if (field.Type !== this.#selectedField?.Type) {
-				main_core.Dom.clean(valueWrapper);
-			}
-			this.#selectedField = field;
-
-			// keep selected operator if possible
-			if (this.getOperators(field.Type, field.Multiple)[conditionWrapper.firstChild.value]) {
-				operatorNode.value = conditionWrapper.firstChild.value;
-			}
-			conditionWrapper.replaceChild(operatorNode, conditionWrapper.firstChild);
-			this.onOperatorChange(operatorNode, field, valueWrapper);
-		}
-		onOperatorChange(selectNode, field, valueWrapper) {
-			const valueInput = valueWrapper.querySelector(`[name^="${this.#fieldPrefix}value"]`);
-			main_core.Dom.clean(valueWrapper);
-			main_core.Dom.append(this.#getValueNode(field, valueInput?.value || this.#condition.value, selectNode.value), valueWrapper);
-		}
-		#getValueNode(field, value, operator) {
-			if (operator === bizproc_condition.Operator.BETWEEN) {
-				return main_core.Tag.render`
-				<div>
-					${this.createValueNode(field, main_core.Type.isArrayFilled(value) ? value[0] : value)}
-					<div style="height: 8px;"></div>
-					${this.createValueNode(field, main_core.Type.isArrayFilled(value) ? value[1] : '')}
-				</div>
-			`;
-			}
-			if (!operator.includes('empty')) {
-				return this.createValueNode(field, value);
-			}
-			return '';
-		}
-
-		// TODO - fix this method
-		getField(object, id) {
+		resolveField(object, id) {
 			let field;
 			const robot = bizproc_automation.Designer.getInstance().robot;
 			const component = bizproc_automation.Designer.getInstance().component;
@@ -5553,321 +4561,73 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 					}
 					break;
 			}
-			return field || {
-				Id: id,
-				ObjectId: object,
-				Name: id,
-				Type: 'string',
-				Expression: id,
-				SystemExpression: `{=${object}:${id}}`
-			};
+			return field || this.createSyntheticField(object, id);
 		}
-		getOperators(fieldType, multiple) {
-			const allLabels = bizproc_condition.Operator.getAllLabels();
-			let list = {
-				'!empty': allLabels[bizproc_condition.Operator.NOT_EMPTY],
-				'empty': allLabels[bizproc_condition.Operator.EMPTY],
-				'=': allLabels[bizproc_condition.Operator.EQUAL],
-				'!=': allLabels[bizproc_condition.Operator.NOT_EQUAL]
-			};
-			switch (fieldType) {
-				case 'file':
-				case 'UF:crm':
-				case 'UF:resourcebooking':
-				case 'email':
-				case 'phone':
-				case 'web':
-				case 'im':
-					list = {
-						'!empty': allLabels[bizproc_condition.Operator.NOT_EMPTY],
-						'empty': allLabels[bizproc_condition.Operator.EMPTY]
-					};
-					break;
-				case 'bool':
-				case 'entityselector':
-				case 'select':
-					if (multiple) {
-						list[bizproc_condition.Operator.CONTAIN] = allLabels[bizproc_condition.Operator.CONTAIN];
-						list[bizproc_condition.Operator.NOT_CONTAIN] = allLabels[bizproc_condition.Operator.NOT_CONTAIN];
-					}
-					break;
-				case 'user':
-					list[bizproc_condition.Operator.IN] = allLabels[bizproc_condition.Operator.IN];
-					list[bizproc_condition.Operator.NOT_IN] = allLabels[bizproc_condition.Operator.NOT_IN];
-					list[bizproc_condition.Operator.CONTAIN] = allLabels[bizproc_condition.Operator.CONTAIN];
-					list[bizproc_condition.Operator.NOT_CONTAIN] = allLabels[bizproc_condition.Operator.NOT_CONTAIN];
-					break;
-				default:
-					list[bizproc_condition.Operator.IN] = allLabels[bizproc_condition.Operator.IN];
-					list[bizproc_condition.Operator.NOT_IN] = allLabels[bizproc_condition.Operator.NOT_IN];
-					list[bizproc_condition.Operator.CONTAIN] = allLabels[bizproc_condition.Operator.CONTAIN];
-					list[bizproc_condition.Operator.NOT_CONTAIN] = allLabels[bizproc_condition.Operator.NOT_CONTAIN];
-					list[bizproc_condition.Operator.GREATER_THEN] = allLabels[bizproc_condition.Operator.GREATER_THEN];
-					list[bizproc_condition.Operator.GREATER_THEN_OR_EQUAL] = allLabels[bizproc_condition.Operator.GREATER_THEN_OR_EQUAL];
-					list[bizproc_condition.Operator.LESS_THEN] = allLabels[bizproc_condition.Operator.LESS_THEN];
-					list[bizproc_condition.Operator.LESS_THEN_OR_EQUAL] = allLabels[bizproc_condition.Operator.LESS_THEN_OR_EQUAL];
-			}
-			if (['time', 'date', 'datetime', 'int', 'double'].includes(fieldType) || main_core.Type.isUndefined(fieldType)) {
-				list[bizproc_condition.Operator.BETWEEN] = allLabels[bizproc_condition.Operator.BETWEEN];
-			}
-			return list;
-		}
-		getOperatorLabel(id) {
-			return bizproc_condition.Operator.getOperatorLabel(id);
-		}
-		filterFields() {
-			const filtered = [];
-			for (let i = 0; i < this.#fields.length; ++i) {
-				const type = this.#fields[i].Type;
-				if (type === 'bool' || type === 'date' || type === 'datetime' || type === 'double' || type === 'file' || type === 'int' || type === 'select' || type === 'string' || type === 'text' || type === 'user' || type === 'UF:money' || type === 'UF:crm' || type === 'UF:resourcebooking' || type === 'UF:url') {
-					filtered.push(this.#fields[i]);
-				}
-			}
-			return filtered;
-		}
-		createValueNode(docField, value) {
+		getDocumentType() {
 			const currentDocument = bizproc_automation.Designer.getInstance().component ? bizproc_automation.Designer.getInstance().component.document : bizproc_automation.getGlobalContext().document;
-			const docType = [...currentDocument.getRawType(), currentDocument.getCategoryId()];
-			const field = main_core.Runtime.clone(docField);
-			field.Multiple = false;
-			let valueNodes;
-			if (this.#customSelectorFn && field.Type === 'user') {
-				valueNodes = BX.Bizproc.FieldType.renderControlDesigner(docType, field, `${this.#fieldPrefix}value`, value, false);
-			} else {
-				valueNodes = BX.Bizproc.FieldType.renderControlPublic(docType, field, `${this.#fieldPrefix}value`, value, false);
+			return [...currentDocument.getRawType(), currentDocument.getCategoryId()];
+		}
+		getTitle() {
+			return bizproc_automation.getGlobalContext().document.title;
+		}
+		createValueSelector(node, ctx) {
+			return bizproc_automation.SelectorManager.createSelectorByRole(node.dataset.role, {
+				context: new bizproc_automation.SelectorContext({
+					fields: bizproc_automation.getGlobalContext().document.getFields(),
+					useSwitcherMenu: false,
+					rootGroupTitle: ctx?.rootGroupTitle ?? bizproc_automation.getGlobalContext().document.title
+				}),
+				customSelectorFn: ctx?.customSelectorFn
+			});
+		}
+		createFieldMenu(condition, ctx) {
+			const globalContext = bizproc_automation.getGlobalContext();
+			const fields = main_core.Runtime.clone(main_core.Type.isArrayFilled(ctx?.fields) ? ctx.fields : globalContext.document.getFields());
+			const dialog = new bizproc_automation.InlineSelectorCondition({
+				context: new bizproc_automation.SelectorContext({
+					fields,
+					rootGroupTitle: globalContext.document.title
+				}),
+				condition
+			});
+			if (main_core.Type.isFunction(ctx?.onOpenFieldMenu)) {
+				dialog.subscribe('onOpenMenu', ctx.onOpenFieldMenu);
 			}
-			valueNodes.querySelectorAll('[data-role]').forEach(node => {
-				const selector = bizproc_automation.SelectorManager.createSelectorByRole(node.dataset.role, {
-					context: new bizproc_automation.SelectorContext({
-						fields: bizproc_automation.getGlobalContext().document.getFields(),
-						useSwitcherMenu: false,
-						rootGroupTitle: this.#rootGroupTitle ?? bizproc_automation.getGlobalContext().document.title
-					}),
-					customSelectorFn: this.#customSelectorFn
-				});
-				if (selector) {
-					if (this.#showValuesSelector === true) {
-						if (main_core.Type.isFunction(this.#onOpenMenu)) {
-							selector.subscribe('onOpenMenu', this.#onOpenMenu);
-						}
-						selector.renderTo(node);
-					} else {
-						selector.targetInput = node;
-						selector.parseTargetProperties();
-					}
+			dialog.subscribe('change', event => {
+				if (main_core.Type.isFunction(ctx?.onFieldChange)) {
+					ctx.onFieldChange(event.getData().field);
 				}
 			});
-			return valueNodes;
-		}
-		createOperatorNode(field, valueWrapper) {
-			const select = main_core.Dom.create('select', {
-				attrs: {
-					className: 'bizproc-automation-popup-settings-dropdown'
-				}
-			});
-			const operatorList = this.getOperators(field.Type, field.Multiple);
-			for (const operatorId in operatorList) {
-				if (!operatorList.hasOwnProperty(operatorId)) {
-					continue;
-				}
-				main_core.Dom.append(main_core.Tag.render`
-					<option value="${main_core.Text.encode(operatorId)}">${main_core.Text.encode(operatorList[operatorId])}</option>
-				`, select);
-			}
-			main_core.Event.bind(select, 'change', this.onOperatorChange.bind(this, select, field, valueWrapper));
-			return select;
-		}
-		removeCondition(event) {
-			this.emit('onRemoveConditionClick', new main_core_events.BaseEvent({
-				data: {
-					conditionSelector: this
-				}
-			}));
-			this.#condition = null;
-			main_core.Dom.remove(this.node);
-			this.labelNode = null;
-			this.fieldNode = null;
-			this.operatorNode = null;
-			this.valueNode = null;
-			this.#valueNode2 = null;
-			this.node = null;
-			event.stopPropagation();
-		}
-		changeJoiner(btn, event) {}
-		destroy() {
-			if (this.popup) {
-				this.popup.close();
-			}
+			dialog.renderTo(ctx?.target);
+			return dialog;
 		}
 	}
 
-	class ConditionGroupSelector extends main_core_events.EventEmitter {
-		modern = true; // todo: remove 2024
-
-		#conditionGroup;
-		#fields;
-		#fieldPrefix;
-		#itemSelectors;
-		#onOpenFieldMenu;
-		#onOpenMenu;
-		#showValuesSelector;
-		#rootGroupTitle;
-		#options = {};
-		#toggleButtonNode;
-		#draggableNode;
-		#customSelectorFn = null;
+	/**
+	 * BC wrapper. Existing consumers import `ConditionGroupSelector` from
+	 * `bizproc.automation` and never pass a context; keep them working by injecting
+	 * an `AutomationConditionContext` when none is supplied. The public options
+	 * (`fields` / `customSelector` / `showValuesSelector`) are preserved and coexist
+	 * with the context.
+	 */
+	class AutomationConditionGroupSelector extends bizproc_condition.ConditionGroupSelector {
 		constructor(conditionGroup, options) {
-			super();
-			this.setEventNamespace('BX.Bizproc.Automation.Condition');
-			this.#conditionGroup = conditionGroup;
-			this.#fields = [];
-			this.#fieldPrefix = 'condition_';
-			this.#itemSelectors = [];
-			if (main_core.Type.isPlainObject(options)) {
-				if (main_core.Type.isArray(options.fields)) {
-					this.#fields = options.fields;
-				}
-				if (options.fieldPrefix) {
-					this.#fieldPrefix = options.fieldPrefix;
-				}
-				this.#rootGroupTitle = options.rootGroupTitle;
-				this.#onOpenFieldMenu = options.onOpenFieldMenu;
-				this.#onOpenMenu = options.onOpenMenu;
-				this.#customSelectorFn = options.customSelector;
-				this.#showValuesSelector = options.showValuesSelector ?? true;
-				this.#options = options;
-			}
-		}
-		createNode() {
-			this.#conditionGroup.getItems().forEach(item => {
-				const conditionSelector = new ConditionSelector(item[0], {
-					fields: this.#fields,
-					joiner: item[1],
-					fieldPrefix: this.#fieldPrefix,
-					rootGroupTitle: this.#rootGroupTitle,
-					onOpenFieldMenu: this.#onOpenFieldMenu,
-					onOpenMenu: this.#onOpenMenu,
-					showValuesSelector: this.#showValuesSelector,
-					customSelectorFn: this.#customSelectorFn
+			const preparedOptions = main_core.Type.isPlainObject(options) ? {
+				...options
+			} : {};
+			if (!(preparedOptions.context instanceof bizproc_condition.ConditionContext)) {
+				preparedOptions.context = new AutomationConditionContext({
+					fields: main_core.Type.isArray(preparedOptions.fields) ? preparedOptions.fields : []
 				});
-				conditionSelector.subscribe('onRemoveConditionClick', this.#onRemoveConditionClick.bind(this));
-				this.#itemSelectors.push(conditionSelector);
-			});
-			const hasConditions = this.#conditionGroup.items.length > 0;
-			const isCollapsed = this.#options.isExpanded !== true && hasConditions;
-			const collapseButtonTitle = isCollapsed ? main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_EXPAND_CONDITION') : main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_COLLAPSE_CONDITION');
-			const {
-				root,
-				conditionContent,
-				btnToggleList,
-				btnTextNode,
-				addButton,
-				draggableNode
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-settings">
-				<div
-					ref="conditionContent"
-					class="bizproc-automation-popup-settings__condition-content ${isCollapsed ? '' : '--active'}"
-				>
-					<div class="bizproc-automation-popup-settings__condition-header">
-						<span class="bizproc-automation-popup-settings-title">
-							${main_core.Text.encode(this.#options.caption?.head)}
-						</span>
-						<div
-							ref="btnToggleList"
-							class="bizproc-automation-popup-settings__btn-toggle ${hasConditions ? '' : '--disabled'}"
-							data-role="condition-toggle"
-						>
-							<span ref="btnTextNode" class="bizproc-automation-popup-settings-title">
-								${collapseButtonTitle}
-							</span>
-							<div class="ui-icon-set --chevron-down" style="--ui-icon-set__icon-size: 16px;"></div>
-						</div>
-					</div>
-					<div class="bizproc-automation-popup-settings__transition-height-wrapper">
-						<div class="bizproc-automation-popup-settings__transition-height-content">
-							<div class="bizproc-automation-popup-settings__condition-body">
-								<div ref="draggableNode" class="bizproc-automation-popup-settings__condition">
-									${this.#itemSelectors.map(selector => selector.createNode())}
-								</div>
-								<span class="bizproc-automation-popup-settings-link-wrapper">
-									<a ref="addButton" class="bizproc-automation-popup-settings-link">
-										${main_core.Text.encode(this.#options.caption?.add || main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_ADD_CONDITION'))}
-									</a>
-								</span>
-							</div>
-						</div>
-					</div>
-					<div class="bizproc-automation-popup-settings__transition-height-wrapper --revert">
-						<div class="bizproc-automation-popup-settings__transition-height-content">
-							<div class="bizproc-automation-popup-settings__condition-help">
-								${main_core.Text.encode(this.#options.caption?.collapsed || main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_CONDITION_COLLAPSED_TITLE_1'))}
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		`;
-			this.#toggleButtonNode = btnToggleList;
-			this.#draggableNode = draggableNode;
-			main_core.Event.bind(btnToggleList, 'click', this.#onToggleGroupViewClick.bind(this, conditionContent, btnTextNode));
-			main_core.Event.bind(addButton, 'click', this.addItem.bind(this));
-			this.#initDragNDrop();
-			return root;
-		}
-		#onToggleGroupViewClick(content, toggleText) {
-			main_core.Dom.toggleClass(content, '--active');
-			const isExpanded = main_core.Dom.hasClass(content, '--active');
-			main_core.Dom.adjust(toggleText, {
-				text: isExpanded ? main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_COLLAPSE_CONDITION') : main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_EXPAND_CONDITION')
-			});
-			this.emit('onToggleGroupViewClick', new main_core_events.BaseEvent({
-				data: {
-					isCollapsed: !isExpanded,
-					isExpanded
-				}
-			}));
-		}
-		#initDragNDrop() {
-			new ui_draganddrop_draggable.Draggable({
-				container: this.#draggableNode,
-				type: ui_draganddrop_draggable.Draggable.CLONE,
-				draggable: '.bizproc-automation-popup-settings__condition-selector',
-				dragElement: '.bizproc-automation-popup-settings__condition-item_draggable'
-			});
-		}
-		addItem() {
-			const conditionSelector = new ConditionSelector(new bizproc_automation.Condition({}, this.#conditionGroup), {
-				fields: this.#fields,
-				fieldPrefix: this.#fieldPrefix,
-				rootGroupTitle: this.#rootGroupTitle,
-				onOpenFieldMenu: this.#onOpenFieldMenu,
-				onOpenMenu: this.#onOpenMenu,
-				showValuesSelector: this.#showValuesSelector,
-				customSelectorFn: this.#customSelectorFn
-			});
-			conditionSelector.subscribe('onRemoveConditionClick', this.#onRemoveConditionClick.bind(this));
-			this.#itemSelectors.push(conditionSelector);
-			main_core.Dom.append(conditionSelector.createNode(), this.#draggableNode);
-			if (main_core.Dom.hasClass(this.#toggleButtonNode, '--disabled')) {
-				main_core.Dom.removeClass(this.#toggleButtonNode, '--disabled');
 			}
-		}
-		#onRemoveConditionClick(event) {
-			const conditionSelector = event.getData().conditionSelector;
-			if (conditionSelector) {
-				const index = this.#itemSelectors.indexOf(conditionSelector);
-				if (index > -1) {
-					this.#itemSelectors.splice(index, 1);
-				}
+
+			// BC: legacy consumers pass the option as `customSelector`; the base control now
+			// reads `customSelectorFn`. Map the old key so the host value selector (BPAShowSelector)
+			// keeps working for read/write data storage and the filter-expression editor.
+			if (preparedOptions.customSelectorFn === undefined) {
+				preparedOptions.customSelectorFn = preparedOptions.customSelector;
 			}
-			if (this.#itemSelectors.length <= 0 && !main_core.Dom.hasClass(this.#toggleButtonNode, '--disabled')) {
-				main_core.Dom.addClass(this.#toggleButtonNode, '--disabled');
-			}
-		}
-		destroy() {
-			this.#itemSelectors.forEach(selector => selector.destroy());
-			this.#itemSelectors = [];
+			super(conditionGroup, preparedOptions);
 		}
 	}
 
@@ -6416,126 +5176,33 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 	}
 
 	class InlineTimeSelector extends InlineSelector {
-		#labelNode = null;
-		#inputNode = null;
 		#showDottedSelector;
-		#timeValues = [];
-		#timeFormat;
-		#selector;
-		#chevron;
 		constructor(props) {
 			super(props);
-			this.#fillTimeFormat();
-			this.#fillTimeValues();
 			this.#showDottedSelector = main_core.Type.isNil(props.showValuesSelector) ? true : main_core.Text.toBoolean(props.showValuesSelector);
 		}
-		#fillTimeFormat() {
-			const getFormat = formatId => BX.Main.Date.convertBitrixFormat(main_core.Loc.getMessage(formatId)).replace(/:?\s*s/, '');
-			const dateFormat = getFormat('FORMAT_DATE');
-			const dateTimeFormat = getFormat('FORMAT_DATETIME');
-			this.#timeFormat = dateTimeFormat.replace(dateFormat, '').trim();
-		}
-		#fillTimeValues() {
-			const onclick = (event, item) => {
-				event.preventDefault();
-				this.#inputNode.value = main_core.Text.encode(item.text);
-				item.getMenuWindow().close();
-			};
-			for (let hour = 0; hour < 24; hour++) {
-				this.#timeValues.push({
-					id: hour * 60,
-					text: this.#formatTime(hour, 0),
-					onclick
-				}, {
-					id: hour * 60 + 30,
-					text: this.#formatTime(hour, 30),
-					onclick
-				});
-			}
-		}
-		#formatTime(hour, minute) {
-			const date = new Date();
-			date.setHours(hour, minute);
-			return main_date.DateTimeFormat.format(this.#timeFormat, date.getTime() / 1000);
-		}
 		renderWith(targetInput) {
-			this.targetInput = main_core.Runtime.clone(targetInput);
+			const picker = new bizproc_condition.InlineTimeSelector();
+			const labelNode = picker.renderWith(targetInput);
+			this.targetInput = picker.targetInput;
 			this.targetInput.setAttribute('autocomplete', 'off');
 			this.parseTargetProperties();
 			this.replaceOnWrite = true;
 			if (this.#showDottedSelector === false) {
-				return this.#labelNode;
+				return labelNode;
 			}
-			const {
-				root,
-				menuButton
-			} = main_core.Tag.render`
+			this.menuButton = main_core.Tag.render`
+			<span
+				onclick="${this.openMenu.bind(this)}"
+				class="bizproc-automation-popup-select-dotted"
+			></span>
+		`;
+			return main_core.Tag.render`
 			<div class="bizproc-automation-popup-select">
-				${this.#labelNode}
-				<span
-					ref="menuButton"
-					onclick="${this.openMenu.bind(this)}"
-					class="bizproc-automation-popup-select-dotted"
-				></span>
+				${labelNode}
+				${this.menuButton}
 			</div>
 		`;
-			this.menuButton = menuButton;
-			return root;
-		}
-		parseTargetProperties() {
-			super.parseTargetProperties();
-			this.#init();
-		}
-		#init() {
-			const targetInput = this.targetInput;
-			const hasParentNode = main_core.Type.isDomNode(this.targetInput.parentNode);
-			if (hasParentNode) {
-				this.targetInput = main_core.Runtime.clone(targetInput);
-			}
-			const {
-				root,
-				chevron
-			} = main_core.Tag.render`
-			<span onclick="${this.#onLabelClick.bind(this)}" style="width: 100%; position: relative">
-				${this.targetInput}
-				<span 
-					ref="chevron"
-					class="ui-icon-set --chevron-down bizproc-automation-inline-time-selector-chevron"
-				></span>
-			</span>
-		`;
-			this.#labelNode = root;
-			this.#inputNode = this.targetInput;
-			this.#chevron = chevron;
-			if (hasParentNode) {
-				main_core.Dom.replace(targetInput, this.#labelNode);
-			}
-		}
-		#onLabelClick(event) {
-			this.#showTimeSelector();
-			event.preventDefault();
-		}
-		#showTimeSelector() {
-			if (main_core.Type.isNil(this.#selector)) {
-				this.#selector = new main_popup.Menu({
-					autoHide: true,
-					bindElement: this.#labelNode,
-					items: this.#timeValues,
-					maxHeight: 230,
-					width: this.#labelNode.offsetWidth || this.#labelNode.clientWidth || 100,
-					events: {
-						onPopupClose: () => {
-							if (main_core.Dom.hasClass(this.#chevron, '--chevron-up')) {
-								main_core.Dom.toggleClass(this.#chevron, ['--chevron-down', '--chevron-up']);
-							}
-						}
-					}
-				});
-			}
-			this.#selector.show();
-			if (main_core.Dom.hasClass(this.#chevron, '--chevron-down')) {
-				main_core.Dom.toggleClass(this.#chevron, ['--chevron-down', '--chevron-up']);
-			}
 		}
 	}
 
@@ -7283,719 +5950,61 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		}
 	}
 
-	class DelayIntervalSelector {
+	class DelayIntervalSelector extends bizproc_condition.DelayIntervalSelector {
 		constructor(options) {
-			this.basisFields = [];
-			this.onchange = null;
-			if (main_core.Type.isPlainObject(options)) {
-				this.labelNode = options.labelNode;
-				this.useAfterBasis = options.useAfterBasis;
-				if (main_core.Type.isArray(options.basisFields)) {
-					this.basisFields = options.basisFields;
-				}
-				this.onchange = options.onchange;
-				this.minLimitM = options.minLimitM;
-				this.maxLimitD = options.maxLimitD;
-				this.showWaitWorkDay = options.showWaitWorkDay;
+			super(options);
+			this.showWaitWorkDay = options?.showWaitWorkDay;
+		}
+		renderAdditionalSettings(uid) {
+			const nodes = [this.#createSubtitle(), this.#createWorkTimeNode(uid)];
+			if (this.showWaitWorkDay) {
+				nodes.push(this.#createWaitWorkDayNode());
 			}
+			return nodes;
 		}
-		init(delay) {
-			this.delay = delay;
-			this.setLabelText();
-			this.bindLabelNode();
-			this.prepareBasisFields();
-		}
-		setLabelText() {
-			if (this.delay && this.labelNode) {
-				this.labelNode.textContent = this.delay.format(main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_AT_ONCE_2'), this.basisFields);
-			}
-		}
-		bindLabelNode() {
-			if (this.labelNode) {
-				main_core.Event.bind(this.labelNode, 'click', this.onLabelClick.bind(this));
-			}
-		}
-		onLabelClick(event) {
-			this.showDelayIntervalPopup();
-			event.preventDefault();
-		}
-		showDelayIntervalPopup() {
-			const delay = this.delay;
-			const uid = Helper.generateUniqueId();
-			const {
-				root: form,
-				workTimeCheckBox
-			} = main_core.Tag.render`
-			 <form class="bizproc-automation-popup-select-block">
-				${this.#createNowControlNode(uid)}
-				${this.createAfterControlNode()}
-				${this.basisFields.length > 0 ? this.createBeforeControlNode() : ''}
-				${this.basisFields.length > 0 ? this.createInControlNode() : ''}
-				<div class="bizproc-automation-popup-settings__subtitle ui-typography-heading-h6">
-					${main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_DELAY_INTERVAL_ADDITIONAL_SETTINGS')}
-				</div>
-				<div class="bizproc-automation-popup-settings__checkbox-label">
-					<input
-						ref="workTimeCheckBox"
-						class="bizproc-automation-popup-settings__checkbox"
-						type="checkbox"
-						id="${uid}worktime"
-						name="worktime"
-						value="1"
-						style="vertical-align: middle"
-					/>
-					<label for="${uid}worktime" class="bizproc-automation-popup-settings-lbl">
-						${main_core.Loc.getMessage('BIZPROC_AUTOMATION_DELAY_WORK_TIME_MSGVER_1')}
-					</label>
-					<span 
-						class="bizproc-automation-status-help bizproc-automation-status-help-right"
-						data-hint="${main_core.Loc.getMessage('BIZPROC_AUTOMATION_DELAY_WORK_TIME_HELP')}"
-					></span>
-				</div>
-				${this.showWaitWorkDay ? this.#createWaitWorkDayNode() : ''}
-			</form>
-		`;
-			if (delay.workTime) {
-				main_core.Dom.attr(workTimeCheckBox, 'checked', 'checked');
-			}
-			BX.UI.Hint.init(form);
-			const popup = new main_popup.Popup({
-				id: Helper.generateUniqueId(),
-				bindElement: this.labelNode,
-				content: form,
-				closeByEsc: true,
-				buttons: [new ui_buttons.Button({
-					color: ui_buttons.Button.Color.PRIMARY,
-					text: main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_CHOOSE_BUTTON_CAPS'),
-					onclick: () => {
-						this.saveFormData(new FormData(form));
-						popup.close();
-					}
-				}), new ui_buttons.Button({
-					color: ui_buttons.Button.Color.LINK,
-					text: main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_CANCEL_BUTTON_CAPS'),
-					onclick: () => {
-						popup.close();
-					}
-				})],
-				width: 482,
-				padding: 20,
-				closeIcon: false,
-				autoHide: true,
-				events: {
-					onPopupClose: () => {
-						if (this.fieldsMenu) {
-							this.fieldsMenu.popupWindow.close();
-						}
-						if (this.valueTypeMenu) {
-							this.valueTypeMenu.popupWindow.close();
-						}
-						popup.destroy();
-					}
-				},
-				titleBar: false,
-				angle: {
-					offset: 40
-				},
-				overlay: {
-					backgroundColor: 'transparent'
-				}
-			});
-			popup.show();
-		}
-		#createNowControlNode(uid) {
-			const labelText = main_core.Loc.getMessage(this.useAfterBasis ? 'BIZPROC_AUTOMATION_CMP_BASIS_NOW' : 'BIZPROC_AUTOMATION_CMP_AT_ONCE_2');
-			const hintText = main_core.Loc.getMessage(this.useAfterBasis ? 'BIZPROC_AUTOMATION_CMP_DELAY_NOW_HELP_2' : 'BIZPROC_AUTOMATION_CMP_DELAY_NOW_HELP');
-			const {
-				root,
-				labelAfter,
-				radioNow
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-select-item">
-				<label
-					ref="labelAfter"
-					class="bizproc-automation-popup-select__wrapper --first ui-ctl ui-ctl-radio ui-ctl-w100"
-					for="${uid}now"
-					data-role="select-item"
-				>
-					<input 
-						ref="radioNow"
-						class="bizproc-automation-popup-select__input ui-ctl-element"
-						id="${uid}now"
-						type="radio"
-						value="now"
-						name="type"
-					/>
-					<span class="bizproc-automation-popup-settings__text --first">${labelText}</span>
-					<span
-						class="bizproc-automation-status__help"
-						data-hint="${hintText}"
-					></span>
-				</label>
-			</div>
-		`;
-			main_core.Event.bind(radioNow, 'change', this.#onChangeDelayIntervalType.bind(this, labelAfter));
-			if (this.delay.isNow()) {
-				radioNow.setAttribute('checked', 'checked');
-				main_core.Dom.addClass(labelAfter, '--active');
-			}
-			return root;
-		}
-		#onChangeDelayIntervalType(labelNode) {
-			document.querySelectorAll('[data-role="select-item"]').forEach(node => {
-				main_core.Dom.removeClass(node, '--active');
-			});
-			main_core.Dom.addClass(labelNode, '--active');
-		}
-		saveFormData(formData) {
-			this.#saveDelayIntervalTypeFromForm(formData);
-			if (!this.delay.isNow()) {
-				const timeName = `basis_in_time_${main_core.Text.encode(this.delay.type)}`;
-				this.delay.setInTime(this.#parseInTimeValue(formData.get(timeName)));
-			}
+		saveAdditionalSettings(formData) {
 			this.delay.setWorkTime(formData.get('worktime'));
 			this.delay.setWaitWorkDay(formData.get('wait_workday'));
-			this.setLabelText();
-			if (this.onchange) {
-				this.onchange(this.delay);
-			}
 		}
-		#saveDelayIntervalTypeFromForm(formData) {
-			const type = formData.get('type');
-			if (type === 'now') {
-				this.delay.setNow();
-			} else if (type === DelayInterval.DELAY_TYPE.In) {
-				this.delay.setType(DelayInterval.DELAY_TYPE.In);
-				this.delay.setValue(0);
-				this.delay.setValueType('i');
-				this.delay.setBasis(formData.get('basis_in'));
-			} else {
-				this.delay.setType(type);
-				this.delay.setValue(formData.get(`value_${type}`));
-				this.delay.setValueType(formData.get(`value_type_${type}`));
-				if (type === DelayInterval.DELAY_TYPE.After) {
-					if (this.useAfterBasis) {
-						this.delay.setBasis(formData.get('basis_after'));
-					} else {
-						this.delay.setBasis(DelayInterval.BASIS_TYPE.CurrentDateTime);
-					}
-					if (this.minLimitM > 0 && this.delay.basis === DelayInterval.BASIS_TYPE.CurrentDateTime && this.delay.valueType === 'i' && this.delay.value < this.minLimitM) {
-						BX.UI.Notification.Center.notify({
-							content: main_core.Loc.getMessage('BIZPROC_AUTOMATION_DELAY_MIN_LIMIT_LABEL')
-						});
-						this.delay.setValue(this.minLimitM);
-					}
-					if (this.maxLimitD > 0 && this.delay.basis === DelayInterval.BASIS_TYPE.CurrentDateTime && this.delay.valueType === 'd' && this.delay.value > this.maxLimitD) {
-						BX.UI.Notification.Center.notify({
-							content: main_core.Loc.getMessage('BIZPROC_AUTOMATION_DELAY_MAX_LIMIT_LABEL')
-						});
-						this.delay.setValue(this.maxLimitD);
-					}
-				} else {
-					this.delay.setBasis(formData.get('basis_before'));
-				}
-			}
-		}
-		#parseInTimeValue(value) {
-			if (main_core.Type.isStringFilled(value)) {
-				const result = value.trim();
-				if (/^\d{2}:\d{2}\s?[ap]?m?$/.test(result)) {
-					if (result.includes('am')) {
-						return [String(main_core.Text.toInteger(result.slice(0, 2)) % 12).padStart(2, '0'), String(main_core.Text.toInteger(result.slice(3)) % 60).padStart(2, '0')];
-					}
-					if (result.includes('pm')) {
-						return [String(main_core.Text.toInteger(result.slice(0, 2)) % 12 + 12).padStart(2, '0'), String(main_core.Text.toInteger(result.slice(3)) % 60).padStart(2, '0')];
-					}
-					return [String(main_core.Text.toInteger(result.slice(0, 2)) % 24).padStart(2, '0'), String(main_core.Text.toInteger(result.slice(3)) % 60).padStart(2, '0')];
-				}
-			}
-			return null;
-		}
-		createAfterControlNode() {
-			const delay = this.delay;
-			const uid = Helper.generateUniqueId();
-			const valueAfter = delay.type === DelayInterval.DELAY_TYPE.After && delay.value ? delay.value : this.minLimitM || 5;
-			const hiddenRow = this.#createHiddenRow(DelayInterval.DELAY_TYPE.After, 'value_type_after');
-			const chevron = this.#createShowHiddenRowChevron(hiddenRow, delay.valueType !== 'd', 'value_type_after');
-			const {
-				root,
-				labelAfter,
-				radioAfter
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-select-item">
-				<label
-					ref="labelAfter" 
-					class="bizproc-automation-popup-select__wrapper ui-ctl ui-ctl-radio ui-ctl-w100"
-					for="${uid}"
-					data-role="select-item"
-				>
-					<div class="bizproc-automation-popup-select__visible-row">
-						<input 
-							ref="radioAfter"
-							type="radio"
-							id="${uid}"
-							class="bizproc-automation-popup-select__input ui-ctl-element"
-							value="${DelayInterval.DELAY_TYPE.After}"
-							name="type"
-						/>
-						<span class="bizproc-automation-popup-settings__text --first">
-							${main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_THROUGH_3')}
-						</span>
-						<input
-							type="text"
-							name="value_after"
-							class="bizproc-automation-popup-settings__input"
-							value="${main_core.Text.encode(valueAfter)}"
-						/>
-						${this.createValueTypeSelector('value_type_after')}
-						${this.#createAfterBasis()}
-						${this.useAfterBasis ? chevron : ''}
-					</div>
-					${this.useAfterBasis ? hiddenRow : ''}
-				</label>
-			</div>
-		`;
-			main_core.Event.bind(radioAfter, 'change', this.#onChangeDelayIntervalType.bind(this, labelAfter));
-			if (delay.type === DelayInterval.DELAY_TYPE.After && delay.value > 0) {
-				radioAfter.setAttribute('checked', 'checked');
-				main_core.Dom.addClass(labelAfter, '--active');
-				if (delay.valueType === 'd' && this.delay.inTime) {
-					main_core.Dom.addClass(hiddenRow, '--visible');
-					main_core.Dom.addClass(chevron, '--active');
-				}
-			}
-			return root;
-		}
-		#createHiddenRow(delayIntervalType, role) {
+		#createSubtitle() {
 			return main_core.Tag.render`
-			<div class="bizproc-automation-popup-select__hidden-row" data-role="hidden_row_${role}">
-				${this.#createTimeSelector(delayIntervalType)}
+			<div class="bizproc-automation-popup-settings__subtitle ui-typography-heading-h6">
+				${main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_DELAY_INTERVAL_ADDITIONAL_SETTINGS')}
 			</div>
 		`;
 		}
-		#createShowHiddenRowChevron(hiddenRow, disabled, type) {
-			const chevron = main_core.Tag.render`
-			<div 
-				class="ui-icon-set --chevron-down bizproc-automation-popup-select__chevron"
-				data-role="chevron_${type}"
-			></div>
-		`;
-			if (disabled) {
-				this.#disableSetTimeRow(chevron, hiddenRow);
-			}
-			main_core.Event.bind(chevron, 'click', () => {
-				if (main_core.Dom.hasClass(chevron, '--disabled')) {
-					return;
-				}
-				main_core.Dom.toggleClass(chevron, '--active');
-				main_core.Dom.toggleClass(hiddenRow, '--visible');
-			});
-			return chevron;
-		}
-		#disableSetTimeRow(chevron, hiddenRow) {
-			main_core.Dom.removeClass(chevron, '--active');
-			main_core.Dom.addClass(chevron, '--disabled');
-			main_core.Dom.attr(chevron, {
-				'data-hint-html': 'Y',
-				'data-hint-no-icon': 'Y'
-			});
-			chevron.dataset.hint = main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_DELAY_INTERVAL_CHEVRON_DISABLED');
-			main_core.Dom.removeClass(hiddenRow, '--visible');
-			BX.UI.Hint.initNode(chevron);
-		}
-		#enableSetTimeRow(chevron, hiddenRow) {
-			main_core.Dom.replace(chevron, this.#createShowHiddenRowChevron(hiddenRow, false, main_core.Dom.attr(chevron, 'data-role').replace('chevron_', '')));
-		}
-		#createAfterBasis() {
-			if (!this.useAfterBasis) {
-				return '';
-			}
-			const delay = this.delay;
-			let basisField = this.getBasisField(delay.basis, true);
-			let basisValue = delay.basis;
-			if (!basisField) {
-				basisField = this.getBasisField(DelayInterval.BASIS_TYPE.CurrentDateTime, true);
-				basisValue = basisField.SystemExpression;
-			}
-			const beforeBasisNodeText = basisField ? main_core.Text.encode(basisField.Name) : main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_CHOOSE_DATE_FIELD');
+		#createWorkTimeNode(uid) {
 			const {
 				root,
-				beforeBasisValueNode,
-				beforeBasisNode
+				workTimeCheckBox
 			} = main_core.Tag.render`
-			<span class="bizproc-automation-popup-settings-title bizproc-automation-popup-settings-title-auto-width">
-				${main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_AFTER')}
-			</span>
-			<input ref="beforeBasisValueNode" type="hidden" name="basis_after" value="${main_core.Text.encode(basisValue)}">
-			<span class="bizproc-automation-popup-settings-link bizproc-automation-delay-interval-basis">
-				<span ref="beforeBasisNode">
-					${main_core.Text.encode(beforeBasisNodeText)}
-				</span>
-			</span>
-		`;
-			main_core.Event.bind(beforeBasisNode, 'click', event => {
-				const callback = field => {
-					beforeBasisNode.textContent = main_core.Text.encode(field.Name);
-					beforeBasisValueNode.value = field.SystemExpression;
-				};
-				this.onBasisClick(event, beforeBasisNode, callback, DelayInterval.DELAY_TYPE.After);
-			});
-			return root;
-		}
-		createBeforeControlNode() {
-			const delay = this.delay;
-			const uid = Helper.generateUniqueId();
-			const valueBefore = delay.type === DelayInterval.DELAY_TYPE.Before && delay.value ? delay.value : this.minLimitM || 5;
-			const hiddenRow = this.#createHiddenRow(DelayInterval.DELAY_TYPE.Before, 'value_type_before');
-			const chevron = this.#createShowHiddenRowChevron(hiddenRow, delay.valueType !== 'd', 'value_type_before');
-			const {
-				root,
-				labelBefore,
-				radioBefore
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-select-item">
-				<label
-					ref="labelBefore"
-					class="bizproc-automation-popup-select__wrapper ui-ctl ui-ctl-radio ui-ctl-w100"
-					for="${uid}"
-					data-role="select-item"
-				>
-					<div class="bizproc-automation-popup-select__visible-row"> 
-						<input
-							ref="radioBefore"
-							type="radio"
-							id="${uid}"
-							class="bizproc-automation-popup-select__input ui-ctl-element"
-							value="${DelayInterval.DELAY_TYPE.Before}"
-							name="type"
-						/>
-						<span class="bizproc-automation-popup-settings__text --first">
-							${main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_FOR_TIME_3')}
-						</span>
-						<input
-							type="text"
-							name="value_before"
-							class="bizproc-automation-popup-settings__input"
-							value="${main_core.Text.encode(valueBefore)}"
-						/>
-						${this.createValueTypeSelector('value_type_before')}
-						${this.#createBeforeBasis()}
-						${chevron}
-					</div>
-					${hiddenRow}
-				</label>
-			</div>
-		`;
-			main_core.Event.bind(radioBefore, 'change', this.#onChangeDelayIntervalType.bind(this, labelBefore));
-			if (delay.type === DelayInterval.DELAY_TYPE.Before) {
-				radioBefore.setAttribute('checked', 'checked');
-				main_core.Dom.addClass(labelBefore, '--active');
-				if (delay.valueType === 'd' && this.delay.inTime) {
-					main_core.Dom.addClass(hiddenRow, '--visible');
-					main_core.Dom.addClass(chevron, '--active');
-				}
-			}
-			return root;
-		}
-		#createBeforeBasis() {
-			const delay = this.delay;
-			let basisField = this.getBasisField(delay.basis);
-			let basisValue = delay.basis;
-			if (!basisField) {
-				basisField = this.basisFields[0];
-				basisValue = basisField.SystemExpression;
-			}
-			const {
-				root,
-				beforeBasisValueNode,
-				beforeBasisNode
-			} = main_core.Tag.render`
-			<span class="bizproc-automation-popup-settings-title bizproc-automation-popup-settings-title-auto-width">
-				${main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_BEFORE_1')}
-			</span>
-			<input ref="beforeBasisValueNode" type="hidden" name="basis_before" value="${basisValue}">
-			<span class="bizproc-automation-popup-settings-link bizproc-automation-delay-interval-basis">
-				<span ref="beforeBasisNode">
-					${basisField ? basisField.Name : main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_CHOOSE_DATE_FIELD')}
-				</span>
-			</span>
-		`;
-			main_core.Event.bind(beforeBasisNode, 'click', event => {
-				const callback = field => {
-					beforeBasisNode.textContent = main_core.Text.encode(field.Name);
-					beforeBasisValueNode.value = main_core.Text.encode(field.SystemExpression);
-				};
-				this.onBasisClick(event, beforeBasisNode, callback, DelayInterval.DELAY_TYPE.Before);
-			});
-			return root;
-		}
-		createInControlNode() {
-			const delay = this.delay;
-			const uid = Helper.generateUniqueId();
-			const hiddenRow = this.#createHiddenRow(DelayInterval.DELAY_TYPE.In, 'value_type_in');
-			const chevron = this.#createShowHiddenRowChevron(hiddenRow, false, 'value_type_in');
-			const {
-				root,
-				labelIn,
-				radioIn
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-select-item">
-				<label
-					ref="labelIn"
-					class="bizproc-automation-popup-select__wrapper --last ui-ctl ui-ctl-radio ui-ctl-w100"
-					for="${uid}"
-					data-role="select-item"
-				>
-					<div class="bizproc-automation-popup-select__visible-row">
-						<input 
-							ref="radioIn"
-							class="bizproc-automation-popup-select__input ui-ctl-element" 
-							id="${uid}" 
-							type="radio" 
-							value="${DelayInterval.DELAY_TYPE.In}" 
-							name="type"
-						>
-						${this.#createInBasis()}
-						${chevron}
-					</div>
-					${hiddenRow}
-				</label>
-			</div>
-		`;
-			main_core.Event.bind(radioIn, 'change', this.#onChangeDelayIntervalType.bind(this, labelIn));
-			if (delay.type === DelayInterval.DELAY_TYPE.In) {
-				radioIn.setAttribute('checked', 'checked');
-				main_core.Dom.addClass(labelIn, '--active');
-				if (this.delay.inTime) {
-					main_core.Dom.addClass(hiddenRow, '--visible');
-					main_core.Dom.addClass(chevron, '--active');
-				}
-			}
-			return root;
-		}
-		#createInBasis() {
-			const delay = this.delay;
-			let basisField = this.getBasisField(delay.basis, true);
-			let basisValue = delay.basis;
-			if (!basisField) {
-				basisField = this.basisFields[0];
-				basisValue = basisField.SystemExpression;
-			}
-			const {
-				root,
-				inBasisValueNode,
-				inBasisNode
-			} = main_core.Tag.render`
-			<span class="bizproc-automation-popup-settings__text --first">
-				${main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_IN_TIME_2')}
-			</span>
-			<input ref="inBasisValueNode" type="hidden" name="basis_in" value="${basisValue}"/>
-			<span class="bizproc-automation-popup-settings-link bizproc-automation-delay-interval-basis">
-				<span ref="inBasisNode">
-					${basisField ? basisField.Name : main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_CHOOSE_DATE_FIELD')}
-				</span>
-			</span>
-		`;
-			main_core.Event.bind(inBasisNode, 'click', event => {
-				const callback = field => {
-					inBasisNode.textContent = main_core.Text.encode(field.Name);
-					inBasisValueNode.value = main_core.Text.encode(field.SystemExpression);
-				};
-				this.onBasisClick(event, inBasisNode, callback, DelayInterval.DELAY_TYPE.In);
-			});
-			return root;
-		}
-		#createTimeSelector(delayType) {
-			const value = delayType === this.delay.type ? this.delay.inTime : [];
-			const formattedValue = this.#formatTimeToString(value ?? []);
-			const {
-				root,
-				input
-			} = main_core.Tag.render`
-			<div class="bizproc-automation-popup-settings__text">
-				<span style="margin-right: 10px">
-					${main_core.Loc.getMessage('BIZPROC_JS_AUTOMATION_DELAY_INTERVAL_SET_TIME_LABEL')}
-				</span>
+			<div class="bizproc-automation-popup-settings__checkbox-label">
 				<input
-					ref="input"
-					type="text"
-					name="basis_in_time_${main_core.Text.encode(delayType)}"
-					class="bizproc-automation-delay-interval-set-time bizproc-automation-popup-settings__input"
-					autocomplete="off"
-					value="${main_core.Text.encode(formattedValue)}"
+					ref="workTimeCheckBox"
+					class="bizproc-automation-popup-settings__checkbox"
+					type="checkbox"
+					id="${uid}worktime"
+					name="worktime"
+					value="1"
+					style="vertical-align: middle"
 				/>
+				<label for="${uid}worktime" class="bizproc-automation-popup-settings-lbl">
+					${main_core.Loc.getMessage('BIZPROC_AUTOMATION_DELAY_WORK_TIME_MSGVER_1')}
+				</label>
+				<span
+					class="bizproc-automation-status-help bizproc-automation-status-help-right"
+					data-hint="${main_core.Loc.getMessage('BIZPROC_AUTOMATION_DELAY_WORK_TIME_HELP')}"
+				></span>
 			</div>
 		`;
-			new InlineTimeSelector({
-				context: {
-					fields: []
-				},
-				showValuesSelector: false
-			}).renderTo(input);
+			if (this.delay.workTime) {
+				main_core.Dom.attr(workTimeCheckBox, 'checked', 'checked');
+			}
 			return root;
-		}
-		#formatTimeToString(time) {
-			const dateFormat = BX.Main.Date.convertBitrixFormat(main_core.Loc.getMessage('FORMAT_DATE')).replace(/:?\s*s/, '');
-			const timeFormat = BX.Main.Date.convertBitrixFormat(main_core.Loc.getMessage('FORMAT_DATETIME')).replace(`${dateFormat} `, '').replace(':s', '');
-			const date = new Date();
-			date.setHours(time[0] ?? 0, time[1] ?? 0, 0, 0);
-			return main_core.Type.isArrayFilled(time) ? main_date.DateTimeFormat.format(timeFormat, date) : '';
-		}
-		createValueTypeSelector(name) {
-			const delay = this.delay;
-			const labelTexts = {
-				i: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_INTERVAL_M'),
-				h: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_INTERVAL_H'),
-				d: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_INTERVAL_D')
-			};
-			const {
-				root,
-				label,
-				input
-			} = main_core.Tag.render`
-			<span>
-				<label ref="label" class="bizproc-automation-popup-settings-link">
-					${main_core.Text.encode(labelTexts[delay.valueType])}
-				</label>
-				<input ref="input" type="hidden" name="${main_core.Text.encode(name)}" value="${main_core.Text.encode(delay.valueType)}"/>
-			</span>
-		`;
-			main_core.Event.bind(label, 'click', this.onValueTypeSelectorClick.bind(this, label, input));
-			return root;
-		}
-		onValueTypeSelectorClick(label, input) {
-			const uid = Helper.generateUniqueId();
-			const handler = (event, item) => {
-				item.getMenuWindow().close();
-				// eslint-disable-next-line no-param-reassign
-				input.value = item.valueId;
-				// eslint-disable-next-line no-param-reassign
-				label.textContent = item.text;
-				if (item.valueId === 'd') {
-					this.#enableSetTimeRow(document.querySelector(`[data-role="chevron_${input.name}"]`), document.querySelector(`[data-role="hidden_row_${input.name}"]`));
-				} else {
-					this.#disableSetTimeRow(document.querySelector(`[data-role="chevron_${input.name}"]`), document.querySelector(`[data-role="hidden_row_${input.name}"]`));
-				}
-			};
-			const menuItems = [{
-				text: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_INTERVAL_M'),
-				valueId: 'i',
-				onclick: handler
-			}, {
-				text: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_INTERVAL_H'),
-				valueId: 'h',
-				onclick: handler
-			}, {
-				text: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_INTERVAL_D'),
-				valueId: 'd',
-				onclick: handler
-			}];
-			main_popup.MenuManager.show(uid, label, menuItems, {
-				autoHide: true,
-				offsetLeft: 25,
-				angle: {
-					position: 'top'
-				},
-				events: {
-					onPopupClose() {
-						this.destroy();
-					}
-				},
-				overlay: {
-					backgroundColor: 'transparent'
-				}
-			});
-			this.valueTypeMenu = main_popup.MenuManager.currentItem;
-		}
-		onBasisClick(event, labelNode, callback, delayType) {
-			const menuItems = [];
-			const onMenuItemClick = (e, item) => {
-				if (callback) {
-					callback(item.field || item.options.field);
-				}
-				item.getMenuWindow().close();
-			};
-			if (delayType === DelayInterval.DELAY_TYPE.After || delayType === DelayInterval.DELAY_TYPE.In) {
-				menuItems.push({
-					text: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_BASIS_NOW'),
-					field: {
-						Name: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_BASIS_NOW'),
-						SystemExpression: DelayInterval.BASIS_TYPE.CurrentDateTime
-					},
-					onclick: onMenuItemClick
-				}, {
-					text: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_BASIS_DATE'),
-					field: {
-						Name: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_BASIS_DATE'),
-						SystemExpression: DelayInterval.BASIS_TYPE.CurrentDate
-					},
-					onclick: onMenuItemClick
-				}, {
-					delimiter: true
-				});
-			}
-			for (let i = 0; i < this.basisFields.length; ++i) {
-				if (delayType !== DelayInterval.DELAY_TYPE.After && this.basisFields[i].Id.includes('DATE_CREATE')) {
-					continue;
-				}
-				menuItems.push({
-					text: main_core.Text.encode(this.basisFields[i].Name),
-					field: this.basisFields[i],
-					onclick: onMenuItemClick
-				});
-			}
-			let menuId = labelNode.getAttribute('data-menu-id');
-			if (!menuId) {
-				menuId = Helper.generateUniqueId();
-				labelNode.setAttribute('data-menu-id', menuId);
-			}
-			main_popup.MenuManager.show(menuId, labelNode, menuItems, {
-				autoHide: true,
-				offsetLeft: main_core.Dom.getPosition(labelNode).width / 2,
-				angle: {
-					position: 'top',
-					offset: 0
-				},
-				overlay: {
-					backgroundColor: 'transparent'
-				}
-			});
-			this.fieldsMenu = main_popup.MenuManager.currentItem;
-		}
-		getBasisField(basis, system) {
-			if (system && (basis === DelayInterval.BASIS_TYPE.CurrentDateTime || basis === DelayInterval.BASIS_TYPE.CurrentDateTimeLocal)) {
-				return {
-					Name: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_BASIS_NOW'),
-					SystemExpression: DelayInterval.BASIS_TYPE.CurrentDateTime
-				};
-			}
-			if (system && basis === DelayInterval.BASIS_TYPE.CurrentDate) {
-				return {
-					Name: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_BASIS_DATE'),
-					SystemExpression: DelayInterval.BASIS_TYPE.CurrentDate
-				};
-			}
-			let field = null;
-			for (let i = 0; i < this.basisFields.length; ++i) {
-				if (basis === this.basisFields[i].SystemExpression) {
-					field = this.basisFields[i];
-				}
-			}
-			return field;
-		}
-		prepareBasisFields() {
-			const fields = [];
-			for (let i = 0; i < this.basisFields.length; ++i) {
-				const fld = this.basisFields[i];
-				if (!fld.Id.includes('DATE_MODIFY') && !fld.Id.includes('EVENT_DATE') && !fld.Id.includes('BIRTHDATE')) {
-					fields.push(fld);
-				}
-			}
-			this.basisFields = fields;
 		}
 		#createWaitWorkDayNode() {
 			const delay = this.delay;
-			const uid = Helper.generateUniqueId();
+			const uid = main_core.Text.getRandom();
 			const isAvailable = this.#isWorkTimeAvailable();
 			const {
 				root,
@@ -8037,7 +6046,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			return root;
 		}
 		#isWorkTimeAvailable() {
-			return getGlobalContext().get('IS_WORKTIME_AVAILABLE') ?? false;
+			return tryGetGlobalContext()?.get('IS_WORKTIME_AVAILABLE') ?? false;
 		}
 	}
 
@@ -8741,14 +6750,15 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		return context;
 	}
 
+	exports.Condition = bizproc_condition.Condition;
+	exports.ConditionGroup = bizproc_condition.ConditionGroup;
+	exports.DelayInterval = bizproc_condition.DelayInterval;
+	exports.AutomationConditionContext = AutomationConditionContext;
 	exports.AutomationGlobals = AutomationGlobals;
 	exports.AutomationGuide = AutomationGuide;
 	exports.BeginningGuide = BeginningGuide;
-	exports.Condition = Condition;
-	exports.ConditionGroup = ConditionGroup;
-	exports.ConditionGroupSelector = ConditionGroupSelector;
+	exports.ConditionGroupSelector = AutomationConditionGroupSelector;
 	exports.Context = Context;
-	exports.DelayInterval = DelayInterval;
 	exports.DelayIntervalSelector = DelayIntervalSelector;
 	exports.Designer = Designer;
 	exports.Document = Document;
@@ -8787,5 +6797,5 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 	exports.setGlobalContext = setGlobalContext;
 	exports.tryGetGlobalContext = tryGetGlobalContext;
 
-})(this.BX.Bizproc.Automation = this.BX.Bizproc.Automation || {}, BX, BX.Event, BX.Bizproc.Automation, BX.UI, BX.Main, BX.UI, BX.UI, BX.UI.Notification, BX.Bizproc, window, window, BX.UI.DragAndDrop, BX.Main, BX.UI.EntitySelector, BX.Bizproc, BX, BX, BX.UI.Tour);
+})(this.BX.Bizproc.Automation = this.BX.Bizproc.Automation || {}, BX, BX.Event, BX.Bizproc.Automation, BX.UI, BX.Main, BX.UI, BX.UI, BX.UI.Notification, BX.Bizproc, BX.UI.EntitySelector, BX.Bizproc, window, BX, BX.UI.Tour);
 //# sourceMappingURL=automation.bundle.js.map

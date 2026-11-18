@@ -204,7 +204,15 @@
 	bottom: 0;
 	width: 889px;
 	height: calc(100vh - 370px);
-	background: url(image/bizproc__ws_single-start-slider-bg.png) left top no-repeat;
+	background: url(image/bizproc__ws_single-start-slider-bg.webp) left top no-repeat;
+	background-image: -webkit-image-set(
+		url(image/bizproc__ws_single-start-slider-bg.webp) 1x,
+		url(image/bizproc__ws_single-start-slider-bg@2x.webp) 2x
+	);
+	background-image: image-set(
+		url(image/bizproc__ws_single-start-slider-bg.webp) 1x,
+		url(image/bizproc__ws_single-start-slider-bg@2x.webp) 2x
+	);
 	background-size: 100%;
 	z-index: -9;
 }
@@ -410,4 +418,9 @@
 .bizproc__ws_start__content-form-block .ui-ctl-title.--required:after {
 	content: '*';
 	color: var(--ui-color-background-on-alert);
+}
+
+.bizproc__ws_start__content-form :is(input, select, textarea, button, a[href], [tabindex]):focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
 }

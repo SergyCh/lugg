@@ -27,6 +27,9 @@ $templateName = 'slider';
 
 if ($request->get('IFRAME') === 'Y' && $request->get('IFRAME_TYPE') === 'SIDE_SLIDER')
 {
+	// the slider takes its accessible name from the page title, and the wrapper shows no heading
+	$params['SET_TITLE'] = 'Y';
+
 	$APPLICATION->IncludeComponent(
 		'bitrix:ui.sidepanel.wrapper',
 		'',

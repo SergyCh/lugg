@@ -23,6 +23,27 @@ abstract class BaseTrigger extends \CBPActivity implements \IBPTriggerActivity, 
 		&$errors,
 	): bool
 	{
+		return static::applyPropertiesDialogValues(
+			$documentType,
+			$activityName,
+			$workflowTemplate,
+			$workflowParameters,
+			$workflowVariables,
+			$currentValues,
+			$errors,
+		);
+	}
+
+	protected static function applyPropertiesDialogValues(
+		$documentType,
+		$activityName,
+		&$workflowTemplate,
+		&$workflowParameters,
+		&$workflowVariables,
+		$currentValues,
+		&$errors,
+	): bool
+	{
 		$currentValues = is_array($currentValues) ? $currentValues : [];
 		$errors = [];
 		$properties = [];

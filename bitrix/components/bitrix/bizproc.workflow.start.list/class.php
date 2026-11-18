@@ -821,12 +821,17 @@ class BizprocWorkflowStartList extends CBitrixComponent implements Errorable, Co
 			return $signedDocuments;
 		}
 
-		$documentType = CBPHelper::normalizeComplexDocumentId(
-			CBPDocument::unSignDocumentType($this->arParams['~signedDocumentType'] ?? '')
-		);
-		$documentId = CBPHelper::normalizeComplexDocumentId(
-			CBPDocument::unSignDocumentType($this->arParams['~signedDocumentId'] ?? '')
-		);
+		$unsignedDocumentType = CBPDocument::unSignDocumentType($this->arParams['~signedDocumentType'] ?? '');
+		$unsignedDocumentId = CBPDocument::unSignDocumentType($this->arParams['~signedDocumentId'] ?? '');
+
+		$documentType = is_array($unsignedDocumentType)
+			? CBPHelper::normalizeComplexDocumentId($unsignedDocumentType)
+			: null
+		;
+		$documentId = is_array($unsignedDocumentId)
+			? CBPHelper::normalizeComplexDocumentId($unsignedDocumentId)
+			: null
+		;
 
 		return ($documentType !== null && $documentId !== null)
 			? [[

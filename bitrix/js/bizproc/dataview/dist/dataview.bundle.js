@@ -386,21 +386,6 @@ this.BX = this.BX || {};
 		CALENDAR: 'calendar'
 	});
 	const MONTH_REGEX = /^\d{4}-\d{2}$/;
-	const EXTENSION_NAME = 'bizproc.dataview';
-
-	/**
-	 * Names of the functions a column formula may call, published by the extension settings from
-	 * {@see ColumnFormula::allowedFunctions()} — the same list the server validates a saved definition
-	 * against. `null` means the settings are not on the page: no answer at all, as opposed to an empty
-	 * list, so a caller offering the functions to the user can fall back to offering them all and leave
-	 * the verdict to the server.
-	 *
-	 * @return {?Array<string>}
-	 */
-	function getAllowedFormulaFunctions() {
-		const functions = main_core.Extension.getSettings(EXTENSION_NAME).get('allowedFormulaFunctions');
-		return main_core.Type.isArray(functions) ? functions : null;
-	}
 
 	/**
 	 * Splits an `"alias.FIELD"` reference into its parts.
@@ -674,12 +659,6 @@ this.BX = this.BX || {};
 			if (main_core.Type.isStringFilled(column.description)) {
 				serialized.description = column.description;
 			}
-
-			// An expression replacing the source value of the column ({@see ColumnFormula}); an empty one
-			// is no formula at all, so the field is left out rather than sent blank.
-			if (main_core.Type.isStringFilled(column.formula)) {
-				serialized.formula = column.formula;
-			}
 			return serialized;
 		});
 	}
@@ -716,7 +695,6 @@ this.BX = this.BX || {};
 	exports.SOURCE_ALIASES = SOURCE_ALIASES;
 	exports.buildDefinition = buildDefinition;
 	exports.generateColumnCode = generateColumnCode;
-	exports.getAllowedFormulaFunctions = getAllowedFormulaFunctions;
 	exports.isDefinitionComplete = isDefinitionComplete;
 	exports.isTemplateContextId = isTemplateContextId;
 	exports.mapError = mapError;

@@ -3,12 +3,8 @@
 	line-height: var(--ui-font-line-height-sm);
 	color: var(--ui-color-base-0);
 	font-weight: var(--ui-font-weight-medium);
-	display: -webkit-box;
-	text-overflow: ellipsis;
 	word-break: break-word;
-	overflow: hidden;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
+	margin-top: 0;
 	margin-bottom: 6px;
 }
 
@@ -144,7 +140,14 @@
 	margin-top: 8px;
 }
 
+/*
+ * The icon lives in a child .ui-icon-set: -webkit-mask clips the focus outline,
+ * so the focusable element must stay unmasked. The icon custom properties are
+ * inherited by the child.
+ */
 .bizproc-setup-template__field-remove {
+	display: inline-flex;
+	align-items: center;
 	margin-left: 8px;
 	border: none;
 	cursor: pointer;
@@ -155,6 +158,12 @@
 
 .bizproc-setup-template__field-remove:hover {
 	--ui-icon-set__icon-color: var(--ui-color-base-70);
+}
+
+.bizproc-setup-template__field-remove:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-2xs);
 }
 
 .bizproc-setup-template__form .ui-tag-selector-items .ui-tag-selector-add-button-caption {
@@ -172,6 +181,13 @@
 	background: url("data:image/svg+xml;charset=utf-8,%3Csvg width='8' height='8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M5 0H3v3H0v2h3v3h2V5h3V3H5V0z' fill='%230075FF'/%3E%3C/svg%3E") no-repeat center;
 }
 
+/* Focus is owned by ui.entity-selector; only ensure it stays visible in our scope. */
+.bizproc-setup-template__form .ui-tag-selector-add-button-caption:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-2xs);
+}
+
 .bizproc-setup-template__form .ui-ctl + .ui-ctl.ui-ctl-checkbox,
 .bizproc-setup-template__form .ui-ctl + .ui-ctl.ui-ctl-radio {
 	margin-left: 0;
@@ -182,6 +198,13 @@
 	padding: 6px 0;
 	min-height: 0;
 	margin-bottom: 0;
+}
+
+.bizproc-setup-template__form .ui-ctl-checkbox .ui-ctl-element:focus-visible,
+.bizproc-setup-template__form .ui-ctl-radio .ui-ctl-element:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-2xs);
 }
 
 .bizproc-setup-template__time-row {
@@ -288,7 +311,7 @@
 
 .bizproc-setup-template__heading.--icon {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 }
 
 .bizproc-setup-template__heading.--icon .ui-icon-set {
@@ -297,12 +320,7 @@
 
 .bizproc-setup-template__heading-text {
 	margin-left: 4px;
-	display: -webkit-box;
-	text-overflow: ellipsis;
 	word-break: break-word;
-	overflow: hidden;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
 }
 
 .bizproc-setup-template__form .ui-tile-uploader-drop-area {

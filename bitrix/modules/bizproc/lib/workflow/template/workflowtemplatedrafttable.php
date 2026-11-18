@@ -78,6 +78,24 @@ class WorkflowTemplateDraftTable extends DataManager
 		])->fetchAll();
 	}
 
+	/**
+	 * The draft the editor itself works with: the freshest one of the template.
+	 *
+	 * @return array<string, mixed> empty when the template has no draft
+	 */
+	public static function getLatestDraftDataByTemplateId(int $templateId): array
+	{
+		$row = static::query()
+			->setSelect(['TEMPLATE_DATA'])
+			->where('TEMPLATE_ID', $templateId)
+			->setOrder(['CREATED' => 'DESC', 'ID' => 'DESC'])
+			->setLimit(1)
+			->fetch()
+		;
+
+		return is_array($row['TEMPLATE_DATA'] ?? null) ? $row['TEMPLATE_DATA'] : [];
+	}
+
 	public static function deleteByTemplateId(string $templateId): void
 	{
 		$iterator =

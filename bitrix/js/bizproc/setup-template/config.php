@@ -15,6 +15,7 @@ return [
 		'main.core',
 		'main.core.events',
 		'pull.client',
+		'ui.a11y',
 		'ui.alerts',
 		'ui.date-picker',
 		'ui.entity-selector',

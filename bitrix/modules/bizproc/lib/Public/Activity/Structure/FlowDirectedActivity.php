@@ -117,13 +117,14 @@ abstract class FlowDirectedActivity extends \CBPCompositeActivity implements \IB
 		if ($sender->executionResult === CBPActivityExecutionResult::Succeeded)
 		{
 			$next = $this->getOutputNames($sender->getName(), [$sender->getOutputPortId()]);
+			if (!$next)
+			{
+				$next = $this->onDeadEndReached($sender);
+			}
+
 			if ($next)
 			{
 				$this->executeByNames($sender, $next);
-			}
-			else
-			{
-				$this->onDeadEndReached($sender);
 			}
 		}
 
@@ -146,7 +147,11 @@ abstract class FlowDirectedActivity extends \CBPCompositeActivity implements \IB
 		}
 	}
 
-	abstract protected function onDeadEndReached(CBPActivity $lastActivity): void;
+	/**
+	 * @param CBPActivity $lastActivity
+	 * @return list<string> Returns array of strings activity name with port like ['A1111_2222_3333_4444:i0']
+	 */
+	abstract protected function onDeadEndReached(CBPActivity $lastActivity): array;
 
 	protected function close(): void
 	{

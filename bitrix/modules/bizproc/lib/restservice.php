@@ -3,6 +3,8 @@
 namespace Bitrix\Bizproc;
 
 use Bitrix\Bizproc\Api\Enum\ErrorMessage;
+use Bitrix\Bizproc\Internal\Access\Permission\PermissionDictionary;
+use Bitrix\Bizproc\Public\Provider\TemplateAccessProvider;
 use Bitrix\Bizproc\Public\Service\Workflow\StarterService;
 use Bitrix\Bizproc\Starter\Dto\DocumentDto;
 use Bitrix\Bizproc\Workflow\Entity\WorkflowInstanceTable;
@@ -269,7 +271,7 @@ class RestService extends \IRestService
 		{
 			$result = RestActivityTable::add($params);
 		}
-		catch (SqlQueryException $exception)
+		catch (DuplicateEntryException $exception)
 		{
 			throw new RestException('Activity or Robot already added!', self::ERROR_ACTIVITY_ADD_FAILURE);
 		}
@@ -915,7 +917,6 @@ class RestService extends \IRestService
 	 */
 	public static function getWorkflowTemplates($params, $n, $server)
 	{
-		self::checkAdminPermissions();
 		$params = array_change_key_case($params, CASE_UPPER);
 
 		$fields = array(
@@ -939,6 +940,23 @@ class RestService extends \IRestService
 		$select = static::getSelect($params['SELECT'] ?? null, $fields, ['ID']);
 		$filter = static::getFilter($params['FILTER'] ?? null, $fields, ['MODIFIED']);
 		$filter['<AUTO_EXECUTE'] = \CBPDocumentEventType::Automation;
+
+		if (!static::isAdmin())
+		{
+			$filter['=TYPE'] = \Bitrix\Bizproc\Api\Enum\Template\WorkflowTemplateType::Nodes->value;
+			$filter['=SYSTEM_CODE'] = null;
+		}
+
+		// Visibility scope by the caller's edit area. Non-admin REST callers can only see user Nodes
+		// templates within their editable area.
+		$entityFilter = (new TemplateAccessProvider())->getEntityFilter(
+			static::getCurrentUserId(),
+			PermissionDictionary::BIZPROC_TEMPLATE_EDIT,
+		);
+		foreach ($entityFilter as $filterKey => $filterValue)
+		{
+			$filter[$filterKey] = $filterValue;
+		}
 
 		$order = static::getOrder($params['ORDER'] ?? null, $fields, ['ID' => 'ASC']);
 		$shouldCountTotal = ($n >= 0);

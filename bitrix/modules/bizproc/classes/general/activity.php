@@ -240,6 +240,16 @@ abstract class CBPActivity
 		return $this->arPropertiesTypes[$propertyName] ?? null;
 	}
 
+	/**
+	 * Returns type descriptors of the activity own properties: ['PropertyName' => ['Type' => ...], ...].
+	 *
+	 * @return array
+	 */
+	public function getPropertiesTypes(): array
+	{
+		return $this->arPropertiesTypes;
+	}
+
 	/**********************************************************/
 	protected function clearVariables()
 	{
@@ -313,6 +323,18 @@ abstract class CBPActivity
 	{
 		$rootActivity = $this->GetRootActivity();
 		return isset($rootActivity->arVariablesTypes[$name]) ? $rootActivity->arVariablesTypes[$name] : null;
+	}
+
+	/**
+	 * Returns type descriptors of the workflow variables: ['VariableName' => ['Type' => ...], ...].
+	 *
+	 * @return array
+	 */
+	public function getVariablesTypes(): array
+	{
+		$variablesTypes = $this->getRootActivity()->arVariablesTypes ?? [];
+
+		return is_array($variablesTypes) ? $variablesTypes : [];
 	}
 
 	private function getConstantTypes()
@@ -1191,7 +1213,11 @@ abstract class CBPActivity
 		return false;
 	}
 
-	public static function createConfigurator(string $activityType = '', array $currentValues = []): \Bitrix\Bizproc\Public\Activity\Configurator
+	public static function createConfigurator(
+		string $activityType = '',
+		array $currentValues = [],
+		array $documentType = [],
+	): \Bitrix\Bizproc\Public\Activity\Configurator
 	{
 		$configurator = new \Bitrix\Bizproc\Public\Activity\Configurator();
 		if (empty($activityType))
@@ -1209,7 +1235,7 @@ abstract class CBPActivity
 
 		$configurator
 			->setActivityType($activityType)
-			->setPropertiesMap($className::getPropertiesMap([], ['Properties' => $currentValues]));
+			->setPropertiesMap($className::getPropertiesMap($documentType, ['Properties' => $currentValues]));
 
 		return $configurator;
 	}
@@ -1287,14 +1313,26 @@ abstract class CBPActivity
 				{
 					/** @var CBPTrackingService $trackingService */
 					$trackingService = $this->workflow->getService('TrackingService');
-					$trackingService->write(
-						$this->getWorkflowInstanceId(),
-						CBPTrackingType::CloseActivity,
-						$this->getName(),
-						$this->executionStatus,
-						$this->executionResult,
-						$this->getTitle()
-					);
+					try
+					{
+						$trackingService->write(
+							$this->getWorkflowInstanceId(),
+							CBPTrackingType::CloseActivity,
+							$this->getName(),
+							$this->executionStatus,
+							$this->executionResult,
+							$this->getTitle()
+						);
+					}
+					catch (Throwable $trackingException)
+					{
+						if ($this->executionResult !== CBPActivityExecutionResult::Faulted)
+						{
+							throw $trackingException;
+						}
+						// best effort on the fault path, see CBPWorkflow::writeFaultTracking()
+						Main\Application::getInstance()->getExceptionHandler()->writeToLog($trackingException);
+					}
 				}
 				$this->setStatus(CBPActivityExecutionStatus::Closed, $arEventParameters);
 

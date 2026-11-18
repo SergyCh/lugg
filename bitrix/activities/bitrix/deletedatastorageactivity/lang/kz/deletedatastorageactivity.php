@@ -5,6 +5,7 @@ $MESS["BIZPROC_SDA_DELETE_MODE"] = "Жою режимі";
 $MESS["BIZPROC_SDA_DELETE_MODE_ALL"] = "Барлық жолдарды жою";
 $MESS["BIZPROC_SDA_DELETE_MODE_MULTIPLE"] = "Қоймадағы жолдарды жою";
 $MESS["BIZPROC_SDA_EMPTY_STORAGE_ID_OR_CODE"] = "Міндетті \"Қойма\" өрісі немесе оның символдық коды толтырылмаған";
+$MESS["BIZPROC_SDA_EMPTY_STORAGE_ID_OR_CODE_MSGVER_1"] = "Міндетті «Қойма» өрісін толтырыңыз — онсыз сақтау жұмыс істемейді";
 $MESS["BIZPROC_SDA_FILTER_FIELDS_COLLAPSED_TEXT"] = "Сүзгі таңдалды, көру үшін Кеңейту батырмысын басыңыз";
 $MESS["BIZPROC_SDA_FILTER_FIELDS_PROPERTY"] = "Өрістер бойынша сүзгі";
 $MESS["BIZPROC_SDA_INVALID_DELETE_MODE"] = "Қате жою режимі таңдалды";

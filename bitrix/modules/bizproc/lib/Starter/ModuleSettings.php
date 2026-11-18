@@ -39,6 +39,14 @@ abstract class ModuleSettings
 		return null;
 	}
 
+	/**
+	 * @return array<int, array{0: string, 1: string}>
+	 */
+	public function getInterchangeableTriggerPairs(): array
+	{
+		return [];
+	}
+
 	public function getDocumentStatusFieldName(): ?string
 	{
 		return null;

@@ -6,6 +6,7 @@ namespace Bitrix\Bizproc\Internal\Service\SetupTemplate;
 use Bitrix\Bizproc\Api\Enum\ErrorMessage;
 use Bitrix\Bizproc\Internal\Event\SetupTemplateUserInputEvent;
 use Bitrix\Bizproc\Internal\Event\SetupTemplateValidationEvent;
+use Bitrix\Bizproc\Workflow\Template\Entity\WorkflowTemplateTable;
 use Bitrix\Main\ErrorCollection;
 use Bitrix\Main\EventManager;
 use Bitrix\Main\Result;
@@ -52,6 +53,140 @@ class SetupTemplateService
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Returns the setup-template blocks of a template narrowed down to the given constant codes,
+	 * so the existing setup-template UI can render only a subset of constants (used by the
+	 * AI-agent upgrade fill scenario to show only the new required constants of the reference).
+	 *
+	 * Reads the template's SetupTemplateActivity 'blocks' property and delegates filtering to
+	 * CBPSetupTemplateActivity::filterBlocksByConstantCodes() (no block-parsing duplication).
+	 * Returns an empty array when the template has no setup activity or nothing matches.
+	 *
+	 * @param int $templateId Template whose reference setup blocks are read.
+	 * @param list<string> $constantCodes Constant codes to keep.
+	 */
+	public function getRequiredConstantBlocks(int $templateId, array $constantCodes): array
+	{
+		if ($templateId <= 0 || $constantCodes === [])
+		{
+			return [];
+		}
+
+		$row = WorkflowTemplateTable::query()
+			->setSelect(['TEMPLATE'])
+			->where('ID', $templateId)
+			->setLimit(1)
+			->fetch()
+		;
+
+		$template = is_array($row['TEMPLATE'] ?? null) ? $row['TEMPLATE'] : null;
+		if ($template === null)
+		{
+			return [];
+		}
+
+		$rawBlocks = $this->findSetupActivityBlocks($template);
+		if ($rawBlocks === null)
+		{
+			return [];
+		}
+
+		if (!\CBPRuntime::getRuntime()->includeActivityFile('SetupTemplateActivity'))
+		{
+			return [];
+		}
+
+		return \CBPSetupTemplateActivity::filterBlocksByConstantCodes($rawBlocks, $constantCodes);
+	}
+
+	/**
+	 * Codes of submitted values that fail field-type validation against a template's setup blocks.
+	 *
+	 * Reads the template's SetupTemplateActivity blocks and its complex document type, then
+	 * delegates the instance-free field-definition validation to CBPSetupTemplateActivity, so the
+	 * AI-agent upgrade can reject invalid submitted values before it commits (never writing them,
+	 * unlike the post-apply best-effort fill()). Empty values are not reported here — a missing
+	 * required value is the caller's separate "still missing required" check. Returns an empty
+	 * array when the template has no setup activity or all submitted values are valid.
+	 *
+	 * @param int $templateId Template whose setup blocks describe the editable constants.
+	 * @param array<string, mixed> $constantValues Submitted values keyed by constant code.
+	 * @return list<string> Invalid constant codes.
+	 */
+	public function collectInvalidConstantValues(int $templateId, array $constantValues): array
+	{
+		if ($templateId <= 0 || $constantValues === [])
+		{
+			return [];
+		}
+
+		$row = WorkflowTemplateTable::query()
+			->setSelect(['MODULE_ID', 'ENTITY', 'DOCUMENT_TYPE', 'TEMPLATE'])
+			->where('ID', $templateId)
+			->setLimit(1)
+			->fetch()
+		;
+
+		$template = is_array($row['TEMPLATE'] ?? null) ? $row['TEMPLATE'] : null;
+		if ($template === null)
+		{
+			return [];
+		}
+
+		$rawBlocks = $this->findSetupActivityBlocks($template);
+		if ($rawBlocks === null)
+		{
+			return [];
+		}
+
+		if (!\CBPRuntime::getRuntime()->includeActivityFile('SetupTemplateActivity'))
+		{
+			return [];
+		}
+
+		$documentType = [
+			(string)($row['MODULE_ID'] ?? ''),
+			(string)($row['ENTITY'] ?? ''),
+			(string)($row['DOCUMENT_TYPE'] ?? ''),
+		];
+
+		return \CBPSetupTemplateActivity::collectInvalidConstantCodes($documentType, $rawBlocks, $constantValues);
+	}
+
+	/**
+	 * Finds the 'blocks' property of the first SetupTemplateActivity in a template tree.
+	 *
+	 * @return string|array|null Raw blocks value, or null when there is no setup activity.
+	 */
+	private function findSetupActivityBlocks(mixed $node): string|array|null
+	{
+		if (!is_array($node))
+		{
+			return null;
+		}
+
+		if (
+			($node['Type'] ?? null) === 'SetupTemplateActivity'
+			&& isset($node['Properties']['blocks'])
+		)
+		{
+			$blocks = $node['Properties']['blocks'];
+
+			return (is_array($blocks) || is_string($blocks)) ? $blocks : null;
+		}
+
+		foreach ($node as $child)
+		{
+			$found = $this->findSetupActivityBlocks($child);
+			if ($found !== null)
+			{
+				return $found;
+			}
+		}
+
+		return null;
 	}
 
 	private function listenForValidationEvent(int $userId, int $templateId): void

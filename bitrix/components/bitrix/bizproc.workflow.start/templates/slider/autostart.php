@@ -26,6 +26,7 @@ Extension::load([
 	'ui.forms',
 	'ui.buttons',
 	'ui.dialogs.messagebox',
+	'bizproc.a11y',
 ]);
 
 $templates = [];

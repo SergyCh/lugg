@@ -1,7 +1,7 @@
 import { Dom, Type, Event, Text, Loc, Runtime, Tag } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import { Template } from './template';
-import { DelayInterval } from './delay-interval';
+import { DelayInterval } from 'bizproc.condition';
 import { ViewMode } from './view-mode';
 import { HelpHint } from './help-hint';
 import { ConditionGroup, Helper, Document } from 'bizproc.automation';

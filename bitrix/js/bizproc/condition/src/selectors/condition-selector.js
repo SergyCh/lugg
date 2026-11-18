@@ -174,13 +174,6 @@ export class ConditionSelector extends EventEmitter
 		`;
 	}
 
-	#getPopupValueInputs(valueWrapper: HTMLElement): Array<HTMLElement>
-	{
-		const name = `${this.#fieldPrefix}value`;
-
-		return [...valueWrapper.querySelectorAll(`[name="${name}"], [name="${name}[]"]`)];
-	}
-
 	#createRemoveButton(): HTMLDivElement
 	{
 		const { root, removeButtonNode } = Tag.render`
@@ -370,7 +363,7 @@ export class ConditionSelector extends EventEmitter
 		this.#selectedField = selectedField;
 
 		fieldSelect.value = selectedField.Id;
-		objectSelect.value = selectedField.ObjectId ?? this.#condition.object;
+		objectSelect.value = selectedField.ObjectId;
 		fieldSelectLabel.textContent = selectedField.Name;
 
 		const valueInput = this.#getValueNode(selectedField, this.#condition.value, this.#condition.operator);
@@ -411,7 +404,7 @@ export class ConditionSelector extends EventEmitter
 						this.#condition.setField(fieldSelect.value);
 						this.#condition.setOperator(operatorWrapper.firstChild.value);
 
-						const valueInputs = this.#getPopupValueInputs(valueWrapper);
+						const valueInputs = valueWrapper.querySelectorAll(`[name^="${this.#fieldPrefix}value"]`);
 
 						if (valueInputs.length > 0)
 						{

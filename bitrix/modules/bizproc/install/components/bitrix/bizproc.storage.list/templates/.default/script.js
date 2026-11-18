@@ -1,9 +1,11 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Bizproc = this.BX.Bizproc || {};
-(function (exports, main_core, main_core_events, ui_notification, ui_dialogs_messagebox) {
+(function (exports, main_core, main_core_events, ui_notification, ui_dialogs_messagebox, ui_a11y) {
 	'use strict';
 
+	const ROW_CREATED_CLASS = 'bizproc-storage-list-row-created';
+	const ROW_CREATED_HIGHLIGHT_DURATION = 2400;
 	class StorageList {
 		static Instance = null;
 		#gridId;
@@ -16,7 +18,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			}) => {
 				Router.init();
 			}).catch(e => console.error(e));
-			this.#onStorageRemoveHandler = this.#onStorageRemove.bind(this);
+			this.#onStorageRemoveHandler = this.#reloadGrid.bind(this);
 			top.BX.Event.EventEmitter.subscribe('BX.Bizproc.Component.StorageItemList:onStorageRemove', this.#onStorageRemoveHandler);
 			const slider = BX.SidePanel?.Instance?.getSliderByWindow(window);
 			if (slider) {
@@ -51,7 +53,62 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				}
 			});
 		}
-		#onStorageRemove() {
+		createStorage() {
+			main_core.Runtime.loadExtension('bizproc.router').then(({
+				Router
+			}) => {
+				Router.openStorageEdit({
+					events: {
+						onCloseComplete: event => this.#onStorageCreated(event.getSlider())
+					}
+				});
+			}).catch(e => console.error(e));
+		}
+		#onStorageCreated(slider) {
+			const {
+				storageId,
+				storageTitle
+			} = slider?.getData().get('data') ?? {};
+			if (!storageId) {
+				return;
+			}
+			const grid = BX.Main.gridManager.getInstanceById(this.#gridId);
+			if (!grid) {
+				return;
+			}
+			grid.reloadTable('POST', {
+				createdStorageId: storageId
+			}, () => {
+				const createdRow = grid.getRows().getById(storageId);
+				this.#highlightRow(createdRow);
+				this.#announceStorageCreated(storageTitle, createdRow !== null);
+			});
+		}
+		#highlightRow(row) {
+			const rowNode = row?.getNode();
+			if (!rowNode) {
+				return;
+			}
+			const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+			rowNode.scrollIntoView({
+				behavior,
+				block: 'nearest'
+			});
+			main_core.Dom.addClass(rowNode, ROW_CREATED_CLASS);
+			setTimeout(() => main_core.Dom.removeClass(rowNode, ROW_CREATED_CLASS), ROW_CREATED_HIGHLIGHT_DURATION);
+		}
+		#announceStorageCreated(title, isRowShown) {
+			let messageId;
+			if (isRowShown) {
+				messageId = title ? 'BIZPROC_STORAGE_LIST_CREATED_ANNOUNCE' : 'BIZPROC_STORAGE_LIST_CREATED_ANNOUNCE_NO_TITLE';
+			} else {
+				messageId = title ? 'BIZPROC_STORAGE_LIST_CREATED_ANNOUNCE_NOT_SHOWN' : 'BIZPROC_STORAGE_LIST_CREATED_ANNOUNCE_NOT_SHOWN_NO_TITLE';
+			}
+			ui_a11y.LiveAnnouncer.announce(main_core.Loc.getMessage(messageId, {
+				'#TITLE#': title
+			}));
+		}
+		#reloadGrid() {
 			const grid = BX.Main.gridManager.getInstanceById(this.#gridId);
 			if (grid) {
 				grid.reloadTable();
@@ -71,7 +128,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 						if (messageBox) {
 							messageBox.close();
 						}
-						this.#onStorageRemove();
+						this.#reloadGrid();
 					}
 				}).catch(error => {
 					ui_dialogs_messagebox.MessageBox.alert(error.errors.pop().message);
@@ -82,5 +139,5 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 
 	exports.StorageList = StorageList;
 
-})(this.BX.Bizproc.Component = this.BX.Bizproc.Component || {}, BX, BX.Event, BX.UI.Notification, BX.UI.Dialogs);
+})(this.BX.Bizproc.Component = this.BX.Bizproc.Component || {}, BX, BX.Event, BX.UI.Notification, BX.UI.Dialogs, BX.UI.Accessibility);
 //# sourceMappingURL=script.js.map

@@ -4,6 +4,7 @@ use Bitrix\Bizproc\Integration\UI\EntitySelector\AutomationTemplateProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\DocumentProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\DocumentTypeProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\ScriptTemplateProvider;
+use Bitrix\Bizproc\Integration\UI\EntitySelector\StartWorkflowTemplateProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\StorageProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\SystemProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\TemplateProvider;
@@ -14,6 +15,27 @@ use Bitrix\Bizproc\Internal\Service\Scheduler\Messenger\Receiver\WorkflowStartRe
 use Bitrix\Bizproc\Internal\Service\Scheduler\Messenger\Receiver\WorkflowResumeReceiver;
 use Bitrix\Main\Messenger\Internals\Broker\DbBroker;
 use Bitrix\Main\DI\ServiceLocator;
+
+$pauseQueues = [
+	'resume_workflow_delay_queue' => [
+		'broker' => 'workflow_resume_db',
+		'handler' => WorkflowResumeReceiver::class,
+		'limit' => 5,
+		'total_processing_limit' => 5,
+	],
+	'resume_workflow_robot_delay_queue' => [
+		'broker' => 'workflow_resume_db',
+		'handler' => WorkflowResumeReceiver::class,
+		'limit' => 5,
+		'total_processing_limit' => 5,
+	],
+	'resume_workflow_wait_workday_queue' => [
+		'broker' => 'workflow_resume_db',
+		'handler' => WorkflowResumeReceiver::class,
+		'limit' => 5,
+		'total_processing_limit' => 5,
+	],
+];
 
 return [
 	'console' => [
@@ -186,6 +208,95 @@ return [
 			'bizproc.service.activity.filterResultPropertyResolverRegistry' => [
 				'className' => \Bitrix\Bizproc\Public\Activity\Registry\FilterResultPropertyResolverRegistry::class,
 			],
+			'bizproc.service.dataView.providerRegistry' => [
+				'className' => \Bitrix\Bizproc\Public\DataView\Registry\DataSourceProviderRegistry::class,
+			],
+			'bizproc.service.dataView.storageProvider' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\Provider\StorageDataSourceProvider::class,
+			],
+			'bizproc.service.dataView.variablesProvider' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\Provider\VariablesDataSourceProvider::class,
+			],
+			'bizproc.service.dataView.nativeProvider' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\Provider\CompositeDataSourceProvider::class,
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+
+					return [
+						$locator->get('bizproc.service.dataView.storageProvider'),
+						$locator->get('bizproc.service.dataView.variablesProvider'),
+					];
+				},
+			],
+			'bizproc.service.dataView.valuePresenter' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\ValuePresenter::class,
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+
+					return [
+						$locator->get('bizproc.service.dataView.providerRegistry'),
+					];
+				},
+			],
+			'bizproc.service.dataView.periodResolver' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\PeriodResolver::class,
+			],
+			'bizproc.service.dataView.limitsService' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\DataViewLimitsService::class,
+			],
+			'bizproc.service.dataView.combineEngine' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\CombineEngine::class,
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+
+					return [
+						$locator->get('bizproc.service.dataView.providerRegistry'),
+						$locator->get('bizproc.service.dataView.periodResolver'),
+						$locator->get('bizproc.service.dataView.limitsService'),
+						\Bitrix\Bizproc\Internal\Container::getDataViewRepository(),
+					];
+				},
+			],
+			'bizproc.service.dataView.materializeService' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\MaterializeService::class,
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+
+					return [
+						$locator->get('bizproc.service.dataView.combineEngine'),
+						\Bitrix\Bizproc\Internal\Container::getDataViewRepository(),
+						\Bitrix\Bizproc\Internal\Container::getStorageItemRepository(),
+						\Bitrix\Bizproc\Internal\Container::getStorageLimitsService(),
+					];
+				},
+			],
+			'bizproc.service.dataView.columnResolver' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\ColumnResolver::class,
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+
+					return [
+						$locator->get('bizproc.service.dataView.providerRegistry'),
+						\Bitrix\Bizproc\Internal\Container::getStorageLimitsService(),
+						\Bitrix\Bizproc\Internal\Container::getStorageFieldRepository(),
+						$locator->get('bizproc.service.dataView.periodResolver'),
+					];
+				},
+			],
+			'bizproc.service.dataView.validator' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\DataView\DataViewValidator::class,
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+
+					return [
+						$locator->get('bizproc.service.dataView.columnResolver'),
+						\Bitrix\Bizproc\Internal\Container::getDataViewRepository(),
+					];
+				},
+			],
+			'bizproc.service.activity.relationFieldResolverRegistry' => [
+				'className' => \Bitrix\Bizproc\Public\Activity\Registry\RelationFieldResolverRegistry::class,
+			],
 			'bizproc.service.eval' => [
 				'className' => \Bitrix\Bizproc\Internal\Service\EvalService::class,
 			],
@@ -202,6 +313,21 @@ return [
 			],
 			'bizproc.storage.type.repository.mapper' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\Mapper\\StorageTypeMapper',
+			],
+			'bizproc.access.repository' => [
+				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\Access\\AccessRepository',
+				'constructorParams' => static function() {
+					return [
+						\Bitrix\Bizproc\Internal\Container::getAccessRoleMapper(),
+						\Bitrix\Bizproc\Internal\Container::getAccessPermissionMapper(),
+					];
+				},
+			],
+			'bizproc.access.repository.mapper.role' => [
+				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\Mapper\\AccessRoleMapper',
+			],
+			'bizproc.access.repository.mapper.permission' => [
+				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\Mapper\\AccessPermissionMapper',
 			],
 			'bizproc.storage.item.repository.mapper' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\Mapper\\StorageItemMapper',
@@ -227,14 +353,86 @@ return [
 					];
 				},
 			],
+			'bizproc.storage.data_view.repository' => [
+				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\DataViewRepository\\DataViewRepository',
+				'constructorParams' => static function() {
+					return [
+						\Bitrix\Bizproc\Internal\Container::getDataViewRepositoryMapper(),
+					];
+				},
+			],
+			'bizproc.storage.data_view.repository.mapper' => [
+				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\Mapper\\DataViewMapper',
+			],
 			'bizproc.service.storage.limits' => [
 				'className' => \Bitrix\Bizproc\Internal\Service\Storage\StorageLimitsService::class,
+				// Explicit DI — the bitrix24 license singleton is touched only here, in the composition root.
+				'constructorParams' => static function() {
+					$limitResolver = static function(): ?\Bitrix\Bizproc\Internal\Service\Storage\DiskSpaceLimit {
+						if (!\Bitrix\Main\Loader::includeModule('bitrix24'))
+						{
+							return null;
+						}
+
+						$limiter = \Bitrix\Bitrix24\LicenseScanner\Manager::getInstance()->getDiskSpaceLimiter();
+						$edition = (string)(\Bitrix\Bitrix24\License::getCurrent()->getCode() ?? '');
+						if ($limiter === null || $edition === '')
+						{
+							return null;
+						}
+
+						return new \Bitrix\Bizproc\Internal\Service\Storage\DiskSpaceLimit(
+							(int)$limiter->getTargetValue($edition),
+							(int)$limiter->getCurrentValue(),
+						);
+					};
+
+					return [
+						new \Bitrix\Bizproc\Internal\Service\Storage\LicenseRemainingDiskSpaceProvider($limitResolver),
+					];
+				},
 			],
 			'bizproc.workflow.template.repository' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\WorkflowTemplate\\WorkflowTemplateRepository',
 			],
 			'bizproc.service.activity.complex' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Service\\Activity\\ComplexActivityService',
+				// Explicit DI — no Service Locator inside ComplexActivityService.
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+
+					return [
+						$locator->get('bizproc.runtime.activitysearcher.searcher'),
+						$locator->get('bizproc.service.activity.actionCatalogMap'),
+					];
+				},
+			],
+			'bizproc.service.activity.actionCatalogMap' => [
+				'className' => '\\Bitrix\\Bizproc\\Internal\\Service\\Activity\\ActionCatalogMap',
+				// Explicit DI — no Service Locator inside ActionCatalogMap.
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+					$logger = (new \Bitrix\Main\Diag\LoggerFactory())->createById('bizproc.service.activity.actionCatalogMap')
+						?? new \Psr\Log\NullLogger();
+
+					return [
+						$locator->get('bizproc.runtime.activitysearcher.searcher'),
+						$logger,
+					];
+				},
+			],
+			'bizproc.service.activity.capabilityCatalog' => [
+				'className' => '\\Bitrix\\Bizproc\\Internal\\Service\\Activity\\CapabilityCatalogService',
+				// Explicit DI — no Service Locator inside CapabilityCatalogService.
+				'constructorParams' => static function() {
+					$locator = \Bitrix\Main\DI\ServiceLocator::getInstance();
+
+					return [
+						$locator->get('bizproc.service.activity.complex'),
+						$locator->get('bizproc.runtime.activitysearcher.searcher'),
+						$locator->get('bizproc.service.activity.actionCatalogMap'),
+					];
+				},
 			],
 			'bizproc.service.activity.nameGenerator' => [
 				'className' => '\\Bitrix\\Bizproc\\Public\\Service\\Activity\\ActivityNameGeneratorService',
@@ -242,11 +440,23 @@ return [
 			'bizproc.service.activity.entityFilter' => [
 				'className' => \Bitrix\Bizproc\Public\Service\Activity\EntityFilterService::class,
 			],
+			'bizproc.workflow.stuck_pause.detector' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\WorkflowState\StuckPauseWorkflowDetector::class,
+			],
 			'bizproc.clear.stuck.workflow.command.handler' => [
 				'className' => '\Bitrix\Bizproc\Public\Command\WorkflowState\ClearStuckWorkflowCommand\ClearStuckWorkflowCommandHandler',
 				'constructorParams' => static function() {
 					return [
 						\Bitrix\Bizproc\Internal\Container::getWorkflowStateRepository(),
+					];
+				},
+			],
+			'bizproc.clear.stuck.pause.workflow.command.handler' => [
+				'className' => \Bitrix\Bizproc\Public\Command\WorkflowState\ClearStuckPauseWorkflowCommand\ClearStuckPauseWorkflowCommandHandler::class,
+				'constructorParams' => static function() {
+					return [
+						\Bitrix\Bizproc\Internal\Container::getWorkflowStateRepository(),
+						ServiceLocator::getInstance()->get('bizproc.workflow.stuck_pause.detector'),
 					];
 				},
 			],
@@ -345,6 +555,13 @@ return [
 					],
 				],
 				[
+					'entityId' => 'bizproc-start-workflow-template',
+					'provider' => [
+						'moduleId' => 'bizproc',
+						'className' => StartWorkflowTemplateProvider::class,
+					],
+				],
+				[
 					'entityId' => 'bizproc-script-template',
 					'provider' => [
 						'moduleId' => 'bizproc',
@@ -413,21 +630,24 @@ return [
 					]
 				]
 			],
-			'queues' => [
-				'start_workflow_queue' => [
-					'broker' => 'workflow_db',
-					'handler' => WorkflowStartReceiver::class,
+			'queues' => array_merge(
+				[
+					'start_workflow_queue' => [
+						'broker' => 'workflow_db',
+						'handler' => WorkflowStartReceiver::class,
+					],
+					'resume_workflow_queue' => [
+						'broker' => 'workflow_resume_db',
+						'handler' => WorkflowResumeReceiver::class,
+						'limit' => 5,
+					],
+					'scheduled_trigger_queue' => [
+						'broker' => 'workflow_db',
+						'handler' => \Bitrix\Bizproc\Internal\Service\Trigger\Messenger\Receiver\ScheduledTriggerReceiver::class,
+					],
 				],
-				'resume_workflow_queue' => [
-					'broker' => 'workflow_resume_db',
-					'handler' => WorkflowResumeReceiver::class,
-					'limit' => 5,
-				],
-				'scheduled_trigger_queue' => [
-					'broker' => 'workflow_db',
-					'handler' => \Bitrix\Bizproc\Internal\Service\Trigger\Messenger\Receiver\ScheduledTriggerReceiver::class,
-				],
-			],
+				$pauseQueues,
+			),
 		],
 		'readonly' => true,
 	],

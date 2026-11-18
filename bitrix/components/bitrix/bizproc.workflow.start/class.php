@@ -138,6 +138,13 @@ class BizprocWorkflowStart extends \CBitrixComponent
 				return false;
 			}
 
+			if ($this->arParams['SET_TITLE'] === 'Y')
+			{
+				// the slider takes its accessible name from the page title. All three modes of the
+				// template share one title on purpose: each mode renders its own heading inside
+				$GLOBALS['APPLICATION']->SetTitle(Loc::getMessage('BPABS_TITLE'));
+			}
+
 			if ($this->isSingleStart())
 			{
 				if ($this->arResult['isConstantsTuned'] && !$this->arResult['hasParameters'])

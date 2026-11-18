@@ -5,6 +5,7 @@ $MESS["BIZPROC_SDA_DELETE_MODE"] = "Delete mode";
 $MESS["BIZPROC_SDA_DELETE_MODE_ALL"] = "Delete all records";
 $MESS["BIZPROC_SDA_DELETE_MODE_MULTIPLE"] = "Delete records matching filter";
 $MESS["BIZPROC_SDA_EMPTY_STORAGE_ID_OR_CODE"] = "Storage not selected, or storage symbolic code not specified.";
+$MESS["BIZPROC_SDA_EMPTY_STORAGE_ID_OR_CODE_MSGVER_1"] = "The field \"Storage\" is required.";
 $MESS["BIZPROC_SDA_FILTER_FIELDS_COLLAPSED_TEXT"] = "Filter applied, click Expand to view.";
 $MESS["BIZPROC_SDA_FILTER_FIELDS_PROPERTY"] = "Field filter";
 $MESS["BIZPROC_SDA_INVALID_DELETE_MODE"] = "Incorrect delete mode selected.";

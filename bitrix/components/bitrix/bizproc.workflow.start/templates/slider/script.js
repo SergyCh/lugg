@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Bizproc = this.BX.Bizproc || {};
-(function (exports, main_core, main_core_events, ui_buttons, sidepanel, ui_iconSet_api_core, ui_alerts, ui_dialogs_messagebox, bp_field_type, ui_forms, main_date) {
+(function (exports, main_core, main_core_events, ui_buttons, ui_a11y, sidepanel, bizproc_a11y, ui_iconSet_api_core, ui_alerts, ui_dialogs_messagebox, bp_field_type, ui_forms, main_date) {
 	'use strict';
 
 	class Header {
@@ -45,7 +45,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		}
 		#renderTitle() {
 			return main_core.Tag.render`
-			<div class="bizproc__ws_start__header__title">
+			<div class="bizproc__ws_start__header__title" role="heading" aria-level="1">
 				${main_core.Text.encode(this.#title)}
 			</div>
 		`;
@@ -80,22 +80,39 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			}
 		}
 		render() {
+			const label = main_core.Text.encode(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_STEPS_LABEL'));
 			return main_core.Tag.render`
-			<div class="bizproc__ws_start__breadcrumbs">
+			<div
+				class="bizproc__ws_start__breadcrumbs"
+				role="group"
+				aria-label="${label}"
+				data-testid="bizproc-ws-start-steps"
+			>
 				${[...this.#items.entries()].map(([key, item]) => this.#renderItem(item, key))}
 			</div>
 		`;
 		}
+		getCurrentStepTitle() {
+			return this.#items.has(this.#currentStepId) ? this.#items.get(this.#currentStepId).text : '';
+		}
 		#renderItem(item, stepId) {
 			if (!this.#itemsNode.has(stepId)) {
-				this.#itemsNode.set(stepId, main_core.Tag.render`
-					<div class="bizproc__ws_start__breadcrumbs-item${item.active ? ' --active' : ''}">
-						<span>${main_core.Text.encode(item.text)}</span>
-						<span class="ui-icon-set --chevron-right"></span>
-					</div>
-				`);
+				const node = main_core.Tag.render`
+				<div
+					class="bizproc__ws_start__breadcrumbs-item${item.active ? ' --active' : ''}"
+					data-testid="bizproc-ws-start-step-${stepId}"
+				>
+					<span>${main_core.Text.encode(item.text)}</span>
+					<span class="ui-icon-set --chevron-right" aria-hidden="true"></span>
+				</div>
+			`;
+				this.#markCurrent(node, item.active);
+				this.#itemsNode.set(stepId, node);
 			}
 			return this.#itemsNode.get(stepId);
+		}
+		#markCurrent(node, isCurrent) {
+			main_core.Dom.attr(node, 'aria-current', isCurrent ? 'step' : null);
 		}
 		next() {
 			if (this.#currentStepId) {
@@ -123,12 +140,14 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			if (this.#items.has(stepId)) {
 				this.#items.get(stepId).active = false;
 				main_core.Dom.removeClass(this.#itemsNode.get(stepId), '--active');
+				this.#markCurrent(this.#itemsNode.get(stepId), false);
 			}
 		}
 		#markActive(stepId) {
 			if (this.#items.has(stepId)) {
 				this.#items.get(stepId).active = true;
 				main_core.Dom.addClass(this.#itemsNode.get(stepId), '--active');
+				this.#markCurrent(this.#itemsNode.get(stepId), true);
 			}
 		}
 		#markComplete(stepId) {
@@ -153,7 +172,10 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				id: 'next',
 				text: main_core.Text.encode(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_NEXT_BUTTON')),
 				onclick: action,
-				color: ui_buttons.ButtonColor.PRIMARY
+				color: ui_buttons.ButtonColor.PRIMARY,
+				dataset: {
+					testid: 'bizproc-ws-start-next-btn'
+				}
 			});
 		}
 		static createBackButton(action) {
@@ -161,7 +183,10 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				id: 'back',
 				text: main_core.Text.encode(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_BACK_BUTTON')),
 				onclick: action,
-				color: ui_buttons.ButtonColor.LIGHT_BORDER
+				color: ui_buttons.ButtonColor.LIGHT_BORDER,
+				dataset: {
+					testid: 'bizproc-ws-start-back-btn'
+				}
 			});
 		}
 		static createStartButton(action) {
@@ -169,7 +194,10 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				id: 'start',
 				text: main_core.Text.encode(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_START_BUTTON')),
 				onclick: action,
-				color: ui_buttons.ButtonColor.PRIMARY
+				color: ui_buttons.ButtonColor.PRIMARY,
+				dataset: {
+					testid: 'bizproc-ws-start-start-btn'
+				}
 			});
 		}
 		constructor(config) {
@@ -232,6 +260,8 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 	class ErrorNotifier {
 		#errors = [];
 		#element;
+		#idPrefix = `bizproc-ws-start-error-${main_core.Text.getRandom(8).toLowerCase()}`;
+		#messageIdByField = new Map();
 		constructor(props) {
 			this.errors = props.errors;
 		}
@@ -239,6 +269,11 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			if (main_core.Type.isArray(errors)) {
 				this.#errors = errors;
 			}
+		}
+
+		// field key -> id of the node holding its message, so a control can be bound to its own error
+		get messageIdByField() {
+			return this.#messageIdByField;
 		}
 		render() {
 			this.#element = main_core.Tag.render`<div>${this.#renderErrors()}</div>`;
@@ -255,28 +290,106 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			}
 		}
 		clean() {
+			this.#messageIdByField = new Map();
 			if (this.#element) {
 				main_core.Dom.clean(this.#element);
 			}
 		}
 		#renderErrors() {
 			if (main_core.Type.isArrayFilled(this.#errors)) {
-				const message = this.#errors.map(error => main_core.Text.encode(error.message || '')).join('<br/>');
-				return new ui_alerts.Alert({
-					text: message,
-					color: ui_alerts.AlertColor.DANGER
-				}).render();
+				this.#messageIdByField = new Map();
+				const message = this.#errors.map((error, index) => {
+					const messageId = `${this.#idPrefix}-${index}`;
+					const field = error.customData?.parameter;
+					if (main_core.Type.isStringFilled(field)) {
+						this.#messageIdByField.set(field, messageId);
+					}
+					return `<span id="${messageId}">${main_core.Text.encode(error.message || '')}</span>`;
+				}).join('<br/>');
+
+				// the role lives on the node carrying the text: an always present alert region
+				// would announce its own name every time the step is redrawn. The name is a hidden
+				// text inside the region, not aria-label: a name on a live region replaces its
+				// content in part of the screen readers, and the error text would be lost
+				return main_core.Tag.render`
+				<div role="alert">
+					${bizproc_a11y.visuallyHidden(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_ERRORS_LABEL'))}
+					${new ui_alerts.Alert({
+				text: message,
+				color: ui_alerts.AlertColor.DANGER
+			}).render()}
+				</div>
+			`;
 			}
 			return null;
 		}
 	}
 
-	function showExitDialog(onConfirm, onCancel) {
-		const messageBox = ui_dialogs_messagebox.MessageBox.confirm(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_EXIT_DIALOG_DESCRIPTION'), main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_EXIT_DIALOG_TITLE'), onConfirm, main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_EXIT_DIALOG_CONFIRM'), main_core.Type.isFunction(onCancel) ? onCancel : () => true, main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_EXIT_DIALOG_CANCEL'));
-		if (main_core.Type.isFunction(onCancel)) {
-			const popup = messageBox.getPopupWindow();
-			popup.subscribe('onClose', onCancel);
+	// onClose runs on any way out of the dialog — cancel button, Esc, click outside and the confirmed
+	// exit as well, so it fits resetting a flag rather than an undo of the confirmed action
+	function showConfirmDialog(texts, onConfirm, onClose) {
+		const initiator = document.activeElement;
+		const messageBox = ui_dialogs_messagebox.MessageBox.create({
+			message: texts.description,
+			title: texts.title,
+			okCaption: texts.confirmCaption,
+			cancelCaption: texts.cancelCaption,
+			onOk: onConfirm,
+			// no onCancel here on purpose: the cancel button without a callback just closes the
+			// popup, and the caller gets its single call from the onClose subscription below,
+			// which also covers Esc and a click outside
+			buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
+			popupOptions: {
+				// the portal accessibility settings can be off, so the option is passed explicitly
+				focusTrap: {
+					restoreFocus: () => resolveFocusTarget(initiator, messageBox.getPopupWindow().getPopupContainer())
+				}
+			}
+		});
+		messageBox.show();
+		const popup = messageBox.getPopupWindow();
+
+		// the slider closes on keydown while a popup closes on keyup: with Esc enabled right away the
+		// keypress that opened this dialog would also close it. A listener bound during that keydown
+		// is not called for it, so closing by Esc starts working from the next keypress.
+		const enableClosingByEsc = () => {
+			main_core.Event.unbind(document, 'keydown', enableClosingByEsc);
+			if (!popup.isDestroyed()) {
+				popup.setClosingByEsc(true);
+			}
+		};
+		main_core.Event.bind(document, 'keydown', enableClosingByEsc);
+		popup.subscribe('onClose', () => {
+			main_core.Event.unbind(document, 'keydown', enableClosingByEsc);
+		});
+		if (main_core.Type.isFunction(onClose)) {
+			popup.subscribe('onClose', onClose);
 		}
+	}
+	function resolveFocusTarget(initiator, dialogContainer) {
+		if (initiator && initiator !== document.body && document.contains(initiator)) {
+			return initiator;
+		}
+
+		// the dialog can be opened by the slider close button, then the initiator lives in the top document
+		const slider = BX.SidePanel.Instance.getSliderByWindow(window);
+		if (slider) {
+			return slider.getLabel().getContainer();
+		}
+
+		// the dialog can also be shown outside a slider: without a fallback the keyboard user would be
+		// left with no focus at all. Nodes of the closing dialog itself are not an option
+		const fallback = ui_a11y.FocusNavigator.getFirst(document.body);
+		return fallback && dialogContainer?.contains(fallback) !== true ? fallback : null;
+	}
+
+	function showExitDialog(onConfirm, onClose) {
+		showConfirmDialog({
+			title: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_EXIT_DIALOG_TITLE'),
+			description: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_EXIT_DIALOG_DESCRIPTION'),
+			confirmCaption: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_EXIT_DIALOG_CONFIRM'),
+			cancelCaption: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_EXIT_DIALOG_CANCEL')
+		}, onConfirm, onClose);
 	}
 
 	function addMissingFormDataValues(target, source) {
@@ -314,7 +427,18 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		return true;
 	}
 
-	function renderBpForm(formName, title, fields, documentType, description, signedDocumentId) {
+	const FIELD_BLOCK_SELECTOR = '.bizproc__ws_start__content-form-block';
+	const FIELD_LABEL_SELECTOR = '.ui-ctl-title';
+	const FIELD_CONTROL_SELECTOR = 'input:not([type="hidden"]), select, textarea';
+	const CONTROL_RENDER_EVENTS = ['BX.Bizproc.FieldType.onCustomRenderControlFinished', 'BX.Bizproc.FieldType.onCollectionRenderControlFinished'];
+	const DEFAULT_TITLE_LEVEL = 2;
+	function renderBpForm(formName, title, fields, documentType, options = {}) {
+		const {
+			description = null,
+			signedDocumentId = null,
+			onSubmit = null,
+			titleLevel = DEFAULT_TITLE_LEVEL
+		} = options;
 		let context = {};
 		if (main_core.Type.isStringFilled(signedDocumentId)) {
 			context = {
@@ -328,10 +452,10 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			value: field.Default,
 			controlId: field.Id
 		})), 'public', context);
-		return main_core.Tag.render`
-		<form name="${formName}">
+		const form = main_core.Tag.render`
+		<form name="${formName}" data-testid="${formName}">
 			<div class="bizproc__ws_start__content-form-title-block">
-				<div class="bizproc__ws_start__content-form-title">${main_core.Text.encode(title)}</div>
+				${renderFormTitle(title, titleLevel)}
 				<div class="bizproc__ws_start__content-form-description">${main_core.Text.encode(description)}</div>
 			</div>
 				${fields.map(property => {
@@ -340,16 +464,63 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 	})}
 		</form>
 	`;
+		main_core.Event.bind(form, 'submit', event => {
+			event.preventDefault();
+			if (main_core.Type.isFunction(onSubmit)) {
+				onSubmit(event);
+			}
+		});
+		const requiredFieldNames = fields.filter(field => main_core.Text.toBoolean(field.Required)).map(field => field.Id);
+		const describeControls = () => {
+			labelControls(form);
+			markRequiredControls(form, requiredFieldNames);
+		};
+		describeControls();
+		CONTROL_RENDER_EVENTS.forEach(eventName => {
+			// multiple fields and entity selectors draw their controls after the form is built
+			main_core_events.EventEmitter.subscribe(eventName, describeControls);
+		});
+		return form;
 	}
 	function renderBpFieldForForm(property, control) {
+		const isRequired = main_core.Text.toBoolean(property.Required);
 		return main_core.Tag.render`
-		<div class="bizproc__ws_start__content-form-block">
-			<div class="ui-ctl-title${main_core.Text.toBoolean(property.Required) ? ' --required' : ''}">
+		<div class="bizproc__ws_start__content-form-block" data-testid="bizproc-ws-start-field-${main_core.Text.encode(property.Id)}">
+			<div class="ui-ctl-title${isRequired ? ' --required' : ''}">
 				${main_core.Text.encode(property.Name)}
 			</div>
 			${control}
 		</div>
 	`;
+	}
+	function renderFormTitle(title, level) {
+		const node = main_core.Tag.render`
+		<div class="bizproc__ws_start__content-form-title">${main_core.Text.encode(title)}</div>
+	`;
+		if (main_core.Type.isNumber(level)) {
+			main_core.Dom.attr(node, {
+				role: 'heading',
+				'aria-level': String(level)
+			});
+		} else {
+			// the surrounding step already renders a heading with the same text
+			main_core.Dom.attr(node, 'aria-hidden', 'true');
+		}
+		return node;
+	}
+	function labelControls(form) {
+		bizproc_a11y.labelFormControls(form, {
+			blockSelector: FIELD_BLOCK_SELECTOR,
+			labelSelector: FIELD_LABEL_SELECTOR
+		});
+	}
+	function markRequiredControls(form, fieldNames) {
+		if (fieldNames.length === 0) {
+			return;
+		}
+		[...form.querySelectorAll(FIELD_CONTROL_SELECTOR)]
+		// a date field also renders a timezone select, it carries another name
+		.filter(node => fieldNames.some(name => node.name === name || node.name === `${name}[]`)).forEach(node => main_core.Dom.attr(node, 'aria-required', 'true'));
 	}
 
 	class Step extends main_core_events.EventEmitter {
@@ -373,7 +544,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		renderHead() {
 			return main_core.Tag.render`
 			<div class="bizproc__ws_start__content-head">
-				<div class="bizproc__ws_start__content-title">
+				<div class="bizproc__ws_start__content-title" role="heading" aria-level="2">
 					${main_core.Text.encode(this.name)}
 				</div>
 			</div>
@@ -398,6 +569,9 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			this.emit('onChangeStepAvailability');
 		}
 		onAfterRender() {}
+		announcesOwnState() {
+			return false;
+		}
 		canExit() {
 			return true;
 		}
@@ -411,15 +585,36 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		renderErrors() {
 			return this.errorNotifier.render();
 		}
-		showErrors(errors) {
+		showErrors(errors, form = null) {
 			if (main_core.Type.isArrayFilled(errors)) {
 				this.errorNotifier.errors = errors;
 				this.errorNotifier.show();
+				this.#focusInvalidControl(form);
 			}
 		}
-		cleanErrors() {
+		cleanErrors(form = null) {
 			this.errorNotifier.errors = [];
 			this.errorNotifier.clean();
+			if (main_core.Type.isDomNode(form)) {
+				bizproc_a11y.clearInvalidControls(form);
+			}
+		}
+
+		// the announcement alone leaves a keyboard user with no idea where the error is, so the focus
+		// goes to the field itself; the message is bound to the control and read together with its name
+		#focusInvalidControl(form) {
+			if (!main_core.Type.isDomNode(form)) {
+				return;
+			}
+			bizproc_a11y.clearInvalidControls(form);
+			const fields = [...this.errorNotifier.messageIdByField].map(([name, messageId]) => ({
+				name,
+				messageId
+			}));
+
+			// errors without a field key still point at a required field left empty
+			const control = bizproc_a11y.markInvalidControls(form, fields) ?? bizproc_a11y.findUnfilledRequiredControl(form);
+			control?.focus();
 		}
 	}
 
@@ -432,6 +627,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		#templateId;
 		#body;
 		#form;
+		#saveButton;
 		#isConstantsTuned = false;
 		#originalFormData = null;
 		constructor(config) {
@@ -468,7 +664,12 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			}).render();
 		}
 		#renderConstants() {
-			this.#form = renderBpForm(FORM_NAME$3, this.name, this.#constants, this.#documentType, null, this.#signedDocumentId);
+			this.#form = renderBpForm(FORM_NAME$3, this.name, this.#constants, this.#documentType, {
+				signedDocumentId: this.#signedDocumentId,
+				onSubmit: () => this.#handleSaveClick(this.#saveButton),
+				// the step head already renders this.name as a heading
+				titleLevel: null
+			});
 			main_core.Dom.append(this.renderErrors(), this.#form);
 			main_core.Dom.append(this.#renderSaveButton(), this.#form);
 			this.#originalFormData = new FormData(this.#form);
@@ -485,16 +686,26 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			}
 		}
 		#renderSaveButton() {
-			return new ui_buttons.Button({
+			this.#saveButton = new ui_buttons.Button({
 				text: main_core.Text.encode(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_BUTTON_SAVE')),
 				size: ui_buttons.ButtonSize.EXTRA_SMALL,
 				color: ui_buttons.ButtonColor.SECONDARY,
+				props: {
+					type: 'button'
+				},
+				dataset: {
+					testid: 'bizproc-ws-start-save-constants-btn'
+				},
 				onclick: this.#handleSaveClick.bind(this)
-			}).render();
+			});
+			return this.#saveButton.render();
 		}
 		#handleSaveClick(button) {
+			if (button.isWaiting()) {
+				return;
+			}
 			button.setWaiting(true);
-			this.cleanErrors();
+			this.cleanErrors(this.#form);
 			const data = new FormData(this.#form);
 			data.set('templateId', this.#templateId);
 			data.set('signedDocumentType', this.#signedDocumentType);
@@ -505,7 +716,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				this.onChangeStepAvailability();
 				button.setWaiting(false);
 			}).catch(response => {
-				this.showErrors(response.errors);
+				this.showErrors(response.errors, this.#form);
 				button.setWaiting(false);
 			});
 		}
@@ -573,7 +784,12 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			return this.#body;
 		}
 		#renderParametersForm() {
-			this.#form = renderBpForm(FORM_NAME$2, main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_PARAMETERS_TITLE'), this.#parameters, this.#documentType, null, this.#signedDocumentId);
+			this.#form = renderBpForm(FORM_NAME$2, main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_PARAMETERS_TITLE'), this.#parameters, this.#documentType, {
+				signedDocumentId: this.#signedDocumentId,
+				onSubmit: () => this.emit('onEnterSubmit'),
+				// the form title is nested under the step heading
+				titleLevel: 3
+			});
 			this.#originalFormData = new FormData(this.#form);
 			this.#subscribeOnRenderEvents();
 			return this.#form;
@@ -594,7 +810,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			return isEqualsFormData(new FormData(this.#form), this.#originalFormData);
 		}
 		onBeforeNextStep() {
-			this.cleanErrors();
+			this.cleanErrors(this.#form);
 			const data = new FormData(this.#form);
 			data.set('templateId', this.#templateId);
 			data.set('signedDocumentType', this.#signedDocumentType);
@@ -606,7 +822,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 					this.#isSent = true;
 					resolve();
 				}).catch(response => {
-					this.showErrors(response.errors);
+					this.showErrors(response.errors, this.#form);
 					reject();
 				});
 			});
@@ -848,7 +1064,16 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			</div>
 		`;
 		}
+		announcesOwnState() {
+			return true;
+		}
 		onAfterRender() {
+			// the slider closes a second later, so the result is announced from the top window:
+			// its live region outlives this document
+			bizproc_a11y.announce(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_FINAL_TEXT_STARTED'), {
+				assertive: true,
+				inTopWindow: true
+			});
 			setTimeout(() => {
 				if (BX.SidePanel.Instance.getSliderByWindow(window)) {
 					BX.SidePanel.Instance.getSliderByWindow(window).close();
@@ -869,6 +1094,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		#content;
 		#canExit = false;
 		#isExitInProcess = false;
+		#isNextStepInProcess = false;
 		#templateId;
 		#signedDocumentType;
 		#signedDocumentId;
@@ -892,6 +1118,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			Object.entries(composedData).forEach(([key, data]) => {
 				this.#steps.set(key, data.step);
 				data.step.subscribe('onChangeStepAvailability', this.#resolveButtonsEnableState.bind(this));
+				data.step.subscribe('onEnterSubmit', () => this.#next());
 			});
 			this.#sequenceSteps = Object.keys(composedData);
 			this.#currentStepId = config.workflowId ? this.#sequenceSteps.at(-1) : this.#sequenceSteps.at(0);
@@ -963,16 +1190,24 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			this.#buttons.show();
 		}
 		#next() {
+			if (this.#isNextStepInProcess) {
+				return;
+			}
 			this.#cleanErrors();
 			if (this.#isNextStepEnable()) {
+				this.#isNextStepInProcess = true;
 				this.#markButtonsOnBeforeNextStep();
 				this.#steps.get(this.#currentStepId).onBeforeNextStep().then(() => {
+					this.#isNextStepInProcess = false;
 					this.#breadcrumbs.next();
 					this.#currentStepId = this.#sequenceSteps.at(this.#sequenceSteps.indexOf(this.#currentStepId) + 1);
 					this.#updateContent();
 					this.#buttons.next();
 					this.#resolveButtonsEnableState();
+					this.#focusCurrentStep();
+					this.#announceCurrentStep();
 				}).catch(error => {
+					this.#isNextStepInProcess = false;
 					this.#resolveButtonsEnableState();
 					if (error) {
 						console.error(error);
@@ -988,6 +1223,27 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				this.#updateContent();
 				this.#buttons.back();
 				this.#resolveButtonsEnableState();
+				this.#focusCurrentStep();
+				this.#announceCurrentStep();
+			}
+		}
+
+		// announced after the focus move on purpose: moving the focus makes the screen reader speak
+		// the newly focused element, and that speech drops a polite message queued right before it
+		#announceCurrentStep() {
+			// the final step announces the start result itself, a step title would talk over it
+			if (this.#steps.get(this.#currentStepId)?.announcesOwnState()) {
+				return;
+			}
+			bizproc_a11y.announce(this.#breadcrumbs.getCurrentStepTitle());
+		}
+		#focusCurrentStep() {
+			if (this.#content) {
+				// the action buttons live outside the content, so without this the focus would
+				// stay on them while the step behind has already changed
+				ui_a11y.FocusNavigator.focusFirst(this.#content, {
+					preventScroll: true
+				});
 			}
 		}
 		#fastStart() {
@@ -1144,12 +1400,13 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		}
 	}
 
-	function showCancelDialog$1(onConfirm, onCancel) {
-		const messageBox = ui_dialogs_messagebox.MessageBox.confirm(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_DESCRIPTION'), main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_TITLE'), onConfirm, main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CONFIRM'), main_core.Type.isFunction(onCancel) ? onCancel : () => true, main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CANCEL'));
-		if (main_core.Type.isFunction(onCancel)) {
-			const popup = messageBox.getPopupWindow();
-			popup.subscribe('onClose', onCancel);
-		}
+	function showCancelDialog$1(onConfirm, onClose) {
+		showConfirmDialog({
+			title: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_TITLE'),
+			description: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_DESCRIPTION'),
+			confirmCaption: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CONFIRM'),
+			cancelCaption: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_EXIT_DIALOG_CANCEL')
+		}, onConfirm, onClose);
 	}
 
 	const FORM_NAME$1 = 'bizproc-ws-autostart';
@@ -1167,6 +1424,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		#forms = [];
 		#canExit = false;
 		#isExitInProcess = false;
+		#isSaving = false;
 		constructor(config) {
 			this.#header = new Header({
 				title: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_AUTOSTART_TITLE'),
@@ -1228,7 +1486,10 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			this.#buttons.show();
 		}
 		#renderForm(template) {
-			const form = renderBpForm(`${FORM_NAME$1}_${template.id}`, template.name, template.parameters, template.documentType, template.description);
+			const form = renderBpForm(`${FORM_NAME$1}_${template.id}`, template.name, template.parameters, template.documentType, {
+				description: template.description,
+				onSubmit: () => this.#save()
+			});
 			this.#forms.push(form);
 			return main_core.Tag.render`<div class="bizproc__ws_start__content-form">${form}</div>`;
 		}
@@ -1238,6 +1499,10 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			}
 		}
 		#save() {
+			if (this.#isSaving) {
+				return;
+			}
+			this.#isSaving = true;
 			this.#buttons.resolveWaitingState({
 				save: true
 			});
@@ -1261,6 +1526,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				this.#buttons.resolveWaitingState({
 					save: false
 				});
+				this.#isSaving = false;
 				this.#canExit = true;
 				this.#exit();
 			}).catch(response => {
@@ -1269,6 +1535,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 				this.#buttons.resolveWaitingState({
 					save: false
 				});
+				this.#isSaving = false;
 			});
 		}
 		#appendDocumentsToFormData(data) {
@@ -1315,12 +1582,13 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		}
 	}
 
-	function showCancelDialog(onConfirm, onCancel) {
-		const messageBox = ui_dialogs_messagebox.MessageBox.confirm(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_EDIT_CONSTANTS_EXIT_DIALOG_DESCRIPTION'), main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_EDIT_CONSTANTS_EXIT_DIALOG_TITLE'), onConfirm, main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_EDIT_CONSTANTS_EXIT_DIALOG_CONFIRM'), main_core.Type.isFunction(onCancel) ? onCancel : () => true, main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_EDIT_CONSTANTS_EXIT_DIALOG_CANCEL'));
-		if (main_core.Type.isFunction(onCancel)) {
-			const popup = messageBox.getPopupWindow();
-			popup.subscribe('onClose', onCancel);
-		}
+	function showCancelDialog(onConfirm, onClose) {
+		showConfirmDialog({
+			title: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_EDIT_CONSTANTS_EXIT_DIALOG_TITLE'),
+			description: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_EDIT_CONSTANTS_EXIT_DIALOG_DESCRIPTION'),
+			confirmCaption: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_EDIT_CONSTANTS_EXIT_DIALOG_CONFIRM'),
+			cancelCaption: main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_EDIT_CONSTANTS_EXIT_DIALOG_CANCEL')
+		}, onConfirm, onClose);
 	}
 
 	const FORM_NAME = 'bizproc-ws-edit-constants';
@@ -1336,6 +1604,7 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		#templateId;
 		#templateName;
 		#form;
+		#saveButton;
 		#canExit = false;
 		#isExitInProcess = false;
 		#originalFormData = null;
@@ -1351,14 +1620,18 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 					active: true
 				}]
 			});
+			this.#saveButton = new ui_buttons.Button({
+				id: 'save',
+				text: main_core.Text.encode(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_BUTTON_SAVE')),
+				onclick: this.#handleSaveClick.bind(this),
+				color: ui_buttons.ButtonColor.PRIMARY,
+				dataset: {
+					testid: 'bizproc-ws-edit-constants-save-btn'
+				}
+			});
 			this.#buttons = new Buttons({
 				buttons: {
-					edit: [Buttons.createBackButton(this.#exit.bind(this)), new ui_buttons.Button({
-						id: 'save',
-						text: main_core.Text.encode(main_core.Loc.getMessage('BIZPROC_CMP_WORKFLOW_START_TMP_SINGLE_START_BUTTON_SAVE')),
-						onclick: this.#handleSaveClick.bind(this),
-						color: ui_buttons.ButtonColor.PRIMARY
-					})]
+					edit: [Buttons.createBackButton(this.#exit.bind(this)), this.#saveButton]
 				},
 				wrapper: document.getElementById(`${HTML_ELEMENT_ID}-buttons`).querySelector('.ui-button-panel')
 			});
@@ -1390,7 +1663,9 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 		`;
 		}
 		#renderConstants() {
-			this.#form = renderBpForm(FORM_NAME, this.#templateName, this.#constants, this.#documentType, null, null);
+			this.#form = renderBpForm(FORM_NAME, this.#templateName, this.#constants, this.#documentType, {
+				onSubmit: () => this.#handleSaveClick(this.#saveButton)
+			});
 			main_core.Dom.append(this.#renderErrors(), this.#form);
 			this.#originalFormData = new FormData(this.#form);
 			this.#subscribeOnRenderEvents();
@@ -1409,6 +1684,9 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 			}
 		}
 		#handleSaveClick(button) {
+			if (button.isWaiting()) {
+				return;
+			}
 			button.setWaiting(true);
 			this.#errorNotifier.clean();
 			const data = new FormData(this.#form);
@@ -1464,5 +1742,5 @@ this.BX.Bizproc = this.BX.Bizproc || {};
 	exports.WorkflowEditConstants = EditConstants;
 	exports.WorkflowSingleStart = SingleStart;
 
-})(this.BX.Bizproc.Component = this.BX.Bizproc.Component || {}, BX, BX.Event, BX.UI, BX, BX.UI.IconSet, BX.UI, BX.UI.Dialogs, BX, BX, BX.Main);
+})(this.BX.Bizproc.Component = this.BX.Bizproc.Component || {}, BX, BX.Event, BX.UI, BX.UI.Accessibility, BX, BX.Bizproc.A11y, BX.UI.IconSet, BX.UI, BX.UI.Dialogs, BX, BX, BX.Main);
 //# sourceMappingURL=script.js.map

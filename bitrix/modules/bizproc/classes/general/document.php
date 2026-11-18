@@ -1832,8 +1832,13 @@ class CBPDocument
 		return $signer->sign($jsonData, $salt);
 	}
 
-	private static function unSignArray(string $unsignedSource, $salt)
+	private static function unSignArray(?string $unsignedSource, $salt)
 	{
+		if ($unsignedSource === null || $unsignedSource === '')
+		{
+			return [];
+		}
+
 		$signer = new Main\Security\Sign\Signer();
 
 		try

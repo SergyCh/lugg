@@ -2,9 +2,12 @@
 
 namespace Bitrix\Bizproc\Internal\Service;
 
+use Bitrix\Bizproc\Internal\Service\Activity\ActionCatalogMap;
+use Bitrix\Bizproc\Internal\Service\Activity\CapabilityCatalogService;
 use Bitrix\Bizproc\Internal\Service\Activity\ComplexActivityService;
 use Bitrix\Bizproc\Internal\Trait\SingletonTrait;
 use Bitrix\Bizproc\Public\Activity\Registry\FilterResultPropertyResolverRegistry;
+use Bitrix\Bizproc\Public\Activity\Registry\RelationFieldResolverRegistry;
 use Bitrix\Bizproc\Public\Activity\Registry\TargetDocumentAccessGuardRegistry;
 use Bitrix\Bizproc\Public\Activity\Registry\TargetDocumentResolverRegistry;
 use Bitrix\Bizproc\Runtime\ActivitySearcher\Searcher;
@@ -48,6 +51,16 @@ class Container
 		return self::getService('bizproc.service.activity.complex');
 	}
 
+	public function getCapabilityCatalogService(): CapabilityCatalogService
+	{
+		return self::getService('bizproc.service.activity.capabilityCatalog');
+	}
+
+	public function getActionCatalogMapService(): ActionCatalogMap
+	{
+		return self::getService('bizproc.service.activity.actionCatalogMap');
+	}
+
 	public function getActivitySearcherService(): Searcher
 	{
 		return static::getService('bizproc.runtime.activitysearcher.searcher');
@@ -71,5 +84,10 @@ class Container
 	public function getFilterResultPropertyResolverRegistry(): FilterResultPropertyResolverRegistry
 	{
 		return static::getService('bizproc.service.activity.filterResultPropertyResolverRegistry');
+	}
+
+	public function getRelationFieldResolverRegistry(): RelationFieldResolverRegistry
+	{
+		return static::getService('bizproc.service.activity.relationFieldResolverRegistry');
 	}
 }

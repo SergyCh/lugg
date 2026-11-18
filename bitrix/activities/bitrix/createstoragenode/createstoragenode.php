@@ -262,12 +262,13 @@ class CBPCreateStorageNode extends BaseActivity implements IBPConfigurableActivi
 				'Name' => Loc::getMessage('BPCSN_DESCRIPTION_SELECTED_FIELDS_NAME'),
 				'FieldName' => 'SelectedFields',
 				'Type' => \Bitrix\Bizproc\FieldType::CUSTOM,
-				'Required' => false,
+				'Required' => true,
 				'AllowSelection' => true,
 				'CustomType' => 'storageFieldSelector',
 				'Options' => [
 					'codeCaption' => Loc::getMessage('BPCSN_DESCRIPTION_FIELD_CODE_CAPTION') ?? '',
 					'copyNotification' => Loc::getMessage('BPCSN_DESCRIPTION_FIELD_COPY_NOTIFICATION') ?? '',
+					'addFieldButton' => Loc::getMessage('BPCSN_DESCRIPTION_ADD_FIELD_BUTTON') ?? '',
 				]
 			],
 		];

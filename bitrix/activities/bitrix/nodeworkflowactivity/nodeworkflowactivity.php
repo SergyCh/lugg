@@ -9,10 +9,13 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\Bizproc\Internal\Entity\Activity\Interface\FlowCompositeActivity;
 use Bitrix\Bizproc\Public\Activity\Structure\FlowDirectedActivity;
+use Bitrix\Bizproc\Public\Activity\Structure\FlowStateRouterTrait;
 use Bitrix\Main\Localization\Loc;
 
 final class CBPNodeWorkflowActivity extends FlowDirectedActivity implements IBPRootActivity
 {
+	use FlowStateRouterTrait;
+
 	private array $documentId = [];
 	private ?int $workflowTemplateId = null;
 	private ?int $templateUserId = null;
@@ -64,7 +67,10 @@ final class CBPNodeWorkflowActivity extends FlowDirectedActivity implements IBPR
 
 	public function initialize()
 	{
-		$this->removeUnusedActivities();
+		if (!$this->hasStates())
+		{
+			$this->removeUnusedActivities();
+		}
 
 		parent::initialize();
 	}
@@ -149,8 +155,12 @@ final class CBPNodeWorkflowActivity extends FlowDirectedActivity implements IBPR
 		return CBPActivityExecutionStatus::Closed;
 	}
 
-	protected function onDeadEndReached(CBPActivity $lastActivity): void
-	{}
+	protected function onDeadEndReached(CBPActivity $lastActivity): array
+	{
+		$nextState = $this->getNextStateName();
+
+		return $nextState ? [$nextState] : [];
+	}
 
 	protected function close(): void
 	{
@@ -183,15 +193,23 @@ final class CBPNodeWorkflowActivity extends FlowDirectedActivity implements IBPR
 	private function findTriggerNameByType(string $type): ?string
 	{
 		$className = 'CBP' . $type;
+		$subclassName = null;
 		foreach ($this->arActivities as $activity)
 		{
+			// exact generic trigger wins to keep existing templates stable
 			if (get_class($activity) === $className)
 			{
 				return $activity->getName();
 			}
+
+			// fall back to the first compatible subclass (e.g. CRM trigger) when no generic exists
+			if ($subclassName === null && $activity instanceof $className)
+			{
+				$subclassName = $activity->getName();
+			}
 		}
 
-		return null;
+		return $subclassName;
 	}
 
 	protected function executeActivity(CBPActivity $sender, CBPActivity $activity, int $inputPort): void
@@ -328,5 +346,18 @@ final class CBPNodeWorkflowActivity extends FlowDirectedActivity implements IBPR
 		}
 
 		return [$parentName, $parentPort, $childName, $childPort];
+	}
+
+	private function hasStates(): bool
+	{
+		foreach ($this->arActivities as $activity)
+		{
+			if ($activity instanceof CBPStateNode)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

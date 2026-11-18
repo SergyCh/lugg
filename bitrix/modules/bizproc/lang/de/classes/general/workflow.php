@@ -46,4 +46,6 @@ $MESS["BPCGWF_DEBUG_TRACE_SEND_EVENT"] = "Externes Ereignis erhalten.";
 $MESS["BPCGWF_DEBUG_TRACE_SEND_EVENT_RESUME"] = "Workflow wieder aufgenommen.";
 $MESS["BPCGWF_DEBUG_TRACE_TERMINATE"] = "Workflow mit Fehler abgeschlossen.";
 $MESS["BPCGWF_EXCEPTION_TITLE"] = "Fehler";
+$MESS["BPCGWF_SKIP_NOTE_CONDITION"] = "Die Aktion wurde übersprungen, da die Bedingung nicht erfüllt wurde.";
+$MESS["BPCGWF_SKIP_NOTE_DEACTIVATED"] = "Die Aktion wurde übersprungen, da sie in der Workflow-Vorlage deaktiviert ist.";
 $MESS["BPCGWF_TERMINATED_MSGVER_1"] = "Workflow beendet.";

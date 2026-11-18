@@ -9,9 +9,13 @@ use Bitrix\Bizproc\Api\Request\WorkflowTemplateService as WorkflowTemplateReques
 use Bitrix\Bizproc\Api\Response\Error;
 use Bitrix\Bizproc\Api\Response\WorkflowTemplateService as WorkflowTemplateResponse;
 use Bitrix\Bizproc\FieldType;
+use Bitrix\Bizproc\Internal\Repository\WorkflowTemplate\WorkflowTemplateRepository;
 use Bitrix\Bizproc\Workflow\Template\Entity\WorkflowTemplateTable;
 use Bitrix\Bizproc\Workflow\Template\WorkflowTemplateDraftTable;
+use Bitrix\Bizproc\Internal\Access\Permission\PermissionDictionary;
 use Bitrix\Bizproc\Internal\Service\Trigger\Schedule\ScheduledTriggerSyncService;
+use Bitrix\Bizproc\Public\Provider\TemplateAccessProvider;
+use Bitrix\Bizproc\Public\Service\TemplateAccessService;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Localization\Loc;
@@ -21,10 +25,98 @@ class WorkflowTemplateService
 {
 	private const TRACK_ON_INTERVAL = 7 * 86400; // 7 days in seconds
 	private WorkflowAccessService $accessService;
+	private TemplateAccessService $templateAccessService;
+	private TemplateAccessProvider $templateAccessProvider;
 
-	public function __construct(?WorkflowAccessService $accessService = null)
+	public function __construct(
+		?WorkflowAccessService $accessService = null,
+		?TemplateAccessService $templateAccessService = null,
+		?TemplateAccessProvider $templateAccessProvider = null,
+	)
 	{
 		$this->accessService = $accessService ?? new WorkflowAccessService();
+		$this->templateAccessService = $templateAccessService ?? new TemplateAccessService();
+		$this->templateAccessProvider = $templateAccessProvider ?? new TemplateAccessProvider();
+	}
+
+	/**
+	 * Persist gate for the live-save / draft-save / constants paths. An existing template is writable only
+	 * through its own document type; on top of that Nodes templates are governed by the template ACL and
+	 * split into publish (activation of the live row) and edit (draft), while every other type and a new
+	 * template stay on the legacy document-type CreateWorkflow gate.
+	 */
+	private function canPersist(int $templateId, array $documentType, int $userId, bool $publish): bool
+	{
+		$template = $this->getTemplateAccessInfo($templateId);
+		if ($template !== null)
+		{
+			if (!\CBPHelper::isEqualDocument($template['documentType'], $documentType))
+			{
+				return false;
+			}
+
+			if ($template['isNodes'])
+			{
+				return $publish
+					? $this->templateAccessService->canPublish($templateId, $userId, $documentType)
+					: $this->templateAccessService->canEdit($templateId, $userId, $documentType);
+			}
+		}
+
+		return $this->accessService->canCreateWorkflow($documentType, $userId);
+	}
+
+	/**
+	 * Import / export gate: the legacy CreateWorkflow right, and only on a document type the template
+	 * really belongs to. A request carrying another one reaches into a foreign entity.
+	 */
+	private function canTransfer(int $templateId, array $documentType, int $userId): bool
+	{
+		$template = $this->getTemplateAccessInfo($templateId);
+		if ($template !== null && !\CBPHelper::isEqualDocument($template['documentType'], $documentType))
+		{
+			return false;
+		}
+
+		return $this->accessService->canCreateWorkflow($documentType, $userId);
+	}
+
+	/**
+	 * @return array{documentType: string[], isNodes: bool}|null null when there is no such template row
+	 */
+	private function getTemplateAccessInfo(int $templateId): ?array
+	{
+		if ($templateId <= 0)
+		{
+			return null;
+		}
+
+		$row =
+			WorkflowTemplateTable::query()
+				->setSelect(['TYPE', 'MODULE_ID', 'ENTITY', 'DOCUMENT_TYPE'])
+				->where('ID', $templateId)
+				->setLimit(1)
+				->exec()
+				->fetch()
+		;
+
+		if (!$row)
+		{
+			return null;
+		}
+
+		return [
+			'documentType' => [(string)$row['MODULE_ID'], (string)$row['ENTITY'], (string)$row['DOCUMENT_TYPE']],
+			'isNodes' => $row['TYPE'] === WorkflowTemplateType::Nodes->value,
+		];
+	}
+
+	private function isNewNodesTemplate(array $fields, array $documentType): bool
+	{
+		$fields['DOCUMENT_TYPE'] = $documentType;
+
+		return \CBPWorkflowTemplateLoader::getLoader()->getTemplateType($fields)
+			=== WorkflowTemplateType::Nodes->value;
 	}
 
 	public function getList(
@@ -44,7 +136,6 @@ class WorkflowTemplateService
 				'CREATED_USER',
 				'USER',
 			])
-			->where('CREATED_BY', $request->getFilterUserId())
 			->where('TYPE', WorkflowTemplateType::Nodes->value)
 			->whereNull('SYSTEM_CODE')
 			->setOrder($request->getOrder())
@@ -69,6 +160,17 @@ class WorkflowTemplateService
 					->whereLike('NAME', "%$searchQuery%")
 					->whereLike('DESCRIPTION', "%$searchQuery%"),
 			);
+		}
+
+		// Visibility scope by the caller's edit area (replaces the CREATED_BY=self filter). Applied after
+		// setFilter() so it is not overwritten; fail-closed for users without an edit scope.
+		$entityFilter = $this->templateAccessProvider->getEntityFilter(
+			$request->getFilterUserId(),
+			PermissionDictionary::BIZPROC_TEMPLATE_EDIT,
+		);
+		foreach ($entityFilter as $filterKey => $filterValue)
+		{
+			$query->addFilter($filterKey, $filterValue);
 		}
 
 		$queryResult = $query->exec();
@@ -136,7 +238,11 @@ class WorkflowTemplateService
 		{
 			foreach ($errors as $error)
 			{
-				$response->addError(new \Bitrix\Bizproc\Error($error['message'], $error['code']));
+				// the field key travels to the client: the start form moves the focus to the first
+				// control with an error and binds the error message to it
+				$customData = isset($error['parameter']) ? ['parameter' => $error['parameter']] : null;
+
+				$response->addError(new \Bitrix\Bizproc\Error($error['message'], $error['code'], $customData));
 			}
 		}
 
@@ -166,13 +272,7 @@ class WorkflowTemplateService
 			return WorkflowTemplateResponse\SetConstantsResponse::createError(Error::createFromThrowable($e));
 		}
 
-		if (
-			!\CBPDocument::canUserOperateDocumentType(
-				\CBPCanUserOperateOperation::CreateWorkflow,
-				$request->userId,
-				$request->complexDocumentType,
-			)
-		)
+		if (!$this->canPersist($request->templateId, $request->complexDocumentType, $request->userId, publish: true))
 		{
 			return WorkflowTemplateResponse\SetConstantsResponse::createError(new Error('access denied'));
 		}
@@ -318,6 +418,8 @@ class WorkflowTemplateService
 	): WorkflowTemplateResponse\SaveTemplateResponse
 	{
 		$response = new WorkflowTemplateResponse\SaveTemplateResponse();
+		$isNewNodesTemplate = false;
+		$canPublishNewNodesTemplate = false;
 
 		if ($request->checkAccess)
 		{
@@ -333,7 +435,15 @@ class WorkflowTemplateService
 				return $response;
 			}
 
-			if (!$this->accessService->canCreateWorkflow($documentType, $request->user->getId()))
+			$isNewNodesTemplate = $request->templateId <= 0
+				&& $this->isNewNodesTemplate($request->fields, $documentType);
+			$canPublishNewNodesTemplate = $isNewNodesTemplate
+				&& $this->templateAccessService->canPublish(0, $request->user->getId(), $documentType);
+			$hasAccess = $isNewNodesTemplate
+				? $this->templateAccessService->canCreate($request->user->getId(), $documentType)
+				: $this->canPersist($request->templateId, $documentType, $request->user->getId(), publish: true);
+
+			if (!$hasAccess)
 			{
 				$response->addError(
 					ErrorMessage::ACCESS_DENIED->getError(),
@@ -347,9 +457,38 @@ class WorkflowTemplateService
 			$template = WorkflowTemplate::createFromRequest($request);
 			$templateId = $template->getTemplateId();
 			$fields = $template->getFields();
+			if ($isNewNodesTemplate && !$canPublishNewNodesTemplate)
+			{
+				$fields['TEMPLATE'] = [];
+				$fields['AUTO_EXECUTE'] = \CBPDocumentEventType::None;
+			}
 			if ($templateId > 0)
 			{
-				\CBPWorkflowTemplateLoader::update($templateId, $fields);
+				// A write to a missing template must be refused by fact, not silently reported as success:
+				// the loader path swallows the ORM UpdateResult, so existence is verified here.
+				if (!$this->templateExists($templateId))
+				{
+					$response->addError($this->createTemplateNotFoundError($templateId));
+
+					return $response;
+				}
+
+				// The multi-table write (template + settings) runs in one transaction so a mid-write
+				// failure cannot leave a partial commit.
+				$connection = \Bitrix\Main\Application::getConnection();
+				$connection->startTransaction();
+				try
+				{
+					\CBPWorkflowTemplateLoader::update($templateId, $fields);
+					$connection->commitTransaction();
+				}
+				catch (\Throwable $exception)
+				{
+					$connection->rollbackTransaction();
+
+					throw $exception;
+				}
+
 				$response->setTemplateId($templateId);
 			}
 			else
@@ -417,7 +556,7 @@ class WorkflowTemplateService
 			return $response;
 		}
 
-		if ($request->checkAccess && !$this->accessService->canCreateWorkflow($documentType, $request->user->getId()))
+		if ($request->checkAccess && !$this->canTransfer($request->id, $documentType, $request->user->getId()))
 		{
 			$response->addError(
 				ErrorMessage::IMPORT_ACCESS_DENIED->getError(),
@@ -491,7 +630,7 @@ class WorkflowTemplateService
 			return $response;
 		}
 
-		if ($request->checkAccess && !$this->accessService->canCreateWorkflow($documentType, $request->user->getId()))
+		if ($request->checkAccess && !$this->canTransfer($request->id, $documentType, $request->user->getId()))
 		{
 			$response->addError(
 				ErrorMessage::EXPORT_ACCESS_DENIED->getError(),
@@ -534,7 +673,7 @@ class WorkflowTemplateService
 				return $response;
 			}
 
-			if (!$this->accessService->canCreateWorkflow($documentType, $request->user->getId()))
+			if (!$this->canPersist($request->templateId, $documentType, $request->user->getId(), publish: false))
 			{
 				$response->addError(
 					ErrorMessage::ACCESS_DENIED->getError(),
@@ -546,6 +685,15 @@ class WorkflowTemplateService
 
 		try
 		{
+			// The draft table only stores TEMPLATE_ID and never checks the parent template, so a draft
+			// for a deleted template would be created/updated silently. Refuse it by existence.
+			if ($request->templateId > 0 && !$this->templateExists($request->templateId))
+			{
+				$response->addError($this->createTemplateNotFoundError($request->templateId));
+
+				return $response;
+			}
+
 			$saveRequest = new \Bitrix\Bizproc\Api\Request\WorkflowTemplateService\SaveTemplateRequest(
 				$request->templateId,
 				$request->parameters,
@@ -587,6 +735,14 @@ class WorkflowTemplateService
 
 			if ($request->draftId)
 			{
+				$draft = WorkflowTemplateDraftTable::getByPrimary($request->draftId)->fetchObject();
+				if (!$draft || $draft->getTemplateId() !== $templateId)
+				{
+					$response->addError(ErrorMessage::ACCESS_DENIED->getError());
+
+					return $response;
+				}
+
 				$result = WorkflowTemplateDraftTable::update(
 					$request->draftId,
 					[
@@ -650,6 +806,8 @@ class WorkflowTemplateService
 			if (!$draft)
 			{
 				$response->addError(ErrorMessage::GET_DATA_ERROR->getError());
+
+				return $response;
 			}
 
 			$response->setData($draft->collectValues());
@@ -660,6 +818,19 @@ class WorkflowTemplateService
 		}
 
 		return $response;
+	}
+
+	// Existence-only delete guard: a row is "present" by primary key, independent of SYSTEM_CODE,
+	// so the answer matches WorkflowTemplateRepository::exists(). Access and SYSTEM_CODE/type gating
+	// for the node editor live upstream (Diagram::getTpl, canWriteTemplate, CreateWorkflow checks).
+	private function templateExists(int $templateId): bool
+	{
+		return (new WorkflowTemplateRepository())->exists($templateId);
+	}
+
+	private function createTemplateNotFoundError(int $templateId): \Bitrix\Bizproc\Error
+	{
+		return ErrorMessage::TEMPLATE_NOT_FOUND->getCodedError(['#ID#' => $templateId]);
 	}
 
 	private function isCorrectSignedFileIds(mixed $value): bool

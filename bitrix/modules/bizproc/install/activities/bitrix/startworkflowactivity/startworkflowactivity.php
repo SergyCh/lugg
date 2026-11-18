@@ -672,14 +672,24 @@ class CBPStartWorkflowActivity extends CBPActivity implements IBPEventActivity, 
 			],
 			false,
 			false,
-			['ID', 'NAME']
+			['ID', 'NAME', 'TYPE']
 		);
 		while ($row = $iterator->fetch())
 		{
+			if (!self::isTemplateVisibleInSelector($row))
+			{
+				continue;
+			}
+
 			$result[] = ['name' => $row['NAME'], 'id' => $row['ID']];
 		}
 
 		return $result;
+	}
+
+	private static function isTemplateVisibleInSelector(array $template): bool
+	{
+		return ($template['TYPE'] ?? null) !== 'nodes';
 	}
 
 	private static function getTemplate($id)

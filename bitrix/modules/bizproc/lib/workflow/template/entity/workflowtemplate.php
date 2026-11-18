@@ -2,6 +2,9 @@
 
 namespace Bitrix\Bizproc\Workflow\Template\Entity;
 
+use Bitrix\Bizproc\Internal\Access\Permission\PermissionDictionary;
+use Bitrix\Bizproc\Internal\Access\PermissionCache;
+use Bitrix\Bizproc\Internal\Container;
 use Bitrix\Bizproc\Internal\Service\DayPlanBot\DayPlanBotSyncService;
 use Bitrix\Bizproc\Internal\Service\WorkflowTemplate\ConstantsFileService;
 use Bitrix\Bizproc\Workflow\Template\Tpl;
@@ -323,6 +326,54 @@ class WorkflowTemplateTable extends Main\ORM\Data\DataManager
 
 		WorkflowTemplateTriggerTable::onTemplateDelete($id);
 		self::getConstantsFileService()->delete($id);
+
+		self::cleanOrphanedAccessPermissions((int)$id);
+	}
+
+	/**
+	 * Drops ACL matrix rows that scoped this template ID so a later reuse of the ID cannot leak access to
+	 * a foreign template, then invalidates the effective-permission cache globally. The «all» sentinel
+	 * ({@see PermissionDictionary::VALUE_VARIATION_ALL}) is never a template ID, so it stays untouched.
+	 *
+	 * Only multivariables permissions store a template ID in VALUE; toggler permissions (e.g. CREATE) keep a
+	 * yes/no flag there, so the cleanup is narrowed to multivariables PERMISSION_IDs to avoid wiping toggler
+	 * grants whose VALUE happens to equal the deleted template ID.
+	 */
+	private static function cleanOrphanedAccessPermissions(int $templateId): void
+	{
+		if ($templateId <= 0)
+		{
+			return;
+		}
+
+		$permissionIds = self::getTemplateScopedPermissionIds();
+		if (!$permissionIds)
+		{
+			return;
+		}
+
+		if (Container::getAccessRepository()->deleteOrphanPermissionsByTemplate($templateId, $permissionIds))
+		{
+			PermissionCache::getInstance()->clearGlobal();
+		}
+	}
+
+	/**
+	 * @return string[] PERMISSION_IDs of multivariables (template-scoped) permissions from the dictionary.
+	 */
+	private static function getTemplateScopedPermissionIds(): array
+	{
+		$permissionIds = [];
+		foreach (array_keys(PermissionDictionary::getList()) as $permissionId)
+		{
+			$descriptor = PermissionDictionary::getPermission((string)$permissionId);
+			if (($descriptor['type'] ?? null) === PermissionDictionary::TYPE_MULTIVARIABLES)
+			{
+				$permissionIds[] = (string)$permissionId;
+			}
+		}
+
+		return $permissionIds;
 	}
 
 	private static function getConstantsFileService(): ConstantsFileService

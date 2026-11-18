@@ -12,7 +12,7 @@ $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_3"] = "Show this agent to users";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_4"] = "Agent knowledge base";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_5"] = "Context and restrictions";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_6"] = "Communication style";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_7"] = "Chat bot avatar";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_7"] = "Chat bot image";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_SYSTEMPROMPT_1"] = "## Role and Main Objective
 
 You are a **friendly and efficient knowledge base assistant**.

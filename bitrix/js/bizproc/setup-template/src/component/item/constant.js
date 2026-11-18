@@ -81,6 +81,51 @@ export const ConstantComponent = {
 		{
 			return this.item.constantType === CONSTANT_TYPES.KNOWLEDGE;
 		},
+		labelId(): string
+		{
+			return `bizproc-setup-template-label-${this.item.id}`;
+		},
+		errorId(): string
+		{
+			return `bizproc-setup-template-error-${this.item.id}`;
+		},
+		hasNativeControl(): boolean
+		{
+			return [
+				CONSTANT_TYPES.STRING,
+				CONSTANT_TYPES.INT,
+				CONSTANT_TYPES.TEXT,
+				CONSTANT_TYPES.TIME,
+			].includes(this.item.constantType);
+		},
+		hasGroupControl(): boolean
+		{
+			return this.item.constantType === CONSTANT_TYPES.SELECT;
+		},
+		// Associate the visible label, required state and error text with the
+		// native controls (text/textarea/int/time) and with the select group
+		// container (role="group"). Library-backed fields keep their own markup.
+		fieldAccessibilityProps(): Object
+		{
+			if (!this.hasGroupControl && !this.hasNativeControl)
+			{
+				return {};
+			}
+
+			const props = { labelledbyId: this.labelId };
+			if (this.isRequired)
+			{
+				props.required = true;
+			}
+
+			if (this.error)
+			{
+				props.describedbyId = this.errorId;
+				props.invalid = true;
+			}
+
+			return props;
+		},
 	},
 	methods: {
 		getCurrentConstantValue(): string | Array<string>
@@ -115,12 +160,18 @@ export const ConstantComponent = {
 			/>
 		</template>
 		<template v-else>
-			<div class="ui-form-row" :class="{ '--error': error }">
+			<div
+				class="ui-form-row"
+				:class="{ '--error': error }"
+				:aria-labelledby="labelId"
+				:aria-describedby="error ? errorId : null"
+				:data-test-id="'bizproc-setup-template__form-field-' + item.id"
+			>
 				<div
 					:class="{ '--required': isRequired }"
 					class="ui-form-label bizproc-setup-template__label"
 				>
-					<div class="ui-ctl-label-text bizproc-setup-template__label-text">{{ item.name }}</div>
+					<div :id="labelId" class="ui-ctl-label-text bizproc-setup-template__label-text">{{ item.name }}</div>
 				</div>
 				<div class="ui-form-content">
 					<component
@@ -128,8 +179,9 @@ export const ConstantComponent = {
 						:is="fieldComponent"
 						:item="item"
 						v-model="constantValue"
+						v-bind="fieldAccessibilityProps"
 					/>
-					<div v-if="error" class="bizproc-setup-template__error-text">
+					<div v-if="error" :id="errorId" class="bizproc-setup-template__error-text">
 						<div class="ui-icon-set --warning"></div>
 						{{ error }}
 					</div>

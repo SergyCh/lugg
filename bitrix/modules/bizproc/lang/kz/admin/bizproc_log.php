@@ -31,4 +31,5 @@ $MESS["BPABL_TYPE_3_1"] = "#ACTIVITY#'#NOTE# әрекеті болдырылма
 $MESS["BPABL_TYPE_4_1"] = "#ACTIVITY#'#NOTE# әрекетінің қатесі";
 $MESS["BPABL_TYPE_5_1"] = "#ACTIVITY#'#NOTE# әрекеті";
 $MESS["BPABL_TYPE_6_1"] = "#ACTIVITY#'#NOTE# әрекетімен бірдеңе жасалды";
+$MESS["BPABL_TYPE_14_1"] = "'#ACTIVITY#' әрекеті өткізіп жіберілді#NOTE#";
 $MESS["BPABL_WF_TAB"] = "Бизнес-процесс";

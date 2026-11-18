@@ -14,7 +14,6 @@ use Bitrix\Bizproc\Activity\Enum\ActivityColorIndex;
 use Bitrix\Bizproc\Activity\Enum\ActivityGroup;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
 use Bitrix\Bizproc\Activity\Enum\ActivityNodeType;
-use Bitrix\Bizproc\Internal\Config\WorkflowStateGroupFeature;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Ui\Public\Enum\IconSet\Outline;
 
@@ -24,8 +23,6 @@ $arActivityDescription = (new ActivityDescription(
 	type: [ActivityType::NODE->value],
 ))
 	->setClass('SetStateNode')
-	->setNodeType(ActivityNodeType::OPERATORS->value)
-	->setExcluded(!WorkflowStateGroupFeature::isAvailable())
 	->setGroups([ ActivityGroup::WORKFLOW_STATE->value ])
 	->setColorIndex(ActivityColorIndex::GREY->value)
 	->setIcon(Outline::STAGE_PLUS->name)

@@ -105,4 +105,9 @@ enum ErrorMessage: string
 	{
 		return new Error($this->get($replace), $code, $customData);
 	}
+
+	public function getCodedError(array $replace = [], $customData = null): Error
+	{
+		return new Error($this->get($replace), $this->value, $customData);
+	}
 }

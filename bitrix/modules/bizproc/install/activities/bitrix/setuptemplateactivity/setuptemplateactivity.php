@@ -492,6 +492,136 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 		return (int)$this->workflow->getStartedBy();
 	}
 
+	/**
+	 * Builds a setup-block subset that keeps only the constants with the given codes while
+	 * preserving the structural items (title/description/delimiter/... any non-Constant item)
+	 * of every block that retains at least one requested constant. Blocks without any requested
+	 * constant are dropped entirely, and item order inside a kept block is preserved.
+	 *
+	 * Used by the AI-agent upgrade fill scenario (P3.T2) to render only the NEW required
+	 * constants of the reference template in the existing setup-template UI, without
+	 * starting a setup workflow. Structural items are kept so the wizard shows section
+	 * headers and hints, not bare fields. Parsing is delegated to validateAndParseBlocks()
+	 * so the block/constant contract is not duplicated.
+	 *
+	 * @param string|array|null $inputBlocks Raw blocks (JSON string or array) from the
+	 *   reference SetupTemplateActivity 'blocks' property.
+	 * @param list<string> $constantCodes Constant codes to keep.
+	 * @return array Filtered blocks as an array (empty when nothing matches).
+	 */
+	public static function filterBlocksByConstantCodes(string|array|null $inputBlocks, array $constantCodes): array
+	{
+		$errors = [];
+		$collection = self::validateAndParseBlocks($inputBlocks, $errors);
+		if ($collection === null || !empty($errors))
+		{
+			return [];
+		}
+
+		$keep = array_fill_keys(array_map('strval', $constantCodes), true);
+
+		$filtered = new BlockCollection();
+		foreach ($collection as $block)
+		{
+			$items = new ItemCollection();
+			$hasRequestedConstant = false;
+			foreach ($block->items as $item)
+			{
+				if ($item instanceof Constant)
+				{
+					if (isset($keep[$item->id]))
+					{
+						$items->add($item);
+						$hasRequestedConstant = true;
+					}
+
+					continue;
+				}
+
+				// Keep structural items (title/description/delimiter/...) so kept blocks
+				// render with their headers and hints instead of bare constant fields.
+				$items->add($item);
+			}
+
+			if ($hasRequestedConstant)
+			{
+				$filtered->add(new Block($items));
+			}
+		}
+
+		return $filtered->toArray();
+	}
+
+	/**
+	 * Instance-free field-definition validation of submitted constant values against setup blocks.
+	 *
+	 * Mirrors the field-type/format portion of validateConstants() but without the running-instance
+	 * concerns (file uploader, access checks): it only decides which submitted values are invalid
+	 * for their setup-block field definition. Used by the AI-agent upgrade pre-commit re-validation
+	 * (P3.T2) so an invalid value re-shows the review master instead of being written and only
+	 * caught by the post-apply best-effort fill(). Emptiness is not reported here — a missing
+	 * required value is the caller's separate "still missing required" check. When a field type
+	 * cannot be resolved without an instance (rare) the constant is left to that best-effort fill()
+	 * rather than false-blocking an otherwise valid upgrade.
+	 *
+	 * @param array $documentType Complex document type the constants belong to.
+	 * @param string|array|null $inputBlocks Raw setup blocks (JSON string or array).
+	 * @param array<string, mixed> $constantValues Submitted values keyed by constant code.
+	 * @return list<string> Codes of submitted values that fail their field-type validation.
+	 */
+	public static function collectInvalidConstantCodes(
+		array $documentType,
+		string|array|null $inputBlocks,
+		array $constantValues,
+	): array
+	{
+		if ($constantValues === [])
+		{
+			return [];
+		}
+
+		$errors = [];
+		$blocks = self::validateAndParseBlocks($inputBlocks, $errors);
+		if ($blocks === null || !empty($errors))
+		{
+			return [];
+		}
+
+		$documentService = CBPRuntime::getRuntime()->getDocumentService();
+
+		$invalid = [];
+		foreach ($blocks as $block)
+		{
+			foreach ($block->items as $item)
+			{
+				if (!$item instanceof Constant || !array_key_exists($item->id, $constantValues))
+				{
+					continue;
+				}
+
+				if (CBPHelper::isEmptyValue($constantValues[$item->id]))
+				{
+					continue;
+				}
+
+				$fieldType = $documentService->getFieldTypeObject($documentType, $item->toFieldTypeArray());
+				if ($fieldType === null)
+				{
+					continue;
+				}
+
+				$itemErrors = [];
+				$fieldType->extractValue(['Field' => $item->id], $constantValues, $itemErrors);
+				if (!empty($itemErrors))
+				{
+					$invalid[] = $item->id;
+				}
+			}
+		}
+
+		return $invalid;
+	}
+
 	protected static function validateAndParseBlocks(string|array|null $inputBlocks, array &$errors): ?BlockCollection
 	{
 		if (empty($inputBlocks) || (!is_string($inputBlocks) && !is_array($inputBlocks)))
@@ -744,19 +874,35 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 		if (
 			array_key_exists('options', $arrayItem)
 			&& !empty($arrayItem['options'])
-			&& !is_array($arrayItem['options'])
 		)
 		{
-			$errors[] = self::makeValidationError(
-				Loc::getMessage(
-					'BIZPROC_SETUP_TEMPLATE_ACTIVITY_VALIDATOR_IS_ARRAY',
-					[
-						'#name#' => Loc::getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_CONSTANT_EDIT_OPTIONS'),
-						'#itemPosition#' => $itemPosition,
-						'#blockPosition#' => $blockPosition,
-					]
-				),
-			);
+			$options = $arrayItem['options'];
+			$isOptionsMap = is_array($options);
+			if ($isOptionsMap)
+			{
+				foreach ($options as $optionValue => $optionLabel)
+				{
+					if (!is_string($optionLabel) || trim((string)$optionValue) === '')
+					{
+						$isOptionsMap = false;
+						break;
+					}
+				}
+			}
+
+			if (!$isOptionsMap)
+			{
+				$errors[] = self::makeValidationError(
+					Loc::getMessage(
+						'BIZPROC_SETUP_TEMPLATE_ACTIVITY_VALIDATOR_IS_ARRAY',
+						[
+							'#name#' => Loc::getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_LABEL_CONSTANT_EDIT_OPTIONS'),
+							'#itemPosition#' => $itemPosition,
+							'#blockPosition#' => $blockPosition,
+						]
+					),
+				);
+			}
 		}
 
 		if (
@@ -814,8 +960,22 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 			$arrayItem['required'] ?? false,
 			$arrayItem['options'] ?? [],
 			$arrayItem['settings'] ?? [],
-			(string)($arrayItem['default'] ?? ''),
+			self::normalizeConstantDefault($arrayItem['default'] ?? ''),
 		);
+	}
+
+	/**
+	 * Keeps a multiple constant default as an array (each element cast to string) and a single
+	 * default as a string. Casting the whole array to string would store the literal "Array".
+	 */
+	private static function normalizeConstantDefault(mixed $default): string|array
+	{
+		if (is_array($default))
+		{
+			return array_values(array_map(static fn($value): string => (string)$value, $default));
+		}
+
+		return (string)($default ?? '');
 	}
 
 	protected static function validateDelimiter(
@@ -953,12 +1113,30 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 
 				if (!array_key_exists($item->id, $constantValues))
 				{
-					$constantValues[$item->id] = $item->default;
+					$constantValues[$item->id] =
+						self::normalizeConstantValueForApply($item->constantType, $item->multiple, $item->default);
 				}
 			}
 		}
 
 		return $constantValues;
+	}
+
+	/**
+	 * Multiple user constant default is stored as an array of tokens (["user_4", "group_hr1", ...]),
+	 * but the apply path (GetFieldInputValue -> User::extractValueMultiple -> CBPHelper::usersStringToArray)
+	 * expects a delimited string; a raw sequential array without Index is collapsed to its first element.
+	 * Join the tokens with ";" so every selected user/department survives. Only multiple user defaults are
+	 * touched; other types and single values are returned unchanged.
+	 */
+	private static function normalizeConstantValueForApply(string $constantType, bool $multiple, mixed $value): mixed
+	{
+		if ($constantType === FieldType::USER && $multiple && is_array($value))
+		{
+			return implode(';', array_map(static fn($token): string => (string)$token, $value));
+		}
+
+		return $value;
 	}
 
 	private function appendOtherTemplateConstantsDefaults(array $constantValues): array
@@ -973,7 +1151,11 @@ class CBPSetupTemplateActivity extends CBPActivity implements IBPEventActivity, 
 			}
 			else
 			{
-				$allConstantValues[$constantId] = $constant['Default'] ?? null;
+				$allConstantValues[$constantId] = self::normalizeConstantValueForApply(
+					(string)($constant['Type'] ?? ''),
+					\CBPHelper::getBool($constant['Multiple'] ?? false),
+					$constant['Default'] ?? null,
+				);
 			}
 		}
 

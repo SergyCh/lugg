@@ -5,6 +5,8 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
+use Bitrix\Bizproc\Internal\Service\Storage\StorageLimitsService;
+
 \Bitrix\Main\UI\Extension::load([
 	'ui.dialogs.messagebox',
 	'ui.alerts',
@@ -12,7 +14,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 ]);
 
 $hasErrors = (!empty($arResult['errors']) && is_array($arResult['errors']));
-$quotaExceeded = !empty($arResult['quotaExceeded']);
+$diskBannerState = $arResult['diskBannerState'] ?? null;
 
 ?>
 <div class="bizproc-storage-item-list-container">
@@ -25,11 +27,15 @@ $quotaExceeded = !empty($arResult['quotaExceeded']);
 		endif;?>
 		<span class="ui-alert-close-btn" onclick="this.parentNode.style.display = 'none';"></span>
 	</div>
-<!--	--><?php //if ($quotaExceeded): ?>
-<!--		<div class="bizproc-storage-item-list-quota-alert ui-alert ui-alert-warning">-->
-<!--			<span class="ui-alert-message">--><?php //= htmlspecialcharsbx(GetMessage('BIZPROC_STORAGE_ITEM_LIST_QUOTA_EXCEEDED')) ?><!--</span>-->
-<!--		</div>-->
-<!--	--><?php //endif; ?>
+	<?php if ($diskBannerState === StorageLimitsService::BANNER_STATE_BLOCKED): ?>
+		<div class="bizproc-storage-item-list-quota-alert ui-alert ui-alert-danger">
+			<span class="ui-alert-message"><?= htmlspecialcharsbx(GetMessage('BIZPROC_STORAGE_ITEM_LIST_DISK_BLOCKED') ?? '') ?></span>
+		</div>
+	<?php elseif ($diskBannerState === StorageLimitsService::BANNER_STATE_WARNING): ?>
+		<div class="bizproc-storage-item-list-quota-alert ui-alert ui-alert-warning">
+			<span class="ui-alert-message"><?= htmlspecialcharsbx(GetMessage('BIZPROC_STORAGE_ITEM_LIST_DISK_WARNING') ?? '') ?></span>
+		</div>
+	<?php endif; ?>
 	<div class="bizproc-storage-item-list-grid">
 		<?php
 		global $APPLICATION;

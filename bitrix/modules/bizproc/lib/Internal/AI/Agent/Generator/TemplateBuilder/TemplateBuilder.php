@@ -712,10 +712,7 @@ final class TemplateBuilder
 			$options = [];
 			foreach ($constant->options as $value => $labelKey)
 			{
-				$options[] = [
-					'value' => (string)$value,
-					'name' => $this->wrapLangKey($labelKey),
-				];
+				$options[(string)$value] = $this->wrapLangKey($labelKey);
 			}
 
 			$currentItems->add(new SetupTemplateActivity\Constant(

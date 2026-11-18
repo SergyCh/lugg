@@ -22,9 +22,9 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 $hasErrors = (!empty($arResult['errors']) && is_array($arResult['errors']));
 
 ?>
-<div class="bizproc-storage-list-container">
+<div class="bizproc-storage-list-container" data-testid="bizproc-storage-list-container">
 	<?php if ($hasErrors): ?>
-		<div class="ui-alert ui-alert-danger">
+		<div class="ui-alert ui-alert-danger" data-testid="bizproc-storage-list-errors">
 			<?php foreach ($arResult['errors'] as $error): ?>
 				<div class="ui-alert-message"><?= htmlspecialcharsbx($error) ?></div>
 			<?php endforeach; ?>

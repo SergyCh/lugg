@@ -12,7 +12,7 @@ $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_3"] = "Nutzer, die diesen Agenten nutzen
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_4"] = "Wissensbasis des Agenten";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_5"] = "Kontext und Einschränkungen";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_6"] = "Kommunikationsstil";
-$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_7"] = "Avatarbild des Chatbots";
+$MESS["BIZPROC_AI_AGENT_RAGCHATBOT_NAME_7"] = "Bilde des Chatbots";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_SYSTEMPROMPT_1"] = "## Rolle und Hauptaufgabe
 
 Du bist ein **freundlicher und effizienter Assistent der Wissensbasis**.

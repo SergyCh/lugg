@@ -25,6 +25,7 @@ abstract class BaseComplexActivity extends FlowDirectedActivity implements
 	FlowCompositeActivity
 {
 	protected const RULES_PARAM = 'Rules';
+	protected const RELATIONS_PARAM = 'Relations';
 	protected const INPUT_ACTIVITY_NAMES = 'InputNames';
 	protected const OUTPUT_ACTIVITY_NAMES = 'OutputNames';
 	protected const FILTER_SETTINGS = 'FilterSettings';
@@ -42,6 +43,7 @@ abstract class BaseComplexActivity extends FlowDirectedActivity implements
 			$this->arProperties,
 			[
 				static::RULES_PARAM => [],
+				static::RELATIONS_PARAM => [],
 				static::INPUT_ACTIVITY_NAMES => [],
 				static::OUTPUT_ACTIVITY_NAMES => [],
 				static::FILTER_SETTINGS => [],
@@ -85,16 +87,40 @@ abstract class BaseComplexActivity extends FlowDirectedActivity implements
 			'EmptyBlockActivity',
 		];
 
-		$nodeActionCollection = Container::instance()
+		$complexActivityService = Container::instance()
 			->getComplexActivityService()
-			->getCorrespondingNodeActionActivityByName(static::getActivityName())
+		;
+
+		$activityName = static::getActivityName();
+
+		$nodeActionCollection = $complexActivityService
+			->getCorrespondingNodeActionActivityByName($activityName)
 		;
 		foreach ($nodeActionCollection as $nodeAction)
 		{
 			$whiteList[] = $nodeAction->getClass();
 		}
 
-		if (!in_array($childActivity, $whiteList, true))
+		$relationActionActivity = $complexActivityService
+			->getRelationActionActivity($activityName)
+		;
+
+		if ($relationActionActivity !== null)
+		{
+			$whiteList[] = $relationActionActivity->getClass();
+		}
+
+		// Compare by normalized activity codes (case, CBP prefix) like the rest of bizproc:
+		// a child node-action type comes from the preset in lower case (BaseSettingsAction),
+		// while getClass() returns PascalCase — strict class-name comparison would falsely
+		// reject a valid child.
+		$searcher = Container::instance()->getActivitySearcherService();
+		$normalizedWhiteList = array_map(
+			static fn(string $class): string => $searcher->normalizeActivityCode($class),
+			$whiteList,
+		);
+
+		if (!in_array($searcher->normalizeActivityCode((string)$childActivity), $normalizedWhiteList, true))
 		{
 			$errors[] = [
 				'code' => 'WrongChildType',
@@ -117,15 +143,27 @@ abstract class BaseComplexActivity extends FlowDirectedActivity implements
 	 */
 	protected function getStartActivityNames(): array
 	{
-		return array_values(
-			array_intersect_key(
-				$this->getRawProperty(static::INPUT_ACTIVITY_NAMES),
-				array_flip($this->queuePortIds)
-			)
+		$matchedInputNames = array_intersect_key(
+			$this->getRawProperty(static::INPUT_ACTIVITY_NAMES),
+			array_flip($this->queuePortIds)
 		);
+
+		// A single input port may carry several rules: its InputNames entry is then a list of input
+		// activity names (all rules start when the port fires). A single-rule port keeps a scalar entry,
+		// so (array) normalises both shapes without changing single-rule behaviour.
+		$startNames = [];
+		foreach ($matchedInputNames as $entry)
+		{
+			foreach ((array)$entry as $name)
+			{
+				$startNames[] = $name;
+			}
+		}
+
+		return $startNames;
 	}
 
-	protected function onDeadEndReached(CBPActivity $lastActivity): void
+	protected function onDeadEndReached(CBPActivity $lastActivity): array
 	{
 		$outputNames = $this->getRawProperty(static::OUTPUT_ACTIVITY_NAMES);
 
@@ -137,6 +175,8 @@ abstract class BaseComplexActivity extends FlowDirectedActivity implements
 		}
 
 		$this->outputPortId = $portId;
+
+		return [];
 	}
 
 	protected function close(): void

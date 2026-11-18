@@ -46,4 +46,6 @@ $MESS["BPCGWF_DEBUG_TRACE_SEND_EVENT"] = "External event received.";
 $MESS["BPCGWF_DEBUG_TRACE_SEND_EVENT_RESUME"] = "Resuming workflow.";
 $MESS["BPCGWF_DEBUG_TRACE_TERMINATE"] = "Workflow finished with error.";
 $MESS["BPCGWF_EXCEPTION_TITLE"] = "Error";
+$MESS["BPCGWF_SKIP_NOTE_CONDITION"] = "Action was skipped because the condition was not met.";
+$MESS["BPCGWF_SKIP_NOTE_DEACTIVATED"] = "Action was skipped because it is disabled in the workflow template.";
 $MESS["BPCGWF_TERMINATED_MSGVER_1"] = "Workflow terminated.";

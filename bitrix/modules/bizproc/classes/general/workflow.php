@@ -22,6 +22,8 @@ use Bitrix\Main\Localization\Loc;
  */
 class CBPWorkflow
 {
+	private const MAX_FAULT_HANDLING_ATTEMPTS = 3;
+
 	private bool $isNew = false;
 	private bool $isAbandoned = false;
 	private string $instanceId;
@@ -33,6 +35,7 @@ class CBPWorkflow
 
 	protected array $activitiesQueue = [];
 	protected array $eventsQueue = [];
+	private array $faultHandlingAttempts = [];
 
 	private array $activitiesNamesMap = [];
 
@@ -808,6 +811,9 @@ class CBPWorkflow
 				],
 			);
 
+			// The incident leaves this activity (escalation or terminate): its attempts are over.
+			unset($this->faultHandlingAttempts[$activity->getName()]);
+
 			if ($activity->parent === null)
 			{
 				$this->Terminate($e);
@@ -882,6 +888,21 @@ class CBPWorkflow
 					'error_trace' => $e->getTraceAsString(),
 				],
 			);
+
+			if ($item[1] === CBPActivityExecutorOperationType::HandleFault)
+			{
+				// Fault handling failed again: limit the retries, otherwise the queue loops forever.
+				$activityName = $item[0]->getName();
+				$this->faultHandlingAttempts[$activityName] = ($this->faultHandlingAttempts[$activityName] ?? 0) + 1;
+
+				if ($this->faultHandlingAttempts[$activityName] >= self::MAX_FAULT_HANDLING_ATTEMPTS)
+				{
+					Main\Application::getInstance()->getExceptionHandler()->writeToLog($e);
+					$this->terminate($e);
+
+					return false;
+				}
+			}
 
 			$this->faultActivity($item[0], $e);
 		}
@@ -1123,16 +1144,12 @@ class CBPWorkflow
 			return;
 		}
 
-		/** @var CBPTrackingService $trackingService */
-		$trackingService = $this->getService("TrackingService");
-		$trackingService->write(
-			$this->getInstanceId(),
-			CBPTrackingType::FaultActivity,
+		$this->writeFaultTracking(
 			$activity->getName(),
 			$activity->executionStatus,
 			$activity->executionResult,
 			$activity->getTitle(),
-			($exception ? ($exception->getCode() ? "[" . $exception->getCode() . "] " : '') . $exception->getMessage() : ""),
+			$exception,
 		);
 
 		$newStatus = $activity->handleFault($exception);
@@ -1154,6 +1171,52 @@ class CBPWorkflow
 		elseif ($newStatus !== CBPActivityExecutionStatus::Faulting)
 		{
 			throw new Exception("InvalidExecutionStatus");
+		}
+
+		// Fault handled: reset the counter, the next incident gets a fresh budget.
+		unset($this->faultHandlingAttempts[$activity->getName()]);
+	}
+
+	/**
+	 * Best effort tracking write on the fault path: a journal failure here must not
+	 * fault the workflow again, otherwise HandleFault loops forever. The failure and
+	 * the original activity exception are written to the file log instead.
+	 */
+	private function writeFaultTracking(
+		string $activityName,
+		int $executionStatus,
+		int $executionResult,
+		string $title,
+		?Exception $activityException,
+	): void
+	{
+		try
+		{
+			/** @var CBPTrackingService $trackingService */
+			$trackingService = $this->getService("TrackingService");
+			$trackingService->write(
+				$this->getInstanceId(),
+				CBPTrackingType::FaultActivity,
+				$activityName,
+				$executionStatus,
+				$executionResult,
+				$title,
+				(
+					$activityException
+						? ($activityException->getCode() ? "[" . $activityException->getCode() . "] " : '')
+							. $activityException->getMessage()
+						: ""
+				),
+			);
+		}
+		catch (Throwable $trackingException)
+		{
+			$exceptionHandler = Main\Application::getInstance()->getExceptionHandler();
+			$exceptionHandler->writeToLog($trackingException);
+			if ($activityException !== null)
+			{
+				$exceptionHandler->writeToLog($activityException);
+			}
 		}
 	}
 
@@ -1198,16 +1261,12 @@ class CBPWorkflow
 
 		if ($e)
 		{
-			/** @var CBPTrackingService $trackingService */
-			$trackingService = $this->getService("TrackingService");
-			$trackingService->write(
-				$this->instanceId,
-				CBPTrackingType::FaultActivity,
+			$this->writeFaultTracking(
 				"none",
 				CBPActivityExecutionStatus::Faulting,
 				CBPActivityExecutionResult::Faulted,
-				Loc::getMessage('BPCGWF_EXCEPTION_TITLE'),
-				($e->getCode() ? "[" . $e->getCode() . "] " : '') . $e->getMessage(),
+				Loc::getMessage('BPCGWF_EXCEPTION_TITLE') ?? '',
+				$e,
 			);
 		}
 	}

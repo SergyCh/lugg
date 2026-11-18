@@ -755,7 +755,7 @@
                                     "chatId": null,
                                     "message": "###BITRIX_AI_DAY_PLANNER_DAY_PLAN_FROM_STORAGE_MESSAGE###",
                                     "asError": "N",
-                                    "aiWarning": "Y"
+                                    "aiWarning": "N"
                                 }
                             },
                             {
@@ -1021,7 +1021,7 @@
                                                                         "chatId": null,
                                                                         "message": "###BITRIX_AI_DAY_PLANNER_DAY_PLAN_AI_MESSAGE###",
                                                                         "asError": "N",
-                                                                        "aiWarning": "Y"
+                                                                        "aiWarning": "N"
                                                                     }
                                                                 },
                                                                 {
@@ -1104,7 +1104,7 @@
                                                                         "chatId": null,
                                                                         "message": "###BITRIX_AI_DAY_PLANNER_DAY_START_ERRORMESSAGE###",
                                                                         "asError": "Y",
-                                                                        "aiWarning": "Y"
+                                                                        "aiWarning": "N"
                                                                     }
                                                                 },
                                                                 {
@@ -1289,7 +1289,7 @@
                                                                         "chatId": null,
                                                                         "message": "###BITRIX_AI_DAY_PLANNER_USER_PLAN_DELIVERY_WDS###",
                                                                         "asError": "N",
-                                                                        "aiWarning": "Y"
+                                                                        "aiWarning": "N"
                                                                     }
                                                                 },
                                                                 {
@@ -1543,8 +1543,8 @@
                                 "CalendarGetInform": {
                                     "_id": "A6001_0001_0001_0006",
                                     "CalendarUser": "{=A6001_0001_0001_0001:USER}",
-                                    "CalendarFrom": "{=System:Date}",
-                                    "CalendarTo": "{{=dateadd({=System:Date}, \"1d\")}}",
+                                    "CalendarFrom": "{{=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, settime({=A6001_0001_0001_0001:WORKDAY_START}, 00, 00, 00), {=System:Date})}}",
+                                    "CalendarTo": "{{=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, dateadd(settime({=A6001_0001_0001_0001:WORKDAY_START}, 00, 00, 00), \"1d\"), dateadd({=System:Date}, \"1d\"))}}",
                                     "EventField": [
                                         "url"
                                     ]
@@ -1752,7 +1752,7 @@
                                                             "chatId": null,
                                                             "message": "###BITRIX_AI_DAY_PLANNER_DAY_END_AI_MESSAGE###",
                                                             "asError": "N",
-                                                            "aiWarning": "Y"
+                                                            "aiWarning": "N"
                                                         }
                                                     },
                                                     {
@@ -1775,7 +1775,7 @@
                                                             "chatId": null,
                                                             "message": "###BITRIX_AI_DAY_PLANNER_DAY_END_ERRORMESSAGE###",
                                                             "asError": "Y",
-                                                            "aiWarning": "Y"
+                                                            "aiWarning": "N"
                                                         }
                                                     },
                                                     {
@@ -1833,8 +1833,8 @@
                                             "CalendarGetInform": {
                                                 "_id": "A6001_0001_0001_0025",
                                                 "CalendarUser": "{=A6001_0001_0001_0001:USER}",
-                                                "CalendarFrom": "{=System:Date}",
-                                                "CalendarTo": "{{=dateadd({=System:Date}, \"1d\")}}",
+                                                "CalendarFrom": "{{=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, settime({=A6001_0001_0001_0001:WORKDAY_START}, 00, 00, 00), {=System:Date})}}",
+                                                "CalendarTo": "{{=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, dateadd(settime({=A6001_0001_0001_0001:WORKDAY_START}, 00, 00, 00), \"1d\"), dateadd({=System:Date}, \"1d\"))}}",
                                                 "EventField": [
                                                     "url"
                                                 ]
@@ -1865,7 +1865,16 @@
                                                                 "object": "Document",
                                                                 "field": "CREATED_DATE",
                                                                 "operator": ">",
-                                                                "value": "=settime({=System:Date}, 00, 00, 7200)"
+                                                                "value": "=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, {=A6001_0001_0001_0001:WORKDAY_START}, settime({=System:Date}, 00, 00, 7200))"
+                                                            },
+                                                            "AND"
+                                                        ],
+                                                        [
+                                                            {
+                                                                "object": "Document",
+                                                                "field": "CREATED_DATE",
+                                                                "operator": "<",
+                                                                "value": "=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, dateadd(settime({=A6001_0001_0001_0001:WORKDAY_START}, 00, 00, 00), \"1d\"), dateadd({=System:Date}, \"1d\"))"
                                                             },
                                                             "AND"
                                                         ]
@@ -1898,7 +1907,16 @@
                                                                 "object": "Document",
                                                                 "field": "CLOSED_DATE",
                                                                 "operator": ">",
-                                                                "value": "=settime({=System:Date}, 00, 00, 7200)"
+                                                                "value": "=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, {=A6001_0001_0001_0001:WORKDAY_START}, settime({=System:Date}, 00, 00, 7200))"
+                                                            },
+                                                            "AND"
+                                                        ],
+                                                        [
+                                                            {
+                                                                "object": "Document",
+                                                                "field": "CLOSED_DATE",
+                                                                "operator": "<",
+                                                                "value": "=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, dateadd(settime({=A6001_0001_0001_0001:WORKDAY_START}, 00, 00, 00), \"1d\"), dateadd({=System:Date}, \"1d\"))"
                                                             },
                                                             "AND"
                                                         ]
@@ -1932,7 +1950,16 @@
                                                                 "object": "Document",
                                                                 "field": "CLOSED_DATE",
                                                                 "operator": ">",
-                                                                "value": "=settime({=System:Date}, 00, 00, 7200)"
+                                                                "value": "=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, {=A6001_0001_0001_0001:WORKDAY_START}, settime({=System:Date}, 00, 00, 7200))"
+                                                            },
+                                                            "AND"
+                                                        ],
+                                                        [
+                                                            {
+                                                                "object": "Document",
+                                                                "field": "CLOSED_DATE",
+                                                                "operator": "<",
+                                                                "value": "=if(strlen({=A6001_0001_0001_0001:WORKDAY_START} & \"\") > 0, dateadd(settime({=A6001_0001_0001_0001:WORKDAY_START}, 00, 00, 00), \"1d\"), dateadd({=System:Date}, \"1d\"))"
                                                             },
                                                             "AND"
                                                         ]
@@ -2023,7 +2050,7 @@
                                                             "chatId": null,
                                                             "message": "###BITRIX_AI_DAY_PLANNER_USER_ENDDAY_DELIVERY_FALLBACK###",
                                                             "asError": "N",
-                                                            "aiWarning": "Y"
+                                                            "aiWarning": "N"
                                                         }
                                                     },
                                                     {
@@ -2195,18 +2222,6 @@
                                                 ],
                                                 "false": [
                                                     {
-                                                        "GetUserActivity": {
-                                                            "_id": "A7001_0001_0001_0005",
-                                                            "UserType": "boss",
-                                                            "MaxLevel": "1",
-                                                            "UserParameter": [
-                                                                "{=A7001_0001_0001_0001:USER}"
-                                                            ],
-                                                            "SkipAbsent": "Y",
-                                                            "SkipTimeman": "N"
-                                                        }
-                                                    },
-                                                    {
                                                         "ReadDataStorageActivity": {
                                                             "_id": "A7001_0001_0001_0050",
                                                             "StorageCode": "DAY_PLANNER_WELCOMES_{=Workflow:TemplateId}",
@@ -2222,7 +2237,7 @@
                                                                             "object": "Document",
                                                                             "field": "UserId",
                                                                             "operator": "=",
-                                                                            "value": "{=A7001_0001_0001_0005:GetUser}"
+                                                                            "value": "{=A7001_0001_0001_0001:MANAGER}"
                                                                         },
                                                                         "AND"
                                                                     ],
@@ -2262,7 +2277,7 @@
                                                                         "botId": null,
                                                                         "botCode": "BOSSBOT_{=Workflow:TemplateId}",
                                                                         "recipient": [
-                                                                            "{=A7001_0001_0001_0005:GetUser}"
+                                                                            "{=A7001_0001_0001_0001:MANAGER}"
                                                                         ],
                                                                         "chatId": null,
                                                                         "message": "###BITRIX_AI_DAY_PLANNER_BOSSWELCOMEMESSAGE###",
@@ -2276,15 +2291,15 @@
                                                                         "StorageCode": "DAY_PLANNER_WELCOMES_{=Workflow:TemplateId}",
                                                                         "RewriteMode": "newItem",
                                                                         "IsExpanded": "Y",
-                                                                        "Author": "{=A7001_0001_0001_0005:GetUser}",
+                                                                        "Author": "{=A7001_0001_0001_0001:MANAGER}",
                                                                         "FieldValue": {
-                                                                            "UserId": "{=A7001_0001_0001_0005:GetUser}",
+                                                                            "UserId": "{=A7001_0001_0001_0001:MANAGER}",
                                                                             "BotKind": "boss",
                                                                             "WelcomeSentAt": "{=System:Now}"
                                                                         },
                                                                         "Fields": {
                                                                             "UserId": {
-                                                                                "Value": "{=A7001_0001_0001_0005:GetUser}",
+                                                                                "Value": "{=A7001_0001_0001_0001:MANAGER}",
                                                                                 "FieldName": "UserId"
                                                                             },
                                                                             "BotKind": {
@@ -2303,7 +2318,7 @@
                                                                                         "object": "Document",
                                                                                         "field": "UserId",
                                                                                         "operator": "=",
-                                                                                        "value": "{=A7001_0001_0001_0005:GetUser}"
+                                                                                        "value": "{=A7001_0001_0001_0001:MANAGER}"
                                                                                     },
                                                                                     "AND"
                                                                                 ]
@@ -2320,12 +2335,12 @@
                                                             "botId": null,
                                                             "botCode": "BOSSBOT_{=Workflow:TemplateId}",
                                                             "recipient": [
-                                                                "{=A7001_0001_0001_0005:GetUser}"
+                                                                "{=A7001_0001_0001_0001:MANAGER}"
                                                             ],
                                                             "chatId": null,
                                                             "message": "###BITRIX_AI_DAY_PLANNER_FULLREPORT_ERRORMESSAGE###",
                                                             "asError": "Y",
-                                                            "aiWarning": "Y"
+                                                            "aiWarning": "N"
                                                         }
                                                     },
                                                     {
@@ -2395,18 +2410,6 @@
                         ],
                         "true": [
                             {
-                                "GetUserActivity": {
-                                    "_id": "A8001_0001_0001_0003",
-                                    "UserType": "boss",
-                                    "MaxLevel": "1",
-                                    "UserParameter": [
-                                        "{=A8001_0001_0001_0001:USER}"
-                                    ],
-                                    "SkipAbsent": "Y",
-                                    "SkipTimeman": "N"
-                                }
-                            },
-                            {
                                 "ReadDataStorageActivity": {
                                     "_id": "A8001_0001_0001_0050",
                                     "StorageCode": "DAY_PLANNER_WELCOMES_{=Workflow:TemplateId}",
@@ -2422,7 +2425,7 @@
                                                     "object": "Document",
                                                     "field": "UserId",
                                                     "operator": "=",
-                                                    "value": "{=A8001_0001_0001_0003:GetUser}"
+                                                    "value": "{=A8001_0001_0001_0001:MANAGER}"
                                                 },
                                                 "AND"
                                             ],
@@ -2462,7 +2465,7 @@
                                                 "botId": null,
                                                 "botCode": "BOSSBOT_{=Workflow:TemplateId}",
                                                 "recipient": [
-                                                    "{=A8001_0001_0001_0003:GetUser}"
+                                                    "{=A8001_0001_0001_0001:MANAGER}"
                                                 ],
                                                 "chatId": null,
                                                 "message": "###BITRIX_AI_DAY_PLANNER_BOSSWELCOMEMESSAGE###",
@@ -2476,15 +2479,15 @@
                                                 "StorageCode": "DAY_PLANNER_WELCOMES_{=Workflow:TemplateId}",
                                                 "RewriteMode": "newItem",
                                                 "IsExpanded": "Y",
-                                                "Author": "{=A8001_0001_0001_0003:GetUser}",
+                                                "Author": "{=A8001_0001_0001_0001:MANAGER}",
                                                 "FieldValue": {
-                                                    "UserId": "{=A8001_0001_0001_0003:GetUser}",
+                                                    "UserId": "{=A8001_0001_0001_0001:MANAGER}",
                                                     "BotKind": "boss",
                                                     "WelcomeSentAt": "{=System:Now}"
                                                 },
                                                 "Fields": {
                                                     "UserId": {
-                                                        "Value": "{=A8001_0001_0001_0003:GetUser}",
+                                                        "Value": "{=A8001_0001_0001_0001:MANAGER}",
                                                         "FieldName": "UserId"
                                                     },
                                                     "BotKind": {
@@ -2503,7 +2506,7 @@
                                                                 "object": "Document",
                                                                 "field": "UserId",
                                                                 "operator": "=",
-                                                                "value": "{=A8001_0001_0001_0003:GetUser}"
+                                                                "value": "{=A8001_0001_0001_0001:MANAGER}"
                                                             },
                                                             "AND"
                                                         ]
@@ -2531,12 +2534,56 @@
                                                 "botId": null,
                                                 "botCode": "BOSSBOT_{=Workflow:TemplateId}",
                                                 "recipient": [
-                                                    "{=A8001_0001_0001_0003:GetUser}"
+                                                    "{=A8001_0001_0001_0001:MANAGER}"
                                                 ],
                                                 "chatId": null,
                                                 "message": "###BITRIX_AI_DAY_PLANNER_FULLREPORT_MESSAGE###",
                                                 "asError": "N",
-                                                "aiWarning": "Y"
+                                                "aiWarning": "N",
+                                                "buttons": [
+                                                    {
+                                                        "COMMAND": "discussReport",
+                                                        "COMMAND_PARAMS": "{=A8001_0001_0001_0001:REPORT_ID}",
+                                                        "TEXT": "###BITRIX_AI_DAY_PLANNER_FULLREPORT_DISCUSS_BUTTON###",
+                                                        "CONTEXT": "ALL"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "Condition": {
+                                                "conditions": [
+                                                    {
+                                                        "object": "A8001_0001_0001_0001",
+                                                        "field": "REPORT",
+                                                        "operator": "!empty",
+                                                        "value": ""
+                                                    }
+                                                ],
+                                                "true": [
+                                                    {
+                                                        "ImBotMessageActivity": {
+                                                            "botId": null,
+                                                            "botCode": "BOSSBOT_{=Workflow:TemplateId}",
+                                                            "recipient": [
+                                                                "{=A8001_0001_0001_0001:MANAGER}"
+                                                            ],
+                                                            "chatId": null,
+                                                            "message": "###BITRIX_AI_DAY_PLANNER_FULLREPORT_HANDWRITTEN_MESSAGE###",
+                                                            "asError": "N",
+                                                            "aiWarning": "N",
+                                                            "buttons": [
+                                                                {
+                                                                    "COMMAND": "discussReport",
+                                                                    "COMMAND_PARAMS": "{=A8001_0001_0001_0001:REPORT_ID}",
+                                                                    "TEXT": "###BITRIX_AI_DAY_PLANNER_FULLREPORT_DISCUSS_BUTTON###",
+                                                                    "CONTEXT": "ALL"
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                ],
+                                                "false": []
                                             }
                                         }
                                     ],
@@ -2557,12 +2604,20 @@
                                                             "botId": null,
                                                             "botCode": "BOSSBOT_{=Workflow:TemplateId}",
                                                             "recipient": [
-                                                                "{=A8001_0001_0001_0003:GetUser}"
+                                                                "{=A8001_0001_0001_0001:MANAGER}"
                                                             ],
                                                             "chatId": null,
                                                             "message": "###BITRIX_AI_DAY_PLANNER_FULLREPORT_BASIC_MESSAGE###",
                                                             "asError": "N",
-                                                            "aiWarning": "N"
+                                                            "aiWarning": "N",
+                                                            "buttons": [
+                                                                {
+                                                                    "COMMAND": "discussReport",
+                                                                    "COMMAND_PARAMS": "{=A8001_0001_0001_0001:REPORT_ID}",
+                                                                    "TEXT": "###BITRIX_AI_DAY_PLANNER_FULLREPORT_DISCUSS_BUTTON###",
+                                                                    "CONTEXT": "ALL"
+                                                                }
+                                                            ]
                                                         }
                                                     }
                                                 ],
@@ -2572,7 +2627,7 @@
                                                             "botId": null,
                                                             "botCode": "BOSSBOT_{=Workflow:TemplateId}",
                                                             "recipient": [
-                                                                "{=A8001_0001_0001_0003:GetUser}"
+                                                                "{=A8001_0001_0001_0001:MANAGER}"
                                                             ],
                                                             "chatId": null,
                                                             "message": "###BITRIX_AI_DAY_PLANNER_FULLREPORT_SENT_EMPTY_MESSAGE###",

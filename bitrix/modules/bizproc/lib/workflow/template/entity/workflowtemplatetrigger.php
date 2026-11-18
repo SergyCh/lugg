@@ -253,7 +253,7 @@ class WorkflowTemplateTriggerTable extends DataManager
 			$section = $configuration->getSection();
 			if ($section?->id)
 			{
-				$sections[$section->id][] = $section;
+				$sections[$section->id][$section->path ?? ''] ??= $section;
 			}
 		}
 
@@ -261,7 +261,7 @@ class WorkflowTemplateTriggerTable extends DataManager
 	}
 
 	/**
-	 * @param array<Section> $sections
+	 * @param array<string, array<Section>> $sections sections grouped by section id
 	 * @param int $templateId
 	 *
 	 * @return void
@@ -269,9 +269,9 @@ class WorkflowTemplateTriggerTable extends DataManager
 	public static function provideSectionsToTemplate(array $sections, int $templateId): void
 	{
 		WorkflowTemplateSectionTable::deleteByTemplate($templateId);
-		foreach ($sections as $sectionPath)
+		foreach ($sections as $sectionsByPath)
 		{
-			foreach ($sectionPath as $section)
+			foreach ($sectionsByPath as $section)
 			{
 				WorkflowTemplateSectionTable::upsert($templateId, $section->id, $section->path ?? null);
 			}

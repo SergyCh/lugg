@@ -59,8 +59,7 @@ final class ActivityRegistry
 
 		return match ($nodeType)
 		{
-			ActivityNodeType::TRIGGER, ActivityNodeType::COMPLEX => $nodeType,
-			ActivityNodeType::OPERATORS => ActivityNodeType::COMPLEX,
+			ActivityNodeType::TRIGGER, ActivityNodeType::COMPLEX, ActivityNodeType::OPERATORS => $nodeType,
 			default => ActivityNodeType::SIMPLE,
 		};
 	}

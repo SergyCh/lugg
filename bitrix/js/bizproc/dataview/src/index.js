@@ -22,7 +22,6 @@ export {
 	PERIOD_MODE,
 	OPERATION,
 	AGGREGATE_FUNCTION,
-	getAllowedFormulaFunctions,
 	splitSource,
 	resolveAliasForStorage,
 	generateColumnCode,
