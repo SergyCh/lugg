@@ -40,6 +40,10 @@ export const AppLayout = {
 			type: Boolean,
 			default: false,
 		},
+		isTableSettingsPanelShown: {
+			type: Boolean,
+			default: false,
+		},
 		showPreviewPanel: {
 			type: Boolean,
 			default: false,
@@ -158,7 +162,7 @@ export const AppLayout = {
 				</transition>
 
 				<transition-group name="fade-inspector-panel">
-					<template v-if="showSettings && isDataInspectorPanelShown">
+					<template v-if="showSettings && isDataInspectorPanelShown && !isTableSettingsPanelShown">
 						<section
 							:class="settingsDataInspectorClassNames"
 							key="data-inspector-section"
@@ -168,6 +172,21 @@ export const AppLayout = {
 						<div
 							class="editor-chart-app-layout__settings-data-inspector-overlay"
 							key="data-inspector-overlay"
+						></div>
+					</template>
+				</transition-group>
+
+				<transition-group name="fade-inspector-panel">
+					<template v-if="showSettings && isTableSettingsPanelShown">
+						<section
+							:class="settingsDataInspectorClassNames"
+							key="table-settings-section"
+						>
+							<slot name="settings-table-settings"/>
+						</section>
+						<div
+							class="editor-chart-app-layout__settings-data-inspector-overlay"
+							key="table-settings-overlay"
 						></div>
 					</template>
 				</transition-group>

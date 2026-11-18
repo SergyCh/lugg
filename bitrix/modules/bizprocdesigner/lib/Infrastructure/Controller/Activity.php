@@ -27,6 +27,7 @@ class Activity extends JsonController
 		string $activityType,
 		array $documentType = [],
 		bool $onlyDynamicEntities = false,
+		bool $includeRelatedEntityTypes = false,
 	): ?array
 	{
 		$user = new \CBPWorkflowTemplateUser(\CBPWorkflowTemplateUser::CurrentUser);
@@ -57,7 +58,7 @@ class Activity extends JsonController
 			return null;
 		}
 
-		$metadata = $className::getNodeFilterMetadata($documentType, $onlyDynamicEntities);
+		$metadata = $className::getNodeFilterMetadata($documentType, $onlyDynamicEntities, $includeRelatedEntityTypes);
 
 		$documentFields = [];
 		$documentName = '';

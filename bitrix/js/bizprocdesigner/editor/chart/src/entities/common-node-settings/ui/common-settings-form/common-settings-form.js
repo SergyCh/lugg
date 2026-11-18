@@ -6,13 +6,21 @@ import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { MessageBox } from 'ui.dialogs.messagebox';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 
+import { FeatureCode } from 'bizprocdesigner.feature';
+
 import { editorAPI } from '../../../../shared/api';
 import { handleResponseError } from '../../../../shared/utils';
-import { usePropertyDialog } from '../../../../shared/composables';
+import { usePropertyDialog, useFeature } from '../../../../shared/composables';
 import { diagramStore } from '../../../../entities/blocks';
+import { DataViewsSection } from '../../../../features/node-settings/ui/data-views-section/data-views-section';
+import {
+	closeExpressionBuilder,
+	mountExpressionBuilders,
+} from '../../../../features/node-settings/utils/expression-builder-mount';
 import { ValueSelector } from './value-selector';
 
 import { type Block, type SettingsControls } from '../../../../shared/types';
+import { TITLE_FIELD_NAME, isDataViewsAllowedBlockType } from '../../../../shared/constants';
 
 import './style.css';
 
@@ -29,6 +37,7 @@ export const CommonNodeSettingsForm = {
 	name: 'CommonNodeSettingsForm',
 	components: {
 		BIcon,
+		DataViewsSection,
 	},
 	props:
 	{
@@ -64,13 +73,15 @@ export const CommonNodeSettingsForm = {
 		},
 	},
 	emits: ['showPreview', 'close'],
-	setup(): { iconSet: typeof Outline, store: diagramStore }
+	setup(): { iconSet: typeof Outline, store: diagramStore, isFeatureAvailable: (code: string) => boolean }
 	{
 		const store: diagramStore = diagramStore();
+		const { isFeatureAvailable } = useFeature();
 
 		return {
 			iconSet: Outline,
 			store,
+			isFeatureAvailable,
 		};
 	},
 	data(): {
@@ -128,6 +139,11 @@ export const CommonNodeSettingsForm = {
 		isRuleHidden(): boolean
 		{
 			return this.selectedTabId === 'basic';
+		},
+		isDataViewsSectionShown(): boolean
+		{
+			return isDataViewsAllowedBlockType(this.block?.type)
+				&& this.isFeatureAvailable(FeatureCode.dataTables);
 		},
 	},
 	watch: {
@@ -341,6 +357,7 @@ export const CommonNodeSettingsForm = {
 		},
 		handleFormCancel(): void
 		{
+			closeExpressionBuilder();
 			this.$emit('close');
 			this.isVisible = false;
 			this.$refs.contentContainer.innerHTML = '';
@@ -427,6 +444,13 @@ export const CommonNodeSettingsForm = {
 				})
 				.catch((error) => console.error(error));
 		},
+		shouldShowRequiredMark(field: Object): boolean
+		{
+			return (
+				Boolean(field.property.Required || field.property.RequiredMark)
+				&& field.fieldName !== TITLE_FIELD_NAME
+			);
+		},
 		renderField(fieldProps: ?HTMLElement, field: Object): HTMLElement | null
 		{
 			const control = Type.isDomNode(fieldProps) ? fieldProps : null;
@@ -453,10 +477,12 @@ export const CommonNodeSettingsForm = {
 
 			return Tag.render`
 				<div class="${className}" id="row_${field.fieldName}">
-				    <div class="node-settings-edit-caption">${field.property.Name}</div>
+				    <div class="node-settings-edit-caption${this.shouldShowRequiredMark(field) ? ' --required' : ''}">
+						${field.property.Name}
+					</div>
 				    <div class="field-row">
 				        ${control}
-				        ${field.fieldName === 'title' ? `
+				        ${field.fieldName === TITLE_FIELD_NAME ? `
 				        	<a href="#" onclick="HideShow('row_activity_id'); return false;">
 				        		${this.loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ID')}
 				        	</a>
@@ -579,6 +605,9 @@ export const CommonNodeSettingsForm = {
 		},
 		async renderControls(): Promise<void>
 		{
+			// The markup the open builder is bound to goes away right below.
+			closeExpressionBuilder();
+
 			const requestId = ++this.lastRenderRequestId;
 			this.isLoading = true;
 			if (this.$refs.contentContainer)
@@ -610,6 +639,8 @@ export const CommonNodeSettingsForm = {
 				if (this.settingsForm)
 				{
 					Dom.append(this.settingsForm, this.$refs.contentContainer);
+					mountExpressionBuilders(this.settingsForm, { block: this.currentBlock });
+					mountExpressionBuilders(this.ruleSettingsForm, { block: this.currentBlock });
 				}
 
 				this.isLoading = false;
@@ -791,6 +822,9 @@ export const CommonNodeSettingsForm = {
 						this.applyFieldPlaceholders(this.settingsForm);
 						this.clearDefaultTitleInput(this.settingsForm);
 						this.hasSettings = true;
+
+						mountExpressionBuilders(this.settingsForm, { block: this.currentBlock });
+						mountExpressionBuilders(this.ruleSettingsForm, { block: this.currentBlock });
 					}
 					catch (error)
 					{
@@ -879,6 +913,9 @@ export const CommonNodeSettingsForm = {
 			if (this.isSetupTemplateActivity)
 			{
 				this.clearDefaultTitleInput(form);
+				// Whole dialog stays in one form here, so there is no separate rule form
+				// to keep from a previously opened block.
+				this.ruleSettingsForm = null;
 
 				return form;
 			}
@@ -1103,6 +1140,7 @@ export const CommonNodeSettingsForm = {
 		},
 		cleanupFormResources(): void
 		{
+			closeExpressionBuilder();
 			this.cancelPendingCollectionRender();
 
 			if (this.inputListeners && this.handleFieldInput)
@@ -1196,6 +1234,7 @@ export const CommonNodeSettingsForm = {
 							</div>
 							<div ref="contentContainer"></div>
 						</div>
+						<DataViewsSection v-if="isRuleHidden && isDataViewsSectionShown" :block="block"/>
 						<div
 							v-if="isRuleHidden"
 							class="node-settings-form__section --rules"

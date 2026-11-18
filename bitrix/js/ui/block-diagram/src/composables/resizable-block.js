@@ -5,10 +5,11 @@ import { useBlockDiagram } from './block-diagram';
 import { useBlockPlacement } from './block-placement';
 import { useDisplacedBlocks } from './displaced-blocks';
 import { useGestureRunner } from './gesture';
-import { replaceSelection } from './highlighted-blocks';
+import { replaceSelection, toggleSelection } from './highlighted-blocks';
+import { isSelectionModifier } from './selection-modifier';
 import { getBoundsByStartEdge, getSizeByEndEdge } from '../utils';
 import { type PlacementRect } from '../utils';
-import { CURSOR_TYPES } from '../constants';
+import { CURSOR_TYPES, MOUSE_BUTTON } from '../constants';
 import { type DiagramBlockId, type Point } from '../types';
 
 type ResizeHandler = (point: Point, isSnapRequested: boolean) => void;
@@ -389,6 +390,18 @@ export function useResizableBlock(options): {...}
 		// The press stops here whatever the gesture decides about it: otherwise it would reach the
 		// root of the block, which starts a node drag, and the canvas, which starts a frame.
 		event.stopPropagation();
+
+		// A handle is a part of its node rather than a tool of its own, so the modifier answers over
+		// it exactly as over the body: the node joins or leaves the selection and nothing is resized.
+		// The right button is left to the context menu: it falls through and is handled like a press
+		// without the modifier.
+		if (event.button === MOUSE_BUTTON.LEFT && isSelectionModifier(event))
+		{
+			toggleSelection(highlitedBlockIds, toValue(block).id);
+
+			return;
+		}
+
 		// A handle belongs to one block, so the selection collapses to it whatever the guards of
 		// the gesture say.
 		replaceSelection(highlitedBlockIds, [toValue(block).id]);

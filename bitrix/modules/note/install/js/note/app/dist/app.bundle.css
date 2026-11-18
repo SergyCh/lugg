@@ -48,8 +48,19 @@ body {
 	font-family: inherit;
 	color: inherit;
 	text-align: left;
-	transition: opacity 0.15s ease;
+	transition: opacity 0.15s ease, width 220ms ease;
 	flex: 0 0 auto;
+}
+
+/* Collapsed sidebar: the logo panel shrinks to exactly the logo width. Content is
+   left-anchored, so the width change reads as a slide. */
+.note-page-brand.is-collapsed {
+	width: var(--note-brand-width, max-content);
+}
+
+/* No lag while dragging the sidebar resizer (brand width tracks --note-sidebar-width). */
+.note-sidebar-resizing .note-page-brand {
+	transition: none !important;
 }
 
 .note-page-brand:focus-visible {
@@ -99,6 +110,15 @@ body {
 	padding: 14px 24px;
 }
 
+/*
+ * Global UI notification balloons render fixed at the viewport top (top: ~25px)
+ * as body children, overlapping the 56px page header. Nudge them below it —
+ * margin-top offsets each balloon uniformly, so their stacking stays intact.
+ */
+.ui-notification-balloon {
+	margin-top: 40px;
+}
+
 .main-layout {
 	display: flex;
 	min-height: 0;
@@ -123,12 +143,44 @@ body {
 	height: 100%;
 }
 
+/* Teleport target for the document history timeline. `display: contents` makes the wrapper
+   itself transparent to layout, so the teleported `.note-version-timeline` is the direct flex
+   child of `.main-layout` — a right-side sibling of `.content`, exactly like `.sidebar` on the
+   left. Empty (no document open) it generates no box. */
+.note-page-history-slot {
+	display: contents;
+}
+
 .note-page-breadcrumb {
 	display: flex;
 	align-items: center;
-	gap: 0;
 	min-width: 0;
 	flex: 1 1 auto;
+	overflow: hidden;
+}
+
+/*
+ * Responsive breadcrumb: each "unit" is a crumb plus its leading separator, measured as one width.
+ * JS (document-header) decides how many middle units collapse into the "…" overflow menu so the
+ * root and the current document stay readable; root and "…" never shrink, the rest can ellipsize
+ * as a safety net against measurement drift.
+ */
+.note-page-breadcrumb-unit {
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+	flex: 0 1 auto;
+}
+
+.note-page-breadcrumb-unit.--root,
+.note-page-breadcrumb-unit.--more {
+	flex: 0 0 auto;
+}
+
+/* During a measure pass every unit is laid out at its natural width (no shrinking) so offsetWidth
+   reflects the untruncated crumb; the container's overflow:hidden clips the temporary spill. */
+.note-page-breadcrumb.--measuring .note-page-breadcrumb-unit {
+	flex: 0 0 auto;
 }
 
 .note-page-breadcrumb-root,
@@ -150,7 +202,6 @@ body {
 }
 
 .note-page-breadcrumb-root {
-	flex: 0 0 auto;
 	overflow: visible;
 	text-overflow: clip;
 }
@@ -312,12 +363,16 @@ html.note-mobile .sidebar-resizer {
 	display: none;
 }
 
+/* z-index sits above the sticky editor toolbar (also 100): the header is a fixed stacking
+ * context, so its teleported participants popup is trapped inside it — with an equal z-index the
+ * toolbar (later in DOM) would paint over the dropped-down popup. Stays well below main.popup's
+ * 1000 baseline so sliders/viewer still cover the header. */
 html.note-mobile .note-page-header {
 	position: fixed;
 	top: 0;
 	left: 0;
 	right: 0;
-	z-index: 100;
+	z-index: 110;
 	height: var(--note-mobile-header-h);
 	padding: 0;
 	gap: 0;
@@ -339,9 +394,23 @@ html.note-mobile .note-page-header.is-compact {
 }
 
 html.note-mobile .note-page-brand,
-html.note-mobile .note-page-header-divider,
+html.note-mobile .note-page-header-divider {
+	display: none;
+}
+
+/* Mobile header is empty by default: the archive / recyclebin / shared /
+ * workspace pages only teleport a breadcrumb into the slot, which we don't want
+ * on mobile. The slot is revealed only on the document page, where it carries
+ * the action icons (edit / more) next to the burger, pinned to the right. */
 html.note-mobile .note-page-header-slot {
 	display: none;
+}
+
+/* @chef-ignore */
+html.note-mobile .note-page-header-slot:has(.note-page-document-header) {
+	display: flex;
+	padding: 0 8px 0 0;
+	justify-content: flex-end;
 }
 
 html.note-mobile .note-page-mobile-burger {
@@ -424,6 +493,17 @@ html.note-mobile .ui-selector-dialog {
 	box-sizing: border-box;
 }
 
+/* Collection picker keeps the tab rail (search + collections ushki), so it needs the rail gutter
+   (left: rail-gutter from the blanket rule — do not override left). Only trim the width so the
+   dropdown's right edge lines up with the input instead of overhanging toward the screen edge:
+   input right edge sits at dialog-gutter/2 (3px) + ui-system-dialog content padding (24px) from
+   the viewport's right; dropdown left is rail-gutter. */
+/* @chef-ignore */
+html.note-mobile .popup-window.note-collection-picker-dropdown:has(.ui-selector-dialog) {
+	width: calc(100vw - var(--note-popup-rail-gutter) - var(--note-popup-dialog-gutter) / 2 - 24px) !important;
+	max-width: calc(100vw - var(--note-popup-rail-gutter) - var(--note-popup-dialog-gutter) / 2 - 24px) !important;
+}
+
 /* @chef-ignore */
 html.note-mobile .popup-window:has(.ui-selector-dialog) {
 	max-height: calc(100dvh - var(--note-popup-vh-gutter)) !important;
@@ -500,9 +580,14 @@ html.note-mobile .note-sidebar-search-input {
 	line-height: 20px;
 }
 
+/* Toasts are top-right anchored. Forcing full width stretched them across the
+ * screen and killed the right gutter. Let them hug their content (capped to the
+ * viewport) so they sit compactly in the top-right corner with breathing room. */
+/* ui.notification positions balloons via inline (important) left/top, so only
+ * max-width is ours to control. Cap it well below the viewport so the toast
+ * reads as a compact chip with a clear gutter instead of a full-width bar. */
 html.note-mobile .ui-notification-balloon {
-	max-width: calc(100vw - 32px) !important;
-	width: calc(100vw - 32px) !important;
+	max-width: min(320px, calc(100vw - 48px)) !important;
 }
 
 /* ===== ui.viewer header on mobile =====

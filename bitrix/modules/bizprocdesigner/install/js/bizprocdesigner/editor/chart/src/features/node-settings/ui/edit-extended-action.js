@@ -11,6 +11,7 @@ import {
 } from '../../../entities/node-settings';
 import { EVENT_NAMES } from '../../../entities/node-settings/constants/index';
 import { editorAPI } from '../../../shared/api';
+import { TITLE_FIELD_NAME } from '../../../shared/constants';
 import { usePropertyDialog } from '../../../shared/composables';
 import { type ActivityData, type Block, type SettingsControls } from '../../../shared/types';
 import { Loader } from '../../../shared/ui';
@@ -18,6 +19,7 @@ import { createUniqueId, deepEqual } from '../../../shared/utils';
 import { BxControl } from '../directives/bx-control';
 import { FormInputTracker } from '../directives/form-input-tracker';
 import { handleBpSelectorButtonClick } from '../utils/bp-selector-button';
+import { closeExpressionBuilder, mountExpressionBuilders } from '../utils/expression-builder-mount';
 
 type StatusType = $Values<Status>;
 const Status: Record<string, StatusType> = Object.freeze({
@@ -180,16 +182,9 @@ export const EditExtendedAction = {
 
 			this.init();
 		},
-		selectedDocument(newVal: ?string, oldVal: ?string): void
+		propertiesDialogDocumentType(newVal: Array<string>, oldVal: Array<string>): void
 		{
-			if (newVal === oldVal)
-			{
-				return;
-			}
-
-			const newPropertyDialogDocumentType = this.getPropertyDialogDocumentType(newVal);
-			const oldPropertyDialogDocumentType = this.getPropertyDialogDocumentType(oldVal);
-			if (!deepEqual(newPropertyDialogDocumentType, oldPropertyDialogDocumentType))
+			if (!deepEqual(newVal, oldVal))
 			{
 				this.init();
 			}
@@ -215,6 +210,14 @@ export const EditExtendedAction = {
 		isRenderCancelled(requestId: number): boolean
 		{
 			return this.lastRenderRequestId !== requestId;
+		},
+
+		shouldShowRequiredMark(field: Object): boolean
+		{
+			return (
+				Boolean(field.property.Required || field.property.RequiredMark)
+				&& field.fieldName !== TITLE_FIELD_NAME
+			);
 		},
 
 		async init(): Promise<void>
@@ -468,6 +471,11 @@ export const EditExtendedAction = {
 						}
 
 						this.settingsForm = this.$refs.settingsForm;
+						mountExpressionBuilders(this.settingsForm, {
+							block: this.block,
+							portId: this.currentRule.id,
+							connectedBlocks: this.connectedBlocks,
+						});
 					}
 
 					resolve();
@@ -502,6 +510,11 @@ export const EditExtendedAction = {
 			if (form)
 			{
 				this.settingsForm = form;
+				mountExpressionBuilders(this.settingsForm, {
+					block: this.block,
+					portId: this.currentRule.id,
+					connectedBlocks: this.connectedBlocks,
+				});
 			}
 		},
 
@@ -519,6 +532,7 @@ export const EditExtendedAction = {
 
 		cleanupFormResources(): void
 		{
+			closeExpressionBuilder();
 			this.cleanupRenderFinishedHandler();
 			if (this.rendererInstance && Type.isFunction(this.rendererInstance.destroy))
 			{
@@ -597,6 +611,7 @@ export const EditExtendedAction = {
 				store: this.store,
 				block: this.block,
 				portId: this.currentRule.id,
+				connectedBlocks: this.connectedBlocks,
 				onChange: () => this.onChange(),
 			});
 		},
@@ -617,7 +632,12 @@ export const EditExtendedAction = {
 				:class="{ hidden: field.property.Hidden }"
 				:id="'row_' + field.fieldName"
 			>
-				<div class="edit-action-expression-form__label">{{ field.property.Name }}</div>
+				<div
+					class="edit-action-expression-form__label"
+					:class="{ '--required': shouldShowRequiredMark(field) }"
+				>
+					{{ field.property.Name }}
+				</div>
 				<div class="field-row" v-bx-control="renderedControlsMap[field.controlId]"></div>
 			</div>
 		</form>

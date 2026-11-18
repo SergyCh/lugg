@@ -9222,6 +9222,13 @@ this.BX = this.BX || {};
 			selected.splice(highlitedIndx, 1);
 		}
 	}
+	function toggleSelection(highlitedBlockIds, blockId) {
+		if (ui_vue3.toValue(highlitedBlockIds).includes(blockId)) {
+			removeFromSelection(highlitedBlockIds, blockId);
+			return;
+		}
+		addToSelection(highlitedBlockIds, blockId);
+	}
 	function clearSelection(highlitedBlockIds) {
 		// eslint-disable-next-line no-param-reassign
 		highlitedBlockIds.value = [];
@@ -9239,6 +9246,9 @@ this.BX = this.BX || {};
 		function remove(blockId) {
 			removeFromSelection(highlitedBlockIds, blockId);
 		}
+		function toggle(blockId) {
+			toggleSelection(highlitedBlockIds, blockId);
+		}
 		function clear() {
 			clearSelection(highlitedBlockIds);
 		}
@@ -9247,6 +9257,7 @@ this.BX = this.BX || {};
 			replace,
 			add,
 			remove,
+			toggle,
 			clear
 		};
 	}
@@ -10998,6 +11009,51 @@ this.BX = this.BX || {};
 		};
 	}
 
+	// Kept in JS on purpose: chef takes the package language from the entry point (src/index.js), so
+	// every source of this extension is parsed as JavaScript - a .ts one included, type syntax and all.
+	const SELECTION_MODIFIER_TOKEN = 'mod';
+
+	// Collecting a selection by hand asks for the platform modifier - Cmd on macOS, Ctrl elsewhere.
+	// Both mouse and keyboard events carry the flag, so a single predicate answers for a caller holding
+	// an event. The platform is a parameter so that the answer is testable without a browser of that
+	// platform; a caller in the application never passes it.
+	function isSelectionModifier(event, isMac = main_core.Browser.isMac()) {
+		return isMac ? event?.metaKey === true : event?.ctrlKey === true;
+	}
+
+	// The input state refreshes its modifiers on pointer events, which the browser fires ahead of their
+	// mouse counterparts; a synthesized mouse event with no pointer event before it reads a stale one.
+	function useSelectionModifierPress() {
+		const {
+			inputState
+		} = useBlockDiagram();
+		return () => inputState.isPressed(SELECTION_MODIFIER_TOKEN);
+	}
+	function useSelectionModifier() {
+		const {
+			inputState
+		} = useBlockDiagram();
+		const isPressed = useSelectionModifierPress();
+
+		// Seeded from the state: a component may mount under an already held key, and the subscription
+		// alone would report nothing until the next edge.
+		const isHeld = ui_vue3.ref(isPressed());
+		let unsubscribe = null;
+		ui_vue3.onMounted(() => {
+			unsubscribe = inputState.onChange(SELECTION_MODIFIER_TOKEN, isDown => {
+				isHeld.value = isDown;
+			});
+		});
+		ui_vue3.onBeforeUnmount(() => {
+			unsubscribe?.();
+			unsubscribe = null;
+		});
+		return {
+			isPressed,
+			isHeld
+		};
+	}
+
 	function copyPosition(position) {
 		return {
 			x: position.x,
@@ -11375,6 +11431,17 @@ this.BX = this.BX || {};
 		// selection, so the gesture that follows leads a group.
 		function onMouseDown(event) {
 			const blockId = ui_vue3.toValue(block).id;
+
+			// With the modifier the press collects the selection by hand and does nothing else. The
+			// bubbling has to stop here: the gesture is the one that normally stops it, and without it
+			// the press would reach the canvas and draw a frame over the node just taken out of the set.
+			// The right button is left to the context menu: it falls through and is handled like a press
+			// without the modifier.
+			if (event.button === MOUSE_BUTTON.LEFT && isSelectionModifier(event)) {
+				event.stopPropagation();
+				toggleSelection(highlitedBlockIds, blockId);
+				return;
+			}
 			if (!ui_vue3.toValue(highlitedBlockIds).includes(blockId)) {
 				replaceSelection(highlitedBlockIds, [blockId]);
 			}
@@ -12825,6 +12892,16 @@ this.BX = this.BX || {};
 			// The press stops here whatever the gesture decides about it: otherwise it would reach the
 			// root of the block, which starts a node drag, and the canvas, which starts a frame.
 			event.stopPropagation();
+
+			// A handle is a part of its node rather than a tool of its own, so the modifier answers over
+			// it exactly as over the body: the node joins or leaves the selection and nothing is resized.
+			// The right button is left to the context menu: it falls through and is handled like a press
+			// without the modifier.
+			if (event.button === MOUSE_BUTTON.LEFT && isSelectionModifier(event)) {
+				toggleSelection(highlitedBlockIds, ui_vue3.toValue(block).id);
+				return;
+			}
+
 			// A handle belongs to one block, so the selection collapses to it whatever the guards of
 			// the gesture say.
 			replaceSelection(highlitedBlockIds, [ui_vue3.toValue(block).id]);
@@ -13371,7 +13448,18 @@ this.BX = this.BX || {};
 			onOpen,
 			onClose
 		});
+
+		// The frame stands over the nodes it surrounds, and the class that lets a press through reaches
+		// the markup a flush later than the browser picks the target of that press. The press itself is
+		// the verdict: with the modifier the frame opens no gesture and leaves the press to bubble.
 		const onGroupMouseDown = event => {
+			if (isSelectionModifier(event)) {
+				return;
+			}
+
+			// A press the frame does take belongs to it alone: the canvas below would otherwise draw a
+			// selection frame over the group.
+			event.stopPropagation();
 			gesture.start(event);
 		};
 		return {
@@ -13498,6 +13586,12 @@ this.BX = this.BX || {};
 			blocksRectMap,
 			defaultBlockSize: options.defaultBlockSize
 		});
+		const isSelectionModifierPressed = useSelectionModifierPress();
+
+		// What the additive drag started from: those nodes stay selected for the whole gesture, whether
+		// or not the frame still stands over them. A drag without the modifier collects from scratch and
+		// leaves this empty. Filled once per gesture - every frame of the drag only reads it.
+		const selectionBaseIds = new Set();
 		const getSelectionBoxPadding = () => {
 			const pad = ui_vue3.toValue(options.padding);
 			if (main_core.Type.isNumber(pad)) {
@@ -13540,12 +13634,13 @@ this.BX = this.BX || {};
 		};
 		function onCanvasSelect(worldRect) {
 			if (!worldRect) {
+				selectionBaseIds.clear();
 				setSelectionActive(false);
 				return;
 			}
 			const intersectingIds = collectIntersectingIds(worldRect);
 			const currentIds = ui_vue3.toValue(highlitedBlockIds) || [];
-			const nextIds = currentIds.filter(id => intersectingIds.has(id));
+			const nextIds = currentIds.filter(id => intersectingIds.has(id) || selectionBaseIds.has(id));
 			// Membership by set: a linear lookup per node would cost the square of the selection on
 			// every frame.
 			const nextIdSet = new Set(nextIds);
@@ -13565,9 +13660,17 @@ this.BX = this.BX || {};
 			}
 			replaceSelection(highlitedBlockIds, nextIds);
 		}
+
+		// The modifier is read once, at the press: a key released mid-drag does not turn the gesture
+		// back into one that collects from scratch.
 		function onSelectionStart() {
 			setSelectionActive(true);
 			closeContextMenu();
+			selectionBaseIds.clear();
+			if (isSelectionModifierPressed()) {
+				(ui_vue3.toValue(highlitedBlockIds) || []).forEach(id => selectionBaseIds.add(id));
+				return;
+			}
 			clearSelection(highlitedBlockIds);
 		}
 		const groupSelectionStyle = ui_vue3.computed(() => {
@@ -18453,6 +18556,13 @@ this.BX = this.BX || {};
 			const {
 				onGroupMouseDown
 			} = useGroupDragLogic(closeContextMenu);
+
+			// The frame covers the nodes it surrounds, so while the modifier is held it stops taking
+			// presses and the node under the pointer answers instead. A press that still lands on the
+			// frame - the class reaches the markup a flush later - is refused by `onGroupMouseDown`.
+			const {
+				isHeld: isSelectionModifierHeld
+			} = useSelectionModifier();
 			function onGroupContextMenu(event) {
 				const ids = ui_vue3.toValue(highlightedBlocks.highlitedBlockIds);
 				if (!ids || ids.length === 0 || props.menuItems.length === 0) {
@@ -18467,6 +18577,7 @@ this.BX = this.BX || {};
 			}
 			return {
 				groupSelectionStyle,
+				isSelectionModifierHeld,
 				onGroupMouseDown,
 				onGroupContextMenu
 			};
@@ -18476,8 +18587,9 @@ this.BX = this.BX || {};
 			v-if="groupSelectionStyle"
 			:style="groupSelectionStyle"
 			class="ui-block-diagram-group-box"
+			:class="{ '--pass-through': isSelectionModifierHeld }"
 			data-testid="ui-block-diagram-group-box"
-			@mousedown.stop="onGroupMouseDown"
+			@mousedown="onGroupMouseDown"
 		>
 			<div
 				class="ui-block-diagram-group-box__layout"
@@ -18608,6 +18720,7 @@ this.BX = this.BX || {};
 	exports.isInputEventTarget = isInputEventTarget;
 	exports.isKeyboardBusyByOverlay = isKeyboardBusyByOverlay;
 	exports.isModifierToken = isModifierToken;
+	exports.isSelectionModifier = isSelectionModifier;
 	exports.normalizeCombo = normalizeCombo;
 	exports.rectsOverlap = rectsOverlap;
 	exports.transformPoint = transformPoint;
@@ -18626,6 +18739,7 @@ this.BX = this.BX || {};
 	exports.useNewConnectionState = useNewConnectionState;
 	exports.usePortState = usePortState;
 	exports.useSearchBlocks = useSearchBlocks;
+	exports.useSelectionModifier = useSelectionModifier;
 
 })(this.BX.UI = this.BX.UI || {}, BX.Vue3, BX, BX.Main, BX.UI.Accessibility, BX, BX.UI.IconSet, BX.UI.System.Tooltip.Vue, BX.UI.System.Tooltip);
 //# sourceMappingURL=block-diagram.bundle.js.map

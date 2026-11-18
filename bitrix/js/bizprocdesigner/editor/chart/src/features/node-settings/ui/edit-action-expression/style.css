@@ -26,6 +26,12 @@
 	cursor: pointer;
 }
 
+.edit-action-expression-form__label.--required::after {
+	content: '*';
+	margin-left: 2px;
+	color: var(--ui-color-palette-red-60);
+}
+
 .editor-chart-node-settings-edit-action-expression-form__item {
 	margin-bottom: 9px;
 }

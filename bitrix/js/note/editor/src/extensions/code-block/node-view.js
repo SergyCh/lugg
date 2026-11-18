@@ -1,10 +1,11 @@
 import { Type } from 'main.core';
 import { BitrixVue } from 'ui.vue3';
 import { NoteCodeBlockOverlay } from './code-block-overlay';
-import { DEFAULT_LANGUAGE } from '../lowlight-languages';
+import { normalizeLanguage } from '../lowlight-languages';
 
 const OVERLAY_HOST_CLASS = 'note-editor-code-block-overlay-host';
 const WRAPPER_CLASS = 'note-editor-code-block';
+const GUTTER_CLASS = 'note-editor-code-block-gutter';
 
 export class CodeBlockNodeView
 {
@@ -16,6 +17,8 @@ export class CodeBlockNodeView
 	contentDOM: HTMLElement;
 
 	#overlayHost: HTMLElement;
+	#gutterEl: HTMLElement;
+	#gutterLineCount: number;
 	#preEl: HTMLElement;
 	#vueApp: Object | null;
 	#vm: Object | null;
@@ -34,6 +37,12 @@ export class CodeBlockNodeView
 		this.#overlayHost.className = OVERLAY_HOST_CLASS;
 		this.#overlayHost.contentEditable = 'false';
 
+		this.#gutterEl = document.createElement('div');
+		this.#gutterEl.className = GUTTER_CLASS;
+		this.#gutterEl.contentEditable = 'false';
+		this.#gutterEl.setAttribute('aria-hidden', 'true');
+		this.#gutterLineCount = 0;
+
 		this.#preEl = document.createElement('pre');
 		const codeEl = document.createElement('code');
 		const language = this.#resolveLanguage(node);
@@ -43,12 +52,15 @@ export class CodeBlockNodeView
 		}
 		this.#preEl.append(codeEl);
 
-		this.dom.append(this.#overlayHost, this.#preEl);
+		// Flex order: gutter first, then the scrolling pre; the overlay host is
+		// absolutely positioned and out of flow.
+		this.dom.append(this.#overlayHost, this.#gutterEl, this.#preEl);
 		this.contentDOM = codeEl;
 
 		this.#vueApp = null;
 		this.#vm = null;
 
+		this.#renderGutter();
 		this.#mountOverlay();
 		this.#bindEditorEvents();
 	}
@@ -93,9 +105,27 @@ export class CodeBlockNodeView
 
 	#resolveLanguage(node: Object): string
 	{
-		const lang = node?.attrs?.language;
+		return normalizeLanguage(node?.attrs?.language);
+	}
 
-		return Type.isStringFilled(lang) ? lang : DEFAULT_LANGUAGE;
+	// Line count = newlines + 1; code never wraps, so one number aligns to one row.
+	#renderGutter(): void
+	{
+		const text = this.node?.textContent ?? '';
+		const lineCount = text.split('\n').length;
+		if (lineCount === this.#gutterLineCount)
+		{
+			return;
+		}
+
+		this.#gutterLineCount = lineCount;
+
+		const numbers = [];
+		for (let i = 1; i <= lineCount; i++)
+		{
+			numbers.push(i);
+		}
+		this.#gutterEl.textContent = numbers.join('\n');
 	}
 
 	#mountOverlay(): void
@@ -233,6 +263,8 @@ export class CodeBlockNodeView
 		const prevLanguage = this.#resolveLanguage(this.node);
 		const nextLanguage = this.#resolveLanguage(node);
 		this.node = node;
+
+		this.#renderGutter();
 
 		if (prevLanguage !== nextLanguage)
 		{

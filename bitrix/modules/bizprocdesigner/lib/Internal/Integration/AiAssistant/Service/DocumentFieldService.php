@@ -14,14 +14,9 @@ use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Loader;
 use Bitrix\Main\LoaderException;
 
-class DocumentFieldService
+final class DocumentFieldService
 {
-	private SemanticSearch\SemanticSearchInterface $semanticSearch;
-
-	public function __construct()
-	{
-		$this->semanticSearch = new SemanticSearch\SemanticSearchService();
-	}
+	private ?SemanticSearch\SemanticSearchInterface $semanticSearch = null;
 
 	/**
 	 * @throws LoaderException|ArgumentException
@@ -76,8 +71,9 @@ class DocumentFieldService
 
 		try
 		{
-			$result =
-				$this->semanticSearch->search(
+			$this->semanticSearch ??= new SemanticSearch\SemanticSearchService();
+			$result
+				= $this->semanticSearch->search(
 					$searchField,
 					new SemanticSearch\Scope(
 						SemanticSearch\ScopeType::Fields,
@@ -154,7 +150,6 @@ class DocumentFieldService
 
 		return $collection;
 	}
-
 
 	/**
 	 * @param DocumentDescription $documentType

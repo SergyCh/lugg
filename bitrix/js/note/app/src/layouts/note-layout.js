@@ -33,6 +33,7 @@ export const NoteLayout = {
 	{
 		return {
 			brandMeasureRaf: 0,
+			brandWidth: 0,
 			onWindowResize: null,
 			mobileSidebarOpen: false,
 			headerCompact: false,
@@ -201,6 +202,8 @@ export const NoteLayout = {
 				const intrinsicWidth = Math.ceil(brand.getBoundingClientRect().width);
 				// Account for the -1px divider compensation in CSS.
 				this.actions.setSidebarMinWidth(intrinsicWidth + 1);
+				// Collapsed brand shrinks to exactly the logo width (px, so it animates).
+				this.brandWidth = intrinsicWidth;
 			}
 			finally
 			{
@@ -209,7 +212,7 @@ export const NoteLayout = {
 		},
 	},
 	template: `
-		<div class="note-page" :style="{ '--note-sidebar-width': \`\${state.sidebarWidth}px\` }">
+		<div class="note-page" :style="{ '--note-sidebar-width': \`\${state.sidebarWidth}px\`, '--note-brand-width': brandWidth ? \`\${brandWidth}px\` : null }">
 			<header
 				class="note-page-header"
 				:class="{ 'is-compact': state.isMobile && headerCompact }"
@@ -222,7 +225,7 @@ export const NoteLayout = {
 				>
 					<BIcon name="menu" :size="22" />
 				</button>
-				<button ref="brand" type="button" class="note-page-brand" @click="handleBrandClick">
+				<button ref="brand" type="button" class="note-page-brand" :class="{ 'is-collapsed': state.sidebarCollapsed }" @click="handleBrandClick">
 					<span class="note-page-brand-logo">
 						<span class="note-page-brand-logo-text">{{ messages.brandName }}</span>
 						<span class="note-page-brand-logo-number">{{ messages.brandSuffix }}</span>
@@ -246,6 +249,11 @@ export const NoteLayout = {
 				<main class="content">
 					<RouterView />
 				</main>
+				<!-- Right rail slot: the document history timeline teleports here so it sits as a
+				     true sibling of \`.content\` (like \`.sidebar\` on the left), not inside the
+				     scrolling content. \`display: contents\` keeps the teleported panel itself the
+				     flex child. -->
+				<div id="note-page-history-slot" class="note-page-history-slot"></div>
 			</div>
 			<button
 				v-if="state.isMobile && mobileSidebarOpen"

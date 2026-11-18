@@ -16,6 +16,8 @@ export class PushPullYjsProvider
 	#userId: number;
 	#userName: string;
 	#userColor: string;
+	#userAvatar: string | null;
+	#mode: string;
 	#schema: Object;
 
 	document: Object | null;
@@ -35,6 +37,7 @@ export class PushPullYjsProvider
 	onRemoteHardDelete: Function | null;
 	onRemoteContentOverwritten: Function | null;
 	onRemoteCapabilities: Function | null;
+	onParticipants: Function | null;
 
 	#flushManager: FlushManager;
 	#pullTransport: PullTransport;
@@ -47,12 +50,16 @@ export class PushPullYjsProvider
 		userId,
 		userName,
 		userColor,
+		userAvatar = null,
+		mode = 'view',
 		schema,
 	}: {
 		documentId: number,
 		userId: number,
 		userName: string,
 		userColor: string,
+		userAvatar?: string | null,
+		mode?: string,
 		schema: Object,
 	})
 	{
@@ -61,6 +68,8 @@ export class PushPullYjsProvider
 		this.#userId = userId;
 		this.#userName = userName;
 		this.#userColor = userColor;
+		this.#userAvatar = userAvatar;
+		this.#mode = mode === 'edit' ? 'edit' : 'view';
 		this.#schema = schema;
 
 		this.document = null;
@@ -80,6 +89,7 @@ export class PushPullYjsProvider
 		this.onRemoteHardDelete = null;
 		this.onRemoteContentOverwritten = null;
 		this.onRemoteCapabilities = null;
+		this.onParticipants = null;
 
 		this.#flushManager = new FlushManager({ documentId });
 		this.#pullTransport = new PullTransport({ documentId });
@@ -216,6 +226,8 @@ export class PushPullYjsProvider
 				id: this.#userId,
 				name: this.#userName,
 				color: this.#userColor,
+				avatar: this.#userAvatar,
+				mode: this.#mode,
 			});
 		}
 
@@ -226,6 +238,35 @@ export class PushPullYjsProvider
 
 		this.isConnected = true;
 		this.#emitStatus('connected');
+	}
+
+	setMode(mode: string): void
+	{
+		const normalized = mode === 'edit' ? 'edit' : 'view';
+		if (normalized === this.#mode)
+		{
+			return;
+		}
+
+		this.#mode = normalized;
+
+		if (this.awareness)
+		{
+			const localState = this.awareness.getLocalState() || {};
+			this.awareness.setLocalStateField('user', {
+				...(localState.user || {}),
+				id: this.#userId,
+				name: this.#userName,
+				color: this.#userColor,
+				avatar: this.#userAvatar,
+				mode: this.#mode,
+			});
+		}
+
+		if (this.#awarenessManager)
+		{
+			this.#awarenessManager.broadcastMode();
+		}
 	}
 
 	clearCursor(): void
@@ -422,6 +463,8 @@ export class PushPullYjsProvider
 			id: this.#userId,
 			name: this.#userName,
 			color: this.#userColor,
+			avatar: this.#userAvatar,
+			mode: this.#mode,
 		});
 
 		this.#awarenessManager = new AwarenessManager({
@@ -430,6 +473,14 @@ export class PushPullYjsProvider
 			userId: this.#userId,
 			userName: this.#userName,
 			userColor: this.#userColor,
+			userAvatar: this.#userAvatar,
+			getMode: () => this.#mode,
+			onParticipantsChange: (participants) => {
+				if (this.onParticipants)
+				{
+					this.onParticipants(participants);
+				}
+			},
 			hasPendingUpdates: () => this.#flushManager.hasPendingUpdates(),
 		});
 		this.#awarenessManager.start();

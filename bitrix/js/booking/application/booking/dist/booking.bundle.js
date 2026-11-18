@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Booking = this.BX.Booking || {};
-(function (exports, ui_vue3, booking_core, booking_component_mixin_locMixin, main_loader, ui_vue3_vuex, booking_const, booking_lib_datePeriod, booking_component_emptyFilterResultsPopup, booking_provider_service_mainPageService, booking_provider_service_saleChannelsService, booking_provider_service_dictionaryService, booking_provider_service_bookingService, booking_provider_service_calendarService, booking_provider_service_resourceDialogService, booking_lib_analytics, booking_lib_mousePosition, booking_lib_filterResultNavigator, booking_component_whatsappPopupChangesSendingMessages, main_date, booking_lib_busySlots, main_core_events, ui_datePicker, ui_iconSet_api_vue, ui_iconSet_main, ui_iconSet_actions, booking_provider_service_optionService, booking_component_counterFloating, main_core, booking_lib_drag, booking_lib_duration, main_popup, ui_dialogs_messagebox, booking_provider_service_waitListService, booking_component_bookingCard, booking_lib_isRealId, booking_component_actionsPopup, booking_lib_dealHelper, booking_lib_removeWaitListItem, ui_iconSet_api_core, ui_iconSet_outline, booking_lib_limit, booking_component_button, ui_ears, booking_lib_ahaMoments, booking_lib_grid, booking_lib_range, ui_vue3_components_richLoc, booking_component_popup, booking_lib_booking, booking_lib_inInterval, booking_lib_checkBookingIntersection, booking_provider_service_bookingActionsService, ui_notificationManager, booking_component_loader, ui_vue3_directives_hint, booking_lib_removeBooking, booking_lib_requestRevisionGuard, booking_component_timeSelector, ui_iconSet_animated, booking_component_counter, booking_lib_utils, booking_lib_cell, ui_system_skeleton_vue, ui_vue3_components_button, booking_lib_slotRanges, ui_vue3_components_counter, ui_cnt, ui_entitySelector, booking_lib_resources, booking_lib_resourcesDateCache, booking_component_statisticsPopup, booking_lib_helpDesk, ui_label, booking_lib_currencyFormat, ui_hint, booking_resourceCreationWizard, booking_lib_removeResource, booking_lib_sidePanelInstance, ui_counterpanel, booking_provider_service_clientService, booking_component_clientPopup, ui_bannerDispatcher, booking_lib_resolvable, ui_autoLaunch, booking_application_yandexIntegrationWizard, booking_application_skuResourcesEditor, booking_provider_service_resourcesService) {
+(function (exports, ui_vue3, booking_core, booking_component_mixin_locMixin, main_loader, ui_vue3_vuex, booking_const, booking_lib_datePeriod, booking_lib_duration, booking_component_emptyFilterResultsPopup, booking_provider_service_mainPageService, booking_provider_service_saleChannelsService, booking_provider_service_dictionaryService, booking_provider_service_bookingService, booking_provider_service_calendarService, booking_provider_service_resourceDialogService, booking_lib_analytics, booking_lib_mousePosition, booking_lib_filterResultNavigator, booking_component_whatsappPopupChangesSendingMessages, main_date, booking_lib_busySlots, booking_lib_grid, main_core_events, ui_datePicker, ui_iconSet_api_vue, ui_iconSet_main, ui_iconSet_actions, booking_provider_service_optionService, booking_component_counterFloating, main_core, booking_lib_drag, main_popup, ui_dialogs_messagebox, booking_provider_service_waitListService, booking_component_bookingCard, booking_lib_isRealId, booking_component_actionsPopup, booking_lib_dealHelper, booking_lib_removeWaitListItem, ui_iconSet_api_core, ui_iconSet_outline, booking_lib_limit, booking_component_button, ui_ears, booking_lib_ahaMoments, booking_lib_range, ui_vue3_components_richLoc, booking_component_popup, booking_lib_booking, booking_lib_inInterval, booking_lib_checkBookingIntersection, booking_provider_service_bookingActionsService, ui_notificationManager, booking_component_loader, ui_vue3_directives_hint, booking_lib_removeBooking, booking_lib_requestRevisionGuard, booking_component_timeSelector, ui_iconSet_animated, booking_component_counter, booking_lib_utils, booking_lib_cell, ui_system_skeleton_vue, ui_vue3_components_button, booking_lib_slotRanges, ui_vue3_components_counter, ui_cnt, ui_entitySelector, booking_lib_resources, booking_lib_resourcesDateCache, booking_component_statisticsPopup, booking_lib_helpDesk, ui_label, booking_lib_currencyFormat, ui_hint, booking_resourceCreationWizard, booking_lib_removeResource, booking_lib_sidePanelInstance, ui_counterpanel, booking_provider_service_clientService, booking_component_clientPopup, ui_bannerDispatcher, booking_lib_resolvable, ui_autoLaunch, booking_application_yandexIntegrationWizard, booking_application_skuResourcesEditor, booking_provider_service_resourcesService) {
 	'use strict';
 
 	const MarkColors = {
@@ -1320,6 +1320,67 @@ this.BX.Booking = this.BX.Booking || {};
 	`
 	};
 
+	// @vue/component
+	const TimeScale = {
+		name: 'TimeScale',
+		props: {
+			fromHour: {
+				type: Number,
+				required: true
+			},
+			toHour: {
+				type: Number,
+				required: true
+			},
+			offHoursExpanded: {
+				type: Boolean,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				HoursInDay: booking_lib_grid.HoursInDay
+			};
+		},
+		computed: {
+			hours() {
+				const timeFormat = main_date.DateTimeFormat.getFormat('SHORT_TIME_FORMAT');
+				const lastHour = this.offHoursExpanded ? booking_lib_grid.HoursInDay : this.toHour;
+				return booking_lib_range.range(0, booking_lib_grid.HoursInDay).map(hour => {
+					const timestamp = new Date().setHours(hour, 0) / 1000;
+					return {
+						value: hour,
+						formatted: main_date.DateTimeFormat.format(timeFormat, timestamp),
+						offHours: hour < this.fromHour || hour >= this.toHour,
+						last: hour === lastHour
+					};
+				});
+			}
+		},
+		template: `
+		<div class="booking-booking-time-scale">
+			<template v-for="hour of hours" :key="hour.value">
+				<div
+					v-if="hour.last"
+					class="booking-booking-time-scale__label"
+				>
+					{{ hour.formatted }}
+				</div>
+				<div
+					v-if="hour.value !== HoursInDay"
+					class="booking-booking-time-scale__row"
+					:class="{ '--off-hours': hour.offHours }"
+				>
+					<div class="booking-booking-time-scale__label">
+						{{ hour.formatted }}
+					</div>
+					<slot name="row" :hour="hour"></slot>
+				</div>
+			</template>
+		</div>
+	`
+	};
+
 	const cellHeight = 50;
 	const cellHeightProperty = '--booking-off-hours-cell-height';
 	const classCollapse = '--booking-booking-collapse';
@@ -1588,26 +1649,13 @@ this.BX.Booking = this.BX.Booking || {};
 	const LeftPanel = {
 		computed: {
 			...ui_vue3_vuex.mapGetters({
-				offHoursHover: 'interface/offHoursHover',
 				offHoursExpanded: 'interface/offHoursExpanded',
 				fromHour: 'interface/fromHour',
 				toHour: 'interface/toHour'
-			}),
-			panelHours() {
-				const timeFormat = main_date.DateTimeFormat.getFormat('SHORT_TIME_FORMAT');
-				const lastHour = this.offHoursExpanded ? 24 : this.toHour;
-				return booking_lib_range.range(0, 24).map(hour => {
-					const timestamp = new Date().setHours(hour, 0) / 1000;
-					return {
-						value: hour,
-						formatted: main_date.DateTimeFormat.format(timeFormat, timestamp),
-						offHours: hour < this.fromHour || hour >= this.toHour,
-						last: hour === lastHour
-					};
-				});
-			}
+			})
 		},
 		components: {
+			TimeScale,
 			OffHours: OffHours$1,
 			QuickFilter
 		},
@@ -1616,24 +1664,15 @@ this.BX.Booking = this.BX.Booking || {};
 			<div class="booking-booking-grid-left-panel">
 				<OffHours/>
 				<OffHours :bottom="true"/>
-				<template v-for="hour of panelHours" :key="hour.value">
-					<div
-						v-if="hour.last"
-						class="booking-booking-grid-left-panel-time-text"
-					>
-						{{ hour.formatted }}
-					</div>
-					<div
-						v-if="hour.value !== 24"
-						class="booking-booking-grid-left-panel-time"
-						:class="{'--off-hours': hour.offHours}"
-					>
-						<div class="booking-booking-grid-left-panel-time-text">
-							{{ hour.formatted }}
-						</div>
+				<TimeScale
+					:fromHour="fromHour"
+					:toHour="toHour"
+					:offHoursExpanded="offHoursExpanded"
+				>
+					<template #row="{ hour }">
 						<QuickFilter :hour="hour.value"/>
-					</div>
-				</template>
+					</template>
+				</TimeScale>
 			</div>
 		</div>
 	`
@@ -1730,9 +1769,10 @@ this.BX.Booking = this.BX.Booking || {};
 					main_core.Dom.style(this.$refs.nowLine, 'display', 'none');
 					return;
 				}
-				const hourOffset = (now.getHours() + now.getMinutes() / 60) * booking_const.Grid.SizeElement.WeekHourWidth;
-				const left = diffDays * booking_const.Grid.SizeElement.WeekCellWidth + hourOffset;
-				const top = booking_const.Grid.SizeElement.WeekDaysPanelHeight + this.scroll;
+				const weekHourWidth = booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.WeekHourWidth);
+				const hourOffset = (now.getHours() + now.getMinutes() / 60) * weekHourWidth * this.zoom;
+				const left = diffDays * booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.WeekCellWidth) * this.zoom + hourOffset;
+				const top = booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.WeekDaysPanelHeight) + this.scroll;
 				main_core.Dom.style(this.$refs.nowLine, 'top', `${top}px`);
 				main_core.Dom.style(this.$refs.nowLine, 'left', `${left}px`);
 				main_core.Dom.style(this.$refs.nowLine, 'display', '');
@@ -2062,6 +2102,11 @@ this.BX.Booking = this.BX.Booking || {};
 		components: {
 			UiBusySlot
 		},
+		inject: {
+			gridContext: {
+				default: null
+			}
+		},
 		props: {
 			busySlot: {
 				type: Object,
@@ -2078,7 +2123,7 @@ this.BX.Booking = this.BX.Booking || {};
 				isFilterMode: 'isFilterMode'
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid(this.gridContext);
 			},
 			enabledOverbookingFeature() {
 				return this.$store.state[booking_const.Model.Interface].enabledFeature.bookingOverbooking;
@@ -2094,9 +2139,9 @@ this.BX.Booking = this.BX.Booking || {};
 			},
 			positionStyle() {
 				return {
-					'--left': this.left + 'px',
-					'--top': this.top + 'px',
-					'--height': this.height + 'px'
+					'--left': `${this.left}px`,
+					'--top': `${this.top}px`,
+					'--height': `${this.height}px`
 				};
 			},
 			isVisible() {
@@ -2139,6 +2184,11 @@ this.BX.Booking = this.BX.Booking || {};
 	 * @property {boolean} boundedToBottom
 	 */
 	const BaseCell = {
+		inject: {
+			gridContext: {
+				default: null
+			}
+		},
 		props: {
 			/** @type {Cell} */
 			cell: {
@@ -2186,13 +2236,16 @@ this.BX.Booking = this.BX.Booking || {};
 				embedItems: `${booking_const.Model.Interface}/embedItems`
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid(this.gridContext);
+			},
+			multiSelectEnabled() {
+				return this.gridContext?.multiSelectEnabled ?? true;
 			},
 			selected() {
-				return this.cell.id in this.selectedPlacementSlots;
+				return this.multiSelectEnabled && this.cell.id in this.selectedPlacementSlots;
 			},
 			hasSelectedCells() {
-				return Object.keys(this.selectedPlacementSlots).length > 0;
+				return this.multiSelectEnabled && Object.keys(this.selectedPlacementSlots).length > 0;
 			},
 			timeFormatted() {
 				const timeFormat = main_date.DateTimeFormat.getFormat('SHORT_TIME_FORMAT');
@@ -2283,7 +2336,7 @@ this.BX.Booking = this.BX.Booking || {};
 				'--selected': selected,
 				'--bounded-to-bottom': cell.boundedToBottom,
 				'--height-is-less-than-40': height < 40,
-				'--small': height <= 12.5,
+				'--small': height <= 20,
 			}]"
 			:style="{
 				'--height': height + 'px',
@@ -2303,7 +2356,7 @@ this.BX.Booking = this.BX.Booking || {};
 					>
 						<span class="booking-booking-grid-cell-time-inner">
 							<input
-								v-if="!draggedDataTransfer.id"
+								v-if="multiSelectEnabled && !draggedDataTransfer.id"
 								class="booking-booking-grid-cell-checkbox"
 								type="checkbox"
 								:checked="selected"
@@ -2432,6 +2485,11 @@ this.BX.Booking = this.BX.Booking || {};
 			BaseCell,
 			UiRestrictionPopup
 		},
+		inject: {
+			gridContext: {
+				default: null
+			}
+		},
 		props: {
 			/** @type {Cell} */
 			cell: {
@@ -2450,11 +2508,22 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
-				overbookingMap: `${booking_const.Model.Bookings}/overbookingMap`,
-				zoom: `${booking_const.Model.Interface}/zoom`
+				overbookingMap: `${booking_const.Model.Bookings}/overbookingMap`
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid(this.gridContext);
+			},
+			isWeekMode() {
+				if (this.gridContext) {
+					return this.gridContext.gridMode === booking_const.Grid.Mode.Week;
+				}
+				return this.$store.getters[`${booking_const.Model.Interface}/isWeekMode`];
+			},
+			zoom() {
+				if (this.gridContext) {
+					return this.gridContext.zoom;
+				}
+				return this.$store.getters[`${booking_const.Model.Interface}/zoom`];
 			},
 			left() {
 				const left = this.grid.calculateLeft(this.cell.resourceId);
@@ -2477,10 +2546,20 @@ this.BX.Booking = this.BX.Booking || {};
 				return this.grid.calculateHeight(fromTs, toTs);
 			},
 			width() {
-				return this.overbookingPositionsInCell.length === 0 ? 280 : 280 / 2;
+				const dayCellWidth = booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.DayCellWidth);
+				return this.overbookingPositionsInCell.length === 0 ? dayCellWidth : dayCellWidth / 2;
 			},
 			isRestricted() {
 				return this.cell.toTs - this.cell.fromTs > booking_lib_drag.MaxInteractionBookingDurationsMs;
+			},
+			isRestrictionPopupVisible() {
+				return this.restrictionPopupEnabled && this.isRestricted && !this.isWeekMode;
+			},
+			restrictionPopupEnabled() {
+				return this.gridContext?.restrictionPopupEnabled ?? true;
+			},
+			isVisible() {
+				return this.left >= 0 && (!this.isRestricted || this.isRestrictionPopupVisible);
 			},
 			popupId() {
 				return `booking-day-restriction-popup-${this.cell.resourceId}-${this.cell.fromTs}`;
@@ -2514,7 +2593,7 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		template: `
 		<div
-			v-if="left >= 0"
+			v-if="isVisible"
 			class="booking-booking-selected-cell"
 			:style="{
 				'--left': left + 'px',
@@ -2525,7 +2604,7 @@ this.BX.Booking = this.BX.Booking || {};
 			@mouseleave="$store.dispatch('interface/setHoveredPlacementSlot', null)"
 		>
 			<UiRestrictionPopup
-				v-if="isRestricted"
+				v-if="isRestrictionPopupVisible"
 				:message="loc('BOOKING_BOOKING_DAY_CELL_RESTRICTION')"
 				:popupId="popupId"
 			/>
@@ -2552,13 +2631,13 @@ this.BX.Booking = this.BX.Booking || {};
 				resourcesIds: `${booking_const.Model.Interface}/resourcesIds`
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid();
 			},
 			top() {
 				return this.grid.calculateTop(this.fromTs);
 			},
 			width() {
-				return this.resourcesIds.length * 280;
+				return this.resourcesIds.length * booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.DayCellWidth);
 			},
 			fromTs() {
 				return new Date(this.selectedDateTs).setHours(this.hour);
@@ -3781,6 +3860,11 @@ this.BX.Booking = this.BX.Booking || {};
 			TimeSelector: booking_component_timeSelector.TimeSelector,
 			UiButton: booking_component_button.Button
 		},
+		inject: {
+			autoHideContext: {
+				default: null
+			}
+		},
 		props: {
 			bookingId: {
 				type: [Number, String],
@@ -3812,7 +3896,9 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
-				selectedDateTs: `${booking_const.Model.Interface}/selectedDateTs`
+				selectedDateTs: `${booking_const.Model.Interface}/selectedDateTs`,
+				getBookingById: `${booking_const.Model.Bookings}/getById`,
+				overbookingMap: `${booking_const.Model.Bookings}/overbookingMap`
 			}),
 			popupId() {
 				return `booking-change-time-popup-${this.bookingId}-${this.resourceId}`;
@@ -3861,10 +3947,7 @@ this.BX.Booking = this.BX.Booking || {};
 				return this.$store.getters[`${booking_const.Model.Bookings}/getByDateAndResources`](this.selectedDateTs, this.booking.resourcesIds);
 			},
 			booking() {
-				return this.$store.getters['bookings/getById'](this.bookingId);
-			},
-			overbookingMap() {
-				return this.$store.getters[`${booking_const.Model.Bookings}/overbookingMap`];
+				return this.getBookingById(this.bookingId);
 			}
 		},
 		watch: {
@@ -3882,17 +3965,30 @@ this.BX.Booking = this.BX.Booking || {};
 			}
 		},
 		created() {
+			this.unfreezeAutoHide = null;
 			this.fromTs = this.booking.dateFromTs;
 			this.toTs = this.booking.dateToTs;
 			this.duration = this.toTs - this.fromTs;
 		},
 		mounted() {
+			this.freezeParentAutoHide();
 			main_core.Event.bind(document, 'scroll', this.adjustPosition, true);
 		},
 		beforeUnmount() {
+			this.unfreezeParentAutoHide();
 			main_core.Event.unbind(document, 'scroll', this.adjustPosition, true);
 		},
 		methods: {
+			freezeParentAutoHide() {
+				if (this.unfreezeAutoHide) {
+					return;
+				}
+				this.unfreezeAutoHide = this.autoHideContext?.freeze() ?? null;
+			},
+			unfreezeParentAutoHide() {
+				this.unfreezeAutoHide?.();
+				this.unfreezeAutoHide = null;
+			},
 			adjustPosition() {
 				this.$refs.popup.adjustPosition();
 				this.$refs.timeFrom.adjustMenuPosition();
@@ -4185,6 +4281,11 @@ this.BX.Booking = this.BX.Booking || {};
 			DotCounter,
 			FullCounter
 		},
+		inject: {
+			gridContext: {
+				default: null
+			}
+		},
 		props: {
 			bookingId: {
 				type: [Number, String],
@@ -4196,10 +4297,12 @@ this.BX.Booking = this.BX.Booking || {};
 			}
 		},
 		computed: {
-			...ui_vue3_vuex.mapGetters({
-				isWeekMode: `${booking_const.Model.Interface}/isWeekMode`,
-				notificationTypes: `${booking_const.Model.Dictionary}/getNotifications`
-			}),
+			isWeekMode() {
+				if (this.gridContext) {
+					return this.gridContext.gridMode === booking_const.Grid.Mode.Week;
+				}
+				return this.$store.getters[`${booking_const.Model.Interface}/isWeekMode`];
+			},
 			booking() {
 				return this.$store.getters[`${booking_const.Model.Bookings}/getById`](this.bookingId);
 			},
@@ -4207,13 +4310,7 @@ this.BX.Booking = this.BX.Booking || {};
 				if (this.showCounter || this.isExpiredBooking || this.hasVisitStatus || this.isNotVisited) {
 					return false;
 				}
-				const notificationTypes = Object.fromEntries(Object.entries(this.notificationTypes).map(([type, {
-					value
-				}]) => [type, value]));
-				const confirmationSent = this.booking.messages?.some(({
-					notificationType
-				}) => notificationType === notificationTypes.Confirmation);
-				return !this.booking.isConfirmed && confirmationSent;
+				return !this.booking.isConfirmed && this.booking.isConfirmationSent;
 			},
 			showConfirmed() {
 				if (this.showCounter || this.isExpiredBooking || this.isNotVisited) {
@@ -4398,7 +4495,7 @@ this.BX.Booking = this.BX.Booking || {};
 				overbookingMap: `${booking_const.Model.Bookings}/overbookingMap`
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid();
 			},
 			featureOverbookingEnabled() {
 				return this.$store.state[booking_const.Model.Interface].enabledFeature.bookingOverbooking;
@@ -4690,17 +4787,19 @@ this.BX.Booking = this.BX.Booking || {};
 		computed: {
 			...ui_vue3_vuex.mapGetters({
 				isBookingCreatedFromEmbed: `${booking_const.Model.Interface}/isBookingCreatedFromEmbed`,
-				editingBookingId: `${booking_const.Model.Interface}/editingBookingId`,
-				isEditingBookingMode: `${booking_const.Model.Interface}/isEditingBookingMode`,
-				offHoursExpanded: `${booking_const.Model.Interface}/offHoursExpanded`,
+				selectedDateTs: `${booking_const.Model.Interface}/selectedDateTs`,
 				fromHour: `${booking_const.Model.Interface}/fromHour`,
 				toHour: `${booking_const.Model.Interface}/toHour`,
-				selectedDateTs: `${booking_const.Model.Interface}/selectedDateTs`,
+				editingBookingId: `${booking_const.Model.Interface}/editingBookingId`,
+				isEditingBookingMode: `${booking_const.Model.Interface}/isEditingBookingMode`,
 				getResourceById: `${booking_const.Model.Resources}/getById`,
 				isDeletingResourceFilterMode: `${booking_const.Model.Filter}/isDeletingResourceFilterMode`,
 				deletingResource: `${booking_const.Model.Filter}/deletingResource`,
 				isMenuOpenedForBooking: `${booking_const.Model.Interface}/isMenuOpenedForBooking`
 			}),
+			offHoursExpanded() {
+				return this.gridContext?.offHoursExpanded ?? this.$store.getters[`${booking_const.Model.Interface}/offHoursExpanded`];
+			},
 			isReal() {
 				return booking_lib_isRealId.isRealId(this.bookingId);
 			},
@@ -5109,11 +5208,11 @@ this.BX.Booking = this.BX.Booking || {};
 			},
 			countWidth(overlappingBookings) {
 				const count = overlappingBookings.length > 0 ? overlappingBookings.length : 1;
-				return booking_const.Grid.SizeElement.DayCellWidth / count;
+				return booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.DayCellWidth) / count;
 			},
 			countHeight(overlappingBookings) {
 				const count = overlappingBookings.length > 0 ? overlappingBookings.length : 1;
-				return booking_const.Grid.SizeElement.WeekCellHeight / count;
+				return booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.WeekCellHeight) / count;
 			},
 			countSideOffset(size) {
 				if (this.isShifted) {
@@ -5197,6 +5296,11 @@ this.BX.Booking = this.BX.Booking || {};
 			BookingPreviewPopup
 		},
 		mixins: [visibilityMixin, dropHandlerMixin, lockedAnimationMixin, overbookingLayoutMixin, bookingStatesMixin],
+		inject: {
+			gridContext: {
+				default: null
+			}
+		},
 		props: {
 			bookingId: {
 				type: [Number, String],
@@ -5227,16 +5331,30 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
+				selectedFirstDayPeriodTs: `${booking_const.Model.Interface}/selectedFirstDayPeriodTs`,
 				getBookingById: `${booking_const.Model.Bookings}/getById`,
 				deletingBookingsMap: `${booking_const.Model.Interface}/deletingBookings`,
 				animationPause: `${booking_const.Model.Interface}/animationPause`,
-				zoom: `${booking_const.Model.Interface}/zoom`,
 				scroll: `${booking_const.Model.Interface}/scroll`,
-				resourcesIds: `${booking_const.Model.Interface}/resourcesIds`,
-				isWeekMode: `${booking_const.Model.Interface}/isWeekMode`
+				resourcesIds: `${booking_const.Model.Interface}/resourcesIds`
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid(this.gridContext);
+			},
+			zoom() {
+				if (this.gridContext) {
+					return this.gridContext.zoom;
+				}
+				return this.$store.getters[`${booking_const.Model.Interface}/zoom`];
+			},
+			isWeekMode() {
+				if (this.gridContext) {
+					return this.gridContext.gridMode === booking_const.Grid.Mode.Week;
+				}
+				return this.$store.getters[`${booking_const.Model.Interface}/isWeekMode`];
+			},
+			resizeEnabled() {
+				return this.gridContext?.resizeEnabled ?? true;
 			},
 			booking() {
 				return this.getBookingById(this.bookingId);
@@ -5279,18 +5397,32 @@ this.BX.Booking = this.BX.Booking || {};
 			dataAttributes() {
 				return {
 					...this.cardDataService.buildDataAttributes('booking-booking-card-container'),
-					'data-resource-id': this.resourceId
+					'data-booking-id': this.bookingId,
+					'data-resource-id': this.resourceId,
+					'data-from': this.dateFromTs,
+					'data-to': this.dateToTs
 				};
 			},
 			bookingDurationMs() {
 				return this.booking.dateToTs - this.booking.dateFromTs;
 			},
+			visiblePeriod() {
+				if (!this.gridContext) {
+					const visiblePeriod = booking_lib_datePeriod.DatePeriod.createByCurrentGridMode();
+					return {
+						fromTs: visiblePeriod.fromTs * 1000,
+						toTs: visiblePeriod.toTs * 1000
+					};
+				}
+				const fromTs = this.isWeekMode ? this.selectedFirstDayPeriodTs : this.selectedDateTs;
+				const durationMs = this.isWeekMode ? booking_const.Grid.Duration.Week : booking_const.Grid.Duration.Day;
+				return {
+					fromTs,
+					toTs: fromTs + durationMs
+				};
+			},
 			visibleBookingDurationMs() {
-				const visiblePeriod = booking_lib_datePeriod.DatePeriod.createByCurrentGridMode();
-				return booking_lib_booking.bookingService.getVisibleDuration(this.booking, {
-					fromTs: visiblePeriod.fromTs * 1000,
-					toTs: visiblePeriod.toTs * 1000
-				});
+				return booking_lib_booking.bookingService.getVisibleDuration(this.booking, this.visiblePeriod);
 			},
 			isWeekGridDetailed() {
 				return this.visibleBookingDurationMs > MinDetailedBookingDurationMs;
@@ -5324,7 +5456,8 @@ this.BX.Booking = this.BX.Booking || {};
 					'--not-real': !this.isReal,
 					'--zoom-is-less-than-08': this.zoom < 0.8,
 					'--compact-mode': this.realHeight < 40 || this.zoom < 0.8,
-					'--small': this.realHeight <= 15,
+					'--small': this.realHeight > 15 && this.realHeight <= 20,
+					'--extra-small': this.realHeight <= 15,
 					'--long': this.realHeight >= 65,
 					'--disabled': this.disabled,
 					'--confirmed': this.booking.isConfirmed && !this.isNotVisited,
@@ -5347,7 +5480,7 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		mounted() {
 			setTimeout(() => {
-				if (!this.isReal && booking_lib_mousePosition.mousePosition.isMousePressed()) {
+				if (!this.isReal && this.resizeEnabled && this.$refs.resize && booking_lib_mousePosition.mousePosition.isMousePressed()) {
 					void this.$refs.resize.startResize();
 				}
 			}, 300);
@@ -5431,7 +5564,10 @@ this.BX.Booking = this.BX.Booking || {};
 				/>
 			</template>
 			<template #add-client-button>
-				<BookingAddClient :cardDataService :expired="isExpiredBooking"/>
+				<BookingAddClient
+					:cardDataService
+					:expired="isExpiredBooking"
+				/>
 			</template>
 			<template #actions>
 				<Actions
@@ -5440,7 +5576,7 @@ this.BX.Booking = this.BX.Booking || {};
 					:actionsPopupOptions
 				/>
 			</template>
-			<template #resize v-if="!isWeekMode">
+			<template #resize v-if="!isWeekMode && resizeEnabled">
 				<Resize
 					v-if="!disabled"
 					:bookingId="bookingId"
@@ -5518,10 +5654,11 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
-				selectedDateTs: `${booking_const.Model.Interface}/selectedDateTs`
+				selectedDateTs: `${booking_const.Model.Interface}/selectedDateTs`,
+				isWeekMode: `${booking_const.Model.Interface}/isWeekMode`
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid();
 			},
 			resource() {
 				return this.$store.getters[`${booking_const.Model.Resources}/getById`](this.resourceId);
@@ -5562,7 +5699,7 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		template: `
 		<div
-			v-if="isRestricted && left >= 0"
+			v-if="!isWeekMode && isRestricted && left >= 0"
 			class="booking-booking-create-restriction-overlay"
 			:style="{
 				'--left': left + 'px',
@@ -5601,6 +5738,11 @@ this.BX.Booking = this.BX.Booking || {};
 			BookingDay,
 			CreateRestrictionOverlay
 		},
+		inject: {
+			gridContext: {
+				default: null
+			}
+		},
 		data() {
 			return {
 				nowTs: Date.now()
@@ -5611,9 +5753,8 @@ this.BX.Booking = this.BX.Booking || {};
 				overbookingMap: 'overbookingMap'
 			}),
 			...mapInterfaceGetters$4({
-				resourcesIds: 'resourcesIds',
-				selectedDateTs: 'selectedDateTs',
 				selectedPlacementSlots: 'selectedPlacementSlots',
+				selectedDateTs: 'selectedDateTs',
 				hoveredPlacementSlot: 'hoveredPlacementSlot',
 				busySlots: 'busySlots',
 				isFeatureEnabled: 'isFeatureEnabled',
@@ -5674,11 +5815,26 @@ this.BX.Booking = this.BX.Booking || {};
 				const cells = [...Object.values(this.selectedPlacementSlots), this.hoveredPlacementSlot];
 				const dateFromTs = this.selectedDateTs;
 				const dateToTs = new Date(dateFromTs).setDate(new Date(dateFromTs).getDate() + 1);
-				return cells.filter(cell => cell && cell.toTs > dateFromTs && dateToTs > cell.fromTs);
+				return cells.filter(cell => {
+					return cell && this.resourcesIds.includes(cell.resourceId) && cell.toTs > dateFromTs && dateToTs > cell.fromTs;
+				});
+			},
+			visibleBusySlots() {
+				const dateFromTs = this.selectedDateTs;
+				const dateToTs = new Date(dateFromTs).setDate(new Date(dateFromTs).getDate() + 1);
+				return this.busySlots.filter(busySlot => {
+					return this.resourcesIds.includes(busySlot.resourceId) && busySlot.toTs > dateFromTs && dateToTs > busySlot.fromTs;
+				});
 			},
 			quickFilterHours() {
+				if (!this.quickFilterEnabled) {
+					return [];
+				}
 				const activeHours = new Set(Object.values(this.quickFilter.active));
 				return Object.values(this.quickFilter.hovered).filter(hour => !activeHours.has(hour));
+			},
+			quickFilterEnabled() {
+				return this.gridContext?.quickFilterEnabled ?? true;
 			},
 			resourceBookings() {
 				return splitBookingsByResourceId(this.bookings);
@@ -5696,6 +5852,12 @@ this.BX.Booking = this.BX.Booking || {};
 				return this.bookings.find(({
 					id
 				}) => id === this.draggedBookingId) || null;
+			},
+			resourcesIds() {
+				if (this.gridContext) {
+					return this.gridContext.resourcesIds;
+				}
+				return this.$store.getters[`${booking_const.Model.Interface}/resourcesIds`];
 			}
 		},
 		watch: {
@@ -5733,7 +5895,7 @@ this.BX.Booking = this.BX.Booking || {};
 			}"
 		>
 			<div class="booking-booking-bookings__busy-slots">
-				<template v-for="busySlot of busySlots" :key="busySlot.id">
+				<template v-for="busySlot of visibleBusySlots" :key="busySlot.id">
 					<BusySlot
 						:busySlot="busySlot"
 					/>
@@ -5892,7 +6054,7 @@ this.BX.Booking = this.BX.Booking || {};
 					return;
 				}
 				this.halfOffset = 0;
-				const clientY = event.clientY - window.scrollY;
+				const clientY = event.clientY;
 				const rect = this.$el.getBoundingClientRect();
 				const bottomHalf = clientY > (rect.top + rect.top + rect.height) / 2;
 				const canSubtractHalfHour = this.fromTs >= this.freeSpace.fromTs;
@@ -5982,15 +6144,13 @@ this.BX.Booking = this.BX.Booking || {};
 			}
 		},
 		template: `
-		<div class="booking-booking-grid-padding">
-			<div
-				class="booking-booking-column-off-hours"
-				:class="{'--bottom': bottom, '--hover': offHoursHover}"
-				@click="animateOffHours({ keepScroll: bottom })"
-				@mouseenter="$store.dispatch('interface/setOffHoursHover', true)"
-				@mouseleave="$store.dispatch('interface/setOffHoursHover', false)"
-			></div>
-		</div>
+		<div
+			class="booking-booking-column-off-hours"
+			:class="{'--bottom': bottom, '--hover': offHoursHover}"
+			@click="animateOffHours({ keepScroll: bottom })"
+			@mouseenter="$store.dispatch('interface/setOffHoursHover', true)"
+			@mouseleave="$store.dispatch('interface/setOffHoursHover', false)"
+		></div>
 	`
 	};
 
@@ -6003,6 +6163,11 @@ this.BX.Booking = this.BX.Booking || {};
 		components: {
 			DayGridCell,
 			OffHours
+		},
+		inject: {
+			gridContext: {
+				default: null
+			}
 		},
 		props: {
 			resourceId: {
@@ -6017,18 +6182,24 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		computed: {
 			...mapInterfaceGetters$3({
-				resourcesIds: 'resourcesIds',
 				zoom: 'zoom',
 				scroll: 'scroll',
-				selectedDateTs: 'selectedDateTs',
-				offHoursHover: 'offHoursHover',
-				offHoursExpanded: 'offHoursExpanded',
+				offset: 'offset',
 				fromHour: 'fromHour',
 				toHour: 'toHour',
-				offset: 'offset'
+				selectedDateTs: 'selectedDateTs'
 			}),
 			resource() {
 				return this.$store.getters['resources/getById'](this.resourceId);
+			},
+			resourcesIds() {
+				if (this.gridContext) {
+					return this.gridContext.resourcesIds;
+				}
+				return this.$store.getters[`${booking_const.Model.Interface}/resourcesIds`];
+			},
+			isOffHoursControlsEnabled() {
+				return this.gridContext?.offHoursControlsEnabled ?? true;
 			},
 			fromMinutes() {
 				return this.fromHour * 60;
@@ -6102,7 +6273,9 @@ this.BX.Booking = this.BX.Booking || {};
 			:data-id="resourceId"
 		>
 			<template v-if="visible">
-				<OffHours/>
+				<div class="booking-booking-grid-padding">
+					<OffHours v-if="isOffHoursControlsEnabled"/>
+				</div>
 				<div class="booking-booking-grid-off-hours-cells">
 					<DayGridCell v-for="cell of offHoursTopCells" :key="cell.id" :cell="cell"/>
 				</div>
@@ -6110,7 +6283,9 @@ this.BX.Booking = this.BX.Booking || {};
 				<div class="booking-booking-grid-off-hours-cells --bottom">
 					<DayGridCell v-for="cell of offHoursBottomCells" :key="cell.id" :cell="cell"/>
 				</div>
-				<OffHours :bottom="true"/>
+				<div class="booking-booking-grid-padding">
+					<OffHours v-if="isOffHoursControlsEnabled" :bottom="true"/>
+				</div>
 			</template>
 		</div>
 	`
@@ -6399,18 +6574,18 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
-				resourcesIds: `${booking_const.Model.Interface}/resourcesIds`,
 				scroll: `${booking_const.Model.Interface}/scroll`,
 				editingBookingId: `${booking_const.Model.Interface}/editingBookingId`,
 				editingWaitListItemId: `${booking_const.Model.Interface}/editingWaitListItemId`,
 				isFeatureEnabled: `${booking_const.Model.Interface}/isFeatureEnabled`,
 				isLoaded: `${booking_const.Model.Interface}/isLoaded`,
 				selectedDateTs: `${booking_const.Model.Interface}/selectedDateTs`,
+				resourcesIds: `${booking_const.Model.Interface}/resourcesIds`,
 				filteredBookingsIds: `${booking_const.Model.Filter}/filteredBookingsIds`,
 				isFilterMode: `${booking_const.Model.Filter}/isFilterMode`
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid();
 			},
 			editingBooking() {
 				return this.$store.getters['bookings/getById'](this.editingBookingId) ?? null;
@@ -6741,10 +6916,217 @@ this.BX.Booking = this.BX.Booking || {};
 	`
 	};
 
-	const MinVisibleBookingDurationMs = booking_lib_duration.Duration.getUnitDurations().H / 2;
+	const {
+		H: HourDuration,
+		i: MinuteDuration
+	} = booking_lib_duration.Duration.getUnitDurations();
+	const MinutesInHour = HourDuration / MinuteDuration;
+	const DayColumnPopupGridPaddingTop = 7;
+
+	// @vue/component
+	const DayColumnPopup = {
+		name: 'DayColumnPopup',
+		components: {
+			StickyPopup: booking_component_popup.StickyPopup,
+			Bookings: Bookings$1,
+			Column,
+			TimeScale
+		},
+		provide() {
+			return {
+				gridContext: this.dayGridContext,
+				autoHideContext: {
+					freeze: () => this.freezePopupAutoHide()
+				}
+			};
+		},
+		props: {
+			bindElement: {
+				type: HTMLElement,
+				required: true
+			},
+			dateTs: {
+				type: Number,
+				required: true
+			},
+			resourceId: {
+				type: Number,
+				required: true
+			}
+		},
+		emits: ['close'],
+		setup() {
+			return {
+				DayColumnPopupGridPaddingTop
+			};
+		},
+		data() {
+			return {
+				autoHideFreezeCount: 0
+			};
+		},
+		computed: {
+			...ui_vue3_vuex.mapGetters({
+				offset: `${booking_const.Model.Interface}/offset`,
+				fromHour: `${booking_const.Model.Interface}/fromHour`,
+				toHour: `${booking_const.Model.Interface}/toHour`,
+				timezone: `${booking_const.Model.Interface}/timezone`
+			}),
+			dayGridContext() {
+				return {
+					gridMode: booking_const.Grid.Mode.Day,
+					resourcesIds: [this.resourceId],
+					zoom: 1,
+					offHoursExpanded: true,
+					multiSelectEnabled: false,
+					resizeEnabled: false,
+					restrictionPopupEnabled: false,
+					quickFilterEnabled: false,
+					offHoursControlsEnabled: false
+				};
+			},
+			popupId() {
+				return `booking-week-day-column-popup-${this.resourceId}-${this.dateTs}`;
+			},
+			headerDate() {
+				return main_date.DateTimeFormat.format('j F Y', (this.dateTs + this.offset) / 1000);
+			},
+			resource() {
+				return this.$store.getters[`${booking_const.Model.Resources}/getById`](this.resourceId) ?? null;
+			},
+			resourceName() {
+				return this.resource?.name ?? '';
+			},
+			weekDay() {
+				return booking_const.DateFormat.WeekDays[new Date(this.dateTs + this.offset).getDay()];
+			},
+			workingSlotRanges() {
+				return booking_lib_slotRanges.SlotRanges.applyTimezone(this.resource?.slotRanges ?? [], this.dateTs, this.timezone).filter(slotRange => slotRange.weekDays.includes(this.weekDay));
+			},
+			firstWorkingMinutes() {
+				if (this.workingSlotRanges.length === 0) {
+					return 0;
+				}
+				const firstWorkingMinutes = Math.min(...this.workingSlotRanges.map(slotRange => slotRange.from));
+				return Math.max(0, firstWorkingMinutes);
+			},
+			config() {
+				return {
+					className: 'booking-booking-day-column-popup',
+					bindElement: this.bindElement,
+					offsetLeft: this.bindElement.offsetWidth + 6,
+					offsetTop: -56,
+					animation: 'fading-slide'
+				};
+			}
+		},
+		mounted() {
+			this.scrollToFirstWorkingTime();
+		},
+		methods: {
+			closePopup() {
+				this.$emit('close');
+			},
+			scrollToFirstWorkingTime() {
+				void this.$nextTick(() => {
+					if (!this.$refs.grid) {
+						return;
+					}
+					this.$refs.grid.scrollTop = this.getScrollTopByMinutes(this.firstWorkingMinutes);
+				});
+			},
+			getScrollTopByMinutes(minutes) {
+				if (minutes <= 0) {
+					return 0;
+				}
+				const hourHeight = booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.DayHourHeight);
+				const scrollTop = minutes / MinutesInHour * hourHeight + DayColumnPopupGridPaddingTop - hourHeight / 2;
+				return Math.max(0, scrollTop);
+			},
+			freezePopupAutoHide() {
+				let unfrozen = false;
+				if (this.autoHideFreezeCount === 0) {
+					this.$refs.popup?.freeze();
+				}
+				this.autoHideFreezeCount++;
+				return () => {
+					if (unfrozen) {
+						return;
+					}
+					unfrozen = true;
+					if (this.autoHideFreezeCount === 0) {
+						return;
+					}
+					this.autoHideFreezeCount--;
+					if (this.autoHideFreezeCount === 0) {
+						this.$refs.popup?.unfreeze();
+					}
+				};
+			}
+		},
+		template: `
+		<StickyPopup
+			:id="popupId"
+			:config="config"
+			ref="popup"
+			@close="closePopup"
+		>
+			<div
+				class="booking-booking-day-column-popup__content booking-booking__base-component --ui-context-content-light --day-mode"
+			>
+				<div class="booking-booking-day-column-popup__header">
+					<span
+						v-if="resourceName"
+						class="booking-booking-day-column-popup__resource-name"
+						:title="resourceName"
+					>
+						{{ resourceName }},
+					</span>
+					<span class="booking-booking-day-column-popup__date">{{ headerDate }}</span>
+					<div
+						class="ui-icon-set --cross-45"
+						data-element="booking-day-column-popup-close"
+						@click="closePopup"
+					></div>
+				</div>
+				<div
+					class="booking-booking-day-column-popup__grid booking-vertical-scroll-bar"
+					ref="grid"
+				>
+					<div
+						class="booking-booking-day-column-popup__grid-inner"
+						:style="{
+							'--from-hour': fromHour,
+							'--to-hour': toHour,
+							'--booking-day-column-popup-grid-padding-top': DayColumnPopupGridPaddingTop + 'px',
+						}"
+					>
+						<div class="booking-booking-day-column-popup__time-scale">
+							<TimeScale
+								:fromHour="fromHour"
+								:toHour="toHour"
+								:offHoursExpanded="dayGridContext.offHoursExpanded"
+							/>
+						</div>
+						<div class="booking-booking-day-column-popup__column">
+							<Bookings/>
+							<Column :resourceId="resourceId"/>
+						</div>
+					</div>
+				</div>
+			</div>
+		</StickyPopup>
+	`
+	};
+
+	const MinAvailableZoom = 1;
+	const InsufficientZoomMinVisibleDurationMs = booking_lib_duration.Duration.getUnitDurations().H / 2;
+	const InsufficientZoomThreshold = 2;
 	const MinCreatedBookingDurationMs = booking_lib_duration.Duration.getUnitDurations().H * 12;
 	const MinCellStatsSlotSizeMinutes = MinCreatedBookingDurationMs / booking_lib_duration.Duration.getUnitDurations().i;
 	const MaxDurationMsCompactCell = 18 * booking_lib_duration.Duration.getUnitDurations().H;
+	const MaxOverflowPx = 35;
+	const MinSlotWidthPx = 78;
 
 	class WeekCellService {
 		isCreationAvailable({
@@ -6754,13 +7136,14 @@ this.BX.Booking = this.BX.Booking || {};
 			if (!resource) {
 				return false;
 			}
-			return !this.#hasSmallSlotSize(resource);
+			const slotSize = resource.slotRanges[0]?.slotSize ?? 60;
+			return this.isCreationAvailableForSlotSize(slotSize);
+		}
+		isCreationAvailableForSlotSize(slotSize) {
+			return slotSize >= MinCellStatsSlotSizeMinutes;
 		}
 		#getResourceById(resourceId) {
 			return this.#store.getters[`${booking_const.Model.Resources}/getById`](resourceId) || null;
-		}
-		#hasSmallSlotSize(resource) {
-			return (resource.slotRanges[0]?.slotSize ?? 60) < MinCellStatsSlotSizeMinutes;
 		}
 		get #store() {
 			return booking_core.Core.getStore();
@@ -6885,6 +7268,7 @@ this.BX.Booking = this.BX.Booking || {};
 				required: true
 			}
 		},
+		emits: ['openDayColumnPopup'],
 		setup() {
 			return {
 				ButtonColor: ui_vue3_components_button.ButtonColor,
@@ -6905,19 +7289,29 @@ this.BX.Booking = this.BX.Booking || {};
 			}
 		},
 		methods: {
-			goToDay(ts) {
-				void this.$store.dispatch(`${booking_const.Model.Interface}/goToDay`, ts + this.offset);
+			openDayColumnPopup() {
+				this.$emit('openDayColumnPopup', {
+					dateTs: this.cell.fromTs + this.offset,
+					resourceId: this.cell.resourceId
+				});
 			}
 		},
 		template: `
-		<div class="booking-booking__week-cell-stats-overlay">
+		<div
+			class="booking-booking__week-cell-stats-overlay"
+			data-element="booking-week-cell-stats-overlay"
+		>
 			<div class="booking-booking__week-cell-stats-overlay__content">
 				<div class="booking-booking__week-cell-stats-overlay__rows">
 					<div class="booking-booking__week-cell-stats-overlay__row">
 						<span class="booking-booking__week-cell-stats-overlay__row_label">
 							{{ loc('BOOKING_BOOKING_WEEK_STATS_CELL_BUSY') }}
 						</span>
-						<div class="booking-booking__week-cell-stats-overlay__row_counter">
+						<div
+							class="booking-booking__week-cell-stats-overlay__row_counter"
+							data-element="booking-week-cell-stats-overlay-busy-counter"
+							:data-value="busyCount"
+						>
 							<UiCounter
 								:value="busyCount"
 								:maxValue="999"
@@ -6930,7 +7324,11 @@ this.BX.Booking = this.BX.Booking || {};
 						<span class="booking-booking__week-cell-stats-overlay__row_label">
 							{{ loc('BOOKING_BOOKING_WEEK_STATS_CELL_FREE') }}
 						</span>
-						<div class="booking-booking__week-cell-stats-overlay__row_counter">
+						<div
+							class="booking-booking__week-cell-stats-overlay__row_counter"
+							data-element="booking-week-cell-stats-overlay-free-counter"
+							:data-value="freeCount"
+						>
 							<UiCounter
 								:value="freeCount"
 								:maxValue="999"
@@ -6943,10 +7341,11 @@ this.BX.Booking = this.BX.Booking || {};
 				<div class="booking-booking__week-cell-stats-overlay__button-container">
 					<UiButton
 						class="booking-booking__week-cell-stats-overlay__button-container_button"
+						:dataset="{ element: 'booking-week-cell-stats-overlay-create-button' }"
 						:text="loc('BOOKING_BOOKING_SELECT')"
 						:size="ButtonSize.EXTRA_EXTRA_SMALL"
 						:color="ButtonColor.PRIMARY"
-						@click="goToDay(cell.fromTs)"
+						@click="openDayColumnPopup"
 					/>
 				</div>
 			</div>
@@ -6970,6 +7369,7 @@ this.BX.Booking = this.BX.Booking || {};
 				required: true
 			}
 		},
+		emits: ['openDayColumnPopup'],
 		data() {
 			return {
 				hoveredHour: 0,
@@ -6982,6 +7382,7 @@ this.BX.Booking = this.BX.Booking || {};
 				hoveredPlacementSlot: `${booking_const.Model.Interface}/hoveredPlacementSlot`,
 				isHoveredPlacementSlotFixed: `${booking_const.Model.Interface}/isHoveredPlacementSlotFixed`,
 				offset: `${booking_const.Model.Interface}/offset`,
+				zoom: `${booking_const.Model.Interface}/zoom`,
 				isFilterMode: `${booking_const.Model.Filter}/isFilterMode`,
 				isEditingBookingMode: `${booking_const.Model.Interface}/isEditingBookingMode`,
 				resizedBookingId: `${booking_const.Model.Interface}/resizedBookingId`,
@@ -7019,9 +7420,7 @@ this.BX.Booking = this.BX.Booking || {};
 				return !(this.isFilterMode || this.resizedBookingId || this.isEditingBookingMode && !this.draggedDataTransfer.id);
 			},
 			isCreationAvailable() {
-				return weekCellService.isCreationAvailable({
-					resourceId: this.resourceId
-				});
+				return weekCellService.isCreationAvailableForSlotSize(this.slotSize);
 			},
 			slotSize() {
 				return this.resource?.slotRanges?.[0]?.slotSize ?? 60;
@@ -7104,6 +7503,12 @@ this.BX.Booking = this.BX.Booking || {};
 			clearTimeout(this.cellStatsTimeoutId);
 		},
 		methods: {
+			openDayColumnPopup(params) {
+				this.$emit('openDayColumnPopup', {
+					...params,
+					bindElement: this.$refs.cellContainer
+				});
+			},
 			syncHoveredCell() {
 				if (this.isBookingDragged) {
 					return;
@@ -7196,7 +7601,7 @@ this.BX.Booking = this.BX.Booking || {};
 			getHourFromMouseEvent(event) {
 				const rect = this.$el.getBoundingClientRect();
 				const offsetX = event.clientX - rect.left;
-				const hour = Math.floor(offsetX / booking_const.Grid.SizeElement.WeekHourWidth);
+				const hour = Math.floor(offsetX / (booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.WeekHourWidth) * this.zoom));
 				return Math.max(0, Math.min(23, hour));
 			},
 			isMouseInCell(event) {
@@ -7273,7 +7678,11 @@ this.BX.Booking = this.BX.Booking || {};
 		},
 		template: `
 		<div
+			ref="cellContainer"
 			class="booking-booking__booking__week-grid_row-cell"
+			data-element="booking-week-grid-day-cell"
+			:data-resource-id="resourceId"
+			:data-date="dayStartTs"
 			@mouseenter="onMouseEnter"
 			@mouseleave="onMouseLeave"
 			@mouseup.capture="onMouseUp"
@@ -7281,6 +7690,7 @@ this.BX.Booking = this.BX.Booking || {};
 			<CellStatsOverlay
 				v-if="needShowStatsOverlay"
 				:cell
+				@openDayColumnPopup="openDayColumnPopup"
 			/>
 		</div>
 	`
@@ -7302,6 +7712,7 @@ this.BX.Booking = this.BX.Booking || {};
 				required: true
 			}
 		},
+		emits: ['openDayColumnPopup'],
 		computed: {
 			...mapInterfaceGetters$2({
 				selectedFirstDayPeriodTs: 'selectedFirstDayPeriodTs',
@@ -7324,15 +7735,21 @@ this.BX.Booking = this.BX.Booking || {};
 				return weekData;
 			}
 		},
+		methods: {
+			openDayColumnPopup(params) {
+				this.$emit('openDayColumnPopup', params);
+			}
+		},
 		template: `
 		<div
 			class="booking-booking__booking__week-grid_row"
 			:data-id="resourceId"
 		>
-			<template v-for="day of week" key="day.id">
+			<template v-for="day of week" :key="day.id">
 				<WeekGridCell
 					:resourceId
 					:dayStartTs="day.dayStartTs"
+					@openDayColumnPopup="openDayColumnPopup"
 				/>
 			</template>
 		</div>
@@ -7372,7 +7789,7 @@ this.BX.Booking = this.BX.Booking || {};
 				isFilterMode: 'isFilterMode'
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid();
 			},
 			enabledOverbookingFeature() {
 				return this.$store.state[booking_const.Model.Interface].enabledFeature.bookingOverbooking;
@@ -7493,10 +7910,11 @@ this.BX.Booking = this.BX.Booking || {};
 				isHoveredPlacementSlotFixed: `${booking_const.Model.Interface}/isHoveredPlacementSlotFixed`,
 				hoveredPlacementSlot: `${booking_const.Model.Interface}/hoveredPlacementSlot`,
 				selectedPlacementSlots: `${booking_const.Model.Interface}/selectedPlacementSlots`,
+				zoom: `${booking_const.Model.Interface}/zoom`,
 				overbookingMap: `${booking_const.Model.Bookings}/overbookingMap`
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid();
 			},
 			dayIndex() {
 				return this.grid.getDayIndex(this.cell.fromTs);
@@ -7524,7 +7942,10 @@ this.BX.Booking = this.BX.Booking || {};
 				return baseTop;
 			},
 			width() {
-				return this.grid.calculateWidth(this.cell.fromTs, this.cell.toTs);
+				const slotWidthPx = this.grid.calculateWidth(this.cell.fromTs, this.cell.toTs);
+				const gridWidthPx = booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.WeekCellWidth) * booking_const.Grid.Duration.Week * this.zoom;
+				const maxSlotWidthPx = gridWidthPx + MaxOverflowPx - this.left;
+				return Math.max(MinSlotWidthPx, Math.min(slotWidthPx, maxSlotWidthPx));
 			},
 			height() {
 				if (this.hasOverbooking) {
@@ -7657,14 +8078,15 @@ this.BX.Booking = this.BX.Booking || {};
 				selectedFirstDayPeriodTs: 'selectedFirstDayPeriodTs',
 				hoveredPlacementSlot: 'hoveredPlacementSlot',
 				busySlots: 'busySlots',
-				selectedPlacementSlots: 'selectedPlacementSlots'
+				selectedPlacementSlots: 'selectedPlacementSlots',
+				zoom: 'zoom'
 			}),
 			...mapFilterGetters({
 				filteredBookingsIds: 'filteredBookingsIds',
 				isFilterMode: 'isFilterMode'
 			}),
 			grid() {
-				return booking_lib_grid.gridFactory.getGrid();
+				return booking_lib_grid.GridFactory.getGrid();
 			},
 			resourcesHash() {
 				const resources = this.$store.getters[`${booking_const.Model.Resources}/getByIds`](this.resourcesIds).map(({
@@ -7726,12 +8148,15 @@ this.BX.Booking = this.BX.Booking || {};
 			visibleBookingsMap() {
 				const visibleBookingsMap = new Map();
 				for (const booking of this.bookings) {
-					if (!booking_lib_booking.bookingService.isVisibleByMinDuration(booking, this.visiblePeriod, MinVisibleBookingDurationMs)) {
+					if (this.shouldFilterByMinVisibleBookingDuration && !booking_lib_booking.bookingService.isVisibleByMinDuration(booking, this.visiblePeriod, InsufficientZoomMinVisibleDurationMs)) {
 						continue;
 					}
 					visibleBookingsMap.set(booking_lib_booking.bookingService.generateKey(booking), booking);
 				}
 				return visibleBookingsMap;
+			},
+			shouldFilterByMinVisibleBookingDuration() {
+				return this.zoom < InsufficientZoomThreshold;
 			},
 			resourceBookingsUiGroupsMap() {
 				const visibleBookingsByResourceId = splitBookingsByResourceId([...this.visibleBookingsMap.values()]);
@@ -7810,6 +8235,7 @@ this.BX.Booking = this.BX.Booking || {};
 		components: {
 			DaysPanel,
 			NavigationPanel,
+			DayColumnPopup,
 			Row,
 			NowLine,
 			Bookings,
@@ -7817,6 +8243,11 @@ this.BX.Booking = this.BX.Booking || {};
 			DragDelete
 		},
 		mixins: [DragMixin],
+		data() {
+			return {
+				dayColumnPopupParams: null
+			};
+		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
 				resourcesIds: `${booking_const.Model.Interface}/resourcesIds`,
@@ -7856,9 +8287,22 @@ this.BX.Booking = this.BX.Booking || {};
 				this.setupDrag();
 			}
 		},
+		beforeUnmount() {
+			this.closeDayColumnPopup();
+			this.ears?.destroy();
+			this.ears = null;
+		},
 		methods: {
+			async openDayColumnPopup(params) {
+				await this.$store.dispatch(`${booking_const.Model.Interface}/setSelectedDateTs`, params.dateTs);
+				this.dayColumnPopupParams = params;
+			},
+			closeDayColumnPopup() {
+				this.dayColumnPopupParams = null;
+				void this.$store.dispatch(`${booking_const.Model.Interface}/setHoveredPlacementSlot`, null);
+			},
 			updateEars() {
-				this.ears.toggleEars();
+				this.ears?.toggleEars();
 			}
 		},
 		template: `
@@ -7878,7 +8322,7 @@ this.BX.Booking = this.BX.Booking || {};
 					@after-enter="updateEars"
 				>
 					<template v-for="resourceId of resourcesIds" :key="resourceId">
-						<Row :resourceId="resourceId"/>
+						<Row :resourceId="resourceId" @openDayColumnPopup="openDayColumnPopup"/>
 					</template>
 				</TransitionGroup>
 				<Bookings/>
@@ -7887,6 +8331,13 @@ this.BX.Booking = this.BX.Booking || {};
 			<ScalePanel :withZoom="false"/>
 			<DragDelete/>
 		</div>
+		<DayColumnPopup
+			v-if="dayColumnPopupParams"
+			:bindElement="dayColumnPopupParams.bindElement"
+			:dateTs="dayColumnPopupParams.dateTs"
+			:resourceId="dayColumnPopupParams.resourceId"
+			@close="closeDayColumnPopup"
+		/>
 	`
 	};
 
@@ -9688,6 +10139,10 @@ this.BX.Booking = this.BX.Booking || {};
 			resourceId: {
 				type: Number,
 				required: true
+			},
+			withScale: {
+				type: Boolean,
+				default: true
 			}
 		},
 		setup() {
@@ -9748,6 +10203,9 @@ this.BX.Booking = this.BX.Booking || {};
 					fill: true
 				});
 				return label.render().outerHTML;
+			},
+			isFirstResource() {
+				return this.resourceId === this.resourcesIds[0];
 			}
 		},
 		watch: {
@@ -9767,6 +10225,14 @@ this.BX.Booking = this.BX.Booking || {};
 		mounted() {
 			this.updateVisibility();
 			this.updateVisibilityDuringTransition();
+			if (this.isFirstResource) {
+				main_core.Event.EventEmitter.subscribe(booking_const.EventName.AiCallBannerClosed, this.tryShowAiCallAha);
+			}
+		},
+		beforeUnmount() {
+			if (this.isFirstResource) {
+				main_core.Event.EventEmitter.unsubscribe(booking_const.EventName.AiCallBannerClosed, this.tryShowAiCallAha);
+			}
 		},
 		methods: {
 			updateVisibilityDuringTransition() {
@@ -9789,6 +10255,19 @@ this.BX.Booking = this.BX.Booking || {};
 				} else {
 					this.visible = rect.right > 0 && rect.left < window.innerWidth;
 				}
+			},
+			async tryShowAiCallAha() {
+				const isAiCallAhaShown = this.$store.getters[`${booking_const.Model.Interface}/isAiCallAhaShown`];
+				if (isAiCallAhaShown || !this.$refs.meta) {
+					return;
+				}
+				void this.$store.dispatch(`${booking_const.Model.Interface}/setIsAiCallAhaShown`, true);
+				await booking_lib_ahaMoments.ahaMoments.show({
+					id: 'booking-ai-call-notification',
+					text: this.loc('BOOKING_AHA_AI_CALL_NOTIFICATION_TEXT'),
+					target: this.$refs.meta,
+					isPulsarTransparent: true
+				});
 			}
 		},
 		template: `
@@ -9802,7 +10281,7 @@ this.BX.Booking = this.BX.Booking || {};
 				<ResourceWorkload
 					v-if="!resource.isDeleted"
 					:resourceId="resourceId"
-					:scale="zoom"
+					:scale="withScale ? zoom : undefined"
 					:isGrid="true"
 				/>
 				<div class="booking-booking-header-resource-title">
@@ -9817,14 +10296,14 @@ this.BX.Booking = this.BX.Booking || {};
 					v-if="resource.isDeleted"
 					v-html="labelHTML"
 				></div>
-				<div class="booking-booking-header-resource-meta" v-else>
+				<div v-else class="booking-booking-header-resource-meta">
 					<div
 						class="booking-booking-header-resource-profit"
 						v-html="profit"
 					></div>
-					<div class="booking-booking-header-resource-meta-row">
+					<div class="booking-booking-header-resource-meta-row" ref="meta">
 						<div class="booking-booking-header-resource-actions">
-							<ResourceMenu :resourceId="resourceId" />
+							<ResourceMenu :resourceId="resourceId"/>
 						</div>
 						<UiCounter
 							v-if="neededShowIntersectionCounter"
@@ -9918,6 +10397,7 @@ this.BX.Booking = this.BX.Booking || {};
 				class="booking-booking-header-add-resource"
 				:class="{ '--hover': hovered }"
 				ref="button"
+				data-testid="booking-add-resource-button"
 				@click="addResource"
 				@mouseenter="hovered = true"
 				@mouseleave="hovered = false"
@@ -9972,7 +10452,7 @@ this.BX.Booking = this.BX.Booking || {};
 			<div class="booking-booking__resource-panel_resources">
 				<TransitionGroup name="booking-transition-resource">
 					<template v-for="resourceId of resourcesIds" :key="resourceId">
-						<Resource :resourceId="resourceId"/>
+						<Resource :resourceId="resourceId" :withScale="!isWeekMode"/>
 					</template>
 				</TransitionGroup>
 			</div>
@@ -9980,6 +10460,41 @@ this.BX.Booking = this.BX.Booking || {};
 		</div>
 	`
 	};
+
+	class WeekInitialZoom {
+		calculate(measurements) {
+			const {
+				containerWidth,
+				leftPanelWidth,
+				sidebarZoneWidth,
+				weekCellWidth
+			} = measurements;
+			const weekDaysWidth = weekCellWidth * booking_const.Grid.Duration.Week;
+			if (containerWidth <= 0 || weekDaysWidth <= 0) {
+				return MinAvailableZoom;
+			}
+			const availableWidth = containerWidth - leftPanelWidth - sidebarZoneWidth;
+			return Math.max(MinAvailableZoom, availableWidth / weekDaysWidth);
+		}
+		get(container) {
+			if (!main_core.Type.isDomNode(container)) {
+				return null;
+			}
+			const measurements = {
+				containerWidth: container.offsetWidth,
+				leftPanelWidth: booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.LeftPanelWidthWeek),
+				sidebarZoneWidth: booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.SidebarZoneWidth),
+				weekCellWidth: booking_lib_grid.gridTokens.get(booking_lib_grid.GridTokenKey.WeekCellWidth)
+			};
+			if (!this.#hasRequiredMeasurements(measurements)) {
+				return null;
+			}
+			return this.calculate(measurements);
+		}
+		#hasRequiredMeasurements(measurements) {
+			return measurements.containerWidth > 0 && measurements.leftPanelWidth > 0 && measurements.sidebarZoneWidth > 0 && measurements.weekCellWidth > 0;
+		}
+	}
 
 	const timeFormat = main_date.DateTimeFormat.getFormat('SHORT_TIME_FORMAT');
 
@@ -9992,6 +10507,12 @@ this.BX.Booking = this.BX.Booking || {};
 			ActionsMenu,
 			ResourcePanel,
 			Sidebar
+		},
+		data() {
+			return {
+				isGridTokensInitialized: false,
+				isInitialZoomMeasuring: false
+			};
 		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
@@ -10016,11 +10537,36 @@ this.BX.Booking = this.BX.Booking || {};
 		watch: {
 			gridMode() {
 				void booking_lib_busySlots.busySlots.loadBusySlots();
+				void this.updateInitialZoom();
+			}
+		},
+		async mounted() {
+			await booking_lib_grid.gridTokens.init(this.$refs.baseComponent);
+			this.isGridTokensInitialized = true;
+			void this.updateInitialZoom();
+		},
+		methods: {
+			async updateInitialZoom() {
+				if (!this.isWeekMode) {
+					this.isInitialZoomMeasuring = false;
+					return;
+				}
+				this.isInitialZoomMeasuring = true;
+				try {
+					const zoom = new WeekInitialZoom().get(this.$refs.baseComponent);
+					if (zoom && zoom !== this.zoom) {
+						await this.$store.dispatch('interface/setZoom', zoom);
+					}
+				} finally {
+					this.isInitialZoomMeasuring = false;
+				}
 			}
 		},
 		template: `
 		<div
+			ref="baseComponent"
 			class="booking-booking__base-component --ui-context-content-light"
+			data-id="booking-booking-base-component"
 			id="booking-content"
 			:style="{
 				'--zoom': zoom,
@@ -10033,16 +10579,19 @@ this.BX.Booking = this.BX.Booking || {};
 				'--am-pm-mode': isAmPmMode,
 				'--week-mode': isWeekMode,
 				'--day-mode': !isWeekMode,
+				'--initial-zoom-measuring': isInitialZoomMeasuring,
 			}"
 		>
-			<ActionsMenu class="booking-booking__base-component_actions"/>
-			<ResourcePanel class="booking-booking__base-component_resources"/>
-			<div v-show="intersectionExpanded"
-				class="booking-booking__base-component_intersections" 
-				id="booking-resource-intersections"
-			></div>
-			<component :is="currentGridComponent"/>
-			<Sidebar/>
+			<template v-if="isGridTokensInitialized">
+				<ActionsMenu class="booking-booking__base-component_actions"/>
+				<ResourcePanel class="booking-booking__base-component_resources"/>
+				<div v-show="intersectionExpanded"
+					class="booking-booking__base-component_intersections" 
+					id="booking-resource-intersections"
+				></div>
+				<component :is="currentGridComponent"/>
+				<Sidebar/>
+			</template>
 		</div>
 	`
 	};
@@ -10914,6 +11463,99 @@ this.BX.Booking = this.BX.Booking || {};
 	`
 	};
 
+	const BannerAiCall = {
+		data() {
+			return {
+				bannerComponent: null,
+				isBannerActivated: false
+			};
+		},
+		created() {
+			this.autoCloseTimerId = null;
+		},
+		computed: {
+			...ui_vue3_vuex.mapGetters({
+				aiCallBannerMode: `${booking_const.Model.Interface}/aiCallBannerMode`
+			})
+		},
+		watch: {
+			aiCallBannerMode(value) {
+				if (value === booking_const.AiCallBannerMode.Invitation && !this.bannerComponent) {
+					void this.showBanner();
+				}
+			}
+		},
+		mounted() {
+			if (this.aiCallBannerMode === booking_const.AiCallBannerMode.Invitation) {
+				void this.showBanner();
+			}
+		},
+		methods: {
+			async showBanner() {
+				ui_bannerDispatcher.BannerDispatcher.high.toQueue(async onDone => {
+					const {
+						BannerAiCall
+					} = await main_core.Runtime.loadExtension('booking.component.banner-ai-call');
+					this.bannerComponent = ui_vue3.shallowRef(BannerAiCall);
+					void booking_provider_service_mainPageService.mainPageService.registerAiCallBannerShown();
+					booking_lib_analytics.AiCallBannerAnalytics.sendBannerView();
+					this.bannerClosed = new booking_lib_resolvable.Resolvable();
+					await this.bannerClosed;
+					onDone();
+				});
+			},
+			closeBanner() {
+				if (this.autoCloseTimerId) {
+					clearTimeout(this.autoCloseTimerId);
+					this.autoCloseTimerId = null;
+				}
+				if (!this.bannerComponent) {
+					return;
+				}
+				this.bannerComponent = null;
+				this.bannerClosed?.resolve();
+				main_core.Event.EventEmitter.emit(booking_const.EventName.AiCallBannerClosed);
+			},
+			async onEnable() {
+				const result = await booking_provider_service_mainPageService.mainPageService.switchAllToAiCall();
+				if (result === false) {
+					this.notifyEnableError();
+					this.closeBanner();
+					return;
+				}
+				booking_lib_analytics.AiCallBannerAnalytics.sendBannerClickStartFlow();
+				this.isBannerActivated = true;
+				this.autoCloseTimerId = setTimeout(() => this.closeBanner(), 2000);
+			},
+			onSkip() {
+				booking_lib_analytics.AiCallBannerAnalytics.sendBannerCloseSkip();
+				this.closeBanner();
+			},
+			onClose() {
+				if (!this.isBannerActivated) {
+					booking_lib_analytics.AiCallBannerAnalytics.sendBannerCloseCross();
+				}
+				this.closeBanner();
+			},
+			notifyEnableError() {
+				ui_notificationManager.Notifier.notify({
+					id: 'booking-banner-ai-call-enable-error',
+					text: main_core.Loc.getMessage('BOOKING_COMPONENT_BANNER_AI_CALL_ENABLE_ERROR')
+				});
+			}
+		},
+		template: `
+		<component
+			v-if="bannerComponent"
+			:is="bannerComponent"
+			:activated="isBannerActivated"
+			@enable="onEnable"
+			@skip="onSkip"
+			@close="onClose"
+		/>
+	`
+	};
+
 	const Trial = {
 		data() {
 			return {
@@ -11143,9 +11785,9 @@ this.BX.Booking = this.BX.Booking || {};
 	`
 	};
 
-	var imgLogoYa = "/bitrix/js/booking/application/booking/dist/assets/logo_ya_maps_square_rounded.png";
+	var imgLogoYa = "/bitrix/js/booking/application/booking/dist/assets/logo_ya_maps_square_rounded.svg";
 
-	var imgLogoTwoGis = "/bitrix/js/booking/application/booking/dist/assets/logo_two_gis_square_rounded.png";
+	var imgLogoTwoGis = "/bitrix/js/booking/application/booking/dist/assets/logo_two_gis_square_rounded.webp";
 
 	const OPTIONS_MAPS_STATUSES = [{
 		id: 1,
@@ -11277,9 +11919,9 @@ this.BX.Booking = this.BX.Booking || {};
 	`
 	};
 
-	var imgSrcVisual = "/bitrix/js/booking/application/booking/dist/assets/calendar_geo_message_pads_2.png";
+	var imgSrcVisual = "/bitrix/js/booking/application/booking/dist/assets/calendar_geo_message_pads_2.webp";
 
-	var imgSrcGrad = "/bitrix/js/booking/application/booking/dist/assets/gradient_copilot_complex_2.png";
+	var imgSrcGrad = "/bitrix/js/booking/application/booking/dist/assets/gradient_copilot_complex_2.webp";
 
 	var imgIconPopup = "/bitrix/js/booking/application/booking/dist/assets/icon_popup_checked_square_rounded.svg";
 
@@ -11532,6 +12174,7 @@ this.BX.Booking = this.BX.Booking || {};
 	const SwitchViewButton = {
 		name: 'SwitchViewButton',
 		components: {
+			Icon: ui_iconSet_api_vue.BIcon,
 			UiButton: ui_vue3_components_button.Button
 		},
 		props: {
@@ -11546,20 +12189,28 @@ this.BX.Booking = this.BX.Booking || {};
 				ButtonColor: ui_vue3_components_button.ButtonColor,
 				ButtonSize: ui_vue3_components_button.ButtonSize,
 				ButtonState: ui_vue3_components_button.ButtonState,
-				Grid: booking_const.Grid
+				Grid: booking_const.Grid,
+				IconSet: ui_iconSet_api_vue.Set
 			};
 		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
 				gridMode: `${booking_const.Model.Interface}/gridMode`,
-				isWeekMode: `${booking_const.Model.Interface}/isWeekMode`
-			})
+				isWeekMode: `${booking_const.Model.Interface}/isWeekMode`,
+				isLoaded: `${booking_const.Model.Interface}/isLoaded`
+			}),
+			isMultidayFeatureEnabled() {
+				return this.$store.state[booking_const.Model.Interface].enabledFeature.bookingLong;
+			}
 		},
 		watch: {
 			async gridMode(newValue, oldValue) {
 				if (newValue !== oldValue) {
 					await booking_provider_service_optionService.optionService.set(booking_const.Option.GridMode, newValue);
 				}
+			},
+			isLoaded() {
+				void this.tryShowAhaMoment();
 			}
 		},
 		mounted() {
@@ -11568,13 +12219,34 @@ this.BX.Booking = this.BX.Booking || {};
 		methods: {
 			setGridMode(mode) {
 				if (this.gridMode !== mode) {
-					this.$store.dispatch(`${booking_const.Model.Interface}/setGridMode`, mode);
+					void this.$store.dispatch(`${booking_const.Model.Interface}/setGridMode`, mode);
 				}
+			},
+			handleWeekClick() {
+				if (!this.isMultidayFeatureEnabled) {
+					void booking_lib_limit.limit.show(booking_const.LimitFeatureId.MultidayBooking);
+					return;
+				}
+				this.setGridMode(booking_const.Grid.Mode.Week);
+			},
+			async tryShowAhaMoment() {
+				if (!booking_lib_ahaMoments.ahaMoments.shouldShow(booking_const.AhaMoment.WeekView)) {
+					return;
+				}
+				await booking_lib_ahaMoments.ahaMoments.show({
+					id: 'booking-week-view',
+					title: this.loc('BOOKING_AHA_WEEK_VIEW_TITLE'),
+					text: this.loc('BOOKING_AHA_WEEK_VIEW_TEXT'),
+					target: this.$refs.weekButton
+				});
+				booking_lib_ahaMoments.ahaMoments.setShown(booking_const.AhaMoment.WeekView);
 			}
 		},
 		template: `
-		<div class="booking-booking__switch-view-button" ref="dayWeekButton">
+		<div class="booking-booking__switch-view-container" ref="dayWeekButton">
 			<UiButton
+				class="booking-booking__switch-view-button"
+				:dataset="{ id: 'booking-booking-switch-view-day-button' }"
 				:text="loc('BOOKING_BOOKING_SWITZER_DAY_BUTTON')"
 				:size="ButtonSize.SMALL"
 				:style="AirButtonStyle.OUTLINE_NO_ACCENT"
@@ -11582,14 +12254,22 @@ this.BX.Booking = this.BX.Booking || {};
 				removeRightCorners
 				@click="setGridMode(Grid.Mode.Day)"
 			/>
-			<UiButton
-				:text="loc('BOOKING_BOOKING_SWITZER_WEEK_BUTTON')"
-				:size="ButtonSize.SMALL"
-				:style="AirButtonStyle.OUTLINE_NO_ACCENT"
-				:state="isWeekMode ? ButtonState.ACTIVE : null"
-				removeLeftCorners
-				@click="setGridMode(Grid.Mode.Week)"
-			/>
+			<div
+				ref="weekButton"
+				class="booking-booking__switch-view-button"
+				data-id="booking-booking-switch-view-week-button"
+				:class="{'--locked': !isMultidayFeatureEnabled}"
+				@click="handleWeekClick"
+			>
+				<UiButton
+					:text="loc('BOOKING_BOOKING_SWITZER_WEEK_BUTTON')"
+					:size="ButtonSize.SMALL"
+					:style="AirButtonStyle.OUTLINE_NO_ACCENT"
+					:state="isWeekMode ? ButtonState.ACTIVE : null"
+					removeLeftCorners
+				/>
+				<Icon v-if="!isMultidayFeatureEnabled" :name="IconSet.LOCK"/>
+			</div>
 		</div>
 	`
 	};
@@ -11661,6 +12341,7 @@ this.BX.Booking = this.BX.Booking || {};
 			CountersPanel,
 			MultiBooking,
 			Banner,
+			BannerAiCall,
 			Trial,
 			IntegrationsButton,
 			SwitchViewButton,
@@ -11682,16 +12363,12 @@ this.BX.Booking = this.BX.Booking || {};
 				loadingFilter: false
 			};
 		},
-		created() {
-			this.loader = new main_loader.Loader();
-		},
 		computed: {
 			...ui_vue3_vuex.mapGetters({
 				selectedDateTs: `${booking_const.Model.Interface}/selectedDateTs`,
 				selectedFirstDayPeriodTs: `${booking_const.Model.Interface}/selectedFirstDayPeriodTs`,
 				viewDateTs: `${booking_const.Model.Interface}/viewDateTs`,
 				isWeekMode: `${booking_const.Model.Interface}/isWeekMode`,
-				isMultidayFeatureAvailable: `${booking_const.Model.Interface}/isMultidayFeatureAvailable`,
 				isFilterMode: `${booking_const.Model.Filter}/isFilterMode`,
 				isDeletingResourceFilterMode: `${booking_const.Model.Filter}/isDeletingResourceFilterMode`,
 				deletingResource: `${booking_const.Model.Filter}/deletingResource`,
@@ -11715,20 +12392,39 @@ this.BX.Booking = this.BX.Booking || {};
 			},
 			editingBooking() {
 				return this.$store.getters['bookings/getById'](this.editingBookingId) ?? null;
+			},
+			filteredBookings() {
+				if (this.isWeekMode) {
+					return this.$store.getters[`${booking_const.Model.Bookings}/getByIntervalAndIds`](this.selectedFirstDayPeriodTs, this.selectedFirstDayPeriodTs + booking_lib_duration.Duration.getUnitDurations().w, this.filteredBookingsIds);
+				}
+				return this.$store.getters[`${booking_const.Model.Bookings}/getByDateAndIds`](this.selectedDateTs, this.filteredBookingsIds);
+			},
+			filteredResourcesIds() {
+				return this.filteredBookings.map(booking => booking.resourcesIds[0]).filter((value, index, array) => array.indexOf(value) === index);
 			}
 		},
 		watch: {
 			selectedDateTs() {
+				if (this.isWeekMode) {
+					return;
+				}
 				if (this.isFilterMode) {
 					void this.applyFilter();
 				} else if (this.isDeletingResourceFilterMode) {
 					void this.applyDeletingResourceFilter(this.deletingResource);
-				} else if (!this.isWeekMode) {
+				} else {
 					void this.fetchPage();
 				}
 			},
 			selectedFirstDayPeriodTs() {
-				if (this.isWeekMode) {
+				if (!this.isWeekMode) {
+					return;
+				}
+				if (this.isFilterMode) {
+					void this.applyFilter();
+				} else if (this.isDeletingResourceFilterMode) {
+					void this.applyDeletingResourceFilter(this.deletingResource);
+				} else {
 					void this.fetchPage();
 				}
 			},
@@ -11793,6 +12489,9 @@ this.BX.Booking = this.BX.Booking || {};
 					void this.applyDeletingResourceFilter(resource, true);
 				}
 			}
+		},
+		created() {
+			this.loader = new main_loader.Loader();
 		},
 		beforeMount() {
 			booking_lib_mousePosition.mousePosition.init();
@@ -11892,9 +12591,13 @@ this.BX.Booking = this.BX.Booking || {};
 			},
 			async tryNavigateToOptimalFilterResult(inFuture = false) {
 				const dateTs = await booking_lib_filterResultNavigator.filterResultNavigator.getOptimalFilterDateTs(inFuture);
-				if (dateTs && dateTs !== this.selectedDateTs) {
-					await this.$store.dispatch(`${booking_const.Model.Interface}/setSelectedDateTs`, dateTs);
+				if (!dateTs) {
+					return;
 				}
+				if (this.isWeekMode) {
+					await this.$store.dispatch(`${booking_const.Model.Interface}/setSelectedFirstDayPeriodTs`, dateTs);
+				}
+				await this.$store.dispatch(`${booking_const.Model.Interface}/setSelectedDateTs`, dateTs);
 			},
 			getFilterFieldsByCounterItem(counterItem) {
 				const fields = this.$refs.filter.getFields();
@@ -11934,8 +12637,7 @@ this.BX.Booking = this.BX.Booking || {};
 				this.afterTitleContainer.append(this.$refs.afterTitle.$el);
 			},
 			showResourcesWithBookings() {
-				const resourcesIds = this.$store.getters[`${booking_const.Model.Bookings}/getByDateAndIds`](this.selectedDateTs, this.filteredBookingsIds).map(booking => booking.resourcesIds[0]).filter((value, index, array) => array.indexOf(value) === index);
-				void this.$store.dispatch(`${booking_const.Model.Interface}/setResourcesIds`, resourcesIds);
+				void this.$store.dispatch(`${booking_const.Model.Interface}/setResourcesIds`, this.filteredResourcesIds);
 			},
 			async updateMarks() {
 				if (this.isFilterMode || this.isDeletingResourceFilterMode) {
@@ -11977,7 +12679,7 @@ this.BX.Booking = this.BX.Booking || {};
 			<MultiBooking v-if="hasSelectedCells"/>
 			<AfterTitle ref="afterTitle"/>
 			<IntegrationsButton :container="settingsButtonContainer"/>
-			<SwitchViewButton v-if="isMultidayFeatureAvailable" :container="counterPanelContainer"/>
+			<SwitchViewButton :container="counterPanelContainer"/>
 			<BookingFilter
 				:filterId="filterId"
 				ref="filter"
@@ -11994,6 +12696,7 @@ this.BX.Booking = this.BX.Booking || {};
 			/>
 			<BaseComponent ref="layout"/>
 			<Banner/>
+			<BannerAiCall/>
 			<Trial/>
 			<WhatsappPopupChangesSendingMessages
 				v-if="shouldShowWhatsAppEmergency"
@@ -12019,5 +12722,5 @@ this.BX.Booking = this.BX.Booking || {};
 
 	exports.Booking = Booking;
 
-})(this.BX.Booking.Application = this.BX.Booking.Application || {}, BX.Vue3, BX.Booking, BX.Booking.Component.Mixin, BX, BX.Vue3.Vuex, BX.Booking.Const, BX.Booking.Lib, BX.Booking.Component, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Component, BX.Main, BX.Booking.Lib, BX.Event, BX.UI.DatePicker, BX.UI.IconSet, window, window, BX.Booking.Provider.Service, BX.Booking.Component, BX, BX.Booking.Lib, BX.Booking.Lib, BX.Main, BX.UI.Dialogs, BX.Booking.Provider.Service, BX.Booking.Component, BX.Booking.Lib, BX.Booking.Component, BX.Booking.Lib, BX.Booking.Lib, BX.UI.IconSet, window, BX.Booking.Lib, BX.Booking.Component, BX.UI, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Lib, BX.UI.Vue3.Components, BX.Booking.Component, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Provider.Service, BX.UI.NotificationManager, BX.Booking.Component, BX.Vue3.Directives, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Component, window, BX.Booking.Component, BX.Booking, BX.Booking.Lib, BX.UI.System.Skeleton.Vue, BX.Vue3.Components, BX.Booking.Lib, BX.UI.Vue3.Components, BX.UI, BX.UI.EntitySelector, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Component, BX.Booking.Lib, BX.UI, BX.Booking.Lib, BX.UI, BX.Booking, BX.Booking.Lib, BX.Booking.Lib, BX.UI, BX.Booking.Provider.Service, BX.Booking.Component, BX.UI, BX.Booking.Lib, BX.UI.AutoLaunch, BX.Booking.Application, BX.Booking.Application, BX.Booking.Provider.Service);
+})(this.BX.Booking.Application = this.BX.Booking.Application || {}, BX.Vue3, BX.Booking, BX.Booking.Component.Mixin, BX, BX.Vue3.Vuex, BX.Booking.Const, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Component, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Provider.Service, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Component, BX.Main, BX.Booking.Lib, BX.Booking.Lib, BX.Event, BX.UI.DatePicker, BX.UI.IconSet, window, window, BX.Booking.Provider.Service, BX.Booking.Component, BX, BX.Booking.Lib, BX.Main, BX.UI.Dialogs, BX.Booking.Provider.Service, BX.Booking.Component, BX.Booking.Lib, BX.Booking.Component, BX.Booking.Lib, BX.Booking.Lib, BX.UI.IconSet, window, BX.Booking.Lib, BX.Booking.Component, BX.UI, BX.Booking.Lib, BX.Booking.Lib, BX.UI.Vue3.Components, BX.Booking.Component, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Provider.Service, BX.UI.NotificationManager, BX.Booking.Component, BX.Vue3.Directives, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Component, window, BX.Booking.Component, BX.Booking, BX.Booking.Lib, BX.UI.System.Skeleton.Vue, BX.Vue3.Components, BX.Booking.Lib, BX.UI.Vue3.Components, BX.UI, BX.UI.EntitySelector, BX.Booking.Lib, BX.Booking.Lib, BX.Booking.Component, BX.Booking.Lib, BX.UI, BX.Booking.Lib, BX.UI, BX.Booking, BX.Booking.Lib, BX.Booking.Lib, BX.UI, BX.Booking.Provider.Service, BX.Booking.Component, BX.UI, BX.Booking.Lib, BX.UI.AutoLaunch, BX.Booking.Application, BX.Booking.Application, BX.Booking.Provider.Service);
 //# sourceMappingURL=booking.bundle.js.map

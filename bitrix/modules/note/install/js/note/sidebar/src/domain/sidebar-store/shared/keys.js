@@ -17,3 +17,18 @@ export function keyOf(collectionId: number, parentId: number | null = null): str
 
 	return `${normalizedCollectionId}:${normalizedParentId === null ? 'root' : normalizedParentId}`;
 }
+
+// Accessible-tree ("Shared with me") branch namespace. The `shared:` prefix keeps these keys from
+// ever colliding with the regular collection branches living in the parallel docsByParent store.
+export function sharedKey(collectionId: number, parentId: number | null = null): string
+{
+	const normalizedCollectionId = Number(collectionId);
+	const normalizedParentId = normalizeParentId(parentId);
+
+	return `shared:${normalizedCollectionId}:${normalizedParentId === null ? 'root' : normalizedParentId}`;
+}
+
+export function sharedRootKey(collectionId: number): string
+{
+	return sharedKey(collectionId, null);
+}

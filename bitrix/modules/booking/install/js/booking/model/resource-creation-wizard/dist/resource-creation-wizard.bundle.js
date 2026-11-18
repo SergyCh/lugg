@@ -4,6 +4,10 @@ this.BX.Booking = this.BX.Booking || {};
 (function (exports, main_core, ui_vue3_vuex, booking_const, ui_vue3, booking_core) {
 	'use strict';
 
+	function resolveDefaultSenderCode(senders) {
+		const aiCall = senders.find(s => s.code === booking_const.Communication.AiCall);
+		return aiCall?.canUse ? booking_const.Communication.AiCall : booking_const.Communication.Bitrix24;
+	}
 	function getResource(resourceId) {
 		const store = booking_core.Core.getStore();
 		const resource = store.getters['resources/getById'](resourceId);
@@ -28,11 +32,11 @@ this.BX.Booking = this.BX.Booking || {};
 			isInfoNotificationOn: false,
 			isDelayedNotificationOn: false,
 			isReminderNotificationOn: false,
-			templateTypeConfirmation: 'animate',
-			templateTypeFeedback: 'animate',
-			templateTypeInfo: 'animate',
-			templateTypeDelayed: 'animate',
-			templateTypeReminder: 'base',
+			templateTypeConfirmation: booking_const.NotificationTemplateType.Animate,
+			templateTypeFeedback: booking_const.NotificationTemplateType.Animate,
+			templateTypeInfo: booking_const.NotificationTemplateType.Animate,
+			templateTypeDelayed: booking_const.NotificationTemplateType.Animate,
+			templateTypeReminder: booking_const.NotificationTemplateType.Base,
 			createdBy: 0,
 			createdAt: 0,
 			updatedAt: null,
@@ -52,6 +56,7 @@ this.BX.Booking = this.BX.Booking || {};
 				resourceName: '',
 				resourceAvatarFile: null,
 				resource: getEmptyResource(),
+				templateTypePreselectionContext: null,
 				advertisingResourceTypes: [],
 				companyScheduleSlots: [],
 				fetching: false,
@@ -77,6 +82,10 @@ this.BX.Booking = this.BX.Booking || {};
 				getResource: state => state.resource,
 				/** @function resource-creation-wizard/getResourceAvatarFile */
 				getResourceAvatarFile: state => state.resourceAvatarFile,
+				/** @function resource-creation-wizard/templateTypePreselectionContext */
+				templateTypePreselectionContext: state => {
+					return state.templateTypePreselectionContext;
+				},
 				/** @function resource-creation-wizard/isSaving */
 				isSaving: state => state.isSaving,
 				/** @function resource-creation-wizard/getCompanyScheduleSlots */
@@ -212,6 +221,10 @@ this.BX.Booking = this.BX.Booking || {};
 					if (patch.typeId) {
 						const resourceType = rootGetters[`${booking_const.Model.ResourceTypes}/getById`](patch.typeId);
 						const notificationsData = Object.fromEntries([...Object.values(booking_const.NotificationFieldsMap.NotificationOn), ...Object.values(booking_const.NotificationFieldsMap.TemplateType), ...Object.values(booking_const.NotificationFieldsMap.Settings).flat(), 'senderCode'].map(field => [field, resourceType[field]]));
+						if (!notificationsData.senderCode) {
+							const senders = rootGetters[`${booking_const.Model.Notifications}/getSenders`];
+							notificationsData.senderCode = resolveDefaultSenderCode(senders);
+						}
 						Object.assign(patch, notificationsData);
 					}
 					commit('updateResource', patch);
@@ -365,6 +378,9 @@ this.BX.Booking = this.BX.Booking || {};
 				},
 				setResourceAvatarFile(state, file) {
 					state.resourceAvatarFile = file;
+				},
+				setTemplateTypePreselectionContext(state, context) {
+					state.templateTypePreselectionContext = context;
 				},
 				setAdvertisingTypes(state, types) {
 					state.advertisingResourceTypes = types;

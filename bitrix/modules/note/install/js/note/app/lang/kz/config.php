@@ -1,4 +1,6 @@
 <?php
+$MESS["NOTE_APP_AI_CHAT_MOUNT_ERROR"] = "#NAME# ашу мүмкін болмады, қайталап көріңіз";
+$MESS["NOTE_APP_AI_CHAT_OPEN"] = "#NAME# ашу";
 $MESS["NOTE_APP_ARCHIVE"] = "Иә, ауыстыру";
 $MESS["NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT"] = "Мұрағаттағы құжатты кез келген уақытта қалпына келтіруге болады";
 $MESS["NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT_TITLE"] = "Құжатты мұрағатқа көшіру керек пе?";
@@ -7,6 +9,7 @@ $MESS["NOTE_APP_HARD_DELETE_CONFIRM_MESSAGE"] = "«#TITLE#» құжаты бір
 $MESS["NOTE_APP_HARD_DELETE_CONFIRM_OK"] = "Иә, жою";
 $MESS["NOTE_APP_HARD_DELETE_CONFIRM_TITLE"] = "Құжатты жою керек пе?";
 $MESS["NOTE_SIDEBAR_ARCHIVE"] = "Мұрағат";
+$MESS["NOTE_SIDEBAR_ARCHIVE_WITH_NESTED"] = "Кірістірілген құжаттармен бірге мұрағаттау";
 $MESS["NOTE_SIDEBAR_BRAND_NAME"] = "Битрикс";
 $MESS["NOTE_SIDEBAR_BRAND_SUFFIX"] = "24";
 $MESS["NOTE_SIDEBAR_CANCEL"] = "Болдырмау";
@@ -17,6 +20,7 @@ $MESS["NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT"] = "Құжат себетке ау�
 $MESS["NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT_TITLE"] = "Құжатты жою керек пе?";
 $MESS["NOTE_SIDEBAR_CREATE_DOCUMENT"] = "Жаңа құжат";
 $MESS["NOTE_SIDEBAR_DELETE"] = "Иә, жою";
+$MESS["NOTE_SIDEBAR_DELETE_WITH_NESTED"] = "Кірістірілген құжаттармен бірге жою";
 $MESS["NOTE_SIDEBAR_DOCUMENTS"] = "Құжаттар";
 $MESS["NOTE_SIDEBAR_EMPTY_COLLECTIONS"] = "Кеңістік табылмады";
 $MESS["NOTE_SIDEBAR_EMPTY_DOCUMENTS"] = "Құжаттар табылмады";

@@ -1,7 +1,7 @@
 .editor-chart-inspector-grid-view-pagination {
 	display: flex;
 	justify-content: space-between;
-	padding: 4px 12px;
+	padding: 12px 16px;
 	border-top: 1px solid rgba(0, 0, 0, 0.08);
 	align-items: center;
 	cursor: default;

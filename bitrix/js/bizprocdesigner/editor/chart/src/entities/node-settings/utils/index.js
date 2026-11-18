@@ -1,9 +1,12 @@
 import { Loc, Type } from 'main.core';
 import { PROPERTY_TYPES } from '../../../shared/constants';
-import { type ActivityData, type ActivityProperty, type Port, type Ports, type Block } from '../../../shared/types';
+import { type ActivityData, type ActivityProperty, type Port, type Block, type DocumentField } from '../../../shared/types';
+import { documentFieldsCache } from '../../../shared/utils';
 import { diagramStore } from '../../blocks';
 import { CONSTRUCTION_TYPES, FIELD_OBJECT_TYPES } from '../constants';
 import { type ConditionExpressionField, type ConnectedBlocksContext, type Construction, type TRuleCard, type Rule } from '../types';
+
+export { areNodeSettingsDirty } from './node-settings-dirty';
 
 type FoundBlockAndActivity = {
 	block: Block | null,
@@ -21,7 +24,14 @@ type SignatureCachedValue<T> = {
 	value: T,
 };
 
-export const generateNextInputPortId = (ports: Array<Ports>) => {
+export const getPortsSignature = (ports: Array<Port>): string => {
+	return (ports ?? [])
+		.map((port) => `${port.id}:${port.isActive === false ? '0' : '1'}`)
+		.sort()
+		.join('|');
+};
+
+export const generateNextInputPortId = (ports: Array<Port>) => {
 	const nextPortNumber = ports.reduce(
 		(acc, currentValue: Port) => Math.max(acc, parseInt(currentValue.id.slice(1), 10)),
 		0,
@@ -30,9 +40,33 @@ export const generateNextInputPortId = (ports: Array<Ports>) => {
 	return `i${nextPortNumber}`;
 };
 
+function evaluateDocumentConditionFieldTitle(
+	documentType: ?Array<string>,
+	fieldIdParts: Array<string>,
+): string
+{
+	const documentLabel = Loc.getMessage('BIZPROCDESIGNER_EDITOR_DOCUMENT');
+	const fieldId = fieldIdParts.join('.');
+	const cachedFields = documentFieldsCache.get(documentType ?? []);
+	const documentField = Type.isArrayFilled(cachedFields)
+		? cachedFields.find((cached: DocumentField): boolean => {
+			return cached.fieldKey === fieldId || cached.fieldKey === fieldIdParts[0];
+		})
+		: null
+	;
+
+	const parts = documentField
+		? [documentLabel, documentField.name, ...fieldIdParts.slice(1)]
+		: [documentLabel, fieldId]
+	;
+
+	return parts.filter(Boolean).join(' / ');
+}
+
 export const evaluateConditionExpressionFieldTitle = (
 	connectedBlocks: Block[],
 	field: ConditionExpressionField,
+	documentType: ?Array<string> = null,
 ): string => {
 	const store = diagramStore();
 
@@ -43,6 +77,11 @@ export const evaluateConditionExpressionFieldTitle = (
 	const makeTitle = (parts: Array<?string>) => (parts.filter(Boolean).join(' / '));
 
 	const failoverTitle = makeTitle([object, fieldId]);
+
+	if (object === FIELD_OBJECT_TYPES.DOCUMENT)
+	{
+		return evaluateDocumentConditionFieldTitle(documentType ?? store.documentType, fieldIdParts);
+	}
 
 	/** @todo optimize this logic later */
 	if (!Object.values(FIELD_OBJECT_TYPES).includes(object))
@@ -230,6 +269,7 @@ const ACTIVITY_CONSTRUCTION_TYPES = new Set([
 ]);
 
 const FILTER_DOCUMENT_PROPERTY_ID = 'Document';
+const FILTER_RESULT_ALL_SUFFIX = '_all';
 const filterReturnPropertiesCache: WeakMap<Map<string, Rule>, Map<string, SignatureCachedValue<ActivityProperty[]>>> = new WeakMap();
 const siblingBlocksCache: WeakMap<TRuleCard, Map<string, SignatureCachedValue<Block[]>>> = new WeakMap();
 
@@ -251,32 +291,51 @@ function createSyntheticSourceBlock(currentBlock: Block, filterReturnProperties:
 		: []
 	;
 
+	const syntheticIds = new Set(filterReturnProperties.map((property: ActivityProperty): string => property.Id));
+	const existingWithoutSynthetic = existingReturnProperties.filter(
+		(property: ActivityProperty): boolean => !syntheticIds.has(property.Id),
+	);
+
 	return {
 		...currentBlock,
 		activity: {
 			...currentBlock.activity,
 			Name: currentBlock.id,
-			ReturnProperties: [...existingReturnProperties, ...filterReturnProperties],
+			ReturnProperties: [...existingWithoutSynthetic, ...filterReturnProperties],
 		},
 	};
 }
 
-function createSyntheticFilterReturnProperty(
+function createSyntheticFilterReturnProperties(
 	activity: ActivityData,
 	propertyId: string,
 	documentProperty: ActivityProperty,
-): ActivityProperty
+): ActivityProperty[]
 {
 	const filterTitle = Type.isStringFilled(activity.Properties?.Title)
 		? activity.Properties.Title
 		: Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_EXPRESSION_NAME')
 	;
 
-	return {
-		...documentProperty,
-		Id: propertyId,
-		Name: `${documentProperty.Name} (${filterTitle})`,
-	};
+	const composeName = (messageId: string): string => Loc.getMessage(messageId, {
+		'#DOCUMENT#': Type.isStringFilled(documentProperty.Name) ? documentProperty.Name : propertyId,
+		'#FILTER#': filterTitle,
+	});
+
+	return [
+		{
+			...documentProperty,
+			Id: propertyId,
+			Name: composeName('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_RESULT_FIRST'),
+			Multiple: false,
+		},
+		{
+			...documentProperty,
+			Id: `${propertyId}${FILTER_RESULT_ALL_SUFFIX}`,
+			Name: composeName('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_RESULT_ALL'),
+			Multiple: true,
+		},
+	];
 }
 
 function extractDocumentReturnProperty(activity: ActivityData): ActivityProperty | null
@@ -419,7 +478,7 @@ function collectSyntheticFilterReturnProperties(
 			continue;
 		}
 
-		filterReturnProperties.push(createSyntheticFilterReturnProperty(activity, propertyId, documentProperty));
+		filterReturnProperties.push(...createSyntheticFilterReturnProperties(activity, propertyId, documentProperty));
 		seenPropertyIds.add(propertyId);
 	}
 

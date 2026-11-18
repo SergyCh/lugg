@@ -1,6 +1,5 @@
 import { sortDocuments } from '../shared/document-utils';
 import { PAGE_SIZE } from '../shared/constants';
-import { parseSharedKey } from '../shared/keys';
 import type { SidebarDocument } from '../../../type';
 import type { SidebarApi } from '../../../services/sidebar-api';
 
@@ -26,18 +25,13 @@ export class SidebarAccessibleTreeActions
 	#sharedKey: (collectionId: number, parentId: number | null) => string;
 	#sharedRootKey: (collectionId: number) => string;
 	#setError: (message: string) => void;
-	#onBranchesDropped;
 
-	constructor({ api, state, sharedKey, sharedRootKey, setError, onBranchesDropped }: {
+	constructor({ api, state, sharedKey, sharedRootKey, setError }: {
 		api: SidebarApi,
 		state: Object,
 		sharedKey: (collectionId: number, parentId: number | null) => string,
 		sharedRootKey: (collectionId: number) => string,
 		setError: (message: string) => void,
-		// Told whenever branches of this namespace stop being trustworthy - dropped outright, or kept
-		// on screen but marked for re-reading - so a place drawing one of them reads it again instead
-		// of showing an opened row with nothing under it, or with what used to be under it.
-		onBranchesDropped?: (keys: string[]) => void,
 	})
 	{
 		this.#api = api;
@@ -45,7 +39,6 @@ export class SidebarAccessibleTreeActions
 		this.#sharedKey = sharedKey;
 		this.#sharedRootKey = sharedRootKey;
 		this.#setError = setError;
-		this.#onBranchesDropped = onBranchesDropped ?? (() => {});
 	}
 
 	getSharedChildren(collectionId: number, parentId: number | null = null): SidebarDocument[]
@@ -87,13 +80,6 @@ export class SidebarAccessibleTreeActions
 		}
 
 		return this.#state.sharedDocsHasNextPageByParent[this.#sharedKey(collectionId, parentId)] === true;
-	}
-
-	// Whether the branch has actually been read. The favorites block asks it to tell an empty branch
-	// (a valid answer) from a branch whose read failed.
-	isSharedBranchHydrated(collectionId: number, parentId: number): boolean
-	{
-		return this.#state.sharedDocsHydratedByParent[this.#sharedKey(collectionId, parentId)] === true;
 	}
 
 	toggleSharedDocExpanded(doc: SidebarDocument): void
@@ -423,78 +409,34 @@ export class SidebarAccessibleTreeActions
 		}
 	}
 
-	// Branches a section page carries, in the coordinates of this namespace.
-	#pageBranches(containers: Object[]): Object[]
-	{
-		const seen = new Set();
-		const branches = [];
-		for (const container of containers)
-		{
-			const collectionId = Number(container?.collectionId);
-			if (!Number.isFinite(collectionId) || collectionId <= 0)
-			{
-				continue;
-			}
-
-			const nodes = Array.isArray(container?.nodes) ? container.nodes : [];
-			for (const node of nodes)
-			{
-				const raw = node?.parentId ?? null;
-				const parentId = raw === null ? null : Number(raw);
-				const key = parentId === null
-					? this.#sharedRootKey(collectionId)
-					: this.#sharedKey(collectionId, parentId);
-				if (seen.has(key))
-				{
-					continue;
-				}
-
-				seen.add(key);
-				branches.push({ collectionId, parentId, key });
-			}
-		}
-
-		return branches;
-	}
-
-	// A branch and everything that says how much of it has been read. Whoever else is drawing one of
-	// them is told in coordinates, not in the keys of this namespace, so an opened row elsewhere
-	// refills instead of standing empty.
-	#dropBranches(branches: Object[]): void
-	{
-		if (branches.length === 0)
-		{
-			return;
-		}
-
-		for (const { key } of branches)
-		{
-			delete this.#state.sharedDocsByParent[key];
-			delete this.#state.sharedDocsHydratedByParent[key];
-			delete this.#state.sharedDocsHasNextPageByParent[key];
-			delete this.#state.sharedDocsCursorByParent[key];
-		}
-
-		this.#onBranchesDropped(branches.map(({ collectionId, parentId }) => ({ collectionId, parentId })));
-	}
-
 	// ALG-F1 (NORMATIVE): lay the API-03 response into the branch namespace. The endpoint returns
-	// branch roots (parentId===null -> sharedRootKey); the sharedKey path stays as a safety net for
+	// branch roots (parentId===null → sharedRootKey); the sharedKey path stays as a safety net for
 	// a node that still arrives with a parent.
 	#hydrateAccessibleTree(response: Object, append: boolean): void
 	{
-		const containers = Array.isArray(response?.containers) ? response.containers : [];
-
 		if (!append)
 		{
-			// Only the branches this page re-reads are dropped. This namespace is not the section's
-			// private copy: the favorites block opens branches of shared documents straight out of it,
-			// and a branch is the same branch wherever it is drawn. Dropping all of it took the rows
-			// out from under a block that was showing them and left an opened row empty.
-			this.#dropBranches(this.#pageBranches(containers));
+			for (const key of Object.keys(this.#state.sharedDocsByParent))
+			{
+				delete this.#state.sharedDocsByParent[key];
+			}
+			// Nested branches are dropped together with the page: their hydration flags must go
+			// too, otherwise a re-expand would keep serving children from the previous read.
+			for (const map of [
+				this.#state.sharedDocsHydratedByParent,
+				this.#state.sharedDocsHasNextPageByParent,
+				this.#state.sharedDocsCursorByParent,
+			])
+			{
+				for (const key of Object.keys(map))
+				{
+					delete map[key];
+				}
+			}
 			this.#state.sharedContainers.value = [];
 		}
 
+		const containers = Array.isArray(response?.containers) ? response.containers : [];
 		const seenContainers = new Set(
 			this.#state.sharedContainers.value.map((container) => Number(container.collectionId)),
 		);
@@ -553,7 +495,7 @@ export class SidebarAccessibleTreeActions
 		void this.#refetchExpandedBranches(expandedCandidates);
 	}
 
-	// Pull cascade of a document-level ACL change. Arrives on the personal
+	// [P2.T3 / EVENT-01] Pull cascade of a document-level ACL change. Arrives on the personal
 	// channel (the receiver has no collection VIEW, so no NOTE_COLLECTION_* watch). A collapsed
 	// section only marks itself stale — the refetch is deferred to the next expand (lazy). Both
 	// the documentIds and requestRefetch shapes reload just the section, never the whole sidebar:
@@ -571,9 +513,7 @@ export class SidebarAccessibleTreeActions
 			return;
 		}
 
-		// A grant narrowed on an ancestor takes its descendants out of the tree while the ancestor
-		// itself stays a branch root, so the nested branches must be re-read, not just the page.
-		this.#invalidateSection(true);
+		this.#invalidateSection();
 	}
 
 	// Tree events that arrive on the personal channel carry sharedScope and are applied in place,
@@ -674,9 +614,7 @@ export class SidebarAccessibleTreeActions
 
 		if (params?.requestRefetch === true)
 		{
-			// Too many ids to name, so what left the tree is unknown: the nested branches are as
-			// suspect as the page.
-			this.#invalidateSection(true);
+			this.#invalidateSection();
 
 			return true;
 		}
@@ -770,18 +708,9 @@ export class SidebarAccessibleTreeActions
 		delete this.#state.sharedDocsCursorByParent[key];
 	}
 
-	// `staleNested` is for the events that can change what a branch HOLDS rather than merely add a
-	// root: those have to reach the nested branches too, and the page alone never does.
-	#invalidateSection(staleNested: boolean = false): void
+	#invalidateSection(): void
 	{
 		this.markSharedStale();
-		// Before the page, and regardless of whether this section is on screen: the marks are what make
-		// the nested branches re-read at all (see #staleNestedBranches), and they are drawn elsewhere too.
-		if (staleNested)
-		{
-			this.#staleNestedBranches();
-		}
-
 		if (!this.#state.sharedSectionExpanded.value || !this.#state.sharedHydrated.value)
 		{
 			// Collapsed or never hydrated — the refetch is deferred to the next expand (lazy).
@@ -789,38 +718,6 @@ export class SidebarAccessibleTreeActions
 		}
 
 		void this.loadSharedTree(false);
-	}
-
-	// An access change lands on a subtree, not on a page: a descendant can lose the grant
-	// it was held by while its parent keeps one of its own. The page re-reads branch ROOTS and drops
-	// only the branches it re-reads, so every nested branch stayed hydrated and kept showing a child
-	// whose access had just been taken away - here, and in the favorites block, which draws its
-	// branches out of this very namespace.
-	//
-	// Rows are deliberately left in place: what is on screen holds until its replacement arrives, so
-	// a branch that is still granted does not blink. Only the hydration marks go - and they are what
-	// makes the readers actually go back to the server, because the branch loader is a prefetch and
-	// returns at once on a branch it believes it already holds.
-	#staleNestedBranches(): void
-	{
-		const branches = [];
-		for (const key of Object.keys(this.#state.sharedDocsHydratedByParent))
-		{
-			const coordinates = parseSharedKey(key);
-			// Root branches belong to the page and are re-read by it.
-			if (coordinates === null || coordinates.parentId === null)
-			{
-				continue;
-			}
-
-			delete this.#state.sharedDocsHydratedByParent[key];
-			branches.push(coordinates);
-		}
-
-		if (branches.length > 0)
-		{
-			this.#onBranchesDropped(branches);
-		}
 	}
 
 	markSharedStale(): void

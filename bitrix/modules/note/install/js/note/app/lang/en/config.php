@@ -1,4 +1,6 @@
 <?php
+$MESS["NOTE_APP_AI_CHAT_MOUNT_ERROR"] = "Could not open \"#NAME#\". Please try again.";
+$MESS["NOTE_APP_AI_CHAT_OPEN"] = "Open #NAME#";
 $MESS["NOTE_APP_ARCHIVE"] = "Move to archive";
 $MESS["NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT"] = "The article will be moved to archive. Proceed?";
 $MESS["NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT_TITLE"] = "Move article to archive";
@@ -7,6 +9,7 @@ $MESS["NOTE_APP_HARD_DELETE_CONFIRM_MESSAGE"] = "The article \"#TITLE#\" will be
 $MESS["NOTE_APP_HARD_DELETE_CONFIRM_OK"] = "Delete";
 $MESS["NOTE_APP_HARD_DELETE_CONFIRM_TITLE"] = "Delete article";
 $MESS["NOTE_SIDEBAR_ARCHIVE"] = "Archive";
+$MESS["NOTE_SIDEBAR_ARCHIVE_WITH_NESTED"] = "Also archive child articles";
 $MESS["NOTE_SIDEBAR_BRAND_NAME"] = "Bitrix";
 $MESS["NOTE_SIDEBAR_BRAND_SUFFIX"] = "24";
 $MESS["NOTE_SIDEBAR_CANCEL"] = "Cancel";
@@ -17,6 +20,7 @@ $MESS["NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT"] = "The article will be moved to th
 $MESS["NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT_TITLE"] = "Delete article";
 $MESS["NOTE_SIDEBAR_CREATE_DOCUMENT"] = "New article";
 $MESS["NOTE_SIDEBAR_DELETE"] = "Delete";
+$MESS["NOTE_SIDEBAR_DELETE_WITH_NESTED"] = "Also delete child articles";
 $MESS["NOTE_SIDEBAR_DOCUMENTS"] = "Articles";
 $MESS["NOTE_SIDEBAR_EMPTY_COLLECTIONS"] = "No spaces here.";
 $MESS["NOTE_SIDEBAR_EMPTY_DOCUMENTS"] = "No articles here.";

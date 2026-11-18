@@ -1,75 +1,74 @@
-import type { Store } from 'ui.vue3.vuex';
-
 import { Runtime, ajax } from 'main.core';
-import { Core } from 'booking.core';
-import { Model } from 'booking.const';
 
-const ACTION_COPY_AND_START = 'bizproc.v2.Integration.AiAgent.Template.copyAndStart';
-const ACTION_START = 'bizproc.v2.Integration.AiAgent.Template.start';
+import { AiAgentErrorCode } from './error-codes';
+
+export type AiAgentLaunchError = {
+	message: string,
+	code: string,
+	customData: Object,
+};
+
+export type AiAgentLaunchResult = {
+	success: boolean,
+	errors: AiAgentLaunchError[],
+};
 
 class AiAgentLauncherService
 {
 	#isPullSubscribed: boolean = false;
 
-	async launch(): Promise<void>
+	async launch(): Promise<AiAgentLaunchResult>
 	{
-		const aiAgent = this.$store.getters[`${Model.AiAgent}/aiAgent`];
-		if (!aiAgent?.templateId)
-		{
-			return;
-		}
-
 		try
 		{
-			const { SetupTemplate } = await Runtime.loadExtension('bizproc.setup-template');
-
-			if (!this.#isPullSubscribed)
-			{
-				SetupTemplate.subscribeOnPull();
-				this.#isPullSubscribed = true;
-			}
+			await this.#setupTemplate();
 		}
 		catch (e)
 		{
 			console.error('bizproc.setup-template extension is not available', e);
 
-			return;
+			return {
+				success: false,
+				errors: [
+					{
+						message: 'bizproc.setup-template extension is not available',
+						code: '',
+						customData: {},
+					},
+				],
+			};
 		}
 
-		const actionName = aiAgent.action === 'copyAndStart'
-			? ACTION_COPY_AND_START
-			: ACTION_START;
-
-		const response = await ajax.runAction(actionName, { json: { templateId: aiAgent.templateId } });
-
-		if (aiAgent.action === 'copyAndStart' && response?.data?.id)
+		try
 		{
-			this.$store.dispatch(`${Model.AiAgent}/setAiAgent`, {
-				templateId: response.data.id,
-				action: 'start',
-				error: null,
-			});
+			await ajax.runAction('booking.api_v1.AiAgent.launch', { json: {} });
 		}
+		catch (response)
+		{
+			return {
+				success: false,
+				errors: response?.errors ?? [],
+			};
+		}
+
+		return {
+			success: true,
+			errors: [],
+		};
 	}
 
-	async launchInBackground(): Promise<void>
+	async #setupTemplate(): Promise<void>
 	{
-		const aiAgent = this.$store.getters[`${Model.AiAgent}/aiAgent`];
-		if (!aiAgent?.templateId || aiAgent.action !== 'copyAndStart')
+		const { SetupTemplate } = await Runtime.loadExtension('bizproc.setup-template');
+
+		if (!this.#isPullSubscribed)
 		{
-			return;
+			SetupTemplate.subscribeOnPull();
+			this.#isPullSubscribed = true;
 		}
-
-		await ajax.runAction(
-			ACTION_COPY_AND_START,
-			{ json: { templateId: aiAgent.templateId } },
-		);
-	}
-
-	get $store(): Store
-	{
-		return Core.getStore();
 	}
 }
+
+export { AiAgentErrorCode };
 
 export const aiAgentLauncherService = new AiAgentLauncherService();

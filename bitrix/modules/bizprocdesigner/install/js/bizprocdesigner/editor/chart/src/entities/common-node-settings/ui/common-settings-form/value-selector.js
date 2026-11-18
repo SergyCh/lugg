@@ -5,19 +5,19 @@ import { type Block, type PortId } from '../../../../shared/types';
 import { diagramStore } from '../../../blocks';
 
 type ShowOptions = {
-	showOnlyRealProperties: boolean
+	showOnlyRealProperties?: boolean,
 };
 export class ValueSelector
 {
 	store: diagramStore;
-	currentBlock: Block;
+	currentBlock: ?Block = null;
 	currentPortId: PortId | null = null;
 	connectedBlocks: Array<Block> | null = null;
 	selectedItem: Item | null = null;
 
 	constructor(
 		store: diagramStore,
-		currentBlock: Block,
+		currentBlock: ?Block = null,
 		currentPortId: PortId | null = null,
 		connectedBlocks: Array<Block> | null = null,
 	)
@@ -187,6 +187,11 @@ export class ValueSelector
 
 	getReturnItems(): ItemOptions[]
 	{
+		if (!Type.isArrayFilled(this.connectedBlocks) && !Type.isPlainObject(this.currentBlock))
+		{
+			return [];
+		}
+
 		const blocks = this.connectedBlocks ?? this.store.getAllBlockAncestors(
 			this.currentBlock,
 			this.currentPortId,
@@ -296,7 +301,7 @@ export class ValueSelector
 				const id = `{=${block.id}:${property.Id}}`;
 				if (property.Type === 'document')
 				{
-					res.documents.push({
+					const documentItem = {
 						id,
 						entityId: 'bizproc-document',
 						entityType: 'document',
@@ -309,15 +314,21 @@ export class ValueSelector
 						),
 						customData: {
 							document: property.Default,
-							idTemplate: `{=${block.id}:${property.Id}.#FIELD#}`,
 						},
 						nodeOptions: {
 							open: false,
-							dynamic: true,
+							dynamic: !property.Multiple,
 						},
 						tabs: 'documents',
 						searchable: false,
-					});
+					};
+
+					if (!property.Multiple)
+					{
+						documentItem.customData.idTemplate = `{=${block.id}:${property.Id}.#FIELD#}`;
+					}
+
+					res.documents.push(documentItem);
 				}
 				else
 				{

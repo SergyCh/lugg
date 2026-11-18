@@ -4,16 +4,12 @@ import { diagramStore } from '../../../../entities/blocks';
 // Direct file import (not the entities barrel) to avoid a cycle: the barrel re-exports
 // common-settings-form, which reaches this module through expression-builder-mount.
 import { ValueSelector } from '../../../../entities/common-node-settings/ui/common-settings-form/value-selector';
-import { SYSTEM_VARIABLES } from '../../../../shared/constants';
 import { documentFieldsCache } from '../../../../shared/utils/document-fields-cache';
 
 export type NodeContext = {
 	block?: ?Object,
 	portId?: ?(string | number),
 	connectedBlocks?: ?Array<Object>,
-	// The construction the field belongs to, see EVALUATION_STAGE. Left out by the callers whose
-	// fields are read before the workflow starts.
-	evaluationStage?: ?string,
 };
 
 export type SourceItem = {
@@ -24,13 +20,25 @@ export type SourceItem = {
 	// Both type strings the modification mode needs, see SourceTypes in modifier-catalog.
 	type: ?string,
 	baseType: ?string,
-	// Function items only: `false` for a call that takes no arguments at all.
-	acceptsArguments?: boolean,
 };
 
 type GetMessage = (id: string, replacements?: Object) => string;
 
 const BP_SELECTOR_EXTENSION = 'bp_selector';
+
+// System variables, mirroring bizproc SystemProvider::getSystemFields() (plain data, no ajax,
+// no dialog). `type` seeds Modification mode: date/user types enable the matching modifiers.
+const SYSTEM_VARIABLES = Object.freeze([
+	{ object: 'Workflow', field: 'ID', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_WORKFLOW_ID', type: null },
+	{ object: 'Workflow', field: 'TemplateId', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_TEMPLATE_ID', type: null },
+	{ object: 'Template', field: 'TargetUser', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_TARGET_USER', type: 'user' },
+	{ object: 'User', field: 'ID', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_USER_ID', type: 'user' },
+	{ object: 'System', field: 'Now', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_NOW', type: 'datetime' },
+	{ object: 'System', field: 'NowLocal', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_NOW_LOCAL', type: 'datetime' },
+	{ object: 'System', field: 'Date', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_DATE', type: 'date' },
+	{ object: 'System', field: 'Eol', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_EOL', type: null },
+	{ object: 'System', field: 'HostUrl', labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_HOST_URL', type: null },
+]);
 
 let pendingFunctionsLoad: ?Promise<Array<SourceItem>> = null;
 
@@ -99,26 +107,11 @@ function readFunctionSettings(): ?Array<SourceItem>
 				value: `{{=${func.name}()}}`,
 				type: null,
 				baseType: null,
-				acceptsArguments: func.args !== false,
 			});
 		}
 
 		return acc;
 	}, []);
-}
-
-/**
- * Function items carry a call with empty parentheses, for a host where the user writes the arguments
- * in afterwards. A host that already knows what the formula is about — the data view dialog, where
- * the formula belongs to one column — passes that source and gets it as the first argument. A function
- * declared to take no arguments (`true`, `false`) keeps its empty parentheses: anything inside them is
- * a parse error.
- */
-export function withFunctionArgument(item: SourceItem, argument: string): string
-{
-	return item.acceptsArguments !== false && Type.isStringFilled(argument)
-		? item.value.replace('()', `(${argument})`)
-		: item.value;
 }
 
 export function getSystemVariableItems(getMessage: GetMessage): Array<SourceItem>
@@ -184,13 +177,13 @@ export function getDocumentFieldItems(): Array<SourceItem> | Promise<Array<Sourc
  */
 export function collectSchemaSourceItems(nodeContext: ?NodeContext): Array<SourceItem>
 {
-	const { block = null, portId = null, connectedBlocks = null, evaluationStage } = nodeContext ?? {};
+	const { block = null, portId = null, connectedBlocks = null } = nodeContext ?? {};
 	if (!Type.isPlainObject(block) && !Type.isArrayFilled(connectedBlocks))
 	{
 		return [];
 	}
 
-	const selector = new ValueSelector(diagramStore(), block, portId, connectedBlocks, evaluationStage);
+	const selector = new ValueSelector(diagramStore(), block, portId, connectedBlocks);
 	const items = selector.getReturnItems();
 	selector.addTemplateItems(items);
 

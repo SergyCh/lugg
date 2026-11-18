@@ -36,7 +36,7 @@ final class DocumentCardMetaResolver
 	 * @param array<int, int> $authorIdByDocumentId Map [documentId => authorUserId];
 	 *   authorUserId is SystemUser::ID for system-authored documents (welcome content)
 	 *   and a positive user id for regular ones. Negative ids are skipped.
-	 * @return array<int, array{excerpt: string, author: ?array{id: int, name: string, photoUrl: ?string, isSystem?: true}}>
+	 * @return array<int, array{excerpt: string, author: ?array{id: int, name: string, photoUrl: ?string, color: string, isSystem?: true}}>
 	 */
 	public function resolve(
 		array $authorIdByDocumentId,

@@ -53,7 +53,7 @@ export const ResourcePanel = {
 			<div class="booking-booking__resource-panel_resources">
 				<TransitionGroup name="booking-transition-resource">
 					<template v-for="resourceId of resourcesIds" :key="resourceId">
-						<Resource :resourceId="resourceId"/>
+						<Resource :resourceId="resourceId" :withScale="!isWeekMode"/>
 					</template>
 				</TransitionGroup>
 			</div>

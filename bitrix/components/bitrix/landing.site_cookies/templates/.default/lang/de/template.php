@@ -11,3 +11,4 @@ $MESS["LANDING_TPL_NEW_COOKIES"] = "Neuer Cookie-Typ";
 $MESS["LANDING_TPL_TITLE"] = "Cookie-Beschreibungen bearbeiten";
 $MESS["LANDING_TPL_TITLE_CUSTOM"] = "Benutzerdefinierte Cookies";
 $MESS["LANDING_TPL_TITLE_SYSTEM"] = "Analytische Cookies";
+$MESS["LANDING_TPL_WARNING_CLOSE"] = "Schließen";

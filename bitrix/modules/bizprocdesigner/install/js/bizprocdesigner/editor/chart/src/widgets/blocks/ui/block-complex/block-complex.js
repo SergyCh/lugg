@@ -1,6 +1,6 @@
 import type { MenuItemOptions } from 'ui.vue3.components.menu';
 
-import { MoveableBlock, Port } from 'ui.block-diagram';
+import { MoveableBlock, Port, useBlockDiagram } from 'ui.block-diagram';
 
 import { IconDivider, IconButton } from '../../../../shared/ui';
 import {
@@ -48,6 +48,7 @@ type Props = {
 type Setup = {
 	blockMediator: BlockMediator,
 	getMessage: () => string,
+	addConnection: (connection: Object) => void,
 };
 
 // @vue/component
@@ -81,15 +82,22 @@ export const BlockComplex = {
 	setup(props: Props): Setup
 	{
 		const { getMessage } = useLoc();
+		const { addConnection } = useBlockDiagram();
 
 		return {
 			blockMediator: new BlockMediator(),
+			// Stable prop references for the virtual input <Port> so it does not
+			// re-render on every BlockComplex render (both live outside reactive
+			// state: the rules array keeps its identity, the cache is per item.id).
+			virtualInputValidationRules: [validationInputOutputRule],
+			virtualInputPortCache: new Map(),
 			validationInputOutputRule,
 			normalyzeInputOutputConnection,
 			validationAuxRule,
 			normalyzeAuxConnection,
 			getMessage,
 			shouldAnimateBlock,
+			addConnection,
 		};
 	},
 	computed:
@@ -126,11 +134,61 @@ export const BlockComplex = {
 	},
 	methods:
 	{
-		onAddPort(title: string): void
+		onAddPort({ title }: { title: string }): void
 		{
+			// Relation-placeholder drop keeps its prior behavior: create the port
+			// only. Input-rule slots go through the engine virtual-port drop and
+			// materialize + wire the connection in onMaterializeInputDrop().
 			this.blockMediator.addComplexBlockPort(this.block, title);
 		},
-		onAddAuxPort(title: string): void
+		onMaterializeInputDrop(item: { title: string }, connection: Object): void
+		{
+			const portId = this.blockMediator.addComplexBlockPort(this.block, item.title);
+			if (!portId || !connection)
+			{
+				return;
+			}
+
+			this.addConnection({
+				...this.normalyzeInputOutputConnection(connection),
+				targetBlockId: this.block.id,
+				targetPortId: portId,
+			});
+		},
+		virtualInputPort(item: { id: string, title: string }): Object
+		{
+			return this.getVirtualInputEntry(item).port;
+		},
+		virtualInputDrop(item: { id: string, title: string }): (connection: Object) => void
+		{
+			return this.getVirtualInputEntry(item).onDrop;
+		},
+		getVirtualInputEntry(item: { id: string, title: string }): Object
+		{
+			const cached = this.virtualInputPortCache.get(item.id);
+			if (cached && cached.title === item.title)
+			{
+				return cached;
+			}
+
+			// Only one input is droppable at a time; drop stale entries (the
+			// placeholder gets a fresh id whenever input rules recompute).
+			this.virtualInputPortCache.clear();
+			const entry = {
+				title: item.title,
+				port: {
+					id: item.id,
+					title: item.title,
+					type: PORT_TYPES.input,
+					position: 'left',
+				},
+				onDrop: (connection: Object) => this.onMaterializeInputDrop(item, connection),
+			};
+			this.virtualInputPortCache.set(item.id, entry);
+
+			return entry;
+		},
+		onAddAuxPort({ title }: { title: string }): void
 		{
 			if (this.auxPortsCount >= MAX_AUX_COUNT)
 			{
@@ -213,10 +271,27 @@ export const BlockComplex = {
 								>
 									<template #header="{ title }">
 									</template>
-									<template #portPlaceholder="{ item, isOutput }">
+									<template #portPlaceholder="{ item, isOutput, isNextDroppable, isInputDroppable, index, disabled }">
+										<template v-if="isInputDroppable">
+											<Port
+												:block="block"
+												:port="virtualInputPort(item)"
+												:index="index"
+												:disabled="disabled"
+												:validationRules="virtualInputValidationRules"
+												:position="'left'"
+												:isVirtual="true"
+												:onVirtualDrop="virtualInputDrop(item)"
+											/>
+											<span class="complex-block-port-placeholder-title">
+												{{ item.title }}
+											</span>
+										</template>
 										<BlockComplexPortPlaceholder
+											v-else
 											:title="item.title"
 											:isOutput="isOutput"
+											:isNextDroppable="isNextDroppable"
 											@addPort="onAddPort($event)"
 										/>
 									</template>
@@ -256,6 +331,7 @@ export const BlockComplex = {
 									<template #auxPortPlaceholder="{ item }">
 										<BlockComplexPortPlaceholder
 											:title="item.title"
+											:isNextDroppable="true"
 											@addPort="onAddAuxPort($event)"
 										/>
 									</template>

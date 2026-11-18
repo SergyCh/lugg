@@ -1,15 +1,20 @@
 import { defineStore } from 'ui.vue3.pinia';
-import { Runtime, Type } from 'main.core';
+import { Loc, Runtime, Type } from 'main.core';
+
+import { Feature, FeatureCode } from 'bizprocdesigner.feature';
 
 import { PORT_TYPES, COMPLEX_NODE_PORT_LABELS, NODE_SETTINGS_TABS } from '../../../shared/constants';
 import { type Block, type PortId, type Port, type PortTypes, type ActivityData } from '../../../shared/types';
 
-import { createUniqueId, parsePortTitle } from '../../../shared/utils';
+import { createUniqueId, parsePortTitle, documentFieldsCache } from '../../../shared/utils';
+import { diagramStore } from '../../blocks';
 import { complexNodeApi } from '../api';
 import { CONSTRUCTION_TYPES, CRM_FILTER_BACKING_ACTIVITY_TYPE } from '../constants';
+import { NODE_BLOCK_TYPES, normalizeAvailableBlocks } from '../block-registry';
 
 import { type Construction, type TRuleCard, type NodeSettings, type OrderPayload, type OutputConstruction, type Rule } from '../types';
 import { generateNextInputPortId } from '../utils';
+import { getNextGroupIndex } from '../utils/group-title';
 
 type NodesSettingsState = {
 	isLoading: boolean;
@@ -71,6 +76,65 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 			return state.ports.filter((port) => port.type === PORT_TYPES.input
 				|| port.type === PORT_TYPES.inputRelation);
 		},
+		/**
+		 * Returns the map of available blocks from the node descriptor.
+		 * Returns an empty object when nodeSettings is absent.
+		 */
+		availableBlockTypes: (state: NodesSettingsState): Object => {
+			return state.nodeSettings?.availableBlocks ?? {};
+		},
+		/**
+		 * Checks block availability by type.
+		 * Read-only: the getter does not call the store.
+		 */
+		isBlockAvailable(): (type: string) => boolean
+		{
+			return (type: string): boolean => {
+				const blocks = this.availableBlockTypes;
+
+				return blocks[type]?.available === true;
+			};
+		},
+		/**
+		 * Returns true when a base-settings construction exists anywhere in the node —
+		 * scanning both input-port rules and relation rules.
+		 * Covers the full state regardless of which port is currently active,
+		 * so the uniqueness guard works even when currentRule is an inputRelation port.
+		 * Used by add-construction to hide/show the re-add pane.
+		 */
+		hasBaseSettings(): boolean
+		{
+			if (!this.nodeSettings)
+			{
+				return false;
+			}
+
+			const collections = [
+				this.nodeSettings.rules,
+				this.nodeSettings.relations,
+			];
+
+			for (const collection of collections)
+			{
+				if (!collection)
+				{
+					continue;
+				}
+
+				for (const rule of collection.values())
+				{
+					for (const ruleCard of rule.ruleCards)
+					{
+						if (ruleCard.constructions.some((c) => c.type === CONSTRUCTION_TYPES.BASE_SETTINGS))
+						{
+							return true;
+						}
+					}
+				}
+			}
+
+			return false;
+		},
 	},
 	actions:
 	{
@@ -87,11 +151,20 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 				relations: new Map(),
 				blockId: block.id,
 				filterSupported: false,
+				availableBlocks: {},
 			};
+			// The snapshot left from the previously opened node does not describe this form:
+			// drop it so "snapshot exists" always means "the form relates to it".
+			this.prevSavedNodeSettings = null;
 			this.isLoading = true;
+			const workflowDocumentType = diagramStore().documentType;
 			const [loaded, defaultTitle] = await Promise.all([
 				complexNodeApi.loadSettings(block.activity),
 				defaultTitlePromise,
+				// warm document fields cache so condition previews resolve field names synchronously
+				Type.isArrayFilled(workflowDocumentType)
+					? documentFieldsCache.fetchFields(workflowDocumentType)
+					: Promise.resolve([]),
 			]);
 			const {
 				actions,
@@ -100,6 +173,7 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 				filterSupported,
 				title: loadedTitle,
 				description,
+				availableBlocks: loadedAvailableBlocks,
 			} = loaded;
 
 			if (this.lastFetchId !== fetchId || !this.nodeSettings)
@@ -111,6 +185,10 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 			{
 				this.nodeSettings.title = loadedTitle;
 			}
+
+			const complexNodeConnectionsAvailable = Feature.instance().isAvailable(
+				FeatureCode.complexNodeConnections,
+			);
 
 			this.nodeSettings = {
 				...this.nodeSettings,
@@ -130,11 +208,14 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 				fixedDocumentType,
 				description,
 				filterSupported,
+				availableBlocks: normalizeAvailableBlocks(loadedAvailableBlocks, {
+					filterSupported,
+					complexNodeConnections: complexNodeConnectionsAvailable,
+				}),
 			};
-			this.prevSavedNodeSettings = Runtime.clone(this.nodeSettings);
 			this.ports = block.ports.map((port) => ({ ...port })).sort((a, b) => {
-				const { id: aId } = parsePortTitle(a.title);
-				const { id: bId } = parsePortTitle(b.title);
+				const { id: aId } = parsePortTitle(a.title) ?? { id: 0 };
+				const { id: bId } = parsePortTitle(b.title) ?? { id: 0 };
 
 				return aId - bId;
 			});
@@ -162,6 +243,17 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 				}
 			});
 			this.setCurrentRule(firstRulePort);
+
+			// Auto-initialize an empty base-settings construction on first open
+			// if the node declares base-settings as available and none exists yet.
+			// block.activity is the node's initial payload — the source of a preset-provided
+			// node-action binding (Properties.BaseSettingsAction).
+			this.initBaseSettingsIfNeeded(block);
+
+			// Snapshot only after every auto-created structure (port rules, base-settings) is in place:
+			// otherwise discarding changes drops them and a just-opened node looks modified.
+			this.prevSavedNodeSettings = Runtime.clone(this.nodeSettings);
+
 			this.block = block;
 			this.isLoading = false;
 		},
@@ -173,6 +265,7 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 		{
 			this.currentRule = null;
 			this.nodeSettings = null;
+			this.prevSavedNodeSettings = null;
 			this.block = null;
 			this.ports = null;
 			this.selectedTabId = NODE_SETTINGS_TABS.basic;
@@ -184,6 +277,107 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 		setCurrentRule(port: Port): void
 		{
 			this.currentRule = port;
+		},
+		/**
+		 * On first open, auto-initialize an empty base-settings construction if:
+		 *   - base-settings block is declared available by the node descriptor
+		 *   - no base-settings construction exists yet
+		 *   - the node has no saved constructions at all (a configured node without
+		 *     base-settings means the user removed the block deliberately)
+		 * Inserts the construction at position 0 of the first rule card of the first input rule.
+		 * If no rule card exists yet, adds one.
+		 * The expression seeding rules are described in buildBaseSettingsExpression().
+		 */
+		initBaseSettingsIfNeeded(block: Block): void
+		{
+			if (!this.nodeSettings?.availableBlocks?.[NODE_BLOCK_TYPES.BASE_SETTINGS]?.available)
+			{
+				return;
+			}
+
+			if (this.hasBaseSettings)
+			{
+				return;
+			}
+
+			// Empty cards are never persisted, so any saved construction marks the node
+			// as configured: auto-init would resurrect a deliberately removed block.
+			const isConfigured = [this.nodeSettings.rules, this.nodeSettings.relations].some(
+				(collection) => [...collection.values()].some(
+					(rule) => rule.ruleCards.some((ruleCard) => ruleCard.constructions.length > 0),
+				),
+			);
+			if (isConfigured)
+			{
+				return;
+			}
+
+			// Find the first input rule to host the base-settings construction.
+			const firstRule = this.nodeSettings.rules.values().next().value;
+			if (!firstRule)
+			{
+				return;
+			}
+
+			let ruleCard = firstRule.ruleCards[0] ?? null;
+			if (!ruleCard)
+			{
+				ruleCard = this.addRuleCardToRule(firstRule);
+			}
+
+			// Insert base-settings at position 0 so it always appears first.
+			ruleCard.constructions.splice(0, 0, {
+				id: createUniqueId(),
+				type: CONSTRUCTION_TYPES.BASE_SETTINGS,
+				expression: this.buildBaseSettingsExpression(block),
+			});
+		},
+		/**
+		 * Builds the expression for a base-settings construction.
+		 * When the node declares a target node-action (Properties.BaseSettingsAction), the expression
+		 * is seeded with that action as its backing type (activityData.Type) and binding (actionId).
+		 * Without BaseSettingsAction the construction stays host-merged (activityData: null).
+		 */
+		buildBaseSettingsExpression(block: Block): Object
+		{
+			const baseSettingsAction = block?.activity?.Properties?.BaseSettingsAction ?? null;
+
+			return Type.isStringFilled(baseSettingsAction)
+				? {
+					rawActivityData: null,
+					activityData: {
+						Name: createUniqueId(),
+						Type: baseSettingsAction,
+						Activated: 'Y',
+						Properties: {},
+					},
+					actionId: baseSettingsAction,
+				}
+				: {
+					rawActivityData: null,
+					activityData: null,
+				}
+			;
+		},
+		/**
+		 * Adds a RuleCard to a specific rule (not necessarily currentRule).
+		 * Shared implementation for addRuleCard() and initBaseSettingsIfNeeded(),
+		 * which runs before currentRule is set.
+		 */
+		addRuleCardToRule(rule: Object): Object
+		{
+			// Default group title 'Group N': max(existing N) + 1, duplicate-free
+			const groupIndex = getNextGroupIndex(rule.ruleCards, Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE'));
+			const defaultTitle = Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE', { '#N#': groupIndex });
+			rule.ruleCards.push({
+				id: createUniqueId(),
+				constructions: [],
+				groupTitle: defaultTitle,
+			});
+
+			// Return the reactive proxy from the array (not the raw literal) so that
+			// subsequent mutations on .constructions trigger Vue3 reactive effects.
+			return rule.ruleCards[rule.ruleCards.length - 1];
 		},
 		addRule(portId: ?PortId): PortId
 		{
@@ -207,8 +401,15 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 
 			return nextPortId;
 		},
-		addConstruction(ruleCard: TRuleCard, constructionType: string): void
+		addConstruction(ruleCard: TRuleCard, constructionType: string): Construction | null
 		{
+			// Frontend uniqueness guard for base-settings:
+			// a second base-settings construction must not be added.
+			if (constructionType === CONSTRUCTION_TYPES.BASE_SETTINGS && this.hasBaseSettings)
+			{
+				return null;
+			}
+
 			const newConstruction = {
 				id: createUniqueId(),
 				type: constructionType,
@@ -233,6 +434,10 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 				newConstruction.expression.activityData = null;
 				newConstruction.expression.document = null;
 			}
+			else if (constructionType === CONSTRUCTION_TYPES.BASE_SETTINGS)
+			{
+				newConstruction.expression = this.buildBaseSettingsExpression(this.block);
+			}
 			else
 			{
 				newConstruction.expression.operator = '';
@@ -247,8 +452,14 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 				};
 			}
 
-			const pos = ruleCard.constructions.length;
+			// base-settings always renders first in the card (mockup 935:82879) —
+			// same position the auto-init path (initBaseSettingsIfNeeded) uses.
+			const pos = constructionType === CONSTRUCTION_TYPES.BASE_SETTINGS
+				? 0
+				: ruleCard.constructions.length;
 			ruleCard.constructions.splice(pos, 0, newConstruction);
+
+			return newConstruction;
 		},
 		deleteConstruction(ruleCard: TRuleCard, construction: Construction): void
 		{
@@ -283,14 +494,20 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 		},
 		addRuleCard(): TRuleCard
 		{
+			return this.addRuleCardToRule(this.currentSettingsItems.get(this.currentRule.id));
+		},
+		/**
+		 * Renames a RuleCard group. Falls back to the default title when the new title is empty.
+		 */
+		renameRuleCard(ruleCard: TRuleCard, title: string): void
+		{
 			const rule = this.currentSettingsItems.get(this.currentRule.id);
-			const ruleCard = {
-				id: createUniqueId(),
-				constructions: [],
-			};
-			rule.ruleCards.push(ruleCard);
-
-			return ruleCard;
+			// Empty rename falls back to the next free default index among the OTHER
+			// cards — the renamed card's own current title must not occupy its number.
+			const otherCards = rule.ruleCards.filter((card) => card !== ruleCard);
+			const groupIndex = getNextGroupIndex(otherCards, Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE'));
+			const defaultTitle = Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE', { '#N#': groupIndex });
+			ruleCard.groupTitle = title.trim() !== '' ? title.trim() : defaultTitle;
 		},
 		reorder(payload: OrderPayload): void
 		{
@@ -319,12 +536,35 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 				return null;
 			}
 
-			const transformedPortRule = await complexNodeApi.saveRuleSettings(rule, documentType);
-			transformedPortRule.isFilled = transformedPortRule.ruleCards.some((ruleCard) => {
-				return ruleCard.constructions?.length > 0;
-			});
-			this.nodeSettings.rules.set(ruleId, transformedPortRule);
-			this.prevSavedNodeSettings.rules.set(ruleId, Runtime.clone(transformedPortRule));
+			// Empty groups are not persisted — cards without constructions are dropped
+			// from the save payload (a base-settings construction counts as content,
+			// so its card is kept). They are merged back below so they do not vanish
+			// from the panel right after save; a reopen shows only persisted cards.
+			const rulePayload = {
+				...rule,
+				ruleCards: rule.ruleCards.filter((ruleCard) => ruleCard.constructions.length > 0),
+			};
+
+			const transformedPortRule = await complexNodeApi.saveRuleSettings(rulePayload, documentType);
+
+			// The response contains only the persisted cards in the order they were sent:
+			// restore local empty cards at their original positions.
+			const savedRuleCards = [...transformedPortRule.ruleCards];
+			const mergedRuleCards = rule.ruleCards.map((ruleCard) => (
+				ruleCard.constructions.length > 0 ? (savedRuleCards.shift() ?? ruleCard) : ruleCard
+			));
+			mergedRuleCards.push(...savedRuleCards);
+
+			const mergedPortRule = {
+				...transformedPortRule,
+				ruleCards: mergedRuleCards,
+				isFilled: mergedRuleCards.some((ruleCard) => {
+					return ruleCard.constructions?.length > 0;
+				}),
+			};
+			this.nodeSettings.rules.set(ruleId, mergedPortRule);
+			// The snapshot is absent while another node is still loading: nothing to mark as saved.
+			this.prevSavedNodeSettings?.rules.set(ruleId, Runtime.clone(mergedPortRule));
 
 			return this.syncOutputPortsWithRules(PORT_TYPES.input);
 		},
@@ -434,6 +674,12 @@ export const useNodeSettingsStore = defineStore('bizprocdesigner-editor-node-set
 		},
 		discardFormSettings(): void
 		{
+			// Without a snapshot there is nothing to revert to; keep the form instead of wiping it.
+			if (!this.prevSavedNodeSettings)
+			{
+				return;
+			}
+
 			this.nodeSettings = Runtime.clone(this.prevSavedNodeSettings);
 		},
 		createPort(ports: Array<Port>, { portId, type, label, portTitle }: PortParams): Port

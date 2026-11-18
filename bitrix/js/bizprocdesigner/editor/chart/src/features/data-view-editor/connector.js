@@ -1,7 +1,6 @@
 import { Type } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
 
-import { isTemplateId } from '../../shared/utils';
 import { DATA_VIEWS_EVENTS } from '../../entities/node-data-views';
 import { useDataViewDefinitionStore } from './stores/definition-store';
 import { useDataViewMetaStore } from './stores/meta-store';
@@ -37,7 +36,7 @@ export function initDataViewEditorConnector(): void
 		instanceSeq += 1;
 		metaStore.reset();
 		definitionStore.open({
-			templateId: isTemplateId(data.templateId) ? Number(data.templateId) : null,
+			templateId: Type.isNumber(data.templateId) ? data.templateId : null,
 			activityName: Type.isStringFilled(data.activityName) ? data.activityName : '',
 			storageTypeId: Type.isNumber(data.storageTypeId) ? data.storageTypeId : null,
 			instanceKey: String(instanceSeq),

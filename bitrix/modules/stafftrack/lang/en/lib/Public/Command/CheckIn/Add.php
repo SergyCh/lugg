@@ -1,2 +1,0 @@
-<?php
-$MESS["STAFFTRACK_DEFAULT_CHECK_IN_DESCRIPTION"] = "Hello! I'm online.";

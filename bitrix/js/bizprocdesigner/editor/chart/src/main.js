@@ -1,6 +1,6 @@
 import { BitrixVue } from 'ui.vue3';
-import { createPinia } from 'ui.vue3.pinia';
 import { Chart } from './app';
+import { ensureChartPinia } from './shared/stores';
 
 const TestId = {
 	install(app) {
@@ -26,8 +26,11 @@ export class App
 	{
 		const container = document.getElementById(containerId);
 		const app = BitrixVue.createApp(Chart, rootProps);
-		const store = createPinia();
+		// Kept reachable for the windows the editor mounts as applications of their own.
+		const store = ensureChartPinia();
+		// @chef-ignore
 		app.use(store);
+		// @chef-ignore
 		app.use(TestId);
 		app.provide('debug', false);
 		app.mount(container);

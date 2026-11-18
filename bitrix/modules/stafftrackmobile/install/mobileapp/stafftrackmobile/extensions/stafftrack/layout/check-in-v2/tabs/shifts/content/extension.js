@@ -832,9 +832,9 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 					loadingOverlayImageUri: stubImageUri,
 					onReceiveEvent: this.onReceiveEvent,
 				}),
-				this.renderWorktimePill(),
 				this.renderBottomButtons(),
 				this.shouldShowSearchEmptyState() && SearchEmptyState(),
+				this.renderWorktimePill(),
 			);
 		}
 
@@ -1243,7 +1243,6 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 						position: 'absolute',
 						top: Indent.XL3.toNumber(),
 						right: Indent.XL3.toNumber(),
-						zIndex: 2,
 						alignItems: 'flex-start',
 					},
 				},
@@ -1295,7 +1294,6 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 						flexDirection: 'row',
 						justifyContent: 'space-between',
 						alignItems: 'flex-end',
-						zIndex: 2,
 					},
 				},
 				...children,

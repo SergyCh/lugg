@@ -7,6 +7,7 @@ $MESS["IMCONNECTOR_ERROR_CONVERTING_PUNYCODE"] = "Fehler beim Konvertieren des H
 $MESS["IMCONNECTOR_ERROR_COULD_NOT_GET_PROVIDER_OBJECT"] = 'Anbieterobjekt kann nicht bekommen werden';
 $MESS["IMCONNECTOR_ERROR_INCORRECT_INCOMING_DATA"] = 'Eingabedaten sind ungültig';
 $MESS["IMCONNECTOR_ERROR_LICENCE_ERROR"] = "Die Lizenz der Website ist ungültig";
+$MESS['IMCONNECTOR_ERROR_MESSAGE_NOT_ACCEPTED'] = 'Die Nachricht konnte nicht angenommen werden.';
 $MESS["IMCONNECTOR_ERROR_NETWORK_ERROR"] = "Fehler der Netzwerkverbindung";
 $MESS["IMCONNECTOR_ERROR_NO_CORRECT_PROVIDER"] = 'Ein passender Connector-Anbieter kann nicht gefunden werden';
 $MESS["IMCONNECTOR_ERROR_NO_DOMAIN"] = "Client Bitrix24 Domain nicht angegeben.";

@@ -83,6 +83,7 @@ Extension::load([
 	'landing.site-list.realtime',
 	'action_dialog',
 	'ui.buttons',
+	'ui.icon-set.outline',
 ]);
 
 \Bitrix\Main\Page\Asset::getInstance()->addCSS(
@@ -446,6 +447,7 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 			'AGREEMENT' => $arResult['AGREEMENT'],
 			'DELETE_LOCKED' => $arResult['DELETE_LOCKED'],
 			'IS_DELETED' => $arResult['IS_DELETED'],
+			'TOTAL_COUNT' => $navigation ? (int)$navigation->getRecordCount() : count($arResult['SITES']),
 		],
 		$component
 	);
@@ -493,6 +495,20 @@ if ($arParams['TYPE'] !== 'KNOWLEDGE' && $arParams['TYPE'] !== 'GROUP' && $isCrm
 		}
 	});
 </script>
+<?php
+$sitesTotalCount = $navigation ? (int)$navigation->getRecordCount() : count($arResult['SITES']);
+if ($arResult['IS_DELETED'] && !$arResult['SITES'] && $sitesTotalCount === 0): ?>
+<div class="landing-trash-empty" data-testid="landing-sites-trash-empty">
+	<div class="landing-trash-empty__card">
+		<div class="landing-trash-empty__image" aria-hidden="true">
+			<span class="ui-icon-set --o-trashcan"></span>
+		</div>
+		<div class="landing-trash-empty__title" role="status">
+			<?= htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_TRASH_EMPTY_TITLE')) ?>
+		</div>
+	</div>
+</div>
+<?php endif; ?>
 <div class="grid-tile-wrap" id="grid-tile-wrap">
 	<div class="grid-tile-inner" id="grid-tile-inner">
 		<?php if ($arResult['ACCESS_SITE_NEW'] == 'Y' && $arParams['SHOW_MASTER_BUTTON'] == 'Y'):?>

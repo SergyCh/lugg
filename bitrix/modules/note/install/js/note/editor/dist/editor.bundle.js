@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Note = this.BX.Note || {};
-(function (exports, ui_viewer, color_picker, main_core, ui_vue3, note_ui_themeContext, translit, ui_iconSet_api_vue, ui_entitySelector, ui_uploader_tileWidget, ui_uploader_core, ui_uploader_vue, ui_notification, ui_vue3_bitrixvue, note_ui_mentionChip, main_core_events, note_sidebar, pull_client, note_ui_actionMenu, note_permissions, note_ui_loader, ui_buttons, ui_iconSet_outline, note_ui_documentList, note_analytics) {
+(function (exports, ui_viewer, color_picker, main_core, ui_vue3, note_ui_themeContext, note_ui_documentHistory, note_ui_loader, translit, ui_iconSet_api_vue, ui_entitySelector, ui_uploader_tileWidget, ui_uploader_core, ui_uploader_vue, ui_notification, ui_vue3_bitrixvue, note_ui_mentionChip, main_core_events, note_sidebar, pull_client, note_ui_actionMenu, note_permissions, ui_buttons, ui_iconSet_outline, note_ui_avatarStack, note_ui_documentList, note_ui_hotkeys, note_analytics) {
 	'use strict';
 
 	function syncPopoverPositions({
@@ -11011,7 +11011,7 @@ this.BX.Note = this.BX.Note || {};
 		view.dispatch(tr.scrollIntoView().setMeta("paste", true).setMeta("uiEvent", "paste"));
 		return true;
 	}
-	function getText$1(clipboardData) {
+	function getText$2(clipboardData) {
 		let text = clipboardData.getData("text/plain") || clipboardData.getData("Text");
 		if (text) return text;
 		let uris = clipboardData.getData("text/uri-list");
@@ -11026,7 +11026,7 @@ this.BX.Note = this.BX.Note || {};
 		if (view.composing && !android) return;
 		let data = brokenClipboardAPI ? null : event.clipboardData;
 		let plain = view.input.shiftKey && view.input.lastKeyCode != 45;
-		if (data && doPaste(view, getText$1(data), data.getData("text/html"), plain, event)) event.preventDefault();else capturePaste(view, event);
+		if (data && doPaste(view, getText$2(data), data.getData("text/html"), plain, event)) event.preventDefault();else capturePaste(view, event);
 	};
 	class Dragging {
 		constructor(slice, move, node) {
@@ -11093,7 +11093,7 @@ this.BX.Note = this.BX.Note || {};
 				slice = f(slice, view, false);
 			});
 		} else {
-			slice = parseFromClipboard(view, getText$1(event.dataTransfer), brokenClipboardAPI ? null : event.dataTransfer.getData("text/html"), false, $mouse);
+			slice = parseFromClipboard(view, getText$2(event.dataTransfer), brokenClipboardAPI ? null : event.dataTransfer.getData("text/html"), false, $mouse);
 		}
 		let move = !!(dragging && dragMoves(view, event));
 		if (view.someProp("handleDrop", f => f(view, event, slice || Slice.empty, move))) {
@@ -15182,7 +15182,7 @@ this.BX.Note = this.BX.Note || {};
 	}
 
 	// src/helpers/getText.ts
-	function getText(node, options) {
+	function getText$1(node, options) {
 		const range = {
 			from: 0,
 			to: node.content.size
@@ -18597,7 +18597,7 @@ img.ProseMirror-separator {
 				blockSeparator = "\n\n",
 				textSerializers = {}
 			} = options || {};
-			return getText(this.state.doc, {
+			return getText$1(this.state.doc, {
 				blockSeparator,
 				textSerializers: {
 					...getTextSerializersFromSchema(this.schema),
@@ -20972,9 +20972,9 @@ ${indentedChild}`;
 					>
 						<div class="note-editor-popover-card">
 							<div class="note-editor-popover-row">
-								<button type="button" class="note-editor-popover-button" :title="$Bitrix.Loc.getMessage('NOTE_EDITOR_TOOLBAR_LIST_BULLETED')" :data-note-editor-active="editor?.isActive('bulletList')" :disabled="!editor?.isEditable" @click="toggleAndClose('toggleBulletList')"><ListBulletedIcon /></button>
-								<button type="button" class="note-editor-popover-button" :title="$Bitrix.Loc.getMessage('NOTE_EDITOR_TOOLBAR_LIST_ORDERED')" :data-note-editor-active="editor?.isActive('orderedList')" :disabled="!editor?.isEditable" @click="toggleAndClose('toggleOrderedList')"><ListOrderedIcon /></button>
-								<button type="button" class="note-editor-popover-button" :title="$Bitrix.Loc.getMessage('NOTE_EDITOR_TOOLBAR_LIST_TASK')" :data-note-editor-active="editor?.isActive('taskList')" :disabled="!editor?.isEditable" @click="toggleAndClose('toggleTaskList')"><ListTaskIcon /></button>
+								<button type="button" class="note-editor-popover-button" data-testid="note-editor-list-bulleted" :title="$Bitrix.Loc.getMessage('NOTE_EDITOR_TOOLBAR_LIST_BULLETED')" :data-note-editor-active="editor?.isActive('bulletList')" :disabled="!editor?.isEditable" @click="toggleAndClose('toggleBulletList')"><ListBulletedIcon /></button>
+								<button type="button" class="note-editor-popover-button" data-testid="note-editor-list-ordered" :title="$Bitrix.Loc.getMessage('NOTE_EDITOR_TOOLBAR_LIST_ORDERED')" :data-note-editor-active="editor?.isActive('orderedList')" :disabled="!editor?.isEditable" @click="toggleAndClose('toggleOrderedList')"><ListOrderedIcon /></button>
+								<button type="button" class="note-editor-popover-button" data-testid="note-editor-list-task" :title="$Bitrix.Loc.getMessage('NOTE_EDITOR_TOOLBAR_LIST_TASK')" :data-note-editor-active="editor?.isActive('taskList')" :disabled="!editor?.isEditable" @click="toggleAndClose('toggleTaskList')"><ListTaskIcon /></button>
 							</div>
 						</div>
 					</div>
@@ -21349,6 +21349,12 @@ ${indentedChild}`;
 				type: Boolean,
 				default: false
 			},
+			// Set when the link form was opened from the keyboard (Mod+K): the URL field takes focus so the
+			// next keystroke goes into it instead of the document. Opening by click leaves focus alone.
+			linkAutofocus: {
+				type: Boolean,
+				default: false
+			},
 			popoverOwnerId: {
 				type: String,
 				default: ''
@@ -21460,6 +21466,7 @@ ${indentedChild}`;
 								:editor-tick="editorTick"
 								:link-value="linkValue"
 								:link-is-active="linkIsActive"
+								:autofocus="linkAutofocus"
 								:show-apply="false"
 								@update:link-value="setLinkValue"
 								@apply="onApplyLink?.()"
@@ -21539,6 +21546,8 @@ ${indentedChild}`;
 			return {
 				openMenu: null,
 				moreSubMode: 'menu',
+				// True only while the link form was summoned by Mod+K (see setMoreSubMode).
+				linkAutofocus: false,
 				popoverSyncFrame: null,
 				toolbarId: `note-editor-toolbar-${++toolbarSequence}`
 			};
@@ -21596,6 +21605,7 @@ ${indentedChild}`;
 			openMenu(nextOpenMenu) {
 				if (nextOpenMenu !== 'more') {
 					this.moreSubMode = 'menu';
+					this.linkAutofocus = false;
 					// Auto-apply the link on close (no explicit "Apply" button); commit is a no-op if unchanged.
 					this.linkState.commit();
 					this.linkState.close();
@@ -21619,6 +21629,19 @@ ${indentedChild}`;
 				this.$nextTick(() => {
 					this.syncOpenPopoverPosition();
 				});
+			},
+			// The keymap extension can't open host-owned menus, so it emits `note:hotkey` on the editor;
+			// bind here (the toolbar owns openMenu/moreSubMode) and rebind if the editor instance swaps.
+			editor: {
+				immediate: true,
+				handler(nextEditor, prevEditor) {
+					if (prevEditor && main_core.Type.isFunction(prevEditor.off)) {
+						prevEditor.off('note:hotkey', this.handleHotkeyIntent);
+					}
+					if (nextEditor && main_core.Type.isFunction(nextEditor.on)) {
+						nextEditor.on('note:hotkey', this.handleHotkeyIntent);
+					}
+				}
 			}
 		},
 		mounted() {
@@ -21640,6 +21663,9 @@ ${indentedChild}`;
 			document.removeEventListener('scroll', this.handleWindowScroll, {
 				capture: true
 			});
+			if (this.editor && main_core.Type.isFunction(this.editor.off)) {
+				this.editor.off('note:hotkey', this.handleHotkeyIntent);
+			}
 			if (this.popoverSyncFrame !== null) {
 				cancelAnimationFrame(this.popoverSyncFrame);
 				this.popoverSyncFrame = null;
@@ -21786,7 +21812,10 @@ ${indentedChild}`;
 			closeMenu() {
 				this.openMenu = null;
 			},
-			setMoreSubMode(mode) {
+			// autofocus is opt-in per call: only the keyboard path asks for it, so a click on the link
+			// button keeps focus where the user put it.
+			setMoreSubMode(mode, autofocus = false) {
+				this.linkAutofocus = mode === 'link' && autofocus;
 				this.moreSubMode = mode;
 			},
 			handleDocumentClick(event) {
@@ -21810,6 +21839,20 @@ ${indentedChild}`;
 			handleDocumentKeydown(event) {
 				if (event.key === 'Escape') {
 					this.openMenu = null;
+				}
+			},
+			// The link hotkey opens the same "more" popover the `+` button opens, in link sub-mode
+			// (a link needs a URL typed in). Attachments are handled in note-editor.js instead — that
+			// hotkey inserts a file tile directly rather than opening this menu.
+			handleHotkeyIntent(payload) {
+				if (!this.editor?.isEditable) {
+					return;
+				}
+				if (payload?.action === 'openLinkPopup') {
+					this.openMenu = 'more';
+					// A URL has to be typed, so the field takes focus — otherwise the keystrokes after the
+					// shortcut keep editing the document.
+					this.setMoreSubMode('link', true);
 				}
 			},
 			undo() {
@@ -21911,6 +21954,7 @@ ${indentedChild}`;
 				:insert-table-disabled="insertTableDisabled"
 				:link-value="linkValue"
 				:link-is-active="linkIsActive"
+				:link-autofocus="linkAutofocus"
 				:popover-owner-id="toolbarId"
 				:on-toggle-menu="toggleMenu"
 				:on-close-menu="closeMenu"
@@ -25497,7 +25541,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 	 * Reduces the number of rows in b_note_document_updates and keeps yjsState fresh.
 	 * Also updates the markdown (ProseMirror JSON) in b_note_document for search/preview.
 	 */
-	const COMPACT_INTERVAL_MS = 5 * 60 * 1000; // 5 min
+	const COMPACT_INTERVAL_MS = 3 * 60 * 1000; // 3 min
 
 	/**
 	 * Awareness: presence and cursor sharing between users.
@@ -25540,7 +25584,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 	 * File upload size limits.
 	 */
 	const MAX_IMAGE_SIZE = 5 * 1024 * 1024 * 1024; // 5 GB
-	const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024; // 5 GB
+	const MAX_FILE_SIZE$1 = 5 * 1024 * 1024 * 1024; // 5 GB
 
 	function toPositiveInt(value) {
 		const normalized = Number(value);
@@ -25566,7 +25610,8 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 		return {
 			id: normalizeStringValue(user.id ?? user.userId, '0'),
 			name: normalizeStringValue(user.name, 'User') || 'User',
-			color: normalizeUserColor(user.color)
+			color: normalizeUserColor(user.color),
+			avatar: main_core.Type.isStringFilled(user.avatar) ? user.avatar : null
 		};
 	}
 
@@ -25665,7 +25710,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 			const targetFile = await this.resolveFile(file, 'video/*');
 			this.assertFile(targetFile, {
 				accept: 'video/*',
-				maxSize: MAX_FILE_SIZE,
+				maxSize: MAX_FILE_SIZE$1,
 				allowMedia: true
 			});
 			return this.uploadToServer(targetFile, options);
@@ -25679,7 +25724,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 			const targetFile = await this.resolveFile(file, '*/*');
 			this.assertFile(targetFile, {
 				accept: '*/*',
-				maxSize: MAX_FILE_SIZE,
+				maxSize: MAX_FILE_SIZE$1,
 				allowMedia
 			});
 			return this.uploadToServer(targetFile, options);
@@ -40326,8 +40371,11 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 
 	const OVERLAY_HOST_CLASS = 'note-editor-code-block-overlay-host';
 	const WRAPPER_CLASS = 'note-editor-code-block';
+	const GUTTER_CLASS = 'note-editor-code-block-gutter';
 	class CodeBlockNodeView {
 		#overlayHost;
+		#gutterEl;
+		#gutterLineCount;
 		#preEl;
 		#vueApp;
 		#vm;
@@ -40345,6 +40393,11 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 			this.#overlayHost = document.createElement('div');
 			this.#overlayHost.className = OVERLAY_HOST_CLASS;
 			this.#overlayHost.contentEditable = 'false';
+			this.#gutterEl = document.createElement('div');
+			this.#gutterEl.className = GUTTER_CLASS;
+			this.#gutterEl.contentEditable = 'false';
+			this.#gutterEl.setAttribute('aria-hidden', 'true');
+			this.#gutterLineCount = 0;
 			this.#preEl = document.createElement('pre');
 			const codeEl = document.createElement('code');
 			const language = this.#resolveLanguage(node);
@@ -40352,10 +40405,14 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 				codeEl.classList.add(`language-${language}`);
 			}
 			this.#preEl.append(codeEl);
-			this.dom.append(this.#overlayHost, this.#preEl);
+
+			// Flex order: gutter first, then the scrolling pre; the overlay host is
+			// absolutely positioned and out of flow.
+			this.dom.append(this.#overlayHost, this.#gutterEl, this.#preEl);
 			this.contentDOM = codeEl;
 			this.#vueApp = null;
 			this.#vm = null;
+			this.#renderGutter();
 			this.#mountOverlay();
 			this.#bindEditorEvents();
 		}
@@ -40387,6 +40444,21 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 		#resolveLanguage(node) {
 			const lang = node?.attrs?.language;
 			return main_core.Type.isStringFilled(lang) ? lang : DEFAULT_LANGUAGE;
+		}
+
+		// Line count = newlines + 1; code never wraps, so one number aligns to one row.
+		#renderGutter() {
+			const text = this.node?.textContent ?? '';
+			const lineCount = text.split('\n').length;
+			if (lineCount === this.#gutterLineCount) {
+				return;
+			}
+			this.#gutterLineCount = lineCount;
+			const numbers = [];
+			for (let i = 1; i <= lineCount; i++) {
+				numbers.push(i);
+			}
+			this.#gutterEl.textContent = numbers.join('\n');
 		}
 		#mountOverlay() {
 			const initialLanguage = this.#resolveLanguage(this.node);
@@ -40484,6 +40556,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 			const prevLanguage = this.#resolveLanguage(this.node);
 			const nextLanguage = this.#resolveLanguage(node);
 			this.node = node;
+			this.#renderGutter();
 			if (prevLanguage !== nextLanguage) {
 				const codeEl = this.contentDOM;
 				if (codeEl) {
@@ -41190,6 +41263,48 @@ ${prefix}
 		}).join('\n');
 	}
 
+	// Pure helpers for the callout live-input rule — no @tiptap dependency, so they stay unit-testable
+	// in isolation (mirrors callout-parser.js). `:::info ` / `:::success ` / `:::warning ` / `:::tip `
+	// (and a bare `::: ` defaulting to info) at the start of a block trigger the wrap; the trailing
+	// space or tab is what fires the ProseMirror input rule, matching blockquote's `> `.
+
+	const CALLOUT_INPUT_REGEX = /^:::(info|success|warning|tip)?[ \t]$/;
+
+	// Resolves the callout type from an input-rule match, defaulting to "info" for the bare `::: ` form.
+	function resolveCalloutInputType(match) {
+		return match && match[1] || 'info';
+	}
+
+	// Enter variant of the trigger: the whole paragraph text must be exactly `:::type` (no trailing
+	// space — a space would already have fired CALLOUT_INPUT_REGEX). ProseMirror input rules never fire
+	// on Enter, so a dedicated keyboard handler covers it, matching how the other blocks feel.
+	const CALLOUT_ENTER_REGEX = /^:::(info|success|warning|tip)?$/;
+
+	// Returns the callout type if the paragraph text is a bare `:::type` line (Enter case), else null.
+	function matchCalloutEnterType(text) {
+		const match = CALLOUT_ENTER_REGEX.exec(String(text).trim());
+		if (!match) {
+			return null;
+		}
+		return match[1] || 'info';
+	}
+
+	// True if the resolved position sits inside a callout. The live-input paths (`:::type ` input rule
+	// and its Enter counterpart) check this to refuse nesting — the toolbar and the Mod-Alt-b hotkey
+	// already avoid it via toggleCallout's isActive guard, and the schema alone doesn't forbid
+	// callout-in-callout.
+	function hasCalloutAncestor($pos) {
+		if (!$pos || typeof $pos.depth !== 'number') {
+			return false;
+		}
+		for (let depth = $pos.depth; depth > 0; depth--) {
+			if ($pos.node(depth)?.type?.name === 'callout') {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	const CALLOUT_ICON_CLASS = {
 		info: '--o-info-circle',
 		success: '--o-circle-check',
@@ -41241,15 +41356,6 @@ ${prefix}
 		},
 		addCommands() {
 			return {
-				setCallout: ({
-					type
-				}) => ({
-					commands
-				}) => {
-					return commands.wrapIn(this.name, {
-						type
-					});
-				},
 				toggleCallout: ({
 					type
 				}) => ({
@@ -41276,6 +41382,33 @@ ${prefix}
 					return commands.lift(this.name);
 				}
 			};
+		},
+		// `:::info ` and friends wrap the current block into a callout as you type (see
+		// callout-input-rule.js). The only live-typed note markdown token — mentions/assets can't be.
+		addInputRules() {
+			const rule = wrappingInputRule({
+				find: CALLOUT_INPUT_REGEX,
+				type: this.type,
+				getAttributes: match => ({
+					type: resolveCalloutInputType(match)
+				}),
+				// Never merge into the callout above: wrappingInputRule joins a same-type previous sibling
+				// without comparing attributes, so `:::warning ` typed right after an info callout would be
+				// swallowed by it and keep the info type. Each typed token makes its own callout.
+				joinPredicate: () => false
+			});
+
+			// Refuse to nest: skip the wrap when the caret already sits inside a callout, so `:::info ` typed
+			// inside a callout stays literal text instead of producing callout-in-callout (which the toolbar
+			// can't create). Wrapping the handler keeps wrappingInputRule's wrap logic intact.
+			const wrap = rule.handler.bind(rule);
+			rule.handler = props => {
+				if (hasCalloutAncestor(props.state.selection.$from)) {
+					return null;
+				}
+				return wrap(props);
+			};
+			return [rule];
 		},
 		markdownTokenizer: {
 			name: 'callout',
@@ -41325,6 +41458,55 @@ ${prefix}
 			// the image unparseable on re-paste). Without an explicit separator renderChildren joins with ''.
 			const inner = helpers.renderChildren(node, '\n\n');
 			return `:::${calloutType}\n${inner}\n:::`;
+		}
+	});
+
+	// Enter counterpart to the `:::info ` input rule. Input rules only fire on text input, never on
+	// Enter, so a `:::info` line finished with Enter wouldn't convert without this. A standalone
+	// high-priority Extension (not the Node) keeps the schema's node order untouched — same reasoning
+	// as HeadingCollapseEnter. Returns false unless the caret sits in an empty-selection paragraph whose
+	// entire text is a bare `:::type`, so any other Enter falls through to the default split.
+	const CalloutInputEnter = Extension.create({
+		name: 'calloutInputEnter',
+		priority: 1000,
+		addKeyboardShortcuts() {
+			return {
+				Enter: ({
+					editor
+				}) => {
+					const {
+						selection
+					} = editor.state;
+					if (!selection.empty) {
+						return false;
+					}
+					const {
+						$from
+					} = selection;
+					if ($from.parent.type.name !== 'paragraph') {
+						return false;
+					}
+
+					// Refuse to nest: a `:::type` line finished with Enter inside a callout must not wrap a
+					// second callout — let the default Enter split the paragraph instead.
+					if (hasCalloutAncestor($from)) {
+						return false;
+					}
+					const type = matchCalloutEnterType($from.parent.textContent);
+					if (!type) {
+						return false;
+					}
+
+					// Clear the `:::type` text, then wrap the now-empty paragraph into a callout — the
+					// caret lands inside it, ready for the body.
+					return editor.chain().deleteRange({
+						from: $from.start(),
+						to: $from.end()
+					}).wrapIn('callout', {
+						type
+					}).run();
+				}
+			};
 		}
 	});
 
@@ -45752,7 +45934,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			// Default '_' excludes ALL marks; 'code link' only prevents code-in-code
 			// and link inside code (autolink would otherwise linkify URLs in code spans).
 			excludes: 'code link'
-		}), CodeBlock, Blockquote, Callout, BulletList, CleanOrderedList, SafeListItem, TaskList, TaskItem.configure({
+		}), CodeBlock, Blockquote, Callout, CalloutInputEnter, BulletList, CleanOrderedList, SafeListItem, TaskList, TaskItem.configure({
 			nested: true
 		}), CustomHorizontalRule, TextStyle, Color.configure({
 			types: ['textStyle']
@@ -48626,2541 +48808,6 @@ ${nextLine.slice(indentLevel + 2)}`;
 		}
 	});
 
-	const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif', 'heic', 'heif']);
-	const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov', 'm4v', 'mkv', 'avi', 'wmv', 'flv', '3gp', 'mpeg', 'mpg']);
-	function getFileExtension(fileName) {
-		if (!main_core.Type.isStringFilled(fileName)) {
-			return '';
-		}
-		const normalizedName = fileName.trim();
-		const dotPosition = normalizedName.lastIndexOf('.');
-		if (dotPosition <= 0 || dotPosition === normalizedName.length - 1) {
-			return '';
-		}
-		return normalizedName.slice(dotPosition + 1).toLowerCase();
-	}
-	function resolveTargetNodeTypeByPayload(payload) {
-		const mimeType = String(payload?.mimeType || '').toLowerCase();
-		if (mimeType.startsWith('image/')) {
-			return 'imageAttachment';
-		}
-		if (mimeType.startsWith('video/')) {
-			return 'video';
-		}
-		const extension = getFileExtension(payload?.name);
-		if (IMAGE_EXTENSIONS.has(extension)) {
-			return 'imageAttachment';
-		}
-		if (VIDEO_EXTENSIONS.has(extension)) {
-			return 'video';
-		}
-		return 'fileAttachment';
-	}
-	function buildAttachmentAttrs(payload, targetNodeType) {
-		const documentId = toPositiveInt(payload.documentId);
-		const fileId = toPositiveInt(payload.fileId);
-		const showUrl = main_core.Type.isStringFilled(payload.showUrl) ? payload.showUrl : '';
-		if (documentId === null || fileId === null || showUrl === '') {
-			return null;
-		}
-		const downloadUrl = main_core.Type.isStringFilled(payload.downloadUrl) ? payload.downloadUrl : showUrl;
-		const viewerAttrs = main_core.Type.isPlainObject(payload.viewerAttrs) ? payload.viewerAttrs : {};
-		const attrs = {
-			name: payload.name || '',
-			size: Number(payload.size) || 0,
-			mimeType: payload.mimeType || '',
-			fileId,
-			documentId,
-			downloadUrl,
-			showUrl,
-			viewerAttrs
-		};
-		if (targetNodeType === 'video') {
-			return {
-				...attrs,
-				src: showUrl,
-				controls: true
-			};
-		}
-		return attrs;
-	}
-	function isUploaderInteractiveElement(target) {
-		if (!(target instanceof Element)) {
-			return false;
-		}
-		const interactiveSelectors = ['input[type="file"]', 'button', 'a', '[role="button"]', '.ui-tile-uploader-selector-link', '.ui-tile-uploader-item-menu', '.ui-tile-uploader-item-remove', '.ui-tile-uploader-item-state-remove'];
-		return interactiveSelectors.some(selector => target.closest(selector));
-	}
-	class VueUploadAssetNodeView {
-		constructor({
-			node,
-			editor,
-			getPos,
-			extension,
-			dataType,
-			className
-		}) {
-			this.node = node;
-			this.editor = editor;
-			this.getPos = getPos;
-			this.extension = extension;
-			this.dataType = dataType;
-			this.className = className;
-			this.app = null;
-			this.vm = null;
-			this.lastEditable = Boolean(this.editor?.isEditable);
-			this.dom = document.createElement('div');
-			this.dom.setAttribute('data-type', dataType);
-			this.dom.className = className;
-			this.dom.contentEditable = 'false';
-			this.applyVisibility(this.lastEditable);
-			this.handleEditorUpdate = () => this.syncEditableState();
-			this.editor?.on('update', this.handleEditorUpdate);
-			this.mountVue();
-		}
-		applyVisibility(editable) {
-			main_core.Dom.style(this.dom, 'display', editable ? '' : 'none');
-			this.dom.setAttribute('aria-hidden', editable ? 'false' : 'true');
-		}
-		syncEditableState() {
-			const editable = Boolean(this.editor?.isEditable);
-			if (editable === this.lastEditable) {
-				return;
-			}
-			this.lastEditable = editable;
-			this.applyVisibility(editable);
-			if (!editable) {
-				this.unmountVue();
-				return;
-			}
-			if (!this.vm) {
-				this.mountVue();
-			}
-		}
-		unmountVue() {
-			this.app?.unmount();
-			this.app = null;
-			this.vm = null;
-			this.dom.innerHTML = '';
-		}
-		mountVue() {
-			const component = this.extension.options.nodeViewComponent;
-			if (!component || !this.editor?.isEditable) {
-				return;
-			}
-			this.app = ui_vue3.BitrixVue.createApp({
-				components: {
-					UploadAssetNodeViewComponent: component
-				},
-				data: () => ({
-					attrs: this.node.attrs
-				}),
-				methods: {
-					handleComplete: payload => {
-						setTimeout(() => {
-							this.replaceWithAttachment(payload);
-						}, 0);
-					}
-				},
-				// language=Vue
-				template: `
-				<UploadAssetNodeViewComponent
-					:attrs="attrs"
-					:on-complete="handleComplete"
-				/>
-			`
-			});
-			this.vm = this.app.mount(this.dom);
-		}
-		update(node) {
-			if (node.type !== this.node.type) {
-				return false;
-			}
-			this.node = node;
-			this.syncEditableState();
-			if (this.vm) {
-				this.vm.attrs = node.attrs;
-			}
-			return true;
-		}
-		replaceWithAttachment(payload) {
-			if (!main_core.Type.isPlainObject(payload)) {
-				return;
-			}
-			const pos = this.resolvePos();
-			if (pos === null) {
-				return;
-			}
-			const targetNodeType = resolveTargetNodeTypeByPayload(payload);
-			const schemaNodeType = this.editor?.state?.schema?.nodes?.[targetNodeType];
-			if (!schemaNodeType) {
-				return;
-			}
-			const attrs = buildAttachmentAttrs(payload, targetNodeType);
-			if (!attrs) {
-				return;
-			}
-			const newNode = schemaNodeType.create(attrs);
-			// uploadAsset is a block node; an inline result (image) must be wrapped in a paragraph
-			// so it stays legal at the document root after the replace.
-			const paragraphType = this.editor?.state?.schema?.nodes?.paragraph;
-			const nodeToInsert = newNode.isInline && paragraphType ? paragraphType.create(null, newNode) : newNode;
-			const tr = this.editor.state.tr.replaceWith(pos, pos + this.node.nodeSize, nodeToInsert);
-			this.editor.view.dispatch(tr);
-		}
-		resolvePos() {
-			if (!main_core.Type.isFunction(this.getPos)) {
-				return null;
-			}
-			const pos = this.getPos();
-			return Number.isInteger(pos) && pos >= 0 ? pos : null;
-		}
-		stopEvent(event) {
-			if (!(event.target instanceof Element) || !this.dom.contains(event.target)) {
-				return false;
-			}
-			const isInteractive = isUploaderInteractiveElement(event.target);
-			switch (event.type) {
-				case 'mousedown':
-				case 'mouseup':
-				case 'click':
-				case 'touchstart':
-				case 'touchend':
-				case 'keydown':
-				case 'keypress':
-				case 'keyup':
-					return isInteractive;
-				case 'dragenter':
-				case 'dragover':
-				case 'dragleave':
-				case 'drop':
-					// Keep uploader drag-and-drop working inside the node.
-					return true;
-				case 'dragstart':
-					// Allow dragging the node itself, but keep controls non-draggable.
-					return isInteractive;
-				default:
-					return isInteractive;
-			}
-		}
-		ignoreMutation() {
-			return true;
-		}
-		destroy() {
-			if (this.handleEditorUpdate) {
-				this.editor?.off('update', this.handleEditorUpdate);
-				this.handleEditorUpdate = null;
-			}
-			this.unmountVue();
-		}
-	}
-
-	// Float images cap at 70% of the container so wrapped text keeps a usable column; center/no-align
-	// can fill the width.
-	const FLOAT_MAX_PCT$1 = 70;
-
-	// Minimum readable text column width. If the hypothetical column beside a floated image (or
-	// between two facing floats) falls below this value, the image is demoted to a block.
-	const MIN_COLUMN_REM = 12;
-
-	// Text gap between a float and the adjacent text column (matches the 2rem margin in editor.css).
-	const FLOAT_GAP_REM = 2;
-
-	// Mirrors the `note-mobile` signal used by heading-block-node-view / code-block-overlay.
-	function isMobileLayout() {
-		return typeof document !== 'undefined' && document.documentElement.classList.contains('note-mobile');
-	}
-	class VueAttachmentNodeView {
-		constructor({
-			node,
-			editor,
-			getPos,
-			extension,
-			dataType,
-			className,
-			inline,
-			uploadService
-		}) {
-			this.node = node;
-			this.editor = editor;
-			this.getPos = getPos;
-			this.extension = extension;
-			this.dataType = dataType;
-			this.className = className;
-			this.inline = inline === true;
-			this.uploadService = uploadService || null;
-			// Capability flag: enables resize/align/stack logic for this node type.
-			this.resizable = Boolean(extension?.options?.resizable);
-			this.app = null;
-			this.vm = null;
-			this.dom = document.createElement(this.inline ? 'span' : 'div');
-			this.dom.setAttribute('data-type', dataType);
-			this.dom.className = className;
-			this.dom.contentEditable = 'false';
-			// Shared marker class so shared CSS modifiers (align, stacked) apply to any resizable node.
-			if (this.resizable) {
-				this.dom.classList.add('note-editor-media');
-			}
-			// Drag-resize drives the block width directly; suppress layout recompute while it runs.
-			this.isResizing = false;
-			this._stackRafId = undefined;
-			// One observer watches both the block (this.dom — live drag width) and its container (the text
-			// column). The container ref is tracked so we can re-observe after a DnD reparent.
-			this._resizeObserver = null;
-			this._observedParent = null;
-			this._handleImgLoad = () => this.scheduleStackUpdate();
-			this.syncLayout();
-			this.mountVue();
-
-			// ResizeObserver wiring is deferred to scheduleStackUpdate() because this.dom is not yet in the
-			// document at construction time (ProseMirror inserts it after the view is created).
-
-			// editable can flip after mount (doc loads read-only, then setEditable(true)) without a
-			// node update, so sync the prop on every editor update to keep resize handles in sync.
-			this.handleEditorUpdate = () => {
-				if (this.vm) {
-					this.vm.editable = Boolean(this.editor?.isEditable);
-				}
-				// Non-resizable nodes (e.g. files) have no stacking layout — skip the per-update layout work.
-				if (!this.resizable) {
-					return;
-				}
-				// Recompute stacking: a sibling image may have been added/removed or had its align changed.
-				this.scheduleStackUpdate();
-			};
-			this.editor?.on('update', this.handleEditorUpdate);
-		}
-		mountVue() {
-			const component = this.extension.options.nodeViewComponent;
-			if (!component) {
-				return;
-			}
-			this.app = ui_vue3.BitrixVue.createApp({
-				components: {
-					AttachmentNodeViewComponent: component
-				},
-				data: () => ({
-					attrs: this.node.attrs,
-					defaultTypeMessage: this.extension.options.defaultTypeMessage,
-					editable: Boolean(this.editor?.isEditable),
-					selected: false,
-					// onReplace is null unless an uploadService was injected (image node only).
-					canReplace: Boolean(this.uploadService)
-				}),
-				methods: {
-					handleResize: width => this.applyWidth(width),
-					handleResizeActive: active => {
-						this.isResizing = Boolean(active);
-						// On drag end, reconcile the layout (clears the raw drag px, re-applies the
-						// committed width / stacking) even if the commit was a no-op that skips update().
-						if (!active) {
-							this.syncLayout();
-							this.scheduleStackUpdate();
-						}
-					},
-					// Per-frame drag tick: recompute stacking so the dragged image (and its partner) demote
-					// live, not relying on ResizeObserver delivery timing.
-					handleResizeProgress: () => this.scheduleStackUpdate(),
-					handleAlign: align => this.applyAlign(align),
-					handleReplace: () => this.replaceImage()
-				},
-				// language=Vue
-				template: `
-				<AttachmentNodeViewComponent
-					:attrs="attrs"
-					:default-type-message="defaultTypeMessage"
-					:editable="editable"
-					:selected="selected"
-					:on-resize="handleResize"
-					:on-resize-active="handleResizeActive"
-					:on-resize-progress="handleResizeProgress"
-					:on-align="handleAlign"
-					:on-replace="canReplace ? handleReplace : null"
-				/>
-			`
-			});
-			this.vm = this.app.mount(this.dom);
-		}
-		update(node) {
-			if (node.type !== this.node.type) {
-				return false;
-			}
-			this.node = node;
-			this.syncLayout();
-			this.scheduleStackUpdate();
-			if (this.vm) {
-				this.vm.attrs = node.attrs;
-				this.vm.editable = Boolean(this.editor?.isEditable);
-			}
-			return true;
-		}
-
-		// Effective rendered width of this node's block in px. offsetWidth reflects the live drag px, the
-		// applied % and the max-width cap; attrs.width is only a fallback when the DOM isn't laid out yet.
-		// The --stacked class never changes width/max-width, so this value is stable across demote, which
-		// is what keeps the decision from oscillating.
-		#ownWidth(containerWidth) {
-			const measured = this.dom.offsetWidth;
-			if (measured > 0) {
-				return measured;
-			}
-			const w = this.node.attrs.width;
-			if (Number.isFinite(w) && w > 0) {
-				return containerWidth * Math.min(w, FLOAT_MAX_PCT$1) / 100;
-			}
-			return containerWidth * 0.5;
-		}
-
-		// Effective rendered width of the partner block in px, measured from its own DOM via nodeDOM.
-		#partnerWidth(partner, containerWidth) {
-			const dom = this.editor.view?.nodeDOM?.(partner.pos);
-			if (dom instanceof HTMLElement && dom.offsetWidth > 0) {
-				return dom.offsetWidth;
-			}
-			const w = partner.node.attrs.width;
-			if (Number.isFinite(w) && w > 0) {
-				return containerWidth * Math.min(w, FLOAT_MAX_PCT$1) / 100;
-			}
-			return containerWidth * 0.5;
-		}
-
-		// Returns the adjacent sibling { node, pos } in the same parent that is an imageAttachment with the
-		// opposite float align, or null if no such sibling exists. Partner is an immediate neighbour, so
-		// its pos is derivable from this node's pos and nodeSize.
-		#findOppositeFloatSibling() {
-			const pos = this.resolvePos();
-			if (pos === null) {
-				return null;
-			}
-			const myAlign = this.node.attrs.align;
-			if (myAlign !== 'left' && myAlign !== 'right') {
-				return null;
-			}
-			const oppositeAlign = myAlign === 'left' ? 'right' : 'left';
-			const $pos = this.editor.state.doc.resolve(pos);
-			const parent = $pos.parent;
-			const myIndex = $pos.index();
-
-			// Check immediately preceding sibling.
-			if (myIndex > 0) {
-				const prev = parent.child(myIndex - 1);
-				if (prev.type.name === this.node.type.name && prev.attrs.align === oppositeAlign) {
-					return {
-						node: prev,
-						pos: pos - prev.nodeSize
-					};
-				}
-			}
-
-			// Check immediately following sibling.
-			if (myIndex < parent.childCount - 1) {
-				const next = parent.child(myIndex + 1);
-				if (next.type.name === this.node.type.name && next.attrs.align === oppositeAlign) {
-					return {
-						node: next,
-						pos: pos + this.node.nodeSize
-					};
-				}
-			}
-			return null;
-		}
-
-		// Pure decision: returns true when this resizable node should be demoted to a block.
-		// Inputs: container width, own rendered width, optional partner rendered width, constants.
-		// Does not touch the DOM.
-		shouldStack() {
-			if (!this.resizable) {
-				return false;
-			}
-			const align = this.node.attrs.align;
-			if (align !== 'left' && align !== 'right') {
-				return false;
-			}
-			const container = this.dom.parentElement;
-			if (!container) {
-				return false;
-			}
-
-			// Content-box width of the container (same base used for % width resolution).
-			const style = window.getComputedStyle(container);
-			const containerWidth = container.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
-			if (containerWidth <= 0) {
-				return false;
-			}
-			const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-			const minColumnPx = MIN_COLUMN_REM * rootFontSize;
-			const floatGapPx = FLOAT_GAP_REM * rootFontSize;
-			const partner = this.#findOppositeFloatSibling();
-			let usedWidth = this.#ownWidth(containerWidth) + floatGapPx;
-			if (partner !== null) {
-				usedWidth += this.#partnerWidth(partner, containerWidth) + floatGapPx;
-			}
-			const hypotheticalColumn = containerWidth - usedWidth;
-			return hypotheticalColumn < minColumnPx;
-		}
-
-		// Applies the stack decision to the DOM. Runs even during drag-resize: toggling --stacked changes
-		// only float/position, not width, so it can't fight the live px width (unlike syncLayout).
-		applyStackDecision() {
-			const stack = this.shouldStack();
-			this.dom.classList.toggle('note-editor-media--stacked', stack);
-
-			// Apply the same decision to the facing partner synchronously: the pair shares one
-			// hypothetical column, so the boolean is identical for both. This makes the partner demote
-			// during drag instead of lagging until the release transaction fires its 'update'. Toggling
-			// the class doesn't change width, so the partner's ResizeObserver won't refire from this.
-			const partner = this.#findOppositeFloatSibling();
-			if (partner !== null) {
-				const partnerDom = this.editor.view?.nodeDOM?.(partner.pos);
-				if (partnerDom instanceof HTMLElement) {
-					partnerDom.classList.toggle('note-editor-media--stacked', stack);
-				}
-			}
-		}
-
-		// Coalesces multiple calls within the same frame into a single applyStackDecision().
-		// Also keeps the ResizeObserver and img load listener wired across re-render / DnD reparent.
-		scheduleStackUpdate() {
-			if (this.resizable) {
-				this.#syncObserver();
-				this.#ensureMediaLoadListener();
-			}
-			if (this._stackRafId !== undefined) {
-				return;
-			}
-			this._stackRafId = requestAnimationFrame(() => {
-				this._stackRafId = undefined;
-				this.applyStackDecision();
-			});
-		}
-
-		// Observe both this.dom (live drag width) and its container (text column). this.dom keeps its
-		// identity for the node's lifetime; the container changes on a DnD reparent, so re-observe it.
-		#syncObserver() {
-			if (!this._resizeObserver) {
-				this._resizeObserver = new ResizeObserver(() => this.scheduleStackUpdate());
-				this._resizeObserver.observe(this.dom);
-			}
-			const parent = this.dom.parentElement;
-			if (parent !== this._observedParent) {
-				if (this._observedParent) {
-					this._resizeObserver.unobserve(this._observedParent);
-				}
-				if (parent) {
-					this._resizeObserver.observe(parent);
-				}
-				this._observedParent = parent;
-			}
-		}
-
-		// Idempotent across re-render / replaceImage: attach a one-shot load listener to the current
-		// not-yet-loaded media element. Marking the element prevents double-binding.
-		// Uses 'load' for <img> and 'loadedmetadata' for <video> (fires once dimensions are known).
-		#ensureMediaLoadListener() {
-			const img = this.dom.querySelector('img');
-			if (img && !img.complete && img.dataset.noteStackLoadBound !== 'true') {
-				img.dataset.noteStackLoadBound = 'true';
-				img.addEventListener('load', this._handleImgLoad, {
-					once: true
-				});
-			}
-			const video = this.dom.querySelector('video');
-			if (video && video.readyState < 1 && video.dataset.noteStackLoadBound !== 'true') {
-				video.dataset.noteStackLoadBound = 'true';
-				video.addEventListener('loadedmetadata', this._handleImgLoad, {
-					once: true
-				});
-			}
-		}
-
-		// Layout (align float + width %) lives on the DOM element that participates in block flow
-		// (this.dom), not inside the Vue component — only there does float make following text wrap, and
-		// only the block can carry a percentage width (a shrink-to-fit float can't resolve a percentage
-		// width on its child). Non-resizable blocks (file) have no layout.
-		syncLayout() {
-			if (!this.resizable) {
-				return;
-			}
-
-			// A drag-resize drives the block width directly; recomputing here would overwrite the live
-			// width (reset to the committed %) and cause visible jitter.
-			if (this.isResizing) {
-				return;
-			}
-			const align = this.node.attrs.align;
-			const suffix = align === 'left' || align === 'right' ? align : 'center';
-			this.dom.classList.remove('note-editor-media--align-left', 'note-editor-media--align-right', 'note-editor-media--align-center');
-			this.dom.classList.add(`note-editor-media--align-${suffix}`);
-			const width = this.node.attrs.width;
-			if (Number.isFinite(width) && width > 0) {
-				this.dom.style.width = `${Math.min(width, 100)}%`;
-			} else {
-				// No width → natural size via CSS fit-content.
-				this.dom.style.width = '';
-			}
-		}
-
-		// ProseMirror calls these on selectable nodes when the NodeSelection enters/leaves.
-		// Defining selectNode means PM no longer adds the ProseMirror-selectednode class itself,
-		// so we add it manually to keep the selection outline.
-		selectNode() {
-			this.dom.classList.add('ProseMirror-selectednode');
-			if (this.vm) {
-				// Sync editable here too: a click changes the selection, not the doc, so the
-				// 'update' listener may not have fired since a read-only → editable switch.
-				this.vm.editable = Boolean(this.editor?.isEditable);
-				this.vm.selected = true;
-			}
-
-			// On mobile, selecting an image focuses the contenteditable and pops the soft keyboard, which
-			// just covers the image while resizing. Drop DOM focus — ProseMirror keeps the NodeSelection in
-			// its own state, so the outline/handles/overlay stay; tapping text refocuses and reopens it.
-			if (isMobileLayout()) {
-				requestAnimationFrame(() => {
-					if (this.isNodeSelected()) {
-						this.editor?.view?.dom?.blur?.();
-						if (document.activeElement instanceof HTMLElement && this.dom.contains(document.activeElement)) {
-							document.activeElement.blur();
-						}
-					}
-				});
-			}
-		}
-		deselectNode() {
-			this.dom.classList.remove('ProseMirror-selectednode');
-			if (this.vm) {
-				this.vm.selected = false;
-			}
-		}
-		applyWidth(width) {
-			const pos = this.resolvePos();
-			if (pos === null) {
-				return;
-			}
-
-			// width is a percentage of the container (>0..100), fractional allowed.
-			const normalized = Number.isFinite(width) && width > 0 ? Math.min(width, 100) : null;
-			const tr = this.editor.state.tr.setNodeMarkup(pos, null, {
-				...this.node.attrs,
-				width: normalized
-			});
-			// setNodeMarkup recreates the node and drops the NodeSelection — restore it so the
-			// image stays selected (handles visible) right after a resize.
-			tr.setSelection(NodeSelection.create(tr.doc, pos));
-			this.editor.view.dispatch(tr);
-		}
-		applyAlign(align) {
-			const pos = this.resolvePos();
-			if (pos === null) {
-				return;
-			}
-
-			// center is the default — store as null so it never serializes into markdown.
-			const normalized = align === 'left' || align === 'right' ? align : null;
-			// Switching to a float caps the width at the float ceiling so the stored % matches the
-			// rendered (CSS-capped) width — otherwise a 90%-wide centered image keeps 90 but renders 70.
-			let width = this.node.attrs.width;
-			if (normalized !== null && Number.isFinite(width) && width > FLOAT_MAX_PCT$1) {
-				width = FLOAT_MAX_PCT$1;
-			}
-			const tr = this.editor.state.tr.setNodeMarkup(pos, null, {
-				...this.node.attrs,
-				align: normalized,
-				width
-			});
-			tr.setSelection(NodeSelection.create(tr.doc, pos));
-			this.editor.view.dispatch(tr);
-		}
-
-		// Replace the image in place: pick a new file, upload it, then swap fileId/urls while keeping
-		// width + align. The old fileId is left orphaned for the background cleanup to reclaim later.
-		async replaceImage() {
-			if (!this.uploadService) {
-				return;
-			}
-			const file = await this.uploadService.pickFile({
-				accept: 'image/*'
-			});
-			if (!file) {
-				return;
-			}
-			const uploaded = await this.uploadService.uploadFileWithMeta(file);
-			const attrs = buildAttachmentAttrs({
-				name: uploaded.name,
-				size: uploaded.size,
-				mimeType: uploaded.type,
-				fileId: uploaded.fileId,
-				documentId: this.uploadService.documentId,
-				showUrl: uploaded.showUrl,
-				downloadUrl: uploaded.downloadUrl,
-				viewerAttrs: uploaded.viewerAttrs
-			}, 'imageAttachment');
-			if (!attrs) {
-				return;
-			}
-			const pos = this.resolvePos();
-			if (pos === null) {
-				return;
-			}
-			const tr = this.editor.state.tr.setNodeMarkup(pos, null, {
-				...attrs,
-				width: this.node.attrs.width,
-				align: this.node.attrs.align
-			});
-			tr.setSelection(NodeSelection.create(tr.doc, pos));
-			this.editor.view.dispatch(tr);
-		}
-		resolvePos() {
-			if (!main_core.Type.isFunction(this.getPos)) {
-				return null;
-			}
-			const pos = this.getPos();
-			return Number.isInteger(pos) && pos >= 0 ? pos : null;
-		}
-		isNodeSelected() {
-			const pos = this.resolvePos();
-			const selection = this.editor?.state?.selection;
-			if (pos === null || !selection) {
-				return false;
-			}
-			return selection.from === pos && selection.to === pos + this.node.nodeSize;
-		}
-		#isActivatableTarget(target) {
-			return Boolean(target.closest('.note-editor-image-attachment-link') || target.closest('.note-editor-file-attachment-link') || target.closest('.note-editor-video-player'));
-		}
-		stopEvent(event) {
-			if (!(event.target instanceof Element) || !this.dom.contains(event.target)) {
-				return false;
-			}
-
-			// Resize handles and the overlay (align/replace) drive their own UI — keep ProseMirror out of
-			// it so clicking a control doesn't move the selection or drop the NodeSelection.
-			if (event.target.closest('.note-editor-media-resize-handle') || event.target.closest('.note-editor-media-overlay')) {
-				return true;
-			}
-
-			// Read-only: only let activatable targets (viewer link / video player) through.
-			if (!this.editor?.isEditable) {
-				return this.#isActivatableTarget(event.target);
-			}
-
-			// Editable: let ProseMirror own the event — click-to-select via handleClickOn, plus native
-			// drag-and-drop of the selected node. The viewer opens via the link's native click once
-			// the node is already selected (handleClickOn steps aside in that case).
-			return false;
-		}
-		ignoreMutation() {
-			return true;
-		}
-		destroy() {
-			if (this.handleEditorUpdate) {
-				this.editor?.off('update', this.handleEditorUpdate);
-				this.handleEditorUpdate = null;
-			}
-			if (this._resizeObserver) {
-				this._resizeObserver.disconnect();
-				this._resizeObserver = null;
-				this._observedParent = null;
-			}
-			if (this._stackRafId !== undefined) {
-				cancelAnimationFrame(this._stackRafId);
-				this._stackRafId = undefined;
-			}
-			this.app?.unmount();
-			this.app = null;
-			this.vm = null;
-		}
-	}
-
-	function normalizeFileSize(bytes) {
-		const value = Number(bytes);
-		if (!Number.isFinite(value) || value < 1) {
-			return '0 B';
-		}
-		const units = ['B', 'KB', 'MB', 'GB'];
-		const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
-		const normalized = value / 1024 ** index;
-		const rounded = normalized >= 10 || index === 0 ? Math.round(normalized) : Number(normalized.toFixed(1));
-		return `${rounded} ${units[index]}`;
-	}
-
-	function buildBaseAttributes(config) {
-		return {
-			name: {
-				default: main_core.Loc.getMessage(config.defaultNameMessage)
-			},
-			size: {
-				default: 0
-			},
-			mimeType: {
-				default: ''
-			},
-			fileId: {
-				default: null
-			},
-			documentId: {
-				default: null
-			},
-			downloadUrl: {
-				default: null
-			},
-			showUrl: {
-				default: null
-			},
-			viewerAttrs: {
-				default: null
-			},
-			// Set when the backend reports the fileId as unresolvable (not linked / missing source).
-			// Session-transient: cleared on a successful re-resolve, so access granted later recovers.
-			unavailable: {
-				default: false
-			},
-			// Rendered width as a percentage of the container (image resize), >0..100, fractional
-			// allowed (0.01% steps). null = natural size. Persisted in markdown as `width=N` (bare
-			// number = percent).
-			width: {
-				default: null
-			},
-			// Float-based image alignment: 'left' | 'right'. null = center (default, no float).
-			// Persisted in markdown as `align=left|right` (center is never serialized).
-			align: {
-				default: null
-			}
-		};
-	}
-	function resolveExtraAttributes(config) {
-		if (main_core.Type.isFunction(config.extraAttrs)) {
-			return config.extraAttrs();
-		}
-		return config.extraAttrs || {};
-	}
-	function resolveExtraDataAttributes(config, attrs) {
-		if (main_core.Type.isFunction(config.dataAttributes)) {
-			return config.dataAttributes(attrs);
-		}
-		return config.dataAttributes || {};
-	}
-	function resolveParseHtml(config) {
-		if (Array.isArray(config.parseHTMLTags) && config.parseHTMLTags.length > 0) {
-			return config.parseHTMLTags.map(tag => ({
-				tag
-			}));
-		}
-		return [{
-			tag: `div[data-type="${config.dataType}"]`
-		}];
-	}
-	function renderFallback(config, attrs) {
-		return [config.inline === true ? 'span' : 'div', {
-			class: `${config.className}-fallback`
-		}, attrs.name || main_core.Loc.getMessage(config.defaultNameMessage), ' · ', attrs.mimeType || main_core.Loc.getMessage(config.defaultTypeMessage), ' · ', normalizeFileSize(attrs.size)];
-	}
-	function createCommandFactory(config) {
-		return function commandFactory() {
-			if (!config.commandName) {
-				return {};
-			}
-			return {
-				[config.commandName]: attrs => ({
-					commands
-				}) => commands.insertContent({
-					type: config.name,
-					attrs
-				})
-			};
-		};
-	}
-	class FileAssetNodeFactory {
-		static normalizeSize(bytes) {
-			return normalizeFileSize(bytes);
-		}
-		static createNode(config) {
-			const isInline = config.inline === true;
-			return Node3.create({
-				name: config.name,
-				group: isInline ? 'inline' : 'block',
-				inline: isInline,
-				atom: true,
-				selectable: true,
-				draggable: true,
-				addAttributes() {
-					return {
-						...buildBaseAttributes(config),
-						...resolveExtraAttributes(config)
-					};
-				},
-				parseHTML() {
-					return resolveParseHtml(config);
-				},
-				renderHTML({
-					HTMLAttributes,
-					node
-				}) {
-					return [isInline ? 'span' : 'div', mergeAttributes(HTMLAttributes, {
-						'data-type': config.dataType,
-						class: config.className,
-						contenteditable: 'false',
-						'data-file-id': node.attrs.fileId || '',
-						'data-document-id': node.attrs.documentId || '',
-						'data-download-url': node.attrs.downloadUrl || '',
-						'data-show-url': node.attrs.showUrl || '',
-						...resolveExtraDataAttributes(config, node.attrs)
-					}), renderFallback(config, node.attrs)];
-				},
-				addOptions() {
-					return {
-						nodeViewComponent: config.nodeViewComponent || null,
-						defaultTypeMessage: config.defaultTypeMessage,
-						// Injected for image replace (see media-extensions/registry). null for file/video.
-						uploadService: null,
-						// Enables resize/align/float-stacking for this node type (image, video).
-						resizable: config.resizable === true
-					};
-				},
-				addNodeView() {
-					return ({
-						node,
-						editor,
-						getPos
-					}) => new VueAttachmentNodeView({
-						node,
-						editor,
-						getPos,
-						extension: this,
-						dataType: config.dataType,
-						className: config.className,
-						inline: isInline,
-						uploadService: this.options.uploadService
-					});
-				},
-				addProseMirrorPlugins() {
-					const nodeName = config.name;
-					return [new Plugin({
-						props: {
-							// Deterministic click-to-select: PM's native click handling leaves inline atoms
-							// selected-or-not depending on click x-position. Force a NodeSelection instead.
-							handleClickOn(view, pos, node, nodePos, event, direct) {
-								if (!direct || node.type.name !== nodeName || !view.editable) {
-									return false;
-								}
-								if (event.target instanceof Element && event.target.closest('.note-editor-media-resize-handle')) {
-									return false;
-								}
-
-								// Already selected: let the click pass through natively (link → viewer),
-								// and don't block ProseMirror's drag-and-drop of the selected node.
-								const {
-									selection
-								} = view.state;
-								if (selection instanceof NodeSelection && selection.from === nodePos) {
-									return false;
-								}
-								view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
-								return true;
-							}
-						}
-					})];
-				},
-				addCommands: createCommandFactory(config),
-				renderMarkdown(node) {
-					const fileId = Number(node?.attrs?.fileId);
-					if (!Number.isInteger(fileId) || fileId <= 0) {
-						return '';
-					}
-
-					// width is a percentage (>0..100, fractional allowed); serialize as a bare number.
-					const width = Number(node?.attrs?.width);
-					const widthAttr = Number.isFinite(width) && width > 0 && width <= 100 ? ` width=${width}` : '';
-					const align = node?.attrs?.align;
-					const alignAttr = align === 'left' || align === 'right' ? ` align=${align}` : '';
-					return `[[${config.assetType} fileId=${fileId}${widthAttr}${alignAttr}]]`;
-				}
-			});
-		}
-		static createAttrs(file) {
-			if (!file) {
-				return {
-					name: main_core.Loc.getMessage('NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED'),
-					size: 0,
-					mimeType: '',
-					fileId: null,
-					documentId: null,
-					downloadUrl: null,
-					showUrl: null,
-					viewerAttrs: null
-				};
-			}
-			return {
-				name: file.getName?.() || main_core.Loc.getMessage('NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED'),
-				size: file.getSize?.() || 0,
-				mimeType: file.getType?.() || '',
-				fileId: file.getServerFileId?.() || null,
-				documentId: null,
-				downloadUrl: file.getDownloadUrl?.() || null,
-				showUrl: file.getDownloadUrl?.() || null,
-				viewerAttrs: file.getViewerAttrs?.() || null
-			};
-		}
-	}
-
-	const AttachmentNodeViewBaseComponent = {
-		props: {
-			attrs: {
-				type: Object,
-				required: true
-			},
-			defaultTypeMessage: {
-				type: String,
-				default: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_FILE'
-			},
-			editable: {
-				type: Boolean,
-				default: false
-			},
-			selected: {
-				type: Boolean,
-				default: false
-			},
-			onResize: {
-				type: Function,
-				default: null
-			},
-			onResizeActive: {
-				type: Function,
-				default: null
-			},
-			onResizeProgress: {
-				type: Function,
-				default: null
-			},
-			onAlign: {
-				type: Function,
-				default: null
-			},
-			onReplace: {
-				type: Function,
-				default: null
-			}
-		},
-		computed: {
-			width() {
-				const value = Number(this.attrs.width);
-				return Number.isFinite(value) && value > 0 ? value : null;
-			},
-			align() {
-				const value = this.attrs.align;
-				return value === 'left' || value === 'right' ? value : 'center';
-			},
-			fileName() {
-				return this.attrs.name || main_core.Loc.getMessage('NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED');
-			},
-			fileType() {
-				return this.attrs.mimeType || main_core.Loc.getMessage(this.defaultTypeMessage);
-			},
-			fileSize() {
-				return normalizeFileSize(this.attrs.size);
-			},
-			downloadUrl() {
-				return this.attrs.downloadUrl || '';
-			},
-			showUrl() {
-				return this.attrs.showUrl || '';
-			},
-			fileId() {
-				const value = Number(this.attrs.fileId);
-				return Number.isInteger(value) && value > 0 ? value : null;
-			},
-			documentId() {
-				const value = Number(this.attrs.documentId);
-				return Number.isInteger(value) && value > 0 ? value : null;
-			},
-			viewerAttrs() {
-				return main_core.Type.isPlainObject(this.attrs.viewerAttrs) ? this.attrs.viewerAttrs : {};
-			},
-			isUnavailable() {
-				return Boolean(this.attrs.unavailable);
-			},
-			// fileId present but no URL yet and not flagged failed: the resolver is in flight.
-			// Render a skeleton instead of the "Без названия" name fallback during this window.
-			isResolving() {
-				return this.fileId !== null && !this.showUrl && !this.downloadUrl && !this.isUnavailable;
-			},
-			unavailableMessage() {
-				return main_core.Loc.getMessage('NOTE_EDITOR_FILE_ATTACHMENT_UNAVAILABLE');
-			}
-		}
-	};
-
-	const FileAttachmentNodeViewComponent = {
-		extends: AttachmentNodeViewBaseComponent,
-		computed: {
-			fileUrl() {
-				return this.showUrl || this.downloadUrl;
-			},
-			fileViewerAttrs() {
-				const attrs = {};
-				if (main_core.Type.isPlainObject(this.viewerAttrs)) {
-					Object.entries(this.viewerAttrs).forEach(([key, value]) => {
-						const normalizedKey = String(key).startsWith('data-') ? String(key) : `data-${main_core.Text.toKebabCase(key)}`;
-						attrs[normalizedKey] = value;
-					});
-				}
-				attrs['data-viewer'] = true;
-				if (main_core.Type.isStringFilled(this.fileName)) {
-					attrs['data-title'] = this.fileName;
-				}
-				attrs.href = this.fileUrl || '#';
-				attrs.target = '_blank';
-				attrs.rel = 'noopener noreferrer';
-				return attrs;
-			}
-		},
-		methods: {
-			handleClick(event) {
-				if (!this.fileUrl) {
-					event.preventDefault();
-				}
-			}
-		},
-		// language=Vue
-		template: `
-		<a
-			class="note-editor-file-attachment-inner note-editor-file-attachment-link"
-			:class="{ 'note-editor-attachment--unavailable': isUnavailable }"
-			v-bind="fileViewerAttrs"
-			:draggable="false"
-			@click="handleClick"
-		>
-			<div class="note-editor-file-attachment-icon" aria-hidden="true">
-				<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-			</div>
-			<div class="note-editor-file-attachment-text">
-				<div class="note-editor-file-attachment-name">
-					<span v-if="isResolving" class="note-editor-attachment-skeleton note-editor-attachment-skeleton--line" aria-hidden="true"></span>
-					<template v-else>{{ isUnavailable ? unavailableMessage : fileName }}</template>
-				</div>
-				<div v-if="!isUnavailable && !isResolving" class="note-editor-file-attachment-extra">{{ fileType }} · {{ fileSize }}</div>
-			</div>
-		</a>
-	`
-	};
-
-	const FileAttachment = FileAssetNodeFactory.createNode({
-		name: 'fileAttachment',
-		dataType: 'fileAttachment',
-		className: 'note-editor-file-attachment',
-		assetType: 'file',
-		defaultNameMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED',
-		defaultTypeMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_FILE',
-		nodeViewComponent: FileAttachmentNodeViewComponent
-	});
-
-	// Width is stored as a percentage of the container. Resize is dragged in px (natural for the mouse)
-	// then converted to %. Float media cap at 70% so wrapped text keeps a column; others fill to 100%.
-	const MIN_PCT = 10;
-	const FLOAT_MAX_PCT = 70;
-	const MAX_PCT = 100;
-
-	// Shared resize / align / overlay-pill logic. Host component must provide a `hasMedia` computed.
-	const ResizableMediaMixin = {
-		data() {
-			return {
-				dragging: false,
-				draftWidth: null,
-				startX: 0,
-				startWidth: 0,
-				side: 'right',
-				pendingClientX: 0,
-				rafId: null,
-				pointerId: null,
-				captureEl: null,
-				// Extra translateX applied to the overlay pill so it stays within .note-editor-content.
-				overlayTranslateX: 0,
-				clampRafId: null
-			};
-		},
-		computed: {
-			isFloat() {
-				return this.align === 'left' || this.align === 'right';
-			},
-			showHandles() {
-				return this.editable && this.selected && this.hasMedia && !this.isResolving && !this.isUnavailable;
-			},
-			// Align pill — shown only while the media node is selected.
-			showOverlay() {
-				return this.editable && this.selected && this.hasMedia && !this.isResolving && !this.isUnavailable;
-			},
-			alignTitles() {
-				return {
-					left: main_core.Loc.getMessage('NOTE_EDITOR_TOOLBAR_ALIGN_LEFT'),
-					center: main_core.Loc.getMessage('NOTE_EDITOR_TOOLBAR_ALIGN_CENTER'),
-					right: main_core.Loc.getMessage('NOTE_EDITOR_TOOLBAR_ALIGN_RIGHT')
-				};
-			},
-			overlayStyle() {
-				const shift = this.overlayTranslateX;
-				return {
-					transform: `translateX(calc(-50% + ${shift}px))`
-				};
-			}
-		},
-		watch: {
-			showOverlay(visible) {
-				if (visible) {
-					// Wait for DOM to render the pill before measuring.
-					this.$nextTick(() => {
-						this.scheduleClamp();
-						this.attachClampListeners();
-					});
-				} else {
-					this.detachClampListeners();
-					this.overlayTranslateX = 0;
-				}
-			},
-			// Re-clamp whenever width or alignment changes while the pill is visible.
-			width() {
-				if (this.showOverlay) {
-					this.scheduleClamp();
-				}
-			},
-			align() {
-				if (this.showOverlay) {
-					this.scheduleClamp();
-				}
-			}
-		},
-		beforeUnmount() {
-			this.detachDragListeners();
-			this.detachClampListeners();
-			if (this.rafId !== null) {
-				cancelAnimationFrame(this.rafId);
-				this.rafId = null;
-			}
-			if (this.clampRafId !== null) {
-				cancelAnimationFrame(this.clampRafId);
-				this.clampRafId = null;
-			}
-		},
-		methods: {
-			// Pill clamp: keep .note-editor-media-overlay within .note-editor-content bounds.
-			clampOverlay() {
-				const overlay = this.$el?.querySelector('.note-editor-media-overlay');
-				const content = this.$el?.closest?.('.note-editor-content');
-				if (!overlay || !content) {
-					this.overlayTranslateX = 0;
-					return;
-				}
-				const MARGIN = 4;
-				const oRect = overlay.getBoundingClientRect();
-				const cRect = content.getBoundingClientRect();
-
-				// The pill is currently shifted by overlayTranslateX; derive its base (untransformed)
-				// edges by subtracting the applied shift, so the result is absolute from the center.
-				const baseLeft = oRect.left - this.overlayTranslateX;
-				const baseRight = oRect.right - this.overlayTranslateX;
-				const overLeft = cRect.left + MARGIN - baseLeft;
-				const overRight = baseRight - (cRect.right - MARGIN);
-				let shift = 0;
-				if (overLeft > 0) {
-					shift = overLeft;
-				} else if (overRight > 0) {
-					shift = -overRight;
-				}
-				this.overlayTranslateX = shift;
-			},
-			scheduleClamp() {
-				if (this.clampRafId !== null) {
-					return;
-				}
-				this.clampRafId = requestAnimationFrame(() => {
-					this.clampRafId = null;
-					this.clampOverlay();
-				});
-			},
-			attachClampListeners() {
-				window.addEventListener('resize', this.scheduleClamp, {
-					passive: true
-				});
-				// Scroll on the main content scroller (document capture, as per project convention).
-				document.addEventListener('scroll', this.scheduleClamp, {
-					passive: true,
-					capture: true
-				});
-			},
-			detachClampListeners() {
-				window.removeEventListener('resize', this.scheduleClamp);
-				document.removeEventListener('scroll', this.scheduleClamp, {
-					capture: true
-				});
-			},
-			// The block element (this.dom in the NodeView) carries the width; media fills it 100%.
-			// Resolved via data-type attribute so this mixin is node-agnostic.
-			blockEl() {
-				return this.$el?.closest?.('[data-type]') || null;
-			},
-			containerWidth() {
-				const parent = this.blockEl()?.parentElement;
-				if (!parent) {
-					return 0;
-				}
-
-				// Use the content-box width (the reference a `%` width resolves against), not clientWidth:
-				// the prose container has horizontal padding (heading-anchor gutter), so clientWidth is
-				// wider than the % base. Computing the committed % off clientWidth made every drop ~11%
-				// too small, so the media always snapped narrower on release.
-				const cs = getComputedStyle(parent);
-				return parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-			},
-			startResize(side, event) {
-				event.preventDefault();
-				event.stopPropagation();
-				const block = this.blockEl();
-				this.side = side;
-				this.startX = event.clientX;
-				this.startWidth = block ? block.offsetWidth : 0;
-				this.draftWidth = this.startWidth;
-				this.dragging = true;
-
-				// Pointer Events cover mouse + touch with one path; capture keeps the drag glued to the
-				// handle even when the finger/cursor leaves it (touch on mobile would otherwise lose it).
-				this.pointerId = event.pointerId;
-				this.captureEl = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-				if (this.captureEl && this.pointerId != null) {
-					try {
-						this.captureEl.setPointerCapture(this.pointerId);
-					} catch {/* capture is best-effort */}
-				}
-
-				// Tell the NodeView to suspend responsive recompute — it would fight the live drag width.
-				if (main_core.Type.isFunction(this.onResizeActive)) {
-					this.onResizeActive(true);
-				}
-				document.addEventListener('pointermove', this.onDrag);
-				document.addEventListener('pointerup', this.stopResize);
-				document.addEventListener('pointercancel', this.stopResize);
-			},
-			onDrag(event) {
-				this.pendingClientX = event.clientX;
-				if (this.rafId !== null) {
-					return;
-				}
-				this.rafId = requestAnimationFrame(() => {
-					this.rafId = null;
-					const containerW = this.containerWidth();
-					if (containerW <= 0) {
-						return;
-					}
-					const cap = this.isFloat ? FLOAT_MAX_PCT : MAX_PCT;
-					const minPx = containerW * MIN_PCT / 100;
-					const maxPx = containerW * cap / 100;
-					const delta = this.pendingClientX - this.startX;
-					const raw = this.side === 'left' ? this.startWidth - delta : this.startWidth + delta;
-					const px = Math.round(Math.min(Math.max(raw, minPx), maxPx));
-					this.draftWidth = px;
-
-					// Live preview straight on the block (px); the commit below converts to %.
-					const block = this.blockEl();
-					if (block) {
-						block.style.width = `${px}px`;
-					}
-
-					// Let the NodeView recompute stacking against the live width every frame.
-					if (main_core.Type.isFunction(this.onResizeProgress)) {
-						this.onResizeProgress();
-					}
-				});
-			},
-			stopResize() {
-				this.detachDragListeners();
-				if (this.rafId !== null) {
-					cancelAnimationFrame(this.rafId);
-					this.rafId = null;
-				}
-				const containerW = this.containerWidth();
-				const finalPx = this.draftWidth;
-				this.dragging = false;
-				this.draftWidth = null;
-
-				// Resume responsive recompute before committing, so the post-commit layout re-applies
-				// the final width (and re-evaluates stacking) instead of leaving the raw drag px.
-				if (main_core.Type.isFunction(this.onResizeActive)) {
-					this.onResizeActive(false);
-				}
-				if (!main_core.Type.isFunction(this.onResize) || !Number.isInteger(finalPx) || finalPx <= 0 || containerW <= 0) {
-					return;
-				}
-				const cap = this.isFloat ? FLOAT_MAX_PCT : MAX_PCT;
-				// Keep two decimals (0.01% steps) so the committed width doesn't snap to a visible %-grid.
-				const rawPct = finalPx / containerW * 100;
-				const pct = Math.round(Math.min(Math.max(rawPct, MIN_PCT), cap) * 100) / 100;
-				this.onResize(pct);
-			},
-			detachDragListeners() {
-				document.removeEventListener('pointermove', this.onDrag);
-				document.removeEventListener('pointerup', this.stopResize);
-				document.removeEventListener('pointercancel', this.stopResize);
-				if (this.captureEl && this.pointerId != null) {
-					try {
-						this.captureEl.releasePointerCapture(this.pointerId);
-					} catch {/* already released */}
-				}
-				this.captureEl = null;
-				this.pointerId = null;
-			},
-			setAlign(value) {
-				if (main_core.Type.isFunction(this.onAlign)) {
-					this.onAlign(value);
-				}
-			}
-		}
-	};
-
-	// Shared resize handles + align/replace overlay pill, used by both image and video node views.
-	const MediaResizeControls = {
-		components: {
-			ImageAlignLeftIcon,
-			ImageAlignCenterIcon,
-			ImageAlignRightIcon,
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		props: {
-			showHandles: {
-				type: Boolean,
-				default: false
-			},
-			showOverlay: {
-				type: Boolean,
-				default: false
-			},
-			overlayStyle: {
-				type: Object,
-				default: () => ({})
-			},
-			align: {
-				type: String,
-				default: 'center'
-			},
-			alignTitles: {
-				type: Object,
-				default: () => ({})
-			},
-			onStartResize: {
-				type: Function,
-				default: null
-			},
-			onSetAlign: {
-				type: Function,
-				default: null
-			},
-			// null = no replace button (video); function = show replace button (image)
-			onReplace: {
-				type: Function,
-				default: null
-			},
-			replaceTitle: {
-				type: String,
-				default: ''
-			}
-		},
-		// language=Vue
-		template: `
-		<span
-			v-if="showHandles"
-			class="note-editor-media-resize-handle note-editor-media-resize-handle--left"
-			@pointerdown="onStartResize('left', $event)"
-		></span>
-		<span
-			v-if="showHandles"
-			class="note-editor-media-resize-handle note-editor-media-resize-handle--right"
-			@pointerdown="onStartResize('right', $event)"
-		></span>
-		<div
-			v-if="showOverlay"
-			class="note-editor-media-overlay"
-			:style="overlayStyle"
-			contenteditable="false"
-			@mousedown.prevent
-		>
-			<button
-				type="button"
-				class="note-editor-media-overlay-btn"
-				:class="{ 'note-editor-media-overlay-btn--active': align === 'left' }"
-				:title="alignTitles.left"
-				@click="onSetAlign('left')"
-			>
-				<ImageAlignLeftIcon/>
-			</button>
-			<button
-				type="button"
-				class="note-editor-media-overlay-btn"
-				:class="{ 'note-editor-media-overlay-btn--active': align === 'center' }"
-				:title="alignTitles.center"
-				@click="onSetAlign('center')"
-			>
-				<ImageAlignCenterIcon/>
-			</button>
-			<button
-				type="button"
-				class="note-editor-media-overlay-btn"
-				:class="{ 'note-editor-media-overlay-btn--active': align === 'right' }"
-				:title="alignTitles.right"
-				@click="onSetAlign('right')"
-			>
-				<ImageAlignRightIcon/>
-			</button>
-			<span v-if="onReplace" class="note-editor-media-overlay-divider"></span>
-			<button
-				v-if="onReplace"
-				type="button"
-				class="note-editor-media-overlay-btn"
-				:title="replaceTitle"
-				@click="onReplace()"
-			>
-				<BIcon name="o-change-order" :size="24"/>
-			</button>
-		</div>
-	`
-	};
-
-	const ImageAttachmentNodeViewComponent = {
-		extends: AttachmentNodeViewBaseComponent,
-		mixins: [ResizableMediaMixin],
-		components: {
-			MediaResizeControls
-		},
-		props: {
-			defaultTypeMessage: {
-				type: String,
-				default: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_IMAGE'
-			}
-		},
-		computed: {
-			imageUrl() {
-				return this.showUrl || this.downloadUrl;
-			},
-			hasImage() {
-				return main_core.Type.isStringFilled(this.imageUrl);
-			},
-			// Required by ResizableMediaMixin to gate handles/overlay.
-			hasMedia() {
-				return this.hasImage;
-			},
-			replaceTitle() {
-				return main_core.Loc.getMessage('NOTE_EDITOR_IMAGE_REPLACE');
-			},
-			imageViewerAttrs() {
-				const attrs = {};
-				if (main_core.Type.isPlainObject(this.viewerAttrs)) {
-					Object.entries(this.viewerAttrs).forEach(([key, value]) => {
-						const normalizedKey = String(key).startsWith('data-') ? String(key) : `data-${main_core.Text.toKebabCase(key)}`;
-						attrs[normalizedKey] = value;
-					});
-				}
-				attrs['data-viewer'] = true;
-				if (main_core.Type.isStringFilled(this.fileName)) {
-					attrs['data-title'] = this.fileName;
-				}
-				attrs.href = this.hasImage ? this.imageUrl : '#';
-				if (this.hasImage) {
-					attrs['data-viewer-preview'] = this.imageUrl;
-				}
-				attrs.target = '_blank';
-				attrs.rel = 'noopener noreferrer';
-				return attrs;
-			}
-		},
-		methods: {
-			handleClick(event) {
-				if (!this.hasImage) {
-					event.preventDefault();
-				}
-			}
-		},
-		// language=Vue
-		template: `
-		<div class="note-editor-image-attachment-inner" :class="{ 'note-editor-attachment--unavailable': isUnavailable }">
-			<div v-if="isUnavailable" class="note-editor-image-attachment-empty">{{ unavailableMessage }}</div>
-			<div v-else-if="isResolving" class="note-editor-image-attachment-loading note-editor-attachment-skeleton" aria-hidden="true"></div>
-			<div v-else class="note-editor-image-attachment-preview" :class="{ 'note-editor-image-attachment-preview--resizing': dragging }">
-				<a
-					class="note-editor-attachment-tile-link note-editor-image-attachment-link"
-					v-bind="imageViewerAttrs"
-					:draggable="false"
-					@click="handleClick"
-				>
-					<img
-						v-if="hasImage"
-						ref="image"
-						class="note-editor-image-attachment-image"
-						:src="imageUrl"
-						:alt="fileName"
-						loading="lazy"
-						draggable="false"
-					/>
-					<span v-else class="note-editor-image-attachment-empty">{{ fileName }}</span>
-				</a>
-				<MediaResizeControls
-					:show-handles="showHandles"
-					:show-overlay="showOverlay"
-					:overlay-style="overlayStyle"
-					:align="align"
-					:align-titles="alignTitles"
-					:on-start-resize="startResize"
-					:on-set-align="setAlign"
-					:on-replace="onReplace"
-					:replace-title="replaceTitle"
-				/>
-			</div>
-		</div>
-	`
-	};
-
-	const ImageAttachment = FileAssetNodeFactory.createNode({
-		name: 'imageAttachment',
-		dataType: 'imageAttachment',
-		className: 'note-editor-image-attachment',
-		assetType: 'image',
-		defaultNameMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED',
-		defaultTypeMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_IMAGE',
-		nodeViewComponent: ImageAttachmentNodeViewComponent,
-		resizable: true
-	});
-
-	function isInProgressStatus(status) {
-		return status === ui_uploader_core.FileStatus.PREPARING || status === ui_uploader_core.FileStatus.PENDING || status === ui_uploader_core.FileStatus.UPLOADING;
-	}
-	function resolveAcceptedFileTypes(assetKind) {
-		switch (assetKind) {
-			case 'image':
-				return ['image/*'];
-			case 'video':
-				return ['video/*'];
-			default:
-				return [];
-		}
-	}
-	const UploadAssetNodeViewComponent = {
-		name: 'NoteUploadAssetNodeView',
-		components: {
-			TileWidgetComponent: ui_uploader_tileWidget.TileWidgetComponent
-		},
-		props: {
-			attrs: {
-				type: Object,
-				required: true
-			},
-			onComplete: {
-				type: Function,
-				required: true
-			}
-		},
-		data() {
-			return {
-				localError: '',
-				uploaderOptions: null,
-				uploaderAdapter: null,
-				currentThemeContextClass: note_ui_themeContext.NoteThemeContext.getDesignSystemContext(),
-				unsubscribeTheme: null
-			};
-		},
-		computed: {
-			widgetOptions() {
-				return {
-					autoCollapse: false,
-					forceDisableSelection: true,
-					showItemMenuButton: false,
-					removeFromServer: false,
-					contextClass: this.currentThemeContextClass
-				};
-			},
-			assetKind() {
-				const value = String(this.attrs.assetKind || 'file').toLowerCase();
-				return ['file', 'image', 'video'].includes(value) ? value : 'file';
-			},
-			documentId() {
-				return toPositiveInt(this.attrs.documentId);
-			},
-			collectionId() {
-				return toPositiveInt(this.attrs.collectionId);
-			},
-			isContextValid() {
-				return this.documentId !== null;
-			},
-			nodeTitle() {
-				switch (this.assetKind) {
-					case 'image':
-						return main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_TITLE_IMAGE');
-					case 'video':
-						return main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_TITLE_VIDEO');
-					default:
-						return main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_TITLE_FILE');
-				}
-			},
-			errorMessage() {
-				if (!this.isContextValid) {
-					return main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_ERROR_CONTEXT');
-				}
-				return this.localError || String(this.attrs.errorMessage || '');
-			},
-			maxFileSize() {
-				return MAX_FILE_SIZE;
-			}
-		},
-		created() {
-			this.uploaderOptions = this.buildUploaderOptions();
-			this.uploaderAdapter = this.createUploaderAdapter(this.uploaderOptions);
-			this.unsubscribeTheme = note_ui_themeContext.NoteThemeContext.subscribe(theme => {
-				this.currentThemeContextClass = note_ui_themeContext.NoteThemeContext.resolveDesignSystemContext(theme);
-			});
-		},
-		beforeUnmount() {
-			this.unsubscribeTheme?.();
-			this.unsubscribeTheme = null;
-			if (this.uploaderAdapter) {
-				this.uploaderAdapter.destroy();
-				this.uploaderAdapter = null;
-			}
-		},
-		methods: {
-			createUploaderAdapter(uploaderOptions) {
-				const adapter = new ui_uploader_vue.VueUploaderAdapter(uploaderOptions);
-				adapter.setRemoveFilesFromServerWhenDestroy(false);
-				return ui_vue3.markRaw(adapter);
-			},
-			buildUploaderOptions() {
-				const events = {
-					[ui_uploader_core.UploaderEvent.FILE_STATUS_CHANGE]: this.handleFileStatusChange,
-					[ui_uploader_core.UploaderEvent.FILE_UPLOAD_COMPLETE]: this.handleFileUploadComplete,
-					[ui_uploader_core.UploaderEvent.FILE_ERROR]: this.handleFileError,
-					[ui_uploader_core.UploaderEvent.ERROR]: this.handleFileError
-				};
-				const acceptedFileTypes = resolveAcceptedFileTypes(this.assetKind);
-				const acceptedFileTypesOptions = acceptedFileTypes.length > 0 ? {
-					acceptedFileTypes
-				} : {};
-				if (!this.isContextValid) {
-					return {
-						autoUpload: false,
-						multiple: false,
-						events,
-						...acceptedFileTypesOptions
-					};
-				}
-				const controllerOptions = {
-					documentId: this.documentId
-				};
-				if (this.collectionId !== null) {
-					controllerOptions.collectionId = this.collectionId;
-				}
-				return {
-					controller: 'note.infrastructure.controller.editorUploaderController',
-					controllerOptions,
-					multiple: false,
-					autoUpload: true,
-					maxFileSize: this.maxFileSize,
-					events,
-					...acceptedFileTypesOptions
-				};
-			},
-			handleFileStatusChange(event) {
-				const file = event.getData?.()?.file;
-				const status = file?.getStatus?.();
-				if (isInProgressStatus(status)) {
-					this.localError = '';
-				}
-			},
-			handleFileUploadComplete(event) {
-				const file = event.getData?.()?.file;
-				const payload = this.buildPayload(file);
-				if (!payload) {
-					this.handleUploadError(main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_ERROR_UPLOAD'));
-					return;
-				}
-				this.localError = '';
-				this.onComplete(payload);
-			},
-			handleFileError(event) {
-				const message = event?.getData?.()?.error?.getMessage?.() || main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_ERROR_UPLOAD');
-				this.handleUploadError(message);
-			},
-			handleUploadError(message) {
-				this.localError = String(message || '');
-			},
-			buildPayload(file) {
-				if (!file) {
-					return null;
-				}
-				const customData = file.getCustomData?.();
-				if (!main_core.Type.isPlainObject(customData)) {
-					return null;
-				}
-				const fileId = toPositiveInt(customData.fileId);
-				const showUrl = main_core.Type.isStringFilled(customData.showUrl) ? customData.showUrl : '';
-				if (fileId === null || !main_core.Type.isStringFilled(showUrl)) {
-					return null;
-				}
-				const viewerAttrs = main_core.Type.isPlainObject(customData.viewerAttrs) ? customData.viewerAttrs : {};
-				const downloadUrl = main_core.Type.isStringFilled(customData.downloadUrl) ? customData.downloadUrl : showUrl;
-				return {
-					assetKind: this.assetKind,
-					name: file.getName?.() || '',
-					size: Number(file.getSize?.() ?? 0) || 0,
-					mimeType: file.getType?.() || '',
-					fileId,
-					documentId: this.documentId,
-					showUrl,
-					downloadUrl,
-					previewUrl: main_core.Type.isStringFilled(file.getPreviewUrl?.()) ? file.getPreviewUrl() : showUrl,
-					viewerAttrs
-				};
-			}
-		},
-		// language=Vue
-		template: `
-		<div ref="container" class="note-editor-upload-asset-inner" :class="{'--error': errorMessage !== ''}">
-			<div class="note-editor-upload-asset-title">{{ nodeTitle }}</div>
-				<TileWidgetComponent
-					ref="uploader"
-					:uploader-adapter="uploaderAdapter"
-					:widgetOptions="widgetOptions"
-				/>
-			<div v-if="errorMessage" class="note-editor-upload-asset-error">{{ errorMessage }}</div>
-		</div>
-	`
-	};
-
-	const UploadAsset = Node3.create({
-		name: 'uploadAsset',
-		group: 'block',
-		atom: true,
-		selectable: true,
-		draggable: true,
-		addAttributes() {
-			return {
-				assetKind: {
-					default: 'file'
-				},
-				documentId: {
-					default: null
-				},
-				collectionId: {
-					default: null
-				},
-				status: {
-					default: 'pending'
-				},
-				errorMessage: {
-					default: ''
-				},
-				uploadToken: {
-					default: null
-				}
-			};
-		},
-		parseHTML() {
-			return [{
-				tag: 'div[data-type="uploadAsset"]'
-			}];
-		},
-		renderHTML({
-			HTMLAttributes,
-			node
-		}) {
-			return ['div', mergeAttributes(HTMLAttributes, {
-				'data-type': 'uploadAsset',
-				class: 'note-editor-upload-asset',
-				contenteditable: 'false',
-				'data-asset-kind': node.attrs.assetKind || 'file',
-				'data-document-id': node.attrs.documentId || '',
-				'data-collection-id': node.attrs.collectionId || '',
-				'data-status': node.attrs.status || 'pending'
-			}), node.attrs.errorMessage || ''];
-		},
-		addOptions() {
-			return {
-				nodeViewComponent: UploadAssetNodeViewComponent
-			};
-		},
-		addNodeView() {
-			return ({
-				node,
-				editor,
-				getPos
-			}) => new VueUploadAssetNodeView({
-				node,
-				editor,
-				getPos,
-				extension: this,
-				dataType: 'uploadAsset',
-				className: 'note-editor-upload-asset'
-			});
-		}
-	});
-
-	const VideoAttachmentNodeViewComponent = {
-		extends: AttachmentNodeViewBaseComponent,
-		mixins: [ResizableMediaMixin],
-		components: {
-			MediaResizeControls
-		},
-		props: {
-			defaultTypeMessage: {
-				type: String,
-				default: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_VIDEO'
-			}
-		},
-		computed: {
-			videoUrl() {
-				return this.attrs.src || this.showUrl || '';
-			},
-			// Required by ResizableMediaMixin to gate handles/overlay.
-			hasMedia() {
-				return Boolean(this.videoUrl) && !this.isUnavailable;
-			}
-		},
-		// language=Vue
-		template: `
-		<div class="note-editor-video-inner" :class="{ 'note-editor-attachment--unavailable': isUnavailable }">
-			<div v-if="isUnavailable" class="note-editor-video-meta">
-				<div class="note-editor-video-name">{{ unavailableMessage }}</div>
-			</div>
-			<template v-else>
-				<div v-if="isResolving" class="note-editor-video-preview">
-					<div class="note-editor-video-player note-editor-attachment-skeleton" aria-hidden="true"></div>
-				</div>
-				<div v-else-if="videoUrl" class="note-editor-video-attachment-preview" :class="{ 'note-editor-video-attachment-preview--resizing': dragging }">
-					<video
-						class="note-editor-video-player"
-						:src="videoUrl"
-						controls
-						preload="metadata"
-					></video>
-					<MediaResizeControls
-						:show-handles="showHandles"
-						:show-overlay="showOverlay"
-						:overlay-style="overlayStyle"
-						:align="align"
-						:align-titles="alignTitles"
-						:on-start-resize="startResize"
-						:on-set-align="setAlign"
-						:on-replace="null"
-					/>
-				</div>
-				<div class="note-editor-video-meta">
-					<div class="note-editor-video-name">
-						<span v-if="isResolving" class="note-editor-attachment-skeleton note-editor-attachment-skeleton--line" aria-hidden="true"></span>
-						<template v-else>{{ fileName }}</template>
-					</div>
-					<div v-if="!isResolving" class="note-editor-video-extra">{{ fileType }} · {{ fileSize }}</div>
-				</div>
-			</template>
-		</div>
-	`
-	};
-
-	const Video = FileAssetNodeFactory.createNode({
-		name: 'video',
-		dataType: 'videoAttachment',
-		className: 'note-editor-video-attachment',
-		assetType: 'video',
-		defaultNameMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED',
-		defaultTypeMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_VIDEO',
-		nodeViewComponent: VideoAttachmentNodeViewComponent,
-		commandName: 'setVideo',
-		parseHTMLTags: ['div[data-type="videoAttachment"]', 'video[src]'],
-		extraAttrs: {
-			src: {
-				default: null
-			},
-			controls: {
-				default: true
-			}
-		},
-		resizable: true
-	});
-
-	// Strict syntax for REST-uploaded attachments: [[<type> fileId=<digits> <opt-attrs>]]
-	// Lowercase type, integer fileId, then zero or more ` key=value` pairs (only whitelisted keys).
-	// Block form: the token owns its line (trailing newline / EOF). All asset nodes are block.
-	// Up to 3 leading spaces are tolerated (CommonMark block indentation); 4+ would be an indented
-	// code block. Imports may emit a token under stray/structural whitespace.
-	const NOTE_ASSET_RE = /^ {0,3}\[\[(image|file|video) fileId=(\d+)((?:[ \t]+[a-z]+=[^\s\]]+)*)\]\][ \t]*(?:\n|$)/;
-
-	// Optional attributes allowed after fileId. Unknown keys make the whole token non-canonical (rejected).
-	const KNOWN_ASSET_ATTRS = new Set(['width', 'align']);
-
-	// Float-based image alignment. `center` is the default (no float) and is stored as null,
-	// so it never round-trips into markdown — only left/right are serialized.
-	const ALIGN_VALUES = new Set(['left', 'right', 'center']);
-	const ASSET_TYPE_TO_NODE = {
-		image: 'imageAttachment',
-		file: 'fileAttachment',
-		video: 'video'
-	};
-
-	// Asset node types that are inline in the editor schema (would need paragraph-wrapping as a
-	// direct child of `doc`/`tableCell`). All asset nodes — image, file, video — are block now, so
-	// this is empty; kept so the wrap helpers that consume it stay no-ops without code churn.
-	const INLINE_ASSET_NODE_TYPES = new Set([]);
-	function interpretAssetMatch(match) {
-		const fileId = Number(match[2]);
-		if (!Number.isInteger(fileId) || fileId <= 0) {
-			return null;
-		}
-		let width = null;
-		let align = null;
-		const attrsRaw = match[3] || '';
-		if (attrsRaw) {
-			const attrRe = /([a-z]+)=([^\s\]]+)/g;
-			let attrMatch = attrRe.exec(attrsRaw);
-			while (attrMatch) {
-				const key = attrMatch[1];
-				if (!KNOWN_ASSET_ATTRS.has(key)) {
-					return null; // unknown attribute — not canonical
-				}
-				if (key === 'width') {
-					// width is a percentage of the container (>0..100), fractional allowed. Clamp over-100
-					// (e.g. legacy px values like 280) to 100 instead of rejecting the token, and
-					// normalize to two decimals so the stored attr stays clean across round-trips.
-					const value = Number(attrMatch[2]);
-					if (!Number.isFinite(value) || value <= 0) {
-						return null;
-					}
-					width = Math.min(Math.round(value * 100) / 100, 100);
-				} else if (key === 'align') {
-					if (!ALIGN_VALUES.has(attrMatch[2])) {
-						return null;
-					}
-					align = attrMatch[2] === 'center' ? null : attrMatch[2];
-				}
-				attrMatch = attrRe.exec(attrsRaw);
-			}
-		}
-		return {
-			assetType: match[1],
-			fileId,
-			width,
-			align,
-			raw: match[0]
-		};
-	}
-	function parseNoteAssetSyntax(src, pos) {
-		if (pos >= src.length) {
-			return null;
-		}
-		const slice = src ;
-		const match = NOTE_ASSET_RE.exec(slice);
-		return match ? interpretAssetMatch(match) : null;
-	}
-	function findNoteAssetStart(src) {
-		let from = 0;
-		while (from < src.length) {
-			const idx = src.indexOf('[[', from);
-			if (idx === -1) {
-				return -1;
-			}
-
-			// Block-level, but tolerate up to 3 leading spaces from line start (CommonMark block
-			// indentation); 4+ spaces stay an indented code block. Return the line start so the
-			// token's raw consumes the indent, leaving no stray whitespace text node.
-			const lineStart = idx === 0 ? 0 : src.lastIndexOf('\n', idx - 1) + 1;
-			if (/^ {0,3}$/.test(src.slice(lineStart, idx))) {
-				return lineStart;
-			}
-			from = idx + 1;
-		}
-		return -1;
-	}
-
-	const EnrichedAssetTokenizer = Node3.create({
-		name: 'enrichedAsset',
-		markdownTokenizer: {
-			name: 'enrichedAsset',
-			level: 'block',
-			start(src) {
-				return findEnrichedAssetStart(src);
-			},
-			tokenize(src) {
-				const result = parseEnrichedAssetSyntax(src, 0, 'block');
-				if (!result) {
-					return null;
-				}
-				return {
-					type: 'enrichedAsset',
-					raw: result.raw,
-					attrs: {
-						...parseAttrs(result.attrsRaw),
-						label: result.label,
-						url: result.url,
-						isImage: result.isImage
-					}
-				};
-			},
-			childTokens: []
-		},
-		parseMarkdown(token) {
-			const {
-				type,
-				fileId,
-				documentId,
-				name,
-				size,
-				mimeType,
-				label
-			} = token.attrs;
-			const nodeType = ASSET_TYPE_TO_NODE$1[type];
-			if (!nodeType) {
-				return null;
-			}
-			const node = {
-				type: nodeType,
-				attrs: {
-					fileId: Number(fileId),
-					documentId: Number(documentId),
-					name: name ?? label,
-					size: size ? Number(size) : null,
-					mimeType: mimeType ?? null
-				}
-			};
-
-			// Inline asset node from a block-level token: wrap in a paragraph to keep `doc` content legal.
-			if (INLINE_ASSET_NODE_TYPES.has(nodeType)) {
-				return {
-					type: 'paragraph',
-					content: [node]
-				};
-			}
-			return node;
-		}
-	});
-
-	// Block-level tokenizer for all asset types (image/file/video). Each [[<type> fileId=N ...]] token
-	// owns its line and becomes a top-level block node — images are block nodes again, so they are no
-	// longer wrapped in a paragraph nor handled by a separate inline tokenizer.
-	const NoteAssetTokenizer = Node3.create({
-		name: 'noteAsset',
-		markdownTokenizer: {
-			name: 'noteAsset',
-			level: 'block',
-			start(src) {
-				return findNoteAssetStart(src);
-			},
-			tokenize(src) {
-				const result = parseNoteAssetSyntax(src, 0);
-				if (!result) {
-					return null;
-				}
-				return {
-					type: 'noteAsset',
-					raw: result.raw,
-					attrs: {
-						assetType: result.assetType,
-						fileId: result.fileId,
-						width: result.width,
-						align: result.align
-					}
-				};
-			},
-			childTokens: []
-		},
-		parseMarkdown(token) {
-			const nodeType = ASSET_TYPE_TO_NODE[token.attrs.assetType];
-			if (!nodeType) {
-				return null;
-			}
-			const attrs = {
-				fileId: token.attrs.fileId,
-				documentId: null,
-				name: null,
-				size: null,
-				mimeType: null
-			};
-
-			// Resizable media (image, video) carries presentation attributes (resize width, alignment); file does not.
-			if (nodeType === 'imageAttachment' || nodeType === 'video') {
-				attrs.width = token.attrs.width ?? null;
-				attrs.align = token.attrs.align ?? null;
-			}
-			return {
-				type: nodeType,
-				attrs
-			};
-		}
-	});
-
-	// A table cell holds block content, so an inline asset node (image) must be wrapped in a paragraph.
-	function wrapAssetForCell(node) {
-		return INLINE_ASSET_NODE_TYPES.has(node?.type) ? {
-			type: 'paragraph',
-			content: [node]
-		} : node;
-	}
-	function buildCellChildren(cell, h, cellNodeType) {
-		// Defensive access: fall back gracefully if marked internal API changes
-		const rawText = cell && typeof cell === 'object' && 'text' in cell ? cell.text : '';
-		const tokens = cell && typeof cell === 'object' && 'tokens' in cell ? cell.tokens : [];
-
-		// Fast path: entire cell is a single enriched asset (most common case)
-		const singleAsset = parseEnrichedAssetCell(rawText);
-		if (singleAsset) {
-			return [wrapAssetForCell(singleAsset)];
-		}
-
-		// Mixed content: scan for enriched assets within the cell text
-		const assets = parseAllEnrichedAssets(rawText);
-		if (assets.length === 0) {
-			// No enriched assets: use standard inline token parsing
-			return [{
-				type: 'paragraph',
-				content: h.parseInline(tokens)
-			}];
-		}
-
-		// Build children array: interleave text segments with asset nodes.
-		// NOTE: text segments are inserted as plain text without inline parsing
-		// (bold/italic/links). We don't have marked tokens for individual text
-		// fragments between assets, and re-lexing substrings is unreliable.
-		// TODO: if mixed content with formatting becomes a real use case, switch
-		// to full re-lex via sharedMarked.lexer() or remark preprocessor.
-		const children = [];
-		let lastEnd = 0;
-		for (const {
-			match,
-			start,
-			end
-		} of assets) {
-			if (start > lastEnd) {
-				const textBefore = rawText.slice(lastEnd, start).trim();
-				if (textBefore.length > 0) {
-					children.push({
-						type: 'paragraph',
-						content: [{
-							type: 'text',
-							text: textBefore
-						}]
-					});
-				}
-			}
-			const attrs = {
-				...parseAttrs(match.attrsRaw),
-				label: match.label,
-				url: match.url,
-				isImage: match.isImage
-			};
-			const nodeType = ASSET_TYPE_TO_NODE$1[attrs.type];
-			if (nodeType) {
-				children.push(wrapAssetForCell({
-					type: nodeType,
-					attrs: {
-						fileId: Number(attrs.fileId),
-						documentId: Number(attrs.documentId),
-						name: attrs.name ?? attrs.label,
-						size: attrs.size ? Number(attrs.size) : null,
-						mimeType: attrs.mimeType ?? null
-					}
-				}));
-			}
-			lastEnd = end;
-		}
-		if (lastEnd < rawText.length) {
-			const textAfter = rawText.slice(lastEnd).trim();
-			if (textAfter.length > 0) {
-				children.push({
-					type: 'paragraph',
-					content: [{
-						type: 'text',
-						text: textAfter
-					}]
-				});
-			}
-		}
-		return children.length > 0 ? children : [{
-			type: 'paragraph',
-			content: []
-		}];
-	}
-	const CustomTable = Table.extend({
-		addNodeView() {
-			return ({
-				node
-			}) => {
-				const View = this.options.View;
-				const cellMinWidth = this.options.cellMinWidth;
-				return new View(node, cellMinWidth);
-			};
-		},
-		addProseMirrorPlugins() {
-			const plugins = [];
-			if (this.options.resizable) {
-				plugins.push(columnResizing({
-					handleWidth: this.options.handleWidth,
-					cellMinWidth: this.options.cellMinWidth,
-					defaultCellMinWidth: this.options.cellMinWidth,
-					View: this.options.View,
-					lastColumnResizable: this.options.lastColumnResizable
-				}));
-			}
-			plugins.push(tableEditing({
-				allowTableNodeSelection: this.options.allowTableNodeSelection
-			}));
-			return plugins;
-		},
-		parseMarkdown(token, h) {
-			const rows = [];
-			if (token.header) {
-				const headerCells = [];
-				token.header.forEach(cell => {
-					headerCells.push(h.createNode('tableHeader', {}, buildCellChildren(cell, h)));
-				});
-				rows.push(h.createNode('tableRow', {}, headerCells));
-			}
-			if (token.rows) {
-				token.rows.forEach(row => {
-					const bodyCells = [];
-					row.forEach(cell => {
-						bodyCells.push(h.createNode('tableCell', {}, buildCellChildren(cell, h)));
-					});
-					rows.push(h.createNode('tableRow', {}, bodyCells));
-				});
-			}
-			return h.createNode('table', undefined, rows);
-		}
-	});
-	const backgroundColorAttribute = {
-		default: null,
-		parseHTML: element => element.getAttribute('data-background-color') || null,
-		renderHTML: attrs => {
-			if (!attrs.backgroundColor) {
-				return {};
-			}
-			return {
-				'data-background-color': attrs.backgroundColor,
-				style: `background-color: ${attrs.backgroundColor};`
-			};
-		}
-	};
-	const CustomTableCell = TableCell.extend({
-		addAttributes() {
-			return {
-				...this.parent?.(),
-				backgroundColor: backgroundColorAttribute
-			};
-		}
-	});
-	const CustomTableHeader = TableHeader.extend({
-		addAttributes() {
-			return {
-				...this.parent?.(),
-				backgroundColor: backgroundColorAttribute
-			};
-		}
-	});
-	function createTableExtensions() {
-		return [TableKit.configure({
-			table: false,
-			tableCell: false,
-			tableHeader: false
-		}), CustomTable.configure({
-			resizable: true
-		}), CustomTableCell, CustomTableHeader];
-	}
-
-	// src/image.ts
-	var inputRegex = /(?:^|\s)(!\[(.+|:?)]\((\S+)(?:(?:\s+)["'](\S+)["'])?\))$/;
-	var Image = Node3.create({
-		name: "image",
-		addOptions() {
-			return {
-				inline: false,
-				allowBase64: false,
-				HTMLAttributes: {},
-				resize: false
-			};
-		},
-		inline() {
-			return this.options.inline;
-		},
-		group() {
-			return this.options.inline ? "inline" : "block";
-		},
-		draggable: true,
-		addAttributes() {
-			return {
-				src: {
-					default: null
-				},
-				alt: {
-					default: null
-				},
-				title: {
-					default: null
-				},
-				width: {
-					default: null
-				},
-				height: {
-					default: null
-				}
-			};
-		},
-		parseHTML() {
-			return [{
-				tag: this.options.allowBase64 ? "img[src]" : 'img[src]:not([src^="data:"])'
-			}];
-		},
-		renderHTML({
-			HTMLAttributes
-		}) {
-			return ["img", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)];
-		},
-		parseMarkdown: (token, helpers) => {
-			return helpers.createNode("image", {
-				src: token.href,
-				title: token.title,
-				alt: token.text
-			});
-		},
-		renderMarkdown: node => {
-			var _a, _b, _c, _d, _e, _f;
-			const src = (_b = (_a = node.attrs) == null ? void 0 : _a.src) != null ? _b : "";
-			const alt = (_d = (_c = node.attrs) == null ? void 0 : _c.alt) != null ? _d : "";
-			const title = (_f = (_e = node.attrs) == null ? void 0 : _e.title) != null ? _f : "";
-			return title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`;
-		},
-		addNodeView() {
-			if (!this.options.resize || !this.options.resize.enabled || typeof document === "undefined") {
-				return null;
-			}
-			const {
-				directions,
-				minWidth,
-				minHeight,
-				alwaysPreserveAspectRatio
-			} = this.options.resize;
-			return ({
-				node,
-				getPos,
-				HTMLAttributes,
-				editor
-			}) => {
-				const el = document.createElement("img");
-				Object.entries(HTMLAttributes).forEach(([key, value]) => {
-					if (value != null) {
-						switch (key) {
-							case "width":
-							case "height":
-								break;
-							default:
-								el.setAttribute(key, value);
-								break;
-						}
-					}
-				});
-				el.src = HTMLAttributes.src;
-				const nodeView = new ResizableNodeView({
-					element: el,
-					editor,
-					node,
-					getPos,
-					onResize: (width, height) => {
-						el.style.width = `${width}px`;
-						el.style.height = `${height}px`;
-					},
-					onCommit: (width, height) => {
-						const pos = getPos();
-						if (pos === void 0) {
-							return;
-						}
-						this.editor.chain().setNodeSelection(pos).updateAttributes(this.name, {
-							width,
-							height
-						}).run();
-					},
-					onUpdate: (updatedNode, _decorations, _innerDecorations) => {
-						if (updatedNode.type !== node.type) {
-							return false;
-						}
-						return true;
-					},
-					options: {
-						directions,
-						min: {
-							width: minWidth,
-							height: minHeight
-						},
-						preserveAspectRatio: alwaysPreserveAspectRatio === true
-					}
-				});
-				const dom = nodeView.dom;
-				dom.style.visibility = "hidden";
-				dom.style.pointerEvents = "none";
-				el.onload = () => {
-					dom.style.visibility = "";
-					dom.style.pointerEvents = "";
-				};
-				return nodeView;
-			};
-		},
-		addCommands() {
-			return {
-				setImage: options => ({
-					commands
-				}) => {
-					return commands.insertContent({
-						type: this.name,
-						attrs: options
-					});
-				}
-			};
-		},
-		addInputRules() {
-			return [nodeInputRule({
-				find: inputRegex,
-				type: this.type,
-				getAttributes: match => {
-					const [,, alt, src, title] = match;
-					return {
-						src,
-						alt,
-						title
-					};
-				}
-			})];
-		}
-	});
-
-	function createSafeImageExtension() {
-		return Image.extend({
-			addAttributes() {
-				return {
-					...this.parent?.(),
-					src: {
-						default: null,
-						parseHTML: element => sanitizeUrl(element.getAttribute('src')),
-						renderHTML: attrs => {
-							const safeSrc = sanitizeUrl(attrs.src);
-							return safeSrc ? {
-								src: safeSrc
-							} : {};
-						}
-					}
-				};
-			}
-		});
-	}
-	function createMediaExtensions(uploadService = null) {
-		// SafeImage handles raw markdown `![](url)` images only; inline so they coexist with text in a
-		// paragraph and keep the lexer's inline image tokens schema-legal. imageAttachment/video are block.
-		const SafeImage = createSafeImageExtension().configure({
-			inline: true
-		});
-		return [SafeImage, UploadAsset, FileAttachment,
-		// uploadService powers the in-place "replace image" action in the node-view overlay.
-		ImageAttachment.configure({
-			uploadService
-		}), Video];
-	}
-
 	/**
 	 * Utility module to work with key-value stores.
 	 *
@@ -53425,7 +51072,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 	 * @param {PRNG} gen
 	 * @return {string} A single letter (a-z)
 	 */
-	const letter = gen => fromCharCode(int31(gen, 97, 122));
+	const letter$1 = gen => fromCharCode(int31(gen, 97, 122));
 
 	/**
 	 * @param {PRNG} gen
@@ -53437,7 +51084,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 		const len = int31(gen, minLen, maxLen);
 		let str = '';
 		for (let i = 0; i < len; i++) {
-			str += letter(gen);
+			str += letter$1(gen);
 		}
 		return str;
 	};
@@ -66365,6 +64012,2892 @@ ${nextLine.slice(indentLevel + 2)}`;
 		}
 	});
 
+	const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif', 'heic', 'heif']);
+	const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov', 'm4v', 'mkv', 'avi', 'wmv', 'flv', '3gp', 'mpeg', 'mpg']);
+	function getFileExtension(fileName) {
+		if (!main_core.Type.isStringFilled(fileName)) {
+			return '';
+		}
+		const normalizedName = fileName.trim();
+		const dotPosition = normalizedName.lastIndexOf('.');
+		if (dotPosition <= 0 || dotPosition === normalizedName.length - 1) {
+			return '';
+		}
+		return normalizedName.slice(dotPosition + 1).toLowerCase();
+	}
+	function resolveTargetNodeTypeByPayload(payload) {
+		const mimeType = String(payload?.mimeType || '').toLowerCase();
+		if (mimeType.startsWith('image/')) {
+			return 'imageAttachment';
+		}
+		if (mimeType.startsWith('video/')) {
+			return 'video';
+		}
+		const extension = getFileExtension(payload?.name);
+		if (IMAGE_EXTENSIONS.has(extension)) {
+			return 'imageAttachment';
+		}
+		if (VIDEO_EXTENSIONS.has(extension)) {
+			return 'video';
+		}
+		return 'fileAttachment';
+	}
+	function buildAttachmentAttrs(payload, targetNodeType) {
+		const documentId = toPositiveInt(payload.documentId);
+		const fileId = toPositiveInt(payload.fileId);
+		const showUrl = main_core.Type.isStringFilled(payload.showUrl) ? payload.showUrl : '';
+		if (documentId === null || fileId === null || showUrl === '') {
+			return null;
+		}
+		const downloadUrl = main_core.Type.isStringFilled(payload.downloadUrl) ? payload.downloadUrl : showUrl;
+		const viewerAttrs = main_core.Type.isPlainObject(payload.viewerAttrs) ? payload.viewerAttrs : {};
+		const attrs = {
+			name: payload.name || '',
+			size: Number(payload.size) || 0,
+			mimeType: payload.mimeType || '',
+			fileId,
+			documentId,
+			downloadUrl,
+			showUrl,
+			viewerAttrs
+		};
+		if (targetNodeType === 'video') {
+			return {
+				...attrs,
+				src: showUrl,
+				controls: true
+			};
+		}
+		return attrs;
+	}
+	function isUploaderInteractiveElement(target) {
+		if (!(target instanceof Element)) {
+			return false;
+		}
+		const interactiveSelectors = ['input[type="file"]', 'button', 'a', '[role="button"]', '.ui-tile-uploader-selector-link', '.ui-tile-uploader-item-menu', '.ui-tile-uploader-item-remove', '.ui-tile-uploader-item-state-remove'];
+		return interactiveSelectors.some(selector => target.closest(selector));
+	}
+	class VueUploadAssetNodeView {
+		constructor({
+			node,
+			editor,
+			getPos,
+			extension,
+			dataType,
+			className
+		}) {
+			this.node = node;
+			this.editor = editor;
+			this.getPos = getPos;
+			this.extension = extension;
+			this.dataType = dataType;
+			this.className = className;
+			this.app = null;
+			this.vm = null;
+			this.lastEditable = Boolean(this.editor?.isEditable);
+			this.dom = document.createElement('div');
+			this.dom.setAttribute('data-type', dataType);
+			this.dom.className = className;
+			this.dom.contentEditable = 'false';
+			this.applyVisibility(this.lastEditable);
+			this.handleEditorUpdate = () => this.syncEditableState();
+			this.editor?.on('update', this.handleEditorUpdate);
+			this.mountVue();
+		}
+		applyVisibility(editable) {
+			main_core.Dom.style(this.dom, 'display', editable ? '' : 'none');
+			this.dom.setAttribute('aria-hidden', editable ? 'false' : 'true');
+		}
+		syncEditableState() {
+			const editable = Boolean(this.editor?.isEditable);
+			if (editable === this.lastEditable) {
+				return;
+			}
+			this.lastEditable = editable;
+			this.applyVisibility(editable);
+			if (!editable) {
+				this.unmountVue();
+				return;
+			}
+			if (!this.vm) {
+				this.mountVue();
+			}
+		}
+		unmountVue() {
+			this.app?.unmount();
+			this.app = null;
+			this.vm = null;
+			this.dom.innerHTML = '';
+		}
+		mountVue() {
+			const component = this.extension.options.nodeViewComponent;
+			if (!component || !this.editor?.isEditable) {
+				return;
+			}
+			this.app = ui_vue3.BitrixVue.createApp({
+				components: {
+					UploadAssetNodeViewComponent: component
+				},
+				data: () => ({
+					attrs: this.node.attrs
+				}),
+				methods: {
+					handleComplete: payload => {
+						setTimeout(() => {
+							this.replaceWithAttachment(payload);
+						}, 0);
+					}
+				},
+				// language=Vue
+				template: `
+				<UploadAssetNodeViewComponent
+					:attrs="attrs"
+					:on-complete="handleComplete"
+				/>
+			`
+			});
+			this.vm = this.app.mount(this.dom);
+		}
+		update(node) {
+			if (node.type !== this.node.type) {
+				return false;
+			}
+			this.node = node;
+			this.syncEditableState();
+			if (this.vm) {
+				this.vm.attrs = node.attrs;
+			}
+			return true;
+		}
+		replaceWithAttachment(payload) {
+			if (!main_core.Type.isPlainObject(payload)) {
+				return;
+			}
+			const pos = this.resolvePos();
+			if (pos === null) {
+				return;
+			}
+			const targetNodeType = resolveTargetNodeTypeByPayload(payload);
+			const schemaNodeType = this.editor?.state?.schema?.nodes?.[targetNodeType];
+			if (!schemaNodeType) {
+				return;
+			}
+			const attrs = buildAttachmentAttrs(payload, targetNodeType);
+			if (!attrs) {
+				return;
+			}
+			const newNode = schemaNodeType.create(attrs);
+			// uploadAsset is a block node; an inline result (image) must be wrapped in a paragraph
+			// so it stays legal at the document root after the replace.
+			const paragraphType = this.editor?.state?.schema?.nodes?.paragraph;
+			const nodeToInsert = newNode.isInline && paragraphType ? paragraphType.create(null, newNode) : newNode;
+			const tr = this.editor.state.tr.replaceWith(pos, pos + this.node.nodeSize, nodeToInsert);
+			this.editor.view.dispatch(tr);
+		}
+		resolvePos() {
+			if (!main_core.Type.isFunction(this.getPos)) {
+				return null;
+			}
+			const pos = this.getPos();
+			return Number.isInteger(pos) && pos >= 0 ? pos : null;
+		}
+		stopEvent(event) {
+			if (!(event.target instanceof Element) || !this.dom.contains(event.target)) {
+				return false;
+			}
+			const isInteractive = isUploaderInteractiveElement(event.target);
+			switch (event.type) {
+				case 'mousedown':
+				case 'mouseup':
+				case 'click':
+				case 'touchstart':
+				case 'touchend':
+				case 'keydown':
+				case 'keypress':
+				case 'keyup':
+					return isInteractive;
+				case 'dragenter':
+				case 'dragover':
+				case 'dragleave':
+				case 'drop':
+					// Keep uploader drag-and-drop working inside the node.
+					return true;
+				case 'dragstart':
+					// Allow dragging the node itself, but keep controls non-draggable.
+					return isInteractive;
+				default:
+					return isInteractive;
+			}
+		}
+		ignoreMutation() {
+			return true;
+		}
+		destroy() {
+			if (this.handleEditorUpdate) {
+				this.editor?.off('update', this.handleEditorUpdate);
+				this.handleEditorUpdate = null;
+			}
+			this.unmountVue();
+		}
+	}
+
+	// Float images cap at 70% of the container so wrapped text keeps a usable column; center/no-align
+	// can fill the width.
+	const FLOAT_MAX_PCT$1 = 70;
+
+	// Minimum readable text column width. If the hypothetical column beside a floated image (or
+	// between two facing floats) falls below this value, the image is demoted to a block.
+	const MIN_COLUMN_REM = 12;
+
+	// Text gap between a float and the adjacent text column (matches the 2rem margin in editor.css).
+	const FLOAT_GAP_REM = 2;
+
+	// Mirrors the `note-mobile` signal used by heading-block-node-view / code-block-overlay.
+	function isMobileLayout() {
+		return typeof document !== 'undefined' && document.documentElement.classList.contains('note-mobile');
+	}
+	class VueAttachmentNodeView {
+		constructor({
+			node,
+			editor,
+			getPos,
+			extension,
+			dataType,
+			className,
+			inline,
+			uploadService
+		}) {
+			this.node = node;
+			this.editor = editor;
+			this.getPos = getPos;
+			this.extension = extension;
+			this.dataType = dataType;
+			this.className = className;
+			this.inline = inline === true;
+			this.uploadService = uploadService || null;
+			// Capability flag: enables resize/align/stack logic for this node type.
+			this.resizable = Boolean(extension?.options?.resizable);
+			this.app = null;
+			this.vm = null;
+			this.dom = document.createElement(this.inline ? 'span' : 'div');
+			this.dom.setAttribute('data-type', dataType);
+			this.dom.className = className;
+			this.dom.contentEditable = 'false';
+			// Shared marker class so shared CSS modifiers (align, stacked) apply to any resizable node.
+			if (this.resizable) {
+				this.dom.classList.add('note-editor-media');
+			}
+			// Drag-resize drives the block width directly; suppress layout recompute while it runs.
+			this.isResizing = false;
+			this._stackRafId = undefined;
+			// One observer watches both the block (this.dom — live drag width) and its container (the text
+			// column). The container ref is tracked so we can re-observe after a DnD reparent.
+			this._resizeObserver = null;
+			this._observedParent = null;
+			this._handleImgLoad = () => this.scheduleStackUpdate();
+			this.syncLayout();
+			this.syncDiffState();
+			this.mountVue();
+
+			// ResizeObserver wiring is deferred to scheduleStackUpdate() because this.dom is not yet in the
+			// document at construction time (ProseMirror inserts it after the view is created).
+
+			// editable can flip after mount (doc loads read-only, then setEditable(true)) without a
+			// node update, so sync the prop on every editor update to keep resize handles in sync.
+			this.handleEditorUpdate = () => {
+				if (this.vm) {
+					this.vm.editable = Boolean(this.editor?.isEditable);
+				}
+				// Non-resizable nodes (e.g. files) have no stacking layout — skip the per-update layout work.
+				if (!this.resizable) {
+					return;
+				}
+				// Recompute stacking: a sibling image may have been added/removed or had its align changed.
+				this.scheduleStackUpdate();
+			};
+			this.editor?.on('update', this.handleEditorUpdate);
+		}
+		mountVue() {
+			const component = this.extension.options.nodeViewComponent;
+			if (!component) {
+				return;
+			}
+			this.app = ui_vue3.BitrixVue.createApp({
+				components: {
+					AttachmentNodeViewComponent: component
+				},
+				data: () => ({
+					attrs: this.node.attrs,
+					defaultTypeMessage: this.extension.options.defaultTypeMessage,
+					editable: Boolean(this.editor?.isEditable),
+					selected: false,
+					// onReplace is null unless an uploadService was injected (image node only).
+					canReplace: Boolean(this.uploadService)
+				}),
+				methods: {
+					handleResize: width => this.applyWidth(width),
+					handleResizeActive: active => {
+						this.isResizing = Boolean(active);
+						// On drag end, reconcile the layout (clears the raw drag px, re-applies the
+						// committed width / stacking) even if the commit was a no-op that skips update().
+						if (!active) {
+							this.syncLayout();
+							this.scheduleStackUpdate();
+						}
+					},
+					// Per-frame drag tick: recompute stacking so the dragged image (and its partner) demote
+					// live, not relying on ResizeObserver delivery timing.
+					handleResizeProgress: () => this.scheduleStackUpdate(),
+					handleAlign: align => this.applyAlign(align),
+					handleReplace: () => this.replaceImage()
+				},
+				// language=Vue
+				template: `
+				<AttachmentNodeViewComponent
+					:attrs="attrs"
+					:default-type-message="defaultTypeMessage"
+					:editable="editable"
+					:selected="selected"
+					:on-resize="handleResize"
+					:on-resize-active="handleResizeActive"
+					:on-resize-progress="handleResizeProgress"
+					:on-align="handleAlign"
+					:on-replace="canReplace ? handleReplace : null"
+				/>
+			`
+			});
+			this.vm = this.app.mount(this.dom);
+		}
+		update(node) {
+			if (node.type !== this.node.type) {
+				return false;
+			}
+			this.node = node;
+			this.syncLayout();
+			this.syncDiffState();
+			this.scheduleStackUpdate();
+			if (this.vm) {
+				this.vm.attrs = node.attrs;
+				this.vm.editable = Boolean(this.editor?.isEditable);
+			}
+			return true;
+		}
+
+		// [version-diff] Reflect the diffState attr as a class on the block DOM (the element in block flow,
+		// same place align/stacking classes live). The attr is part of the model and survives resolve, so
+		// the paint never drops after an image loads — unlike a positional node decoration.
+		syncDiffState() {
+			const state = this.node.attrs.diffState;
+			this.dom.classList.toggle('note-version-diff-node--added', state === 'added');
+			this.dom.classList.toggle('note-version-diff-node--removed', state === 'removed');
+		}
+
+		// Effective rendered width of this node's block in px. offsetWidth reflects the live drag px, the
+		// applied % and the max-width cap; attrs.width is only a fallback when the DOM isn't laid out yet.
+		// The --stacked class never changes width/max-width, so this value is stable across demote, which
+		// is what keeps the decision from oscillating.
+		#ownWidth(containerWidth) {
+			const measured = this.dom.offsetWidth;
+			if (measured > 0) {
+				return measured;
+			}
+			const w = this.node.attrs.width;
+			if (Number.isFinite(w) && w > 0) {
+				return containerWidth * Math.min(w, FLOAT_MAX_PCT$1) / 100;
+			}
+			return containerWidth * 0.5;
+		}
+
+		// Effective rendered width of the partner block in px, measured from its own DOM via nodeDOM.
+		#partnerWidth(partner, containerWidth) {
+			const dom = this.editor.view?.nodeDOM?.(partner.pos);
+			if (dom instanceof HTMLElement && dom.offsetWidth > 0) {
+				return dom.offsetWidth;
+			}
+			const w = partner.node.attrs.width;
+			if (Number.isFinite(w) && w > 0) {
+				return containerWidth * Math.min(w, FLOAT_MAX_PCT$1) / 100;
+			}
+			return containerWidth * 0.5;
+		}
+
+		// Returns the adjacent sibling { node, pos } in the same parent that is an imageAttachment with the
+		// opposite float align, or null if no such sibling exists. Partner is an immediate neighbour, so
+		// its pos is derivable from this node's pos and nodeSize.
+		#findOppositeFloatSibling() {
+			const pos = this.resolvePos();
+			if (pos === null) {
+				return null;
+			}
+			const myAlign = this.node.attrs.align;
+			if (myAlign !== 'left' && myAlign !== 'right') {
+				return null;
+			}
+			const oppositeAlign = myAlign === 'left' ? 'right' : 'left';
+			const $pos = this.editor.state.doc.resolve(pos);
+			const parent = $pos.parent;
+			const myIndex = $pos.index();
+
+			// Check immediately preceding sibling.
+			if (myIndex > 0) {
+				const prev = parent.child(myIndex - 1);
+				if (prev.type.name === this.node.type.name && prev.attrs.align === oppositeAlign) {
+					return {
+						node: prev,
+						pos: pos - prev.nodeSize
+					};
+				}
+			}
+
+			// Check immediately following sibling.
+			if (myIndex < parent.childCount - 1) {
+				const next = parent.child(myIndex + 1);
+				if (next.type.name === this.node.type.name && next.attrs.align === oppositeAlign) {
+					return {
+						node: next,
+						pos: pos + this.node.nodeSize
+					};
+				}
+			}
+			return null;
+		}
+
+		// Pure decision: returns true when this resizable node should be demoted to a block.
+		// Inputs: container width, own rendered width, optional partner rendered width, constants.
+		// Does not touch the DOM.
+		shouldStack() {
+			if (!this.resizable) {
+				return false;
+			}
+			const align = this.node.attrs.align;
+			if (align !== 'left' && align !== 'right') {
+				return false;
+			}
+			const container = this.dom.parentElement;
+			if (!container) {
+				return false;
+			}
+
+			// Content-box width of the container (same base used for % width resolution).
+			const style = window.getComputedStyle(container);
+			const containerWidth = container.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
+			if (containerWidth <= 0) {
+				return false;
+			}
+			const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+			const minColumnPx = MIN_COLUMN_REM * rootFontSize;
+			const floatGapPx = FLOAT_GAP_REM * rootFontSize;
+			const partner = this.#findOppositeFloatSibling();
+			let usedWidth = this.#ownWidth(containerWidth) + floatGapPx;
+			if (partner !== null) {
+				usedWidth += this.#partnerWidth(partner, containerWidth) + floatGapPx;
+			}
+			const hypotheticalColumn = containerWidth - usedWidth;
+			return hypotheticalColumn < minColumnPx;
+		}
+
+		// Applies the stack decision to the DOM. Runs even during drag-resize: toggling --stacked changes
+		// only float/position, not width, so it can't fight the live px width (unlike syncLayout).
+		applyStackDecision() {
+			const stack = this.shouldStack();
+			this.dom.classList.toggle('note-editor-media--stacked', stack);
+
+			// Apply the same decision to the facing partner synchronously: the pair shares one
+			// hypothetical column, so the boolean is identical for both. This makes the partner demote
+			// during drag instead of lagging until the release transaction fires its 'update'. Toggling
+			// the class doesn't change width, so the partner's ResizeObserver won't refire from this.
+			const partner = this.#findOppositeFloatSibling();
+			if (partner !== null) {
+				const partnerDom = this.editor.view?.nodeDOM?.(partner.pos);
+				if (partnerDom instanceof HTMLElement) {
+					partnerDom.classList.toggle('note-editor-media--stacked', stack);
+				}
+			}
+		}
+
+		// Coalesces multiple calls within the same frame into a single applyStackDecision().
+		// Also keeps the ResizeObserver and img load listener wired across re-render / DnD reparent.
+		scheduleStackUpdate() {
+			if (this.resizable) {
+				this.#syncObserver();
+				this.#ensureMediaLoadListener();
+			}
+			if (this._stackRafId !== undefined) {
+				return;
+			}
+			this._stackRafId = requestAnimationFrame(() => {
+				this._stackRafId = undefined;
+				this.applyStackDecision();
+			});
+		}
+
+		// Observe both this.dom (live drag width) and its container (text column). this.dom keeps its
+		// identity for the node's lifetime; the container changes on a DnD reparent, so re-observe it.
+		#syncObserver() {
+			if (!this._resizeObserver) {
+				this._resizeObserver = new ResizeObserver(() => this.scheduleStackUpdate());
+				this._resizeObserver.observe(this.dom);
+			}
+			const parent = this.dom.parentElement;
+			if (parent !== this._observedParent) {
+				if (this._observedParent) {
+					this._resizeObserver.unobserve(this._observedParent);
+				}
+				if (parent) {
+					this._resizeObserver.observe(parent);
+				}
+				this._observedParent = parent;
+			}
+		}
+
+		// Idempotent across re-render / replaceImage: attach a one-shot load listener to the current
+		// not-yet-loaded media element. Marking the element prevents double-binding.
+		// Uses 'load' for <img> and 'loadedmetadata' for <video> (fires once dimensions are known).
+		#ensureMediaLoadListener() {
+			const img = this.dom.querySelector('img');
+			if (img && !img.complete && img.dataset.noteStackLoadBound !== 'true') {
+				img.dataset.noteStackLoadBound = 'true';
+				img.addEventListener('load', this._handleImgLoad, {
+					once: true
+				});
+			}
+			const video = this.dom.querySelector('video');
+			if (video && video.readyState < 1 && video.dataset.noteStackLoadBound !== 'true') {
+				video.dataset.noteStackLoadBound = 'true';
+				video.addEventListener('loadedmetadata', this._handleImgLoad, {
+					once: true
+				});
+			}
+		}
+
+		// Layout (align float + width %) lives on the DOM element that participates in block flow
+		// (this.dom), not inside the Vue component — only there does float make following text wrap, and
+		// only the block can carry a percentage width (a shrink-to-fit float can't resolve a percentage
+		// width on its child). Non-resizable blocks (file) have no layout.
+		syncLayout() {
+			if (!this.resizable) {
+				return;
+			}
+
+			// A drag-resize drives the block width directly; recomputing here would overwrite the live
+			// width (reset to the committed %) and cause visible jitter.
+			if (this.isResizing) {
+				return;
+			}
+			const align = this.node.attrs.align;
+			const suffix = align === 'left' || align === 'right' ? align : 'center';
+			this.dom.classList.remove('note-editor-media--align-left', 'note-editor-media--align-right', 'note-editor-media--align-center');
+			this.dom.classList.add(`note-editor-media--align-${suffix}`);
+			const width = this.node.attrs.width;
+			if (Number.isFinite(width) && width > 0) {
+				this.dom.style.width = `${Math.min(width, 100)}%`;
+			} else {
+				// No width → natural size via CSS fit-content.
+				this.dom.style.width = '';
+			}
+		}
+
+		// ProseMirror calls these on selectable nodes when the NodeSelection enters/leaves.
+		// Defining selectNode means PM no longer adds the ProseMirror-selectednode class itself,
+		// so we add it manually to keep the selection outline.
+		selectNode() {
+			this.dom.classList.add('ProseMirror-selectednode');
+			if (this.vm) {
+				// Sync editable here too: a click changes the selection, not the doc, so the
+				// 'update' listener may not have fired since a read-only → editable switch.
+				this.vm.editable = Boolean(this.editor?.isEditable);
+				this.vm.selected = true;
+			}
+
+			// On mobile, selecting an image focuses the contenteditable and pops the soft keyboard, which
+			// just covers the image while resizing. Drop DOM focus — ProseMirror keeps the NodeSelection in
+			// its own state, so the outline/handles/overlay stay; tapping text refocuses and reopens it.
+			if (isMobileLayout()) {
+				requestAnimationFrame(() => {
+					if (this.isNodeSelected()) {
+						this.editor?.view?.dom?.blur?.();
+						if (document.activeElement instanceof HTMLElement && this.dom.contains(document.activeElement)) {
+							document.activeElement.blur();
+						}
+					}
+				});
+			}
+		}
+		deselectNode() {
+			this.dom.classList.remove('ProseMirror-selectednode');
+			if (this.vm) {
+				this.vm.selected = false;
+			}
+		}
+		applyWidth(width) {
+			const pos = this.resolvePos();
+			if (pos === null) {
+				return;
+			}
+
+			// width is a percentage of the container (>0..100), fractional allowed.
+			const normalized = Number.isFinite(width) && width > 0 ? Math.min(width, 100) : null;
+			const tr = this.editor.state.tr.setNodeMarkup(pos, null, {
+				...this.node.attrs,
+				width: normalized
+			});
+			// setNodeMarkup recreates the node and drops the NodeSelection — restore it so the
+			// image stays selected (handles visible) right after a resize.
+			tr.setSelection(NodeSelection.create(tr.doc, pos));
+			this.editor.view.dispatch(tr);
+		}
+		applyAlign(align) {
+			const pos = this.resolvePos();
+			if (pos === null) {
+				return;
+			}
+
+			// center is the default — store as null so it never serializes into markdown.
+			const normalized = align === 'left' || align === 'right' ? align : null;
+			// Switching to a float caps the width at the float ceiling so the stored % matches the
+			// rendered (CSS-capped) width — otherwise a 90%-wide centered image keeps 90 but renders 70.
+			let width = this.node.attrs.width;
+			if (normalized !== null && Number.isFinite(width) && width > FLOAT_MAX_PCT$1) {
+				width = FLOAT_MAX_PCT$1;
+			}
+			const tr = this.editor.state.tr.setNodeMarkup(pos, null, {
+				...this.node.attrs,
+				align: normalized,
+				width
+			});
+			tr.setSelection(NodeSelection.create(tr.doc, pos));
+			this.editor.view.dispatch(tr);
+		}
+
+		// Replace the image in place: pick a new file, upload it, then swap fileId/urls while keeping
+		// width + align. The old fileId is left orphaned for the background cleanup to reclaim later.
+		async replaceImage() {
+			if (!this.uploadService) {
+				return;
+			}
+			const file = await this.uploadService.pickFile({
+				accept: 'image/*'
+			});
+			if (!file) {
+				return;
+			}
+			const uploaded = await this.uploadService.uploadFileWithMeta(file);
+			const attrs = buildAttachmentAttrs({
+				name: uploaded.name,
+				size: uploaded.size,
+				mimeType: uploaded.type,
+				fileId: uploaded.fileId,
+				documentId: this.uploadService.documentId,
+				showUrl: uploaded.showUrl,
+				downloadUrl: uploaded.downloadUrl,
+				viewerAttrs: uploaded.viewerAttrs
+			}, 'imageAttachment');
+			if (!attrs) {
+				return;
+			}
+			const pos = this.resolvePos();
+			if (pos === null) {
+				return;
+			}
+			const tr = this.editor.state.tr.setNodeMarkup(pos, null, {
+				...attrs,
+				width: this.node.attrs.width,
+				align: this.node.attrs.align
+			});
+			tr.setSelection(NodeSelection.create(tr.doc, pos));
+			this.editor.view.dispatch(tr);
+		}
+		resolvePos() {
+			if (!main_core.Type.isFunction(this.getPos)) {
+				return null;
+			}
+			const pos = this.getPos();
+			return Number.isInteger(pos) && pos >= 0 ? pos : null;
+		}
+		isNodeSelected() {
+			const pos = this.resolvePos();
+			const selection = this.editor?.state?.selection;
+			if (pos === null || !selection) {
+				return false;
+			}
+			return selection.from === pos && selection.to === pos + this.node.nodeSize;
+		}
+		#isActivatableTarget(target) {
+			return Boolean(target.closest('.note-editor-image-attachment-link') || target.closest('.note-editor-file-attachment-link') || target.closest('.note-editor-video-player'));
+		}
+		stopEvent(event) {
+			if (!(event.target instanceof Element) || !this.dom.contains(event.target)) {
+				return false;
+			}
+
+			// Resize handles and the overlay (align/replace) drive their own UI — keep ProseMirror out of
+			// it so clicking a control doesn't move the selection or drop the NodeSelection.
+			if (event.target.closest('.note-editor-media-resize-handle') || event.target.closest('.note-editor-media-overlay')) {
+				return true;
+			}
+
+			// Read-only: only let activatable targets (viewer link / video player) through.
+			if (!this.editor?.isEditable) {
+				return this.#isActivatableTarget(event.target);
+			}
+
+			// Editable: let ProseMirror own the event — click-to-select via handleClickOn, plus native
+			// drag-and-drop of the selected node. The viewer opens via the link's native click once
+			// the node is already selected (handleClickOn steps aside in that case).
+			return false;
+		}
+		ignoreMutation() {
+			return true;
+		}
+		destroy() {
+			if (this.handleEditorUpdate) {
+				this.editor?.off('update', this.handleEditorUpdate);
+				this.handleEditorUpdate = null;
+			}
+			if (this._resizeObserver) {
+				this._resizeObserver.disconnect();
+				this._resizeObserver = null;
+				this._observedParent = null;
+			}
+			if (this._stackRafId !== undefined) {
+				cancelAnimationFrame(this._stackRafId);
+				this._stackRafId = undefined;
+			}
+			this.app?.unmount();
+			this.app = null;
+			this.vm = null;
+		}
+	}
+
+	function normalizeFileSize(bytes) {
+		const value = Number(bytes);
+		if (!Number.isFinite(value) || value < 1) {
+			return '0 B';
+		}
+		const units = ['B', 'KB', 'MB', 'GB'];
+		const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+		const normalized = value / 1024 ** index;
+		const rounded = normalized >= 10 || index === 0 ? Math.round(normalized) : Number(normalized.toFixed(1));
+		return `${rounded} ${units[index]}`;
+	}
+
+	function buildBaseAttributes(config) {
+		return {
+			name: {
+				default: main_core.Loc.getMessage(config.defaultNameMessage)
+			},
+			size: {
+				default: 0
+			},
+			mimeType: {
+				default: ''
+			},
+			fileId: {
+				default: null
+			},
+			documentId: {
+				default: null
+			},
+			downloadUrl: {
+				default: null
+			},
+			showUrl: {
+				default: null
+			},
+			viewerAttrs: {
+				default: null
+			},
+			// Set when the backend reports the fileId as unresolvable (not linked / missing source).
+			// Session-transient: cleared on a successful re-resolve, so access granted later recovers.
+			unavailable: {
+				default: false
+			},
+			// Rendered width as a percentage of the container (image resize), >0..100, fractional
+			// allowed (0.01% steps). null = natural size. Persisted in markdown as `width=N` (bare
+			// number = percent).
+			width: {
+				default: null
+			},
+			// Float-based image alignment: 'left' | 'right'. null = center (default, no float).
+			// Persisted in markdown as `align=left|right` (center is never serialized).
+			align: {
+				default: null
+			},
+			// [version-diff] 'added' | 'removed' | null. Set only inside the read-only version preview to
+			// tag the node in the diff; the NodeView turns it into a CSS class. Not serialized to markdown
+			// (renderMarkdown emits only fileId/width/align) and preserved across resolve (see
+			// resolve-file-nodes.js), so it rides along like width/align.
+			diffState: {
+				default: null
+			}
+		};
+	}
+	function resolveExtraAttributes(config) {
+		if (main_core.Type.isFunction(config.extraAttrs)) {
+			return config.extraAttrs();
+		}
+		return config.extraAttrs || {};
+	}
+	function resolveExtraDataAttributes(config, attrs) {
+		if (main_core.Type.isFunction(config.dataAttributes)) {
+			return config.dataAttributes(attrs);
+		}
+		return config.dataAttributes || {};
+	}
+	function resolveParseHtml(config) {
+		if (Array.isArray(config.parseHTMLTags) && config.parseHTMLTags.length > 0) {
+			return config.parseHTMLTags.map(tag => ({
+				tag
+			}));
+		}
+		return [{
+			tag: `div[data-type="${config.dataType}"]`
+		}];
+	}
+	function renderFallback(config, attrs) {
+		return [config.inline === true ? 'span' : 'div', {
+			class: `${config.className}-fallback`
+		}, attrs.name || main_core.Loc.getMessage(config.defaultNameMessage), ' · ', attrs.mimeType || main_core.Loc.getMessage(config.defaultTypeMessage), ' · ', normalizeFileSize(attrs.size)];
+	}
+	function createCommandFactory(config) {
+		return function commandFactory() {
+			if (!config.commandName) {
+				return {};
+			}
+			return {
+				[config.commandName]: attrs => ({
+					commands
+				}) => commands.insertContent({
+					type: config.name,
+					attrs
+				})
+			};
+		};
+	}
+	class FileAssetNodeFactory {
+		static normalizeSize(bytes) {
+			return normalizeFileSize(bytes);
+		}
+		static createNode(config) {
+			const isInline = config.inline === true;
+			return Node3.create({
+				name: config.name,
+				group: isInline ? 'inline' : 'block',
+				inline: isInline,
+				atom: true,
+				selectable: true,
+				draggable: true,
+				addAttributes() {
+					return {
+						...buildBaseAttributes(config),
+						...resolveExtraAttributes(config)
+					};
+				},
+				parseHTML() {
+					return resolveParseHtml(config);
+				},
+				renderHTML({
+					HTMLAttributes,
+					node
+				}) {
+					return [isInline ? 'span' : 'div', mergeAttributes(HTMLAttributes, {
+						'data-type': config.dataType,
+						class: config.className,
+						contenteditable: 'false',
+						'data-file-id': node.attrs.fileId || '',
+						'data-document-id': node.attrs.documentId || '',
+						'data-download-url': node.attrs.downloadUrl || '',
+						'data-show-url': node.attrs.showUrl || '',
+						...resolveExtraDataAttributes(config, node.attrs)
+					}), renderFallback(config, node.attrs)];
+				},
+				addOptions() {
+					return {
+						nodeViewComponent: config.nodeViewComponent || null,
+						defaultTypeMessage: config.defaultTypeMessage,
+						// Injected for image replace (see media-extensions/registry). null for file/video.
+						uploadService: null,
+						// Enables resize/align/float-stacking for this node type (image, video).
+						resizable: config.resizable === true
+					};
+				},
+				addNodeView() {
+					return ({
+						node,
+						editor,
+						getPos
+					}) => new VueAttachmentNodeView({
+						node,
+						editor,
+						getPos,
+						extension: this,
+						dataType: config.dataType,
+						className: config.className,
+						inline: isInline,
+						uploadService: this.options.uploadService
+					});
+				},
+				addProseMirrorPlugins() {
+					const nodeName = config.name;
+					return [new Plugin({
+						props: {
+							// Deterministic click-to-select: PM's native click handling leaves inline atoms
+							// selected-or-not depending on click x-position. Force a NodeSelection instead.
+							handleClickOn(view, pos, node, nodePos, event, direct) {
+								if (!direct || node.type.name !== nodeName || !view.editable) {
+									return false;
+								}
+								if (event.target instanceof Element && event.target.closest('.note-editor-media-resize-handle')) {
+									return false;
+								}
+
+								// Already selected: let the click pass through natively (link → viewer),
+								// and don't block ProseMirror's drag-and-drop of the selected node.
+								const {
+									selection
+								} = view.state;
+								if (selection instanceof NodeSelection && selection.from === nodePos) {
+									return false;
+								}
+								view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
+								return true;
+							}
+						}
+					})];
+				},
+				addCommands: createCommandFactory(config),
+				renderMarkdown(node) {
+					const fileId = Number(node?.attrs?.fileId);
+					if (!Number.isInteger(fileId) || fileId <= 0) {
+						return '';
+					}
+
+					// width is a percentage (>0..100, fractional allowed); serialize as a bare number.
+					const width = Number(node?.attrs?.width);
+					const widthAttr = Number.isFinite(width) && width > 0 && width <= 100 ? ` width=${width}` : '';
+					const align = node?.attrs?.align;
+					const alignAttr = align === 'left' || align === 'right' ? ` align=${align}` : '';
+					return `[[${config.assetType} fileId=${fileId}${widthAttr}${alignAttr}]]`;
+				}
+			});
+		}
+		static createAttrs(file) {
+			if (!file) {
+				return {
+					name: main_core.Loc.getMessage('NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED'),
+					size: 0,
+					mimeType: '',
+					fileId: null,
+					documentId: null,
+					downloadUrl: null,
+					showUrl: null,
+					viewerAttrs: null
+				};
+			}
+			return {
+				name: file.getName?.() || main_core.Loc.getMessage('NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED'),
+				size: file.getSize?.() || 0,
+				mimeType: file.getType?.() || '',
+				fileId: file.getServerFileId?.() || null,
+				documentId: null,
+				downloadUrl: file.getDownloadUrl?.() || null,
+				showUrl: file.getDownloadUrl?.() || null,
+				viewerAttrs: file.getViewerAttrs?.() || null
+			};
+		}
+	}
+
+	// Attachment node attributes are part of the collaboratively edited document, so any editor
+	// can author them. The `ui` viewer evaluates some of its `data-*` inputs (`data-actions` goes
+	// through eval, `data-viewer-type-class` through BX.getClass), hence an allow list instead of
+	// a deny list: only keys the backend is the sole source of truth for reach the DOM.
+	const ALLOWED_KEYS = ['viewerType', 'viewerResized'];
+	function isPrimitive(value) {
+		return main_core.Type.isString(value) || main_core.Type.isNumber(value) || main_core.Type.isBoolean(value);
+	}
+	function buildViewerDataAttrs(source) {
+		const result = {};
+		if (!main_core.Type.isPlainObject(source)) {
+			return result;
+		}
+		Object.entries(source).forEach(([key, value]) => {
+			if (!ALLOWED_KEYS.includes(key) || !isPrimitive(value)) {
+				return;
+			}
+			result[`data-${main_core.Text.toKebabCase(key)}`] = value;
+		});
+		return result;
+	}
+
+	// Attachment urls come from node attributes, so they are author-controlled too. Beyond the
+	// obvious `javascript:` in href, `data-src` is fetched by the viewer, hence the origin check:
+	// a foreign host would render its own content inside the portal page.
+	function sanitizeAttachmentUrl(url) {
+		if (!main_core.Type.isStringFilled(url)) {
+			return null;
+		}
+
+		// Trimmed once and reused: what gets returned must be exactly what was checked,
+		// otherwise the string reaching the DOM is not the string that passed the policy.
+		const candidate = url.trim();
+		let parsed = null;
+		try {
+			parsed = new URL(candidate, window.location.origin);
+		} catch {
+			return null;
+		}
+
+		// Blob urls are inert outside their own context, and `URL.origin` for them differs
+		// between browsers — comparing it would break upload previews for no security gain.
+		if (parsed.protocol === 'blob:') {
+			return candidate;
+		}
+		if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+			return null;
+		}
+		if (parsed.origin !== window.location.origin) {
+			return null;
+		}
+
+		// Not `parsed.toString()`: attachment urls are relative paths and absolutising them
+		// is not this fix's business.
+		return candidate;
+	}
+
+	const AttachmentNodeViewBaseComponent = {
+		props: {
+			attrs: {
+				type: Object,
+				required: true
+			},
+			defaultTypeMessage: {
+				type: String,
+				default: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_FILE'
+			},
+			editable: {
+				type: Boolean,
+				default: false
+			},
+			selected: {
+				type: Boolean,
+				default: false
+			},
+			onResize: {
+				type: Function,
+				default: null
+			},
+			onResizeActive: {
+				type: Function,
+				default: null
+			},
+			onResizeProgress: {
+				type: Function,
+				default: null
+			},
+			onAlign: {
+				type: Function,
+				default: null
+			},
+			onReplace: {
+				type: Function,
+				default: null
+			}
+		},
+		computed: {
+			width() {
+				const value = Number(this.attrs.width);
+				return Number.isFinite(value) && value > 0 ? value : null;
+			},
+			align() {
+				const value = this.attrs.align;
+				return value === 'left' || value === 'right' ? value : 'center';
+			},
+			fileName() {
+				return this.attrs.name || main_core.Loc.getMessage('NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED');
+			},
+			fileType() {
+				return this.attrs.mimeType || main_core.Loc.getMessage(this.defaultTypeMessage);
+			},
+			fileSize() {
+				return normalizeFileSize(this.attrs.size);
+			},
+			// An url that fails the check degrades to '' — the same value these properties already
+			// return when the attribute is missing, so the existing "no url" branches take over.
+			downloadUrl() {
+				return sanitizeAttachmentUrl(this.attrs.downloadUrl) || '';
+			},
+			showUrl() {
+				return sanitizeAttachmentUrl(this.attrs.showUrl) || '';
+			},
+			fileId() {
+				const value = Number(this.attrs.fileId);
+				return Number.isInteger(value) && value > 0 ? value : null;
+			},
+			documentId() {
+				const value = Number(this.attrs.documentId);
+				return Number.isInteger(value) && value > 0 ? value : null;
+			},
+			// Single filtering point for viewer attributes: descendants must never read
+			// `attrs.viewerAttrs` directly, it is author-controlled document data.
+			viewerDataAttrs() {
+				return buildViewerDataAttrs(this.attrs.viewerAttrs);
+			},
+			isUnavailable() {
+				return Boolean(this.attrs.unavailable);
+			},
+			// fileId present but no URL yet and not flagged failed: the resolver is in flight.
+			// Render a skeleton instead of the "Untitled" name fallback during this window.
+			isResolving() {
+				return this.fileId !== null && !this.showUrl && !this.downloadUrl && !this.isUnavailable;
+			},
+			unavailableMessage() {
+				return main_core.Loc.getMessage('NOTE_EDITOR_FILE_ATTACHMENT_UNAVAILABLE');
+			}
+		}
+	};
+
+	const FileAttachmentNodeViewComponent = {
+		extends: AttachmentNodeViewBaseComponent,
+		computed: {
+			fileUrl() {
+				return this.showUrl || this.downloadUrl;
+			},
+			fileViewerAttrs() {
+				// Component-owned attributes go last so node data can never override them.
+				const attrs = {
+					...this.viewerDataAttrs
+				};
+				attrs['data-viewer'] = true;
+				if (this.fileUrl) {
+					attrs['data-src'] = this.fileUrl;
+				}
+				if (main_core.Type.isStringFilled(this.fileName)) {
+					attrs['data-title'] = this.fileName;
+				}
+				attrs.href = this.fileUrl || '#';
+				attrs.target = '_blank';
+				attrs.rel = 'noopener noreferrer';
+				return attrs;
+			}
+		},
+		methods: {
+			handleClick(event) {
+				if (!this.fileUrl) {
+					event.preventDefault();
+				}
+			}
+		},
+		// language=Vue
+		template: `
+		<a
+			class="note-editor-file-attachment-inner note-editor-file-attachment-link"
+			:class="{ 'note-editor-attachment--unavailable': isUnavailable }"
+			v-bind="fileViewerAttrs"
+			:draggable="false"
+			@click="handleClick"
+		>
+			<div class="note-editor-file-attachment-icon" aria-hidden="true">
+				<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+			</div>
+			<div class="note-editor-file-attachment-text">
+				<div class="note-editor-file-attachment-name">
+					<span v-if="isResolving" class="note-editor-attachment-skeleton note-editor-attachment-skeleton--line" aria-hidden="true"></span>
+					<template v-else>{{ isUnavailable ? unavailableMessage : fileName }}</template>
+				</div>
+				<div v-if="!isUnavailable && !isResolving" class="note-editor-file-attachment-extra">{{ fileType }} · {{ fileSize }}</div>
+			</div>
+		</a>
+	`
+	};
+
+	const FileAttachment = FileAssetNodeFactory.createNode({
+		name: 'fileAttachment',
+		dataType: 'fileAttachment',
+		className: 'note-editor-file-attachment',
+		assetType: 'file',
+		defaultNameMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED',
+		defaultTypeMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_FILE',
+		nodeViewComponent: FileAttachmentNodeViewComponent
+	});
+
+	// Width is stored as a percentage of the container. Resize is dragged in px (natural for the mouse)
+	// then converted to %. Float media cap at 70% so wrapped text keeps a column; others fill to 100%.
+	const MIN_PCT = 10;
+	const FLOAT_MAX_PCT = 70;
+	const MAX_PCT = 100;
+
+	// Shared resize / align / overlay-pill logic. Host component must provide a `hasMedia` computed.
+	const ResizableMediaMixin = {
+		data() {
+			return {
+				dragging: false,
+				draftWidth: null,
+				startX: 0,
+				startWidth: 0,
+				side: 'right',
+				pendingClientX: 0,
+				rafId: null,
+				pointerId: null,
+				captureEl: null,
+				// Extra translateX applied to the overlay pill so it stays within .note-editor-content.
+				overlayTranslateX: 0,
+				clampRafId: null
+			};
+		},
+		computed: {
+			isFloat() {
+				return this.align === 'left' || this.align === 'right';
+			},
+			showHandles() {
+				return this.editable && this.selected && this.hasMedia && !this.isResolving && !this.isUnavailable;
+			},
+			// Align pill — shown only while the media node is selected.
+			showOverlay() {
+				return this.editable && this.selected && this.hasMedia && !this.isResolving && !this.isUnavailable;
+			},
+			alignTitles() {
+				return {
+					left: main_core.Loc.getMessage('NOTE_EDITOR_TOOLBAR_ALIGN_LEFT'),
+					center: main_core.Loc.getMessage('NOTE_EDITOR_TOOLBAR_ALIGN_CENTER'),
+					right: main_core.Loc.getMessage('NOTE_EDITOR_TOOLBAR_ALIGN_RIGHT')
+				};
+			},
+			overlayStyle() {
+				const shift = this.overlayTranslateX;
+				return {
+					transform: `translateX(calc(-50% + ${shift}px))`
+				};
+			}
+		},
+		watch: {
+			showOverlay(visible) {
+				if (visible) {
+					// Wait for DOM to render the pill before measuring.
+					this.$nextTick(() => {
+						this.scheduleClamp();
+						this.attachClampListeners();
+					});
+				} else {
+					this.detachClampListeners();
+					this.overlayTranslateX = 0;
+				}
+			},
+			// Re-clamp whenever width or alignment changes while the pill is visible.
+			width() {
+				if (this.showOverlay) {
+					this.scheduleClamp();
+				}
+			},
+			align() {
+				if (this.showOverlay) {
+					this.scheduleClamp();
+				}
+			}
+		},
+		beforeUnmount() {
+			this.detachDragListeners();
+			this.detachClampListeners();
+			if (this.rafId !== null) {
+				cancelAnimationFrame(this.rafId);
+				this.rafId = null;
+			}
+			if (this.clampRafId !== null) {
+				cancelAnimationFrame(this.clampRafId);
+				this.clampRafId = null;
+			}
+		},
+		methods: {
+			// Pill clamp: keep .note-editor-media-overlay within .note-editor-content bounds.
+			clampOverlay() {
+				const overlay = this.$el?.querySelector('.note-editor-media-overlay');
+				const content = this.$el?.closest?.('.note-editor-content');
+				if (!overlay || !content) {
+					this.overlayTranslateX = 0;
+					return;
+				}
+				const MARGIN = 4;
+				const oRect = overlay.getBoundingClientRect();
+				const cRect = content.getBoundingClientRect();
+
+				// The pill is currently shifted by overlayTranslateX; derive its base (untransformed)
+				// edges by subtracting the applied shift, so the result is absolute from the center.
+				const baseLeft = oRect.left - this.overlayTranslateX;
+				const baseRight = oRect.right - this.overlayTranslateX;
+				const overLeft = cRect.left + MARGIN - baseLeft;
+				const overRight = baseRight - (cRect.right - MARGIN);
+				let shift = 0;
+				if (overLeft > 0) {
+					shift = overLeft;
+				} else if (overRight > 0) {
+					shift = -overRight;
+				}
+				this.overlayTranslateX = shift;
+			},
+			scheduleClamp() {
+				if (this.clampRafId !== null) {
+					return;
+				}
+				this.clampRafId = requestAnimationFrame(() => {
+					this.clampRafId = null;
+					this.clampOverlay();
+				});
+			},
+			attachClampListeners() {
+				window.addEventListener('resize', this.scheduleClamp, {
+					passive: true
+				});
+				// Scroll on the main content scroller (document capture, as per project convention).
+				document.addEventListener('scroll', this.scheduleClamp, {
+					passive: true,
+					capture: true
+				});
+			},
+			detachClampListeners() {
+				window.removeEventListener('resize', this.scheduleClamp);
+				document.removeEventListener('scroll', this.scheduleClamp, {
+					capture: true
+				});
+			},
+			// The block element (this.dom in the NodeView) carries the width; media fills it 100%.
+			// Resolved via data-type attribute so this mixin is node-agnostic.
+			blockEl() {
+				return this.$el?.closest?.('[data-type]') || null;
+			},
+			containerWidth() {
+				const parent = this.blockEl()?.parentElement;
+				if (!parent) {
+					return 0;
+				}
+
+				// Use the content-box width (the reference a `%` width resolves against), not clientWidth:
+				// the prose container has horizontal padding (heading-anchor gutter), so clientWidth is
+				// wider than the % base. Computing the committed % off clientWidth made every drop ~11%
+				// too small, so the media always snapped narrower on release.
+				const cs = getComputedStyle(parent);
+				return parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+			},
+			startResize(side, event) {
+				event.preventDefault();
+				event.stopPropagation();
+				const block = this.blockEl();
+				this.side = side;
+				this.startX = event.clientX;
+				this.startWidth = block ? block.offsetWidth : 0;
+				this.draftWidth = this.startWidth;
+				this.dragging = true;
+
+				// Pointer Events cover mouse + touch with one path; capture keeps the drag glued to the
+				// handle even when the finger/cursor leaves it (touch on mobile would otherwise lose it).
+				this.pointerId = event.pointerId;
+				this.captureEl = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+				if (this.captureEl && this.pointerId != null) {
+					try {
+						this.captureEl.setPointerCapture(this.pointerId);
+					} catch {/* capture is best-effort */}
+				}
+
+				// Tell the NodeView to suspend responsive recompute — it would fight the live drag width.
+				if (main_core.Type.isFunction(this.onResizeActive)) {
+					this.onResizeActive(true);
+				}
+				document.addEventListener('pointermove', this.onDrag);
+				document.addEventListener('pointerup', this.stopResize);
+				document.addEventListener('pointercancel', this.stopResize);
+			},
+			onDrag(event) {
+				this.pendingClientX = event.clientX;
+				if (this.rafId !== null) {
+					return;
+				}
+				this.rafId = requestAnimationFrame(() => {
+					this.rafId = null;
+					const containerW = this.containerWidth();
+					if (containerW <= 0) {
+						return;
+					}
+					const cap = this.isFloat ? FLOAT_MAX_PCT : MAX_PCT;
+					const minPx = containerW * MIN_PCT / 100;
+					const maxPx = containerW * cap / 100;
+					const delta = this.pendingClientX - this.startX;
+					const raw = this.side === 'left' ? this.startWidth - delta : this.startWidth + delta;
+					const px = Math.round(Math.min(Math.max(raw, minPx), maxPx));
+					this.draftWidth = px;
+
+					// Live preview straight on the block (px); the commit below converts to %.
+					const block = this.blockEl();
+					if (block) {
+						block.style.width = `${px}px`;
+					}
+
+					// Let the NodeView recompute stacking against the live width every frame.
+					if (main_core.Type.isFunction(this.onResizeProgress)) {
+						this.onResizeProgress();
+					}
+				});
+			},
+			stopResize() {
+				this.detachDragListeners();
+				if (this.rafId !== null) {
+					cancelAnimationFrame(this.rafId);
+					this.rafId = null;
+				}
+				const containerW = this.containerWidth();
+				const finalPx = this.draftWidth;
+				this.dragging = false;
+				this.draftWidth = null;
+
+				// Resume responsive recompute before committing, so the post-commit layout re-applies
+				// the final width (and re-evaluates stacking) instead of leaving the raw drag px.
+				if (main_core.Type.isFunction(this.onResizeActive)) {
+					this.onResizeActive(false);
+				}
+				if (!main_core.Type.isFunction(this.onResize) || !Number.isInteger(finalPx) || finalPx <= 0 || containerW <= 0) {
+					return;
+				}
+				const cap = this.isFloat ? FLOAT_MAX_PCT : MAX_PCT;
+				// Keep two decimals (0.01% steps) so the committed width doesn't snap to a visible %-grid.
+				const rawPct = finalPx / containerW * 100;
+				const pct = Math.round(Math.min(Math.max(rawPct, MIN_PCT), cap) * 100) / 100;
+				this.onResize(pct);
+			},
+			detachDragListeners() {
+				document.removeEventListener('pointermove', this.onDrag);
+				document.removeEventListener('pointerup', this.stopResize);
+				document.removeEventListener('pointercancel', this.stopResize);
+				if (this.captureEl && this.pointerId != null) {
+					try {
+						this.captureEl.releasePointerCapture(this.pointerId);
+					} catch {/* already released */}
+				}
+				this.captureEl = null;
+				this.pointerId = null;
+			},
+			setAlign(value) {
+				if (main_core.Type.isFunction(this.onAlign)) {
+					this.onAlign(value);
+				}
+			}
+		}
+	};
+
+	// Shared resize handles + align/replace overlay pill, used by both image and video node views.
+	const MediaResizeControls = {
+		components: {
+			ImageAlignLeftIcon,
+			ImageAlignCenterIcon,
+			ImageAlignRightIcon,
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			showHandles: {
+				type: Boolean,
+				default: false
+			},
+			showOverlay: {
+				type: Boolean,
+				default: false
+			},
+			overlayStyle: {
+				type: Object,
+				default: () => ({})
+			},
+			align: {
+				type: String,
+				default: 'center'
+			},
+			alignTitles: {
+				type: Object,
+				default: () => ({})
+			},
+			onStartResize: {
+				type: Function,
+				default: null
+			},
+			onSetAlign: {
+				type: Function,
+				default: null
+			},
+			// null = no replace button (video); function = show replace button (image)
+			onReplace: {
+				type: Function,
+				default: null
+			},
+			replaceTitle: {
+				type: String,
+				default: ''
+			}
+		},
+		// language=Vue
+		template: `
+		<span
+			v-if="showHandles"
+			class="note-editor-media-resize-handle note-editor-media-resize-handle--left"
+			@pointerdown="onStartResize('left', $event)"
+		></span>
+		<span
+			v-if="showHandles"
+			class="note-editor-media-resize-handle note-editor-media-resize-handle--right"
+			@pointerdown="onStartResize('right', $event)"
+		></span>
+		<div
+			v-if="showOverlay"
+			class="note-editor-media-overlay"
+			:style="overlayStyle"
+			contenteditable="false"
+			@mousedown.prevent
+		>
+			<button
+				type="button"
+				class="note-editor-media-overlay-btn"
+				:class="{ 'note-editor-media-overlay-btn--active': align === 'left' }"
+				:title="alignTitles.left"
+				@click="onSetAlign('left')"
+			>
+				<ImageAlignLeftIcon/>
+			</button>
+			<button
+				type="button"
+				class="note-editor-media-overlay-btn"
+				:class="{ 'note-editor-media-overlay-btn--active': align === 'center' }"
+				:title="alignTitles.center"
+				@click="onSetAlign('center')"
+			>
+				<ImageAlignCenterIcon/>
+			</button>
+			<button
+				type="button"
+				class="note-editor-media-overlay-btn"
+				:class="{ 'note-editor-media-overlay-btn--active': align === 'right' }"
+				:title="alignTitles.right"
+				@click="onSetAlign('right')"
+			>
+				<ImageAlignRightIcon/>
+			</button>
+			<span v-if="onReplace" class="note-editor-media-overlay-divider"></span>
+			<button
+				v-if="onReplace"
+				type="button"
+				class="note-editor-media-overlay-btn"
+				:title="replaceTitle"
+				@click="onReplace()"
+			>
+				<BIcon name="o-change-order" :size="24"/>
+			</button>
+		</div>
+	`
+	};
+
+	const ImageAttachmentNodeViewComponent = {
+		extends: AttachmentNodeViewBaseComponent,
+		mixins: [ResizableMediaMixin],
+		components: {
+			MediaResizeControls
+		},
+		props: {
+			defaultTypeMessage: {
+				type: String,
+				default: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_IMAGE'
+			}
+		},
+		computed: {
+			imageUrl() {
+				return this.showUrl || this.downloadUrl;
+			},
+			hasImage() {
+				return main_core.Type.isStringFilled(this.imageUrl);
+			},
+			// Required by ResizableMediaMixin to gate handles/overlay.
+			hasMedia() {
+				return this.hasImage;
+			},
+			replaceTitle() {
+				return main_core.Loc.getMessage('NOTE_EDITOR_IMAGE_REPLACE');
+			},
+			imageViewerAttrs() {
+				// Component-owned attributes go last so node data can never override them.
+				const attrs = {
+					...this.viewerDataAttrs
+				};
+				attrs['data-viewer'] = true;
+				if (main_core.Type.isStringFilled(this.fileName)) {
+					attrs['data-title'] = this.fileName;
+				}
+				attrs.href = this.hasImage ? this.imageUrl : '#';
+				if (this.hasImage) {
+					attrs['data-viewer-preview'] = this.imageUrl;
+					attrs['data-src'] = this.imageUrl;
+				}
+				attrs.target = '_blank';
+				attrs.rel = 'noopener noreferrer';
+				return attrs;
+			}
+		},
+		methods: {
+			handleClick(event) {
+				if (!this.hasImage) {
+					event.preventDefault();
+				}
+			}
+		},
+		// language=Vue
+		template: `
+		<div class="note-editor-image-attachment-inner" :class="{ 'note-editor-attachment--unavailable': isUnavailable }">
+			<div v-if="isUnavailable" class="note-editor-image-attachment-empty">{{ unavailableMessage }}</div>
+			<div v-else-if="isResolving" class="note-editor-image-attachment-loading note-editor-attachment-skeleton" aria-hidden="true"></div>
+			<div v-else class="note-editor-image-attachment-preview" :class="{ 'note-editor-image-attachment-preview--resizing': dragging }">
+				<a
+					class="note-editor-attachment-tile-link note-editor-image-attachment-link"
+					v-bind="imageViewerAttrs"
+					:draggable="false"
+					@click="handleClick"
+				>
+					<img
+						v-if="hasImage"
+						ref="image"
+						class="note-editor-image-attachment-image"
+						:src="imageUrl"
+						:alt="fileName"
+						loading="lazy"
+						draggable="false"
+					/>
+					<span v-else class="note-editor-image-attachment-empty">{{ fileName }}</span>
+				</a>
+				<MediaResizeControls
+					:show-handles="showHandles"
+					:show-overlay="showOverlay"
+					:overlay-style="overlayStyle"
+					:align="align"
+					:align-titles="alignTitles"
+					:on-start-resize="startResize"
+					:on-set-align="setAlign"
+					:on-replace="onReplace"
+					:replace-title="replaceTitle"
+				/>
+			</div>
+		</div>
+	`
+	};
+
+	const ImageAttachment = FileAssetNodeFactory.createNode({
+		name: 'imageAttachment',
+		dataType: 'imageAttachment',
+		className: 'note-editor-image-attachment',
+		assetType: 'image',
+		defaultNameMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED',
+		defaultTypeMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_IMAGE',
+		nodeViewComponent: ImageAttachmentNodeViewComponent,
+		resizable: true
+	});
+
+	function isInProgressStatus(status) {
+		return status === ui_uploader_core.FileStatus.PREPARING || status === ui_uploader_core.FileStatus.PENDING || status === ui_uploader_core.FileStatus.UPLOADING;
+	}
+	function resolveAcceptedFileTypes(assetKind) {
+		switch (assetKind) {
+			case 'image':
+				return ['image/*'];
+			case 'video':
+				return ['video/*'];
+			default:
+				return [];
+		}
+	}
+	const UploadAssetNodeViewComponent = {
+		name: 'NoteUploadAssetNodeView',
+		components: {
+			TileWidgetComponent: ui_uploader_tileWidget.TileWidgetComponent
+		},
+		props: {
+			attrs: {
+				type: Object,
+				required: true
+			},
+			onComplete: {
+				type: Function,
+				required: true
+			}
+		},
+		data() {
+			return {
+				localError: '',
+				uploaderOptions: null,
+				uploaderAdapter: null,
+				currentThemeContextClass: note_ui_themeContext.NoteThemeContext.getDesignSystemContext(),
+				unsubscribeTheme: null
+			};
+		},
+		computed: {
+			widgetOptions() {
+				return {
+					autoCollapse: false,
+					forceDisableSelection: true,
+					showItemMenuButton: false,
+					removeFromServer: false,
+					contextClass: this.currentThemeContextClass
+				};
+			},
+			assetKind() {
+				const value = String(this.attrs.assetKind || 'file').toLowerCase();
+				return ['file', 'image', 'video'].includes(value) ? value : 'file';
+			},
+			documentId() {
+				return toPositiveInt(this.attrs.documentId);
+			},
+			collectionId() {
+				return toPositiveInt(this.attrs.collectionId);
+			},
+			isContextValid() {
+				return this.documentId !== null;
+			},
+			nodeTitle() {
+				switch (this.assetKind) {
+					case 'image':
+						return main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_TITLE_IMAGE');
+					case 'video':
+						return main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_TITLE_VIDEO');
+					default:
+						return main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_TITLE_FILE');
+				}
+			},
+			errorMessage() {
+				if (!this.isContextValid) {
+					return main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_ERROR_CONTEXT');
+				}
+				return this.localError || String(this.attrs.errorMessage || '');
+			},
+			maxFileSize() {
+				return MAX_FILE_SIZE$1;
+			}
+		},
+		created() {
+			this.uploaderOptions = this.buildUploaderOptions();
+			this.uploaderAdapter = this.createUploaderAdapter(this.uploaderOptions);
+			this.unsubscribeTheme = note_ui_themeContext.NoteThemeContext.subscribe(theme => {
+				this.currentThemeContextClass = note_ui_themeContext.NoteThemeContext.resolveDesignSystemContext(theme);
+			});
+		},
+		beforeUnmount() {
+			this.unsubscribeTheme?.();
+			this.unsubscribeTheme = null;
+			if (this.uploaderAdapter) {
+				this.uploaderAdapter.destroy();
+				this.uploaderAdapter = null;
+			}
+		},
+		methods: {
+			createUploaderAdapter(uploaderOptions) {
+				const adapter = new ui_uploader_vue.VueUploaderAdapter(uploaderOptions);
+				adapter.setRemoveFilesFromServerWhenDestroy(false);
+				return ui_vue3.markRaw(adapter);
+			},
+			buildUploaderOptions() {
+				const events = {
+					[ui_uploader_core.UploaderEvent.FILE_STATUS_CHANGE]: this.handleFileStatusChange,
+					[ui_uploader_core.UploaderEvent.FILE_UPLOAD_COMPLETE]: this.handleFileUploadComplete,
+					[ui_uploader_core.UploaderEvent.FILE_ERROR]: this.handleFileError,
+					[ui_uploader_core.UploaderEvent.ERROR]: this.handleFileError
+				};
+				const acceptedFileTypes = resolveAcceptedFileTypes(this.assetKind);
+				const acceptedFileTypesOptions = acceptedFileTypes.length > 0 ? {
+					acceptedFileTypes
+				} : {};
+				if (!this.isContextValid) {
+					return {
+						autoUpload: false,
+						multiple: false,
+						events,
+						...acceptedFileTypesOptions
+					};
+				}
+				const controllerOptions = {
+					documentId: this.documentId
+				};
+				if (this.collectionId !== null) {
+					controllerOptions.collectionId = this.collectionId;
+				}
+				return {
+					controller: 'note.infrastructure.controller.editorUploaderController',
+					controllerOptions,
+					multiple: false,
+					autoUpload: true,
+					maxFileSize: this.maxFileSize,
+					events,
+					...acceptedFileTypesOptions
+				};
+			},
+			handleFileStatusChange(event) {
+				const file = event.getData?.()?.file;
+				const status = file?.getStatus?.();
+				if (isInProgressStatus(status)) {
+					this.localError = '';
+				}
+			},
+			handleFileUploadComplete(event) {
+				const file = event.getData?.()?.file;
+				const payload = this.buildPayload(file);
+				if (!payload) {
+					this.handleUploadError(main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_ERROR_UPLOAD'));
+					return;
+				}
+				this.localError = '';
+				this.onComplete(payload);
+			},
+			handleFileError(event) {
+				const message = event?.getData?.()?.error?.getMessage?.() || main_core.Loc.getMessage('NOTE_EDITOR_UPLOAD_NODE_ERROR_UPLOAD');
+				this.handleUploadError(message);
+			},
+			handleUploadError(message) {
+				this.localError = String(message || '');
+			},
+			buildPayload(file) {
+				if (!file) {
+					return null;
+				}
+				const customData = file.getCustomData?.();
+				if (!main_core.Type.isPlainObject(customData)) {
+					return null;
+				}
+				const fileId = toPositiveInt(customData.fileId);
+				const showUrl = main_core.Type.isStringFilled(customData.showUrl) ? customData.showUrl : '';
+				if (fileId === null || !main_core.Type.isStringFilled(showUrl)) {
+					return null;
+				}
+				const viewerAttrs = main_core.Type.isPlainObject(customData.viewerAttrs) ? customData.viewerAttrs : {};
+				const downloadUrl = main_core.Type.isStringFilled(customData.downloadUrl) ? customData.downloadUrl : showUrl;
+				return {
+					assetKind: this.assetKind,
+					name: file.getName?.() || '',
+					size: Number(file.getSize?.() ?? 0) || 0,
+					mimeType: file.getType?.() || '',
+					fileId,
+					documentId: this.documentId,
+					showUrl,
+					downloadUrl,
+					previewUrl: main_core.Type.isStringFilled(file.getPreviewUrl?.()) ? file.getPreviewUrl() : showUrl,
+					viewerAttrs
+				};
+			}
+		},
+		// language=Vue
+		template: `
+		<div ref="container" class="note-editor-upload-asset-inner" :class="{'--error': errorMessage !== ''}">
+			<div class="note-editor-upload-asset-title">{{ nodeTitle }}</div>
+				<TileWidgetComponent
+					ref="uploader"
+					:uploader-adapter="uploaderAdapter"
+					:widgetOptions="widgetOptions"
+				/>
+			<div v-if="errorMessage" class="note-editor-upload-asset-error">{{ errorMessage }}</div>
+		</div>
+	`
+	};
+
+	const UploadAsset = Node3.create({
+		name: 'uploadAsset',
+		group: 'block',
+		atom: true,
+		selectable: true,
+		draggable: true,
+		addAttributes() {
+			return {
+				assetKind: {
+					default: 'file'
+				},
+				documentId: {
+					default: null
+				},
+				collectionId: {
+					default: null
+				},
+				status: {
+					default: 'pending'
+				},
+				errorMessage: {
+					default: ''
+				},
+				uploadToken: {
+					default: null
+				}
+			};
+		},
+		parseHTML() {
+			return [{
+				tag: 'div[data-type="uploadAsset"]'
+			}];
+		},
+		renderHTML({
+			HTMLAttributes,
+			node
+		}) {
+			return ['div', mergeAttributes(HTMLAttributes, {
+				'data-type': 'uploadAsset',
+				class: 'note-editor-upload-asset',
+				contenteditable: 'false',
+				'data-asset-kind': node.attrs.assetKind || 'file',
+				'data-document-id': node.attrs.documentId || '',
+				'data-collection-id': node.attrs.collectionId || '',
+				'data-status': node.attrs.status || 'pending'
+			}), node.attrs.errorMessage || ''];
+		},
+		addOptions() {
+			return {
+				nodeViewComponent: UploadAssetNodeViewComponent
+			};
+		},
+		addNodeView() {
+			return ({
+				node,
+				editor,
+				getPos
+			}) => new VueUploadAssetNodeView({
+				node,
+				editor,
+				getPos,
+				extension: this,
+				dataType: 'uploadAsset',
+				className: 'note-editor-upload-asset'
+			});
+		}
+	});
+
+	const VideoAttachmentNodeViewComponent = {
+		extends: AttachmentNodeViewBaseComponent,
+		mixins: [ResizableMediaMixin],
+		components: {
+			MediaResizeControls
+		},
+		props: {
+			defaultTypeMessage: {
+				type: String,
+				default: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_VIDEO'
+			}
+		},
+		computed: {
+			videoUrl() {
+				// `showUrl` is already checked by the base component, own `src` is not.
+				return sanitizeAttachmentUrl(this.attrs.src) || this.showUrl || '';
+			},
+			// Required by ResizableMediaMixin to gate handles/overlay.
+			hasMedia() {
+				return Boolean(this.videoUrl) && !this.isUnavailable;
+			}
+		},
+		// language=Vue
+		template: `
+		<div class="note-editor-video-inner" :class="{ 'note-editor-attachment--unavailable': isUnavailable }">
+			<div v-if="isUnavailable" class="note-editor-video-meta">
+				<div class="note-editor-video-name">{{ unavailableMessage }}</div>
+			</div>
+			<template v-else>
+				<div v-if="isResolving" class="note-editor-video-preview">
+					<div class="note-editor-video-player note-editor-attachment-skeleton" aria-hidden="true"></div>
+				</div>
+				<div v-else-if="videoUrl" class="note-editor-video-attachment-preview" :class="{ 'note-editor-video-attachment-preview--resizing': dragging }">
+					<video
+						class="note-editor-video-player"
+						:src="videoUrl"
+						controls
+						preload="metadata"
+					></video>
+					<MediaResizeControls
+						:show-handles="showHandles"
+						:show-overlay="showOverlay"
+						:overlay-style="overlayStyle"
+						:align="align"
+						:align-titles="alignTitles"
+						:on-start-resize="startResize"
+						:on-set-align="setAlign"
+						:on-replace="null"
+					/>
+				</div>
+				<div class="note-editor-video-meta">
+					<div class="note-editor-video-name">
+						<span v-if="isResolving" class="note-editor-attachment-skeleton note-editor-attachment-skeleton--line" aria-hidden="true"></span>
+						<template v-else>{{ fileName }}</template>
+					</div>
+					<div v-if="!isResolving" class="note-editor-video-extra">{{ fileType }} · {{ fileSize }}</div>
+				</div>
+			</template>
+		</div>
+	`
+	};
+
+	const Video = FileAssetNodeFactory.createNode({
+		name: 'video',
+		dataType: 'videoAttachment',
+		className: 'note-editor-video-attachment',
+		assetType: 'video',
+		defaultNameMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_UNTITLED',
+		defaultTypeMessage: 'NOTE_EDITOR_FILE_ATTACHMENT_TYPE_VIDEO',
+		nodeViewComponent: VideoAttachmentNodeViewComponent,
+		commandName: 'setVideo',
+		parseHTMLTags: ['div[data-type="videoAttachment"]', 'video[src]'],
+		extraAttrs: {
+			src: {
+				default: null
+			},
+			controls: {
+				default: true
+			}
+		},
+		resizable: true
+	});
+
+	// Strict syntax for REST-uploaded attachments: [[<type> fileId=<digits> <opt-attrs>]]
+	// Lowercase type, integer fileId, then zero or more ` key=value` pairs (only whitelisted keys).
+	// Block form: the token owns its line (trailing newline / EOF). All asset nodes are block.
+	// Up to 3 leading spaces are tolerated (CommonMark block indentation); 4+ would be an indented
+	// code block. Imports may emit a token under stray/structural whitespace.
+	const NOTE_ASSET_RE = /^ {0,3}\[\[(image|file|video) fileId=(\d+)((?:[ \t]+[a-z]+=[^\s\]]+)*)\]\][ \t]*(?:\n|$)/;
+
+	// Optional attributes allowed after fileId. Unknown keys make the whole token non-canonical (rejected).
+	const KNOWN_ASSET_ATTRS = new Set(['width', 'align']);
+
+	// Float-based image alignment. `center` is the default (no float) and is stored as null,
+	// so it never round-trips into markdown — only left/right are serialized.
+	const ALIGN_VALUES = new Set(['left', 'right', 'center']);
+	const ASSET_TYPE_TO_NODE = {
+		image: 'imageAttachment',
+		file: 'fileAttachment',
+		video: 'video'
+	};
+
+	// Asset node types that are inline in the editor schema (would need paragraph-wrapping as a
+	// direct child of `doc`/`tableCell`). All asset nodes — image, file, video — are block now, so
+	// this is empty; kept so the wrap helpers that consume it stay no-ops without code churn.
+	const INLINE_ASSET_NODE_TYPES = new Set([]);
+	function interpretAssetMatch(match) {
+		const fileId = Number(match[2]);
+		if (!Number.isInteger(fileId) || fileId <= 0) {
+			return null;
+		}
+		let width = null;
+		let align = null;
+		const attrsRaw = match[3] || '';
+		if (attrsRaw) {
+			const attrRe = /([a-z]+)=([^\s\]]+)/g;
+			let attrMatch = attrRe.exec(attrsRaw);
+			while (attrMatch) {
+				const key = attrMatch[1];
+				if (!KNOWN_ASSET_ATTRS.has(key)) {
+					return null; // unknown attribute — not canonical
+				}
+				if (key === 'width') {
+					// width is a percentage of the container (>0..100), fractional allowed. Clamp over-100
+					// (e.g. legacy px values like 280) to 100 instead of rejecting the token, and
+					// normalize to two decimals so the stored attr stays clean across round-trips.
+					const value = Number(attrMatch[2]);
+					if (!Number.isFinite(value) || value <= 0) {
+						return null;
+					}
+					width = Math.min(Math.round(value * 100) / 100, 100);
+				} else if (key === 'align') {
+					if (!ALIGN_VALUES.has(attrMatch[2])) {
+						return null;
+					}
+					align = attrMatch[2] === 'center' ? null : attrMatch[2];
+				}
+				attrMatch = attrRe.exec(attrsRaw);
+			}
+		}
+		return {
+			assetType: match[1],
+			fileId,
+			width,
+			align,
+			raw: match[0]
+		};
+	}
+	function parseNoteAssetSyntax(src, pos) {
+		if (pos >= src.length) {
+			return null;
+		}
+		const slice = src ;
+		const match = NOTE_ASSET_RE.exec(slice);
+		return match ? interpretAssetMatch(match) : null;
+	}
+	function findNoteAssetStart(src) {
+		let from = 0;
+		while (from < src.length) {
+			const idx = src.indexOf('[[', from);
+			if (idx === -1) {
+				return -1;
+			}
+
+			// Block-level, but tolerate up to 3 leading spaces from line start (CommonMark block
+			// indentation); 4+ spaces stay an indented code block. Return the line start so the
+			// token's raw consumes the indent, leaving no stray whitespace text node.
+			const lineStart = idx === 0 ? 0 : src.lastIndexOf('\n', idx - 1) + 1;
+			if (/^ {0,3}$/.test(src.slice(lineStart, idx))) {
+				return lineStart;
+			}
+			from = idx + 1;
+		}
+		return -1;
+	}
+
+	const EnrichedAssetTokenizer = Node3.create({
+		name: 'enrichedAsset',
+		markdownTokenizer: {
+			name: 'enrichedAsset',
+			level: 'block',
+			start(src) {
+				return findEnrichedAssetStart(src);
+			},
+			tokenize(src) {
+				const result = parseEnrichedAssetSyntax(src, 0, 'block');
+				if (!result) {
+					return null;
+				}
+				return {
+					type: 'enrichedAsset',
+					raw: result.raw,
+					attrs: {
+						...parseAttrs(result.attrsRaw),
+						label: result.label,
+						url: result.url,
+						isImage: result.isImage
+					}
+				};
+			},
+			childTokens: []
+		},
+		parseMarkdown(token) {
+			const {
+				type,
+				fileId,
+				documentId,
+				name,
+				size,
+				mimeType,
+				label
+			} = token.attrs;
+			const nodeType = ASSET_TYPE_TO_NODE$1[type];
+			if (!nodeType) {
+				return null;
+			}
+			const node = {
+				type: nodeType,
+				attrs: {
+					fileId: Number(fileId),
+					documentId: Number(documentId),
+					name: name ?? label,
+					size: size ? Number(size) : null,
+					mimeType: mimeType ?? null
+				}
+			};
+
+			// Inline asset node from a block-level token: wrap in a paragraph to keep `doc` content legal.
+			if (INLINE_ASSET_NODE_TYPES.has(nodeType)) {
+				return {
+					type: 'paragraph',
+					content: [node]
+				};
+			}
+			return node;
+		}
+	});
+
+	// Block-level tokenizer for all asset types (image/file/video). Each [[<type> fileId=N ...]] token
+	// owns its line and becomes a top-level block node — images are block nodes again, so they are no
+	// longer wrapped in a paragraph nor handled by a separate inline tokenizer.
+	const NoteAssetTokenizer = Node3.create({
+		name: 'noteAsset',
+		markdownTokenizer: {
+			name: 'noteAsset',
+			level: 'block',
+			start(src) {
+				return findNoteAssetStart(src);
+			},
+			tokenize(src) {
+				const result = parseNoteAssetSyntax(src, 0);
+				if (!result) {
+					return null;
+				}
+				return {
+					type: 'noteAsset',
+					raw: result.raw,
+					attrs: {
+						assetType: result.assetType,
+						fileId: result.fileId,
+						width: result.width,
+						align: result.align
+					}
+				};
+			},
+			childTokens: []
+		},
+		parseMarkdown(token) {
+			const nodeType = ASSET_TYPE_TO_NODE[token.attrs.assetType];
+			if (!nodeType) {
+				return null;
+			}
+			const attrs = {
+				fileId: token.attrs.fileId,
+				documentId: null,
+				name: null,
+				size: null,
+				mimeType: null
+			};
+
+			// Resizable media (image, video) carries presentation attributes (resize width, alignment); file does not.
+			if (nodeType === 'imageAttachment' || nodeType === 'video') {
+				attrs.width = token.attrs.width ?? null;
+				attrs.align = token.attrs.align ?? null;
+			}
+			return {
+				type: nodeType,
+				attrs
+			};
+		}
+	});
+
+	// prosemirror-tables sizes a table to the sum of its column widths ONLY when every
+	// column carries an explicit width (its `fixedWidth` path). Otherwise the table
+	// width is auto: a resize just redistributes space inside it (neighbours shrink)
+	// and cells stop wrapping. A fresh table has no widths, so we give each column an
+	// equal share of the current wrapper width once it is laid out. Because the widths
+	// then sum to the wrapper, widening one column pushes the total past the wrapper
+	// (which scrolls) instead of stealing from its neighbours, and cells keep wrapping.
+	const tableColwidthKey = new PluginKey('noteTableColwidthDefaults');
+	const MIN_COLUMN_WIDTH = 25;
+	// border-collapse paints the outer cell borders ~1px beyond the table box, so a
+	// column-width sum equal to the wrapper overflows it by a hairline. Reserve it.
+	const TABLE_BORDER_ALLOWANCE = 2;
+
+	// Per-column view of the first row (prosemirror-tables sizes columns from it):
+	// `known` holds every explicit width, `hasMissing` flags any column without one,
+	// `columns` is the expanded count (colspans unrolled).
+	function tableColumnState(tableNode) {
+		const firstRow = tableNode.firstChild;
+		const known = [];
+		let hasMissing = false;
+		let columns = 0;
+		if (firstRow) {
+			firstRow.forEach(cell => {
+				const span = cell.attrs.colspan || 1;
+				const colwidth = cell.attrs.colwidth;
+				for (let i = 0; i < span; i++) {
+					columns++;
+					const width = Array.isArray(colwidth) ? colwidth[i] : 0;
+					if (width) {
+						known.push(width);
+					} else {
+						hasMissing = true;
+					}
+				}
+			});
+		}
+		return {
+			known,
+			hasMissing,
+			columns
+		};
+	}
+
+	// Give only the columns that lack a width one, leaving sized columns untouched:
+	// - a brand-new table (nothing sized) is filled equally to the wrapper width, so it
+	//   fills the column with no hairline scroll;
+	// - a column inserted into an already-sized table gets a base width (the mean of the
+	//   existing ones) and the table grows by it — the set widths are preserved, not
+	//   rebuilt to 100%.
+	// Editable only — a read-only view fills via CSS and must not be mutated.
+	function applyMeasuredColwidths(view) {
+		if (!view.editable) {
+			return;
+		}
+		const {
+			state
+		} = view;
+		let tr = null;
+		state.doc.descendants((node, pos) => {
+			if (node.type.name !== 'table') {
+				// Tables never live inside a textblock (paragraph/heading/code), so don't
+				// walk their text — keeps this off the hot path on large documents.
+				return !node.isTextblock;
+			}
+			const {
+				known,
+				hasMissing,
+				columns
+			} = tableColumnState(node);
+			if (!hasMissing || !columns) {
+				return false;
+			}
+			let fillWidth;
+			if (known.length === 0) {
+				const dom = view.nodeDOM(pos);
+				const wrapper = dom instanceof HTMLElement ? dom.classList.contains('tableWrapper') ? dom : dom.closest('.tableWrapper') : null;
+				const available = (wrapper ? wrapper.clientWidth : 0) - TABLE_BORDER_ALLOWANCE;
+				if (available <= 0) {
+					return false;
+				}
+				fillWidth = Math.max(MIN_COLUMN_WIDTH, Math.floor(available / columns));
+			} else {
+				const mean = known.reduce((sum, width) => sum + width, 0) / known.length;
+				fillWidth = Math.max(MIN_COLUMN_WIDTH, Math.round(mean));
+			}
+			tr = tr || state.tr;
+			state.doc.nodesBetween(pos, pos + node.nodeSize, (cell, cellPos) => {
+				if (cell.type.name === 'tableCell' || cell.type.name === 'tableHeader') {
+					const span = cell.attrs.colspan || 1;
+					const colwidth = cell.attrs.colwidth;
+					// Preserve existing per-column entries; fill only the missing ones.
+					let changed = false;
+					const next = Array.from({
+						length: span
+					}, (_, i) => {
+						const width = Array.isArray(colwidth) ? colwidth[i] : 0;
+						if (width) {
+							return width;
+						}
+						changed = true;
+						return fillWidth;
+					});
+					if (changed) {
+						tr.setNodeAttribute(cellPos, 'colwidth', next);
+					}
+				}
+				return true;
+			});
+			return false;
+		});
+		if (tr) {
+			// Not an editing step — keep it out of the undo stack.
+			tr.setMeta('addToHistory', false);
+			view.dispatch(tr);
+		}
+	}
+	function createTableColwidthPlugin() {
+		return new Plugin({
+			key: tableColwidthKey,
+			view: editorView => {
+				const schedule = targetView => {
+					requestAnimationFrame(() => applyMeasuredColwidths(targetView));
+				};
+				return {
+					update: (updatedView, prevState) => {
+						if (updatedView.state.doc === prevState.doc) {
+							return;
+						}
+
+						// Only backfill on a local structural edit (table insert, column add,
+						// resize of a legacy table). Skipping remote/initial-load changes keeps
+						// this from silently writing width attrs into the shared Yjs document on
+						// mere open and from baking one client's screen width into everyone's copy.
+						// No ySync plugin (non-collaborative editor) → getState is undefined → local.
+						const syncState = ySyncPluginKey.getState(updatedView.state);
+						if (syncState?.isChangeOrigin) {
+							return;
+						}
+						schedule(updatedView);
+					}
+				};
+			}
+		});
+	}
+	const tableTouchResizeKey = new PluginKey('noteTableTouchResize');
+	// Finger-friendly zone around a column border where a touch starts a resize.
+	const TOUCH_RESIZE_TOLERANCE = 24;
+
+	// prosemirror-tables' columnResizing listens to mouse events only, so a touch drag
+	// on the handle just scrolls the wrapper. This bridges touch → the exact mouse
+	// events the resize plugin expects: arm the handle at the border, start the drag,
+	// stream moves, and suppress wrapper scroll while dragging.
+	// Coupled to prosemirror-tables@1.8.5 internals: the `resize-cursor` class (arm
+	// signal), drag listeners on the doc's defaultView, and the legacy `!event.which`
+	// guard. Revisit this bridge if that dependency is bumped.
+	function createTableTouchResizePlugin() {
+		return new Plugin({
+			key: tableTouchResizeKey,
+			view: editorView => {
+				let engaged = false;
+				// Resolve against the editor's own document, not the top window — the plugin
+				// dispatches its drag listeners on `view.dom.ownerDocument.defaultView`, so an
+				// iframe/webview mount must target that window, not the global one.
+				const ownerDoc = editorView.dom.ownerDocument;
+				const win = ownerDoc.defaultView ?? window;
+				const cellAt = (x, y) => {
+					let node = ownerDoc.elementFromPoint(x, y);
+					while (node && node.nodeName !== 'TD' && node.nodeName !== 'TH') {
+						if (node.classList && node.classList.contains('ProseMirror')) {
+							return null;
+						}
+						node = node.parentNode;
+					}
+					return node instanceof HTMLElement ? node : null;
+				};
+				const fireMouse = (target, type, x, y) => {
+					const event = new MouseEvent(type, {
+						bubbles: true,
+						cancelable: true,
+						view: win,
+						clientX: x,
+						clientY: y,
+						button: 0,
+						buttons: type === 'mouseup' ? 0 : 1
+					});
+					// The resize plugin's move handler bails on `!event.which`, and the
+					// constructor can't set it — pin it for the held-button events.
+					Object.defineProperty(event, 'which', {
+						value: type === 'mouseup' ? 0 : 1
+					});
+					target.dispatchEvent(event);
+				};
+				const endDrag = (x, y) => {
+					engaged = false;
+					fireMouse(win, 'mouseup', x, y);
+				};
+				const onTouchStart = event => {
+					if (!editorView.editable || event.touches.length !== 1) {
+						return;
+					}
+					const touch = event.touches[0];
+					const cell = cellAt(touch.clientX, touch.clientY);
+					if (!cell) {
+						return;
+					}
+					const rect = cell.getBoundingClientRect();
+					const nearRight = rect.right - touch.clientX <= TOUCH_RESIZE_TOLERANCE;
+					const nearLeft = touch.clientX - rect.left <= TOUCH_RESIZE_TOLERANCE;
+					if (!nearRight && !nearLeft) {
+						return;
+					}
+
+					// Snap the arming move to the exact border so the plugin's small
+					// handleWidth still catches it regardless of the finger's offset.
+					const edgeX = nearRight ? rect.right : rect.left;
+					fireMouse(cell, 'mousemove', edgeX, touch.clientY);
+					// resize-cursor confirms the plugin armed a handle (e.g. not the last,
+					// non-resizable column). If it did not, leave the touch to scroll.
+					if (!editorView.dom.classList.contains('resize-cursor')) {
+						return;
+					}
+					fireMouse(cell, 'mousedown', edgeX, touch.clientY);
+					engaged = true;
+					event.preventDefault();
+				};
+				const onTouchMove = event => {
+					if (!engaged) {
+						return;
+					}
+
+					// A second finger during the drag: commit at the last point and release,
+					// so the column never freezes with the wrapper free to scroll under it.
+					if (event.touches.length !== 1) {
+						const first = event.touches[0];
+						endDrag(first ? first.clientX : 0, first ? first.clientY : 0);
+						return;
+					}
+					const touch = event.touches[0];
+					// Keep the wrapper from scrolling while a column is being dragged.
+					event.preventDefault();
+					fireMouse(win, 'mousemove', touch.clientX, touch.clientY);
+				};
+				const onTouchEnd = event => {
+					if (!engaged) {
+						return;
+					}
+					const touch = event.changedTouches[0];
+					endDrag(touch ? touch.clientX : 0, touch ? touch.clientY : 0);
+				};
+				const {
+					dom
+				} = editorView;
+				dom.addEventListener('touchstart', onTouchStart, {
+					passive: false
+				});
+				dom.addEventListener('touchmove', onTouchMove, {
+					passive: false
+				});
+				dom.addEventListener('touchend', onTouchEnd);
+				dom.addEventListener('touchcancel', onTouchEnd);
+				return {
+					destroy: () => {
+						dom.removeEventListener('touchstart', onTouchStart);
+						dom.removeEventListener('touchmove', onTouchMove);
+						dom.removeEventListener('touchend', onTouchEnd);
+						dom.removeEventListener('touchcancel', onTouchEnd);
+					}
+				};
+			}
+		});
+	}
+	// A table cell holds block content, so an inline asset node (image) must be wrapped in a paragraph.
+	function wrapAssetForCell(node) {
+		return INLINE_ASSET_NODE_TYPES.has(node?.type) ? {
+			type: 'paragraph',
+			content: [node]
+		} : node;
+	}
+	function buildCellChildren(cell, h, cellNodeType) {
+		// Defensive access: fall back gracefully if marked internal API changes
+		const rawText = cell && typeof cell === 'object' && 'text' in cell ? cell.text : '';
+		const tokens = cell && typeof cell === 'object' && 'tokens' in cell ? cell.tokens : [];
+
+		// Fast path: entire cell is a single enriched asset (most common case)
+		const singleAsset = parseEnrichedAssetCell(rawText);
+		if (singleAsset) {
+			return [wrapAssetForCell(singleAsset)];
+		}
+
+		// Mixed content: scan for enriched assets within the cell text
+		const assets = parseAllEnrichedAssets(rawText);
+		if (assets.length === 0) {
+			// No enriched assets: use standard inline token parsing
+			return [{
+				type: 'paragraph',
+				content: h.parseInline(tokens)
+			}];
+		}
+
+		// Build children array: interleave text segments with asset nodes.
+		// NOTE: text segments are inserted as plain text without inline parsing
+		// (bold/italic/links). We don't have marked tokens for individual text
+		// fragments between assets, and re-lexing substrings is unreliable.
+		// TODO: if mixed content with formatting becomes a real use case, switch
+		// to full re-lex via sharedMarked.lexer() or remark preprocessor.
+		const children = [];
+		let lastEnd = 0;
+		for (const {
+			match,
+			start,
+			end
+		} of assets) {
+			if (start > lastEnd) {
+				const textBefore = rawText.slice(lastEnd, start).trim();
+				if (textBefore.length > 0) {
+					children.push({
+						type: 'paragraph',
+						content: [{
+							type: 'text',
+							text: textBefore
+						}]
+					});
+				}
+			}
+			const attrs = {
+				...parseAttrs(match.attrsRaw),
+				label: match.label,
+				url: match.url,
+				isImage: match.isImage
+			};
+			const nodeType = ASSET_TYPE_TO_NODE$1[attrs.type];
+			if (nodeType) {
+				children.push(wrapAssetForCell({
+					type: nodeType,
+					attrs: {
+						fileId: Number(attrs.fileId),
+						documentId: Number(attrs.documentId),
+						name: attrs.name ?? attrs.label,
+						size: attrs.size ? Number(attrs.size) : null,
+						mimeType: attrs.mimeType ?? null
+					}
+				}));
+			}
+			lastEnd = end;
+		}
+		if (lastEnd < rawText.length) {
+			const textAfter = rawText.slice(lastEnd).trim();
+			if (textAfter.length > 0) {
+				children.push({
+					type: 'paragraph',
+					content: [{
+						type: 'text',
+						text: textAfter
+					}]
+				});
+			}
+		}
+		return children.length > 0 ? children : [{
+			type: 'paragraph',
+			content: []
+		}];
+	}
+	const CustomTable = Table.extend({
+		addNodeView() {
+			return ({
+				node
+			}) => {
+				const View = this.options.View;
+				const cellMinWidth = this.options.cellMinWidth;
+				return new View(node, cellMinWidth);
+			};
+		},
+		addProseMirrorPlugins() {
+			const plugins = [];
+			if (this.options.resizable) {
+				plugins.push(columnResizing({
+					handleWidth: this.options.handleWidth,
+					cellMinWidth: this.options.cellMinWidth,
+					defaultCellMinWidth: this.options.cellMinWidth,
+					View: this.options.View,
+					lastColumnResizable: this.options.lastColumnResizable
+				}));
+				plugins.push(createTableColwidthPlugin());
+				plugins.push(createTableTouchResizePlugin());
+			}
+			plugins.push(tableEditing({
+				allowTableNodeSelection: this.options.allowTableNodeSelection
+			}));
+			return plugins;
+		},
+		parseMarkdown(token, h) {
+			const rows = [];
+			if (token.header) {
+				const headerCells = [];
+				token.header.forEach(cell => {
+					headerCells.push(h.createNode('tableHeader', {}, buildCellChildren(cell, h)));
+				});
+				rows.push(h.createNode('tableRow', {}, headerCells));
+			}
+			if (token.rows) {
+				token.rows.forEach(row => {
+					const bodyCells = [];
+					row.forEach(cell => {
+						bodyCells.push(h.createNode('tableCell', {}, buildCellChildren(cell, h)));
+					});
+					rows.push(h.createNode('tableRow', {}, bodyCells));
+				});
+			}
+			return h.createNode('table', undefined, rows);
+		}
+	});
+	const backgroundColorAttribute = {
+		default: null,
+		parseHTML: element => element.getAttribute('data-background-color') || null,
+		renderHTML: attrs => {
+			if (!attrs.backgroundColor) {
+				return {};
+			}
+			return {
+				'data-background-color': attrs.backgroundColor,
+				style: `background-color: ${attrs.backgroundColor};`
+			};
+		}
+	};
+	const CustomTableCell = TableCell.extend({
+		addAttributes() {
+			return {
+				...this.parent?.(),
+				backgroundColor: backgroundColorAttribute
+			};
+		}
+	});
+	const CustomTableHeader = TableHeader.extend({
+		addAttributes() {
+			return {
+				...this.parent?.(),
+				backgroundColor: backgroundColorAttribute
+			};
+		}
+	});
+	function createTableExtensions() {
+		return [TableKit.configure({
+			table: false,
+			tableCell: false,
+			tableHeader: false
+		}), CustomTable.configure({
+			resizable: true
+		}), CustomTableCell, CustomTableHeader];
+	}
+
+	// src/image.ts
+	var inputRegex = /(?:^|\s)(!\[(.+|:?)]\((\S+)(?:(?:\s+)["'](\S+)["'])?\))$/;
+	var Image = Node3.create({
+		name: "image",
+		addOptions() {
+			return {
+				inline: false,
+				allowBase64: false,
+				HTMLAttributes: {},
+				resize: false
+			};
+		},
+		inline() {
+			return this.options.inline;
+		},
+		group() {
+			return this.options.inline ? "inline" : "block";
+		},
+		draggable: true,
+		addAttributes() {
+			return {
+				src: {
+					default: null
+				},
+				alt: {
+					default: null
+				},
+				title: {
+					default: null
+				},
+				width: {
+					default: null
+				},
+				height: {
+					default: null
+				}
+			};
+		},
+		parseHTML() {
+			return [{
+				tag: this.options.allowBase64 ? "img[src]" : 'img[src]:not([src^="data:"])'
+			}];
+		},
+		renderHTML({
+			HTMLAttributes
+		}) {
+			return ["img", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)];
+		},
+		parseMarkdown: (token, helpers) => {
+			return helpers.createNode("image", {
+				src: token.href,
+				title: token.title,
+				alt: token.text
+			});
+		},
+		renderMarkdown: node => {
+			var _a, _b, _c, _d, _e, _f;
+			const src = (_b = (_a = node.attrs) == null ? void 0 : _a.src) != null ? _b : "";
+			const alt = (_d = (_c = node.attrs) == null ? void 0 : _c.alt) != null ? _d : "";
+			const title = (_f = (_e = node.attrs) == null ? void 0 : _e.title) != null ? _f : "";
+			return title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`;
+		},
+		addNodeView() {
+			if (!this.options.resize || !this.options.resize.enabled || typeof document === "undefined") {
+				return null;
+			}
+			const {
+				directions,
+				minWidth,
+				minHeight,
+				alwaysPreserveAspectRatio
+			} = this.options.resize;
+			return ({
+				node,
+				getPos,
+				HTMLAttributes,
+				editor
+			}) => {
+				const el = document.createElement("img");
+				Object.entries(HTMLAttributes).forEach(([key, value]) => {
+					if (value != null) {
+						switch (key) {
+							case "width":
+							case "height":
+								break;
+							default:
+								el.setAttribute(key, value);
+								break;
+						}
+					}
+				});
+				el.src = HTMLAttributes.src;
+				const nodeView = new ResizableNodeView({
+					element: el,
+					editor,
+					node,
+					getPos,
+					onResize: (width, height) => {
+						el.style.width = `${width}px`;
+						el.style.height = `${height}px`;
+					},
+					onCommit: (width, height) => {
+						const pos = getPos();
+						if (pos === void 0) {
+							return;
+						}
+						this.editor.chain().setNodeSelection(pos).updateAttributes(this.name, {
+							width,
+							height
+						}).run();
+					},
+					onUpdate: (updatedNode, _decorations, _innerDecorations) => {
+						if (updatedNode.type !== node.type) {
+							return false;
+						}
+						return true;
+					},
+					options: {
+						directions,
+						min: {
+							width: minWidth,
+							height: minHeight
+						},
+						preserveAspectRatio: alwaysPreserveAspectRatio === true
+					}
+				});
+				const dom = nodeView.dom;
+				dom.style.visibility = "hidden";
+				dom.style.pointerEvents = "none";
+				el.onload = () => {
+					dom.style.visibility = "";
+					dom.style.pointerEvents = "";
+				};
+				return nodeView;
+			};
+		},
+		addCommands() {
+			return {
+				setImage: options => ({
+					commands
+				}) => {
+					return commands.insertContent({
+						type: this.name,
+						attrs: options
+					});
+				}
+			};
+		},
+		addInputRules() {
+			return [nodeInputRule({
+				find: inputRegex,
+				type: this.type,
+				getAttributes: match => {
+					const [,, alt, src, title] = match;
+					return {
+						src,
+						alt,
+						title
+					};
+				}
+			})];
+		}
+	});
+
+	function createSafeImageExtension() {
+		return Image.extend({
+			addAttributes() {
+				return {
+					...this.parent?.(),
+					src: {
+						default: null,
+						parseHTML: element => sanitizeUrl(element.getAttribute('src')),
+						renderHTML: attrs => {
+							const safeSrc = sanitizeUrl(attrs.src);
+							return safeSrc ? {
+								src: safeSrc
+							} : {};
+						}
+					}
+				};
+			}
+		});
+	}
+	function createMediaExtensions(uploadService = null) {
+		// SafeImage handles raw markdown `![](url)` images only; inline so they coexist with text in a
+		// paragraph and keep the lexer's inline image tokens schema-legal. imageAttachment/video are block.
+		const SafeImage = createSafeImageExtension().configure({
+			inline: true
+		});
+		return [SafeImage, UploadAsset, FileAttachment,
+		// uploadService powers the in-place "replace image" action in the node-view overlay.
+		ImageAttachment.configure({
+			uploadService
+		}), Video];
+	}
+
 	// src/collaboration.ts
 	function isChangeOrigin(transaction) {
 		return !!transaction.getMeta(ySyncPluginKey);
@@ -66799,6 +67332,12 @@ ${nextLine.slice(indentLevel + 2)}`;
 					<span class="collaboration-cursor__caret" style="border-color: ${caretColor}; --caret-color: ${caretColor}">
 					</span>
 				`;
+
+				// Tag the caret so the header participant list can scroll a peer's cursor into view.
+				const caretUserId = Number(caretUser.id);
+				if (Number.isFinite(caretUserId) && caretUserId > 0) {
+					el.dataset.userId = String(caretUserId);
+				}
 				requestAnimationFrame(() => {
 					if (!el.isConnected) {
 						return;
@@ -66859,10 +67398,6 @@ ${nextLine.slice(indentLevel + 2)}`;
 						main_core.Dom.style(el, 'width', '0');
 						main_core.Dom.style(el, 'height', `${caretHeight}px`);
 					}
-					const shell = el.closest('.note-editor-document-shell');
-					if (!shell) {
-						return;
-					}
 					const label = main_core.Tag.render`
 						<div class="collaboration-cursor__label">
 							<span class="collaboration-cursor__label-dot" style="background-color: ${caretColor}"></span>
@@ -66870,12 +67405,20 @@ ${nextLine.slice(indentLevel + 2)}`;
 						</div>
 					`;
 					main_core.Dom.append(label, el);
+
+					// Keep the label inside the nearest surface that bounds the editor. The document
+					// page wraps it in a shell; embedded surfaces (the collection description) have
+					// none, so fall back to the prose area — the label still renders either way.
+					const bounds = el.closest('.note-editor-document-shell') ?? prose;
+					if (!(bounds instanceof HTMLElement)) {
+						return;
+					}
 					const labelRect = label.getBoundingClientRect();
-					const shellRect = shell.getBoundingClientRect();
-					if (labelRect.right > shellRect.right) {
+					const boundsRect = bounds.getBoundingClientRect();
+					if (labelRect.right > boundsRect.right) {
 						main_core.Dom.style(label, 'left', 'auto');
 						main_core.Dom.style(label, 'right', '0');
-					} else if (labelRect.left < shellRect.left) {
+					} else if (labelRect.left < boundsRect.left) {
 						main_core.Dom.style(label, 'left', '0');
 						main_core.Dom.style(label, 'right', 'auto');
 					}
@@ -67434,8 +67977,13 @@ ${nextLine.slice(indentLevel + 2)}`;
 	 * Resolve missing file URLs by fileId for attachment nodes in the document.
 	 *
 	 * Sets showUrl/downloadUrl/name/viewerAttrs (and clears `unavailable`) for every node whose
-	 * fileId the backend resolved. Nodes the backend reports as failed are NOT mutated here — the
-	 * caller decides how to surface them (placeholder vs removal), since that depends on origin.
+	 * fileId the backend resolved. Nodes the backend reports as failed (e.g. a file the [P4.T3]
+	 * reachability sweep already physically removed) are flagged `unavailable = true` here, which is
+	 * enough on its own to surface the existing placeholder (AC-024/ERR-004) — this is the fallback
+	 * for read-only consumers like the version preview, which have no extra caller-side handling.
+	 * A caller with origin-specific needs (e.g. the live editor's paste-delete flow) may still act on
+	 * `failedIds`/`failedById` afterwards — marking unavailable first does not preclude removing the
+	 * node right after.
 	 *
 	 * @param {Object} editor — Tiptap editor instance.
 	 * @param {number} documentId — owning document id (URLs are document-scoped).
@@ -67490,7 +68038,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 				failedById.set(id, String(item.message || ''));
 			}
 		}
-		if (urlMap.size > 0) {
+		if (urlMap.size > 0 || failedById.size > 0) {
 			const {
 				tr,
 				doc,
@@ -67503,6 +68051,15 @@ ${nextLine.slice(indentLevel + 2)}`;
 				}
 				const payload = urlMap.get(node.attrs.fileId);
 				if (!payload) {
+					// Backend-confirmed failure (e.g. reachability-swept file): flag the placeholder
+					// fallback. The caller may still delete the node afterwards (see doc comment above).
+					if (failedById.has(node.attrs.fileId) && !node.attrs.unavailable) {
+						tr.setNodeMarkup(pos, undefined, {
+							...node.attrs,
+							unavailable: true
+						});
+						changed = true;
+					}
 					return;
 				}
 
@@ -67520,6 +68077,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 				// (full attr replace) wipes the width/align from a pasted [[image ... width=N align=X]].
 				attrs.width = node.attrs.width ?? null;
 				attrs.align = node.attrs.align ?? null;
+				// [version-diff] Same reason: keep the diff tag so a removed/added image stays painted
+				// after it resolves (the resolve is exactly what used to drop the old decoration).
+				attrs.diffState = node.attrs.diffState ?? null;
 				if (targetType === node.type.name) {
 					tr.setNodeMarkup(pos, undefined, attrs);
 				} else {
@@ -68666,6 +69226,43 @@ ${nextLine.slice(indentLevel + 2)}`;
 	}
 
 	/**
+	 * Downloads/opens a file URL through the mobile app's native document viewer.
+	 *
+	 * Inside the classic webview a plain `<a download>` click is silently ignored and
+	 * `window.open` escapes to the session-less OS browser (auth'd download URLs then
+	 * fail with "please sign in"). The native `BXMobileApp.UI.Document.open` fetches the
+	 * URL WITH the app session and hands the file to the native viewer — the same path
+	 * the disk module uses. `app.openDocument` is the legacy fallback for older webviews.
+	 *
+	 * No-op returning false outside the app (desktop keeps its own download path).
+	 *
+	 * @param {string} url authenticated file URL
+	 * @param {string} filename display name hint for the native viewer
+	 * @returns {boolean} true if handed off to the native document viewer
+	 */
+	function openFileNative(url, filename) {
+		if (!url || !isAllowedUrl(url) || !isMobileApp()) {
+			return false;
+		}
+		const nativeDocument = window.BXMobileApp?.UI?.Document;
+		if (nativeDocument && typeof nativeDocument.open === 'function') {
+			nativeDocument.open({
+				url,
+				filename
+			});
+			return true;
+		}
+		if (typeof window.app?.openDocument === 'function') {
+			window.app.openDocument({
+				url,
+				filename
+			});
+			return true;
+		}
+		return false;
+	}
+
+	/**
 	 * Opens a URL: natively inside the mobile app when possible, otherwise in a new
 	 * browser tab. Use for entry points that open a new tab on desktop by design
 	 * (e.g. mention chips), not for plain in-content anchors.
@@ -68714,6 +69311,15 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.dom.setAttribute('data-type', 'note-mention');
 			this.dom.contentEditable = 'false';
 			this.#mountVue();
+			this.#syncDiffState();
+		}
+
+		// [version-diff] Reflect the diffState attr as a class on the chip wrapper. The attr is part of the
+		// model and the mention resolver preserves it (spreads node.attrs), so the paint survives resolve.
+		#syncDiffState() {
+			const state = this.node.attrs.diffState;
+			this.dom.classList.toggle('note-version-diff-node--added', state === 'added');
+			this.dom.classList.toggle('note-version-diff-node--removed', state === 'removed');
 		}
 		#mountVue() {
 			const nodeView = this;
@@ -68843,6 +69449,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 				return false;
 			}
 			this.node = node;
+			this.#syncDiffState();
 			if (this.vm) {
 				this.vm.attrs = {
 					...node.attrs
@@ -68934,7 +69541,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 
 	// Regex that matches the canonical mention token @{type:id} where id is a positive integer.
 	// Used by both start() and tokenize() so the pattern is consistent.
-	const MENTION_TOKEN_RE = /^@\{([a-z]+):(\d+)\}/;
+	const MENTION_TOKEN_RE$1 = /^@\{([a-z]+):(\d+)\}/;
 
 	/**
 	 * TipTap inline-atom node for entity mentions.
@@ -68998,6 +69605,13 @@ ${nextLine.slice(indentLevel + 2)}`;
 				unavailable: {
 					default: false,
 					rendered: false
+				},
+				// [version-diff] 'added' | 'removed' | null — tags the chip in the read-only version diff.
+				// The NodeView turns it into a CSS class; the mention resolver preserves it (it spreads
+				// node.attrs), so it survives resolve. Not serialised to markdown (rendered: false).
+				diffState: {
+					default: null,
+					rendered: false
 				}
 			};
 		},
@@ -69038,7 +69652,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 				return src.indexOf('@{');
 			},
 			tokenize(src) {
-				const match = MENTION_TOKEN_RE.exec(src);
+				const match = MENTION_TOKEN_RE$1.exec(src);
 				if (!match) {
 					return null;
 				}
@@ -69128,7 +69742,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 	 * they receive unavailable:true as a placeholder (persisted mention remains valid).
 	 */
 
-	const MENTION_NODE_TYPE = 'noteMention';
+	const MENTION_NODE_TYPE$1 = 'noteMention';
 
 	/**
 	 * Collects unresolved mention nodes from the ProseMirror document.
@@ -69143,7 +69757,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 		const seen = new Set();
 		const items = [];
 		doc.descendants(node => {
-			if (node.type.name !== MENTION_NODE_TYPE) {
+			if (node.type.name !== MENTION_NODE_TYPE$1) {
 				return;
 			}
 			const {
@@ -69375,6 +69989,40 @@ ${nextLine.slice(indentLevel + 2)}`;
 		}
 	});
 
+	// [version-diff] Inline mark that tags a text run as added/removed in the version diff. The diff lives
+	// IN the document model (a mark), not as a positional decoration overlay — so it rides along with the
+	// text through every later transaction (image/mention resolve via setNodeMarkup, etc.) without any
+	// recompute. It is applied only inside the read-only version-preview instance and carries no
+	// renderMarkdown handler, so it never serializes into markdown and never affects the live editor.
+	const DiffChangeMark = Mark.create({
+		name: 'diffChange',
+		// Excluded from nothing and never merged away: added and removed runs must keep their own spans.
+		excludes: '',
+		addAttributes() {
+			return {
+				state: {
+					default: null,
+					parseHTML: element => element.getAttribute('data-diff'),
+					renderHTML: attributes => attributes.state ? {
+						'data-diff': attributes.state
+					} : {}
+				}
+			};
+		},
+		parseHTML() {
+			return [{
+				tag: 'span[data-diff]'
+			}];
+		},
+		renderHTML({
+			HTMLAttributes
+		}) {
+			return ['span', mergeAttributes(HTMLAttributes, {
+				class: 'note-version-diff-mark'
+			}), 0];
+		}
+	});
+
 	const TAB_INDENT_PLUGIN_KEY = new PluginKey('noteTabIndent');
 	const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 
@@ -69572,6 +70220,363 @@ ${nextLine.slice(indentLevel + 2)}`;
 		}
 	});
 
+	// Single source of truth for the editor hotkey map. Consumed by the keymap
+	// extension (phase 2), the app-level listener (phase 3), the help popup and tests.
+	// Combos are stored in TipTap mod-notation (Mod = Cmd on macOS, Ctrl elsewhere),
+	// never pre-rendered — rendering per OS is the job of format-shortcut.js.
+
+	// Fills DTO-01 defaults so records below can omit the boilerplate fields.
+	function entry(record) {
+		return Object.freeze({
+			aliases: [],
+			command: null,
+			editorScoped: true,
+			...record
+		});
+	}
+	const HOTKEYS = Object.freeze([
+	// Group: format — all provided by official TipTap packages (binding: builtin).
+	entry({
+		id: 'bold',
+		group: 'format',
+		combo: 'Mod-b',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_BOLD'
+	}), entry({
+		id: 'italic',
+		group: 'format',
+		combo: 'Mod-i',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_ITALIC'
+	}), entry({
+		id: 'underline',
+		group: 'format',
+		combo: 'Mod-u',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_UNDERLINE'
+	}), entry({
+		id: 'strike',
+		group: 'format',
+		combo: 'Mod-Shift-s',
+		aliases: ['Ctrl-Shift-x'],
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_STRIKE'
+	}), entry({
+		id: 'inlineCode',
+		group: 'format',
+		combo: 'Mod-e',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_INLINE_CODE'
+	}), entry({
+		id: 'highlight',
+		group: 'format',
+		combo: 'Mod-Shift-h',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_HIGHLIGHT'
+	}), entry({
+		id: 'superscript',
+		group: 'format',
+		combo: 'Mod-.',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_SUPERSCRIPT'
+	}), entry({
+		id: 'subscript',
+		group: 'format',
+		combo: 'Mod-,',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_SUBSCRIPT'
+	}),
+	// Group: headings — paragraph reset is note-added, H1..H4 come from the heading package.
+	entry({
+		id: 'paragraph',
+		group: 'headings',
+		combo: 'Mod-Alt-0',
+		binding: 'new',
+		command: 'setParagraph',
+		labelKey: 'NOTE_HOTKEYS_ACTION_PARAGRAPH'
+	}), entry({
+		id: 'heading1',
+		group: 'headings',
+		combo: 'Mod-Alt-1',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_HEADING_1'
+	}), entry({
+		id: 'heading2',
+		group: 'headings',
+		combo: 'Mod-Alt-2',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_HEADING_2'
+	}), entry({
+		id: 'heading3',
+		group: 'headings',
+		combo: 'Mod-Alt-3',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_HEADING_3'
+	}), entry({
+		id: 'heading4',
+		group: 'headings',
+		combo: 'Mod-Alt-4',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_HEADING_4'
+	}),
+	// Group: lists — all from TipTap list packages.
+	entry({
+		id: 'bulletList',
+		group: 'lists',
+		combo: 'Mod-Shift-8',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_BULLET_LIST'
+	}), entry({
+		id: 'orderedList',
+		group: 'lists',
+		combo: 'Mod-Shift-7',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_ORDERED_LIST'
+	}), entry({
+		id: 'taskList',
+		group: 'lists',
+		combo: 'Mod-Shift-9',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_TASK_LIST'
+	}),
+	// Group: blocks — callout is note-specific (default type "info"), the rest are builtin.
+	entry({
+		id: 'blockquote',
+		group: 'blocks',
+		combo: 'Mod-Shift-b',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_BLOCKQUOTE'
+	}), entry({
+		id: 'codeBlock',
+		group: 'blocks',
+		combo: 'Mod-Alt-c',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_CODE_BLOCK'
+	}), entry({
+		id: 'callout',
+		group: 'blocks',
+		combo: 'Mod-Alt-b',
+		binding: 'new',
+		command: 'toggleCallout:info',
+		labelKey: 'NOTE_HOTKEYS_ACTION_CALLOUT'
+	}),
+	// Group: align — all note-added.
+	entry({
+		id: 'alignLeft',
+		group: 'align',
+		combo: 'Mod-Shift-l',
+		binding: 'new',
+		command: 'setTextAlign:left',
+		labelKey: 'NOTE_HOTKEYS_ACTION_ALIGN_LEFT'
+	}), entry({
+		id: 'alignCenter',
+		group: 'align',
+		combo: 'Mod-Shift-e',
+		binding: 'new',
+		command: 'setTextAlign:center',
+		labelKey: 'NOTE_HOTKEYS_ACTION_ALIGN_CENTER'
+	}), entry({
+		id: 'alignRight',
+		group: 'align',
+		combo: 'Mod-Shift-r',
+		binding: 'new',
+		command: 'setTextAlign:right',
+		labelKey: 'NOTE_HOTKEYS_ACTION_ALIGN_RIGHT'
+	}), entry({
+		id: 'alignJustify',
+		group: 'align',
+		combo: 'Mod-Shift-j',
+		binding: 'new',
+		command: 'setTextAlign:justify',
+		labelKey: 'NOTE_HOTKEYS_ACTION_ALIGN_JUSTIFY'
+	}),
+	// Group: insert — named actions resolved by the keymap extension in phase 2.
+	entry({
+		id: 'link',
+		group: 'insert',
+		combo: 'Mod-k',
+		binding: 'new',
+		command: 'openLinkPopup',
+		labelKey: 'NOTE_HOTKEYS_ACTION_LINK'
+	}), entry({
+		id: 'attachments',
+		group: 'insert',
+		combo: 'Mod-Shift-u',
+		binding: 'new',
+		command: 'insertFileNode',
+		labelKey: 'NOTE_HOTKEYS_ACTION_ATTACHMENTS'
+	}),
+	// Group: history — from the TipTap history package.
+	entry({
+		id: 'undo',
+		group: 'history',
+		combo: 'Mod-z',
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_UNDO'
+	}), entry({
+		id: 'redo',
+		group: 'history',
+		combo: 'Mod-Shift-z',
+		aliases: ['Ctrl-y'],
+		binding: 'builtin',
+		labelKey: 'NOTE_HOTKEYS_ACTION_REDO'
+	}),
+	// Group: global — the help popup itself; bound outside the editor by an app listener (phase 3).
+	entry({
+		id: 'helpOpen',
+		group: 'global',
+		combo: '?',
+		aliases: ['Mod-/'],
+		binding: 'app',
+		command: 'helpOpen',
+		labelKey: 'NOTE_HOTKEYS_ACTION_HELP_OPEN',
+		editorScoped: false
+	})]);
+	function getHotkeyDescriptor() {
+		return HOTKEYS;
+	}
+	function getEditorHotkeys() {
+		return HOTKEYS.filter(item => item.binding === 'new' && item.editorScoped === true);
+	}
+
+	// Pure keymap-building logic for the note editor hotkeys, split out from the TipTap extension so
+	// it can be unit-tested without importing the `note.ui.hotkeys` bundle (the unit harness can't
+	// resolve Bitrix extension namespaces). The extension (hotkeys-extension.js) feeds the descriptor
+	// in; this module owns the command -> editor-call mapping and returns the {combo: handler} map.
+
+	// Maps a descriptor `command` to the editor call its toolbar button makes. Each returns true when
+	// the key was consumed (ProseMirror preventDefault), false to let the event fall through the keymap
+	// chain / to the browser. Parity target: the matching button in
+	// note/install/js/note/editor/src/components/toolbar/*.
+	const EDITOR_COMMANDS = {
+		// heading-group: reset to paragraph (editor.commands.setParagraph()).
+		setParagraph: editor => {
+			editor.chain().focus().setParagraph().run();
+			return true;
+		},
+		// align-group: editor.commands.setTextAlign(<value>). Mod-Shift-R / Mod-Shift-J also trigger
+		// browser reload / DevTools, so consume the key only where the alignment can actually apply;
+		// otherwise return false and let the browser default run (don't swallow the key for nothing).
+		setTextAlign: (editor, value) => {
+			if (!editor.can().setTextAlign(value)) {
+				return false;
+			}
+			editor.chain().focus().setTextAlign(value).run();
+			return true;
+		},
+		// callout-group. A single on/off toggle, like every other block formatting: inside any callout the
+		// hotkey removes it, outside it wraps the block with the default type — regardless of the current
+		// callout's type. (The per-type toolbar buttons switch type instead; the hotkey has just one type,
+		// so switching-then-removing on a non-default callout would feel wrong.)
+		toggleCallout: (editor, type) => {
+			if (editor.isActive('callout')) {
+				editor.chain().focus().unsetCallout().run();
+			} else {
+				editor.chain().focus().toggleCallout({
+					type
+				}).run();
+			}
+			return true;
+		},
+		// The link popup and the attachment menu are host-owned UI (editor-toolbar.js openMenu state /
+		// the system file dialog), not editor commands — the keymap can't open them directly. It emits
+		// an intent on the shared editor event bus that the host layer turns into the same UI the button
+		// opens. Mod-K also focuses the browser address bar: consume it only where a link is applicable
+		// (the link mark is excluded inside code), otherwise pass the key through.
+		openLinkPopup: editor => {
+			if (!editor.can().setLink({
+				href: 'https://example.com'
+			})) {
+				return false;
+			}
+			editor.emit('note:hotkey', {
+				action: 'openLinkPopup'
+			});
+			return true;
+		},
+		// Unlike the link popup, attachments no longer open the toolbar menu: the hotkey drops a file
+		// upload tile at the caret (handled by note-editor.js, which owns the document/collection
+		// context) and selects it — click to browse, arrow away to skip. A direct edit, not a menu.
+		insertFileNode: editor => {
+			editor.emit('note:hotkey', {
+				action: 'insertFileNode'
+			});
+			return true;
+		}
+	};
+
+	// Builtin combos are bound by the official TipTap packages; only the extra aliases the descriptor
+	// adds need binding here. A builtin entry's `command` is null (the package owns it), so alias-bearing
+	// builtin ids are mapped to their editor call explicitly.
+	const BUILTIN_ALIAS_COMMANDS = {
+		strike: editor => editor.chain().focus().toggleStrike().run(),
+		redo: editor => editor.chain().focus().redo().run()
+	};
+	function resolveHandler(command) {
+		const [name, arg] = String(command).split(':');
+		const run = EDITOR_COMMANDS[name];
+		if (!run) {
+			return null;
+		}
+		return ({
+			editor
+		}) => run(editor, arg);
+	}
+
+	// Builds the TipTap keyboard-shortcuts map from the hotkey descriptor (single source of truth).
+	// `editorHotkeys` are the note-added `binding:'new'` editor-scoped entries; `descriptor` is the
+	// full list, used only to pick up the extra aliases on builtin entries. Builtin primary combos are
+	// intentionally NOT rebound here (one keymap per key) — the TipTap packages own them.
+	function buildHotkeyShortcuts({
+		editorHotkeys,
+		descriptor
+	}) {
+		const shortcuts = {};
+		for (const {
+			combo,
+			command
+		} of editorHotkeys) {
+			const handler = resolveHandler(command);
+			if (handler) {
+				shortcuts[combo] = handler;
+			}
+		}
+		for (const entry of descriptor) {
+			const run = BUILTIN_ALIAS_COMMANDS[entry.id];
+			if (entry.binding !== 'builtin' || !run || entry.aliases.length === 0) {
+				continue;
+			}
+			for (const alias of entry.aliases) {
+				shortcuts[alias] = ({
+					editor
+				}) => {
+					run(editor);
+					return true;
+				};
+			}
+		}
+		return shortcuts;
+	}
+
+	// Keymap for the note-added editor hotkeys. Bindings are built dynamically from the descriptor
+	// (single source of truth: note/install/js/note/ui/hotkeys/src/descriptor.js) so the map can't
+	// drift from the help popup / tests. The descriptor is imported by source path, not via the
+	// `note.ui.hotkeys` bundle name, on purpose: pulling that bundle into the editor's static graph
+	// breaks every unit test that imports the extension registry (the harness can't resolve Bitrix
+	// bundle namespaces). descriptor.js is dependency-free, so it inlines cleanly.
+	// The command -> editor-call logic lives in hotkeys-bindings.js (also bitrix-import-free, so it's
+	// unit-testable). Default priority: these combos don't overlap the reserved Tab/Esc/Enter/table/
+	// mention contracts, so they don't need to pre-empt them (contrast heading-enter-command.js).
+	const NoteHotkeys = Extension.create({
+		name: 'noteHotkeys',
+		addKeyboardShortcuts() {
+			return buildHotkeyShortcuts({
+				editorHotkeys: getEditorHotkeys(),
+				descriptor: getHotkeyDescriptor()
+			});
+		}
+	});
+
 	function createEditorExtensions({
 		uploadService = FileUploadService,
 		provider = null,
@@ -69583,7 +70588,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 		const extensions = [...createCoreExtensions({
 			hasCollaborationProvider,
 			documentId
-		}), ...createFormattingExtensions(), ...createMediaExtensions(uploadService), ...createTableExtensions(), createFileHandlerExtension(uploadService), TabIndent, Markdown.configure({
+		}), ...createFormattingExtensions(), ...createMediaExtensions(uploadService), ...createTableExtensions(), createFileHandlerExtension(uploadService), TabIndent, NoteHotkeys, Markdown.configure({
 			marked: sharedMarked,
 			markedOptions: {
 				gfm: true
@@ -69592,7 +70597,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 			getDocumentId: () => Number(documentId) || 0
 		}), NoteMentionNode.configure({
 			onMentionClick: typeof onMentionClick === 'function' ? onMentionClick : null
-		}), NoteMentionResolverExtension];
+		}), NoteMentionResolverExtension,
+		// Read-only version-preview diff mark; inert everywhere else (never applied on the live editor).
+		DiffChangeMark];
 		if (hasCollaborationProvider) {
 			extensions.push(...createCollaborationExtensions({
 				provider,
@@ -69829,6 +70836,816 @@ ${nextLine.slice(indentLevel + 2)}`;
 		});
 	}
 
+	function typeID(type) {
+		let cache = type.schema.cached.changeSetIDs || (type.schema.cached.changeSetIDs = Object.create(null));
+		let id = cache[type.name];
+		if (id == null) cache[type.name] = id = Object.keys(type.schema.nodes).indexOf(type.name) + 1;
+		return id;
+	}
+	// The default token encoder, which encodes node open tokens are
+	// encoded as strings holding the node name, characters as their
+	// character code, and node close tokens as negative numbers.
+	const DefaultEncoder = {
+		encodeCharacter: char => char,
+		encodeNodeStart: node => node.type.name,
+		encodeNodeEnd: node => -typeID(node.type),
+		compareTokens: (a, b) => a === b
+	};
+	// Convert the given range of a fragment to tokens.
+	function tokens(frag, encoder, start, end, target) {
+		for (let i = 0, off = 0; i < frag.childCount; i++) {
+			let child = frag.child(i),
+				endOff = off + child.nodeSize;
+			let from = Math.max(off, start),
+				to = Math.min(endOff, end);
+			if (from < to) {
+				if (child.isText) {
+					for (let j = from; j < to; j++) target.push(encoder.encodeCharacter(child.text.charCodeAt(j - off), child.marks));
+				} else if (child.isLeaf) {
+					target.push(encoder.encodeNodeStart(child));
+				} else {
+					if (from == off) target.push(encoder.encodeNodeStart(child));
+					tokens(child.content, encoder, Math.max(off + 1, from) - off - 1, Math.min(endOff - 1, to) - off - 1, target);
+					if (to == endOff) target.push(encoder.encodeNodeEnd(child));
+				}
+			}
+			off = endOff;
+		}
+		return target;
+	}
+	// The code below will refuse to compute a diff with more than 5000
+	// insertions or deletions, which takes about 300ms to reach on my
+	// machine. This is a safeguard against runaway computations.
+	const MAX_DIFF_SIZE = 5000;
+	// This obscure mess of constants computes the minimum length of an
+	// unchanged range (not at the start/end of the compared content). The
+	// idea is to make it higher in bigger replacements, so that you don't
+	// get a diff soup of coincidentally identical letters when replacing
+	// a paragraph.
+	function minUnchanged(sizeA, sizeB) {
+		return Math.min(15, Math.max(2, Math.floor(Math.max(sizeA, sizeB) / 10)));
+	}
+	function computeDiff(fragA, fragB, range, encoder = DefaultEncoder) {
+		let tokA = tokens(fragA, encoder, range.fromA, range.toA, []);
+		let tokB = tokens(fragB, encoder, range.fromB, range.toB, []);
+		// Scan from both sides to cheaply eliminate work
+		let start = 0,
+			endA = tokA.length,
+			endB = tokB.length;
+		let cmp = encoder.compareTokens;
+		while (start < tokA.length && start < tokB.length && cmp(tokA[start], tokB[start])) start++;
+		if (start == tokA.length && start == tokB.length) return [];
+		while (endA > start && endB > start && cmp(tokA[endA - 1], tokB[endB - 1])) endA--, endB--;
+		// If the result is simple _or_ too big to cheaply compute, return
+		// the remaining region as the diff
+		if (endA == start || endB == start || endA == endB && endA == start + 1) return [range.slice(start, endA, start, endB)];
+		// This is an implementation of Myers' diff algorithm
+		// See https://neil.fraser.name/writing/diff/myers.pdf and
+		// https://blog.jcoglan.com/2017/02/12/the-myers-diff-algorithm-part-1/
+		let lenA = endA - start,
+			lenB = endB - start;
+		let max = Math.min(MAX_DIFF_SIZE, lenA + lenB),
+			off = max + 1;
+		let history = [];
+		let frontier = [];
+		for (let len = off * 2, i = 0; i < len; i++) frontier[i] = -1;
+		for (let size = 0; size <= max; size++) {
+			for (let diag = -size; diag <= size; diag += 2) {
+				let next = frontier[diag + 1 + max],
+					prev = frontier[diag - 1 + max];
+				let x = next < prev ? prev : next + 1,
+					y = x + diag;
+				while (x < lenA && y < lenB && cmp(tokA[start + x], tokB[start + y])) x++, y++;
+				frontier[diag + max] = x;
+				// Found a match
+				if (x >= lenA && y >= lenB) {
+					// Trace back through the history to build up a set of changed ranges.
+					let diff = [],
+						minSpan = minUnchanged(endA - start, endB - start);
+					// Used to add steps to a diff one at a time, back to front, merging
+					// ones that are less than minSpan tokens apart
+					let fromA = -1,
+						toA = -1,
+						fromB = -1,
+						toB = -1;
+					let add = (fA, tA, fB, tB) => {
+						if (fromA > -1 && fromA < tA + minSpan) {
+							fromA = fA;
+							fromB = fB;
+						} else {
+							if (fromA > -1) diff.push(range.slice(fromA, toA, fromB, toB));
+							fromA = fA;
+							toA = tA;
+							fromB = fB;
+							toB = tB;
+						}
+					};
+					for (let i = size - 1; i >= 0; i--) {
+						let next = frontier[diag + 1 + max],
+							prev = frontier[diag - 1 + max];
+						if (next < prev) {
+							// Deletion
+							diag--;
+							x = prev + start;
+							y = x + diag;
+							add(x, x, y, y + 1);
+						} else {
+							// Insertion
+							diag++;
+							x = next + start;
+							y = x + diag;
+							add(x, x + 1, y, y);
+						}
+						frontier = history[i >> 1];
+					}
+					if (fromA > -1) diff.push(range.slice(fromA, toA, fromB, toB));
+					return diff.reverse();
+				}
+			}
+			// Since only either odd or even diagonals are read from each
+			// frontier, we only copy them every other iteration.
+			if (size % 2 == 0) history.push(frontier.slice());
+		}
+		// The loop exited, meaning the maximum amount of work was done.
+		// Just return a change spanning the entire range.
+		return [range.slice(start, endA, start, endB)];
+	}
+
+	/**
+	Stores metadata for a part of a change.
+	*/
+	class Span {
+		/**
+		@internal
+		*/
+		constructor(
+		/**
+		The length of this span.
+		*/
+		length,
+		/**
+		The data associated with this span.
+		*/
+		data) {
+			this.length = length;
+			this.data = data;
+		}
+		/**
+		@internal
+		*/
+		cut(length) {
+			return length == this.length ? this : new Span(length, this.data);
+		}
+		/**
+		@internal
+		*/
+		static slice(spans, from, to) {
+			if (from == to) return Span.none;
+			if (from == 0 && to == Span.len(spans)) return spans;
+			let result = [];
+			for (let i = 0, off = 0; off < to; i++) {
+				let span = spans[i],
+					end = off + span.length;
+				let overlap = Math.min(to, end) - Math.max(from, off);
+				if (overlap > 0) result.push(span.cut(overlap));
+				off = end;
+			}
+			return result;
+		}
+		/**
+		@internal
+		*/
+		static join(a, b, combine) {
+			if (a.length == 0) return b;
+			if (b.length == 0) return a;
+			let combined = combine(a[a.length - 1].data, b[0].data);
+			if (combined == null) return a.concat(b);
+			let result = a.slice(0, a.length - 1);
+			result.push(new Span(a[a.length - 1].length + b[0].length, combined));
+			for (let i = 1; i < b.length; i++) result.push(b[i]);
+			return result;
+		}
+		/**
+		@internal
+		*/
+		static len(spans) {
+			let len = 0;
+			for (let i = 0; i < spans.length; i++) len += spans[i].length;
+			return len;
+		}
+	}
+	/**
+	@internal
+	*/
+	Span.none = [];
+	/**
+	A replaced range with metadata associated with it.
+	*/
+	class Change {
+		/**
+		@internal
+		*/
+		constructor(
+		/**
+		The start of the range deleted/replaced in the old document.
+		*/
+		fromA,
+		/**
+		The end of the range in the old document.
+		*/
+		toA,
+		/**
+		The start of the range inserted in the new document.
+		*/
+		fromB,
+		/**
+		The end of the range in the new document.
+		*/
+		toB,
+		/**
+		Data associated with the deleted content. The length of these
+		spans adds up to `this.toA - this.fromA`.
+		*/
+		deleted,
+		/**
+		Data associated with the inserted content. Length adds up to
+		`this.toB - this.fromB`.
+		*/
+		inserted) {
+			this.fromA = fromA;
+			this.toA = toA;
+			this.fromB = fromB;
+			this.toB = toB;
+			this.deleted = deleted;
+			this.inserted = inserted;
+		}
+		/**
+		@internal
+		*/
+		get lenA() {
+			return this.toA - this.fromA;
+		}
+		/**
+		@internal
+		*/
+		get lenB() {
+			return this.toB - this.fromB;
+		}
+		/**
+		@internal
+		*/
+		slice(startA, endA, startB, endB) {
+			if (startA == 0 && startB == 0 && endA == this.toA - this.fromA && endB == this.toB - this.fromB) return this;
+			return new Change(this.fromA + startA, this.fromA + endA, this.fromB + startB, this.fromB + endB, Span.slice(this.deleted, startA, endA), Span.slice(this.inserted, startB, endB));
+		}
+		/**
+		This merges two changesets (the end document of x should be the
+		start document of y) into a single one spanning the start of x to
+		the end of y.
+		*/
+		static merge(x, y, combine) {
+			if (x.length == 0) return y;
+			if (y.length == 0) return x;
+			let result = [];
+			// Iterate over both sets in parallel, using the middle coordinate
+			// system (B in x, A in y) to synchronize.
+			for (let iX = 0, iY = 0, curX = x[0], curY = y[0];;) {
+				if (!curX && !curY) {
+					return result;
+				} else if (curX && (!curY || curX.toB < curY.fromA)) {
+					// curX entirely in front of curY
+					let off = iY ? y[iY - 1].toB - y[iY - 1].toA : 0;
+					result.push(off == 0 ? curX : new Change(curX.fromA, curX.toA, curX.fromB + off, curX.toB + off, curX.deleted, curX.inserted));
+					curX = iX++ == x.length ? null : x[iX];
+				} else if (curY && (!curX || curY.toA < curX.fromB)) {
+					// curY entirely in front of curX
+					let off = iX ? x[iX - 1].toB - x[iX - 1].toA : 0;
+					result.push(off == 0 ? curY : new Change(curY.fromA - off, curY.toA - off, curY.fromB, curY.toB, curY.deleted, curY.inserted));
+					curY = iY++ == y.length ? null : y[iY];
+				} else {
+					// Touch, need to merge
+					// The rules for merging ranges are that deletions from the
+					// old set and insertions from the new are kept. Areas of the
+					// middle document covered by a but not by b are insertions
+					// from a that need to be added, and areas covered by b but
+					// not a are deletions from b that need to be added.
+					let pos = Math.min(curX.fromB, curY.fromA);
+					let fromA = Math.min(curX.fromA, curY.fromA - (iX ? x[iX - 1].toB - x[iX - 1].toA : 0)),
+						toA = fromA;
+					let fromB = Math.min(curY.fromB, curX.fromB + (iY ? y[iY - 1].toB - y[iY - 1].toA : 0)),
+						toB = fromB;
+					let deleted = Span.none,
+						inserted = Span.none;
+					// Used to prevent appending ins/del range for the same Change twice
+					let enteredX = false,
+						enteredY = false;
+					// Need to have an inner loop since any number of further
+					// ranges might be touching this group
+					for (;;) {
+						let nextX = !curX ? 2e8 : pos >= curX.fromB ? curX.toB : curX.fromB;
+						let nextY = !curY ? 2e8 : pos >= curY.fromA ? curY.toA : curY.fromA;
+						let next = Math.min(nextX, nextY);
+						let inX = curX && pos >= curX.fromB,
+							inY = curY && pos >= curY.fromA;
+						if (!inX && !inY) break;
+						if (inX && pos == curX.fromB && !enteredX) {
+							deleted = Span.join(deleted, curX.deleted, combine);
+							toA += curX.lenA;
+							enteredX = true;
+						}
+						if (inX && !inY) {
+							inserted = Span.join(inserted, Span.slice(curX.inserted, pos - curX.fromB, next - curX.fromB), combine);
+							toB += next - pos;
+						}
+						if (inY && pos == curY.fromA && !enteredY) {
+							inserted = Span.join(inserted, curY.inserted, combine);
+							toB += curY.lenB;
+							enteredY = true;
+						}
+						if (inY && !inX) {
+							deleted = Span.join(deleted, Span.slice(curY.deleted, pos - curY.fromA, next - curY.fromA), combine);
+							toA += next - pos;
+						}
+						if (inX && next == curX.toB) {
+							curX = iX++ == x.length ? null : x[iX];
+							enteredX = false;
+						}
+						if (inY && next == curY.toA) {
+							curY = iY++ == y.length ? null : y[iY];
+							enteredY = false;
+						}
+						pos = next;
+					}
+					if (fromA < toA || fromB < toB) result.push(new Change(fromA, toA, fromB, toB, deleted, inserted));
+				}
+			}
+		}
+	}
+	let letter;
+	// If the runtime support unicode properties in regexps, that's a good
+	// source of info on whether something is a letter.
+	try {
+		letter = new RegExp("[\\p{Alphabetic}_]", "u");
+	} catch (_) {}
+	// Otherwise, we see if the character changes when upper/lowercased,
+	// or if it is part of these common single-case scripts.
+	const nonASCIISingleCaseWordChar = /[\u00df\u0587\u0590-\u05f4\u0600-\u06ff\u3040-\u309f\u30a0-\u30ff\u3400-\u4db5\u4e00-\u9fcc\uac00-\ud7af]/;
+	function isLetter(code) {
+		if (code < 128) return code >= 48 && code <= 57 || code >= 65 && code <= 90 || code >= 79 && code <= 122;
+		let ch = String.fromCharCode(code);
+		if (letter) return letter.test(ch);
+		return ch.toUpperCase() != ch.toLowerCase() || nonASCIISingleCaseWordChar.test(ch);
+	}
+	// Convert a range of document into a string, so that we can easily
+	// access characters at a given position. Treat non-text tokens as
+	// spaces so that they aren't considered part of a word.
+	function getText(frag, start, end) {
+		let out = "";
+		function convert(frag, start, end) {
+			for (let i = 0, off = 0; i < frag.childCount; i++) {
+				let child = frag.child(i),
+					endOff = off + child.nodeSize;
+				let from = Math.max(off, start),
+					to = Math.min(endOff, end);
+				if (from < to) {
+					if (child.isText) {
+						out += child.text.slice(Math.max(0, start - off), Math.min(child.text.length, end - off));
+					} else if (child.isLeaf) {
+						out += " ";
+					} else {
+						if (from == off) out += " ";
+						convert(child.content, Math.max(0, from - off - 1), Math.min(child.content.size, end - off));
+						if (to == endOff) out += " ";
+					}
+				}
+				off = endOff;
+			}
+		}
+		convert(frag, start, end);
+		return out;
+	}
+	// The distance changes have to be apart for us to not consider them
+	// candidates for merging.
+	const MAX_SIMPLIFY_DISTANCE = 30;
+	/**
+	Simplifies a set of changes for presentation. This makes the
+	assumption that having both insertions and deletions within a word
+	is confusing, and, when such changes occur without a word boundary
+	between them, they should be expanded to cover the entire set of
+	words (in the new document) they touch. An exception is made for
+	single-character replacements.
+	*/
+	function simplifyChanges(changes, doc) {
+		let result = [];
+		for (let i = 0; i < changes.length; i++) {
+			let end = changes[i].toB,
+				start = i;
+			while (i < changes.length - 1 && changes[i + 1].fromB <= end + MAX_SIMPLIFY_DISTANCE) end = changes[++i].toB;
+			simplifyAdjacentChanges(changes, start, i + 1, doc, result);
+		}
+		return result;
+	}
+	function simplifyAdjacentChanges(changes, from, to, doc, target) {
+		let start = Math.max(0, changes[from].fromB - MAX_SIMPLIFY_DISTANCE);
+		let end = Math.min(doc.content.size, changes[to - 1].toB + MAX_SIMPLIFY_DISTANCE);
+		let text = getText(doc.content, start, end);
+		for (let i = from; i < to; i++) {
+			let startI = i,
+				last = changes[i],
+				deleted = last.lenA,
+				inserted = last.lenB;
+			while (i < to - 1) {
+				let next = changes[i + 1],
+					boundary = false;
+				let prevLetter = last.toB == end ? false : isLetter(text.charCodeAt(last.toB - 1 - start));
+				for (let pos = last.toB; !boundary && pos < next.fromB; pos++) {
+					let nextLetter = pos == end ? false : isLetter(text.charCodeAt(pos - start));
+					if ((!prevLetter || !nextLetter) && pos != changes[startI].fromB) boundary = true;
+					prevLetter = nextLetter;
+				}
+				if (boundary) break;
+				deleted += next.lenA;
+				inserted += next.lenB;
+				last = next;
+				i++;
+			}
+			if (inserted > 0 && deleted > 0 && !(inserted == 1 && deleted == 1)) {
+				let from = changes[startI].fromB,
+					to = changes[i].toB;
+				if (from < end && isLetter(text.charCodeAt(from - start))) while (from > start && isLetter(text.charCodeAt(from - 1 - start))) from--;
+				if (to > start && isLetter(text.charCodeAt(to - 1 - start))) while (to < end && isLetter(text.charCodeAt(to - start))) to++;
+				let joined = fillChange(changes.slice(startI, i + 1), from, to);
+				let last = target.length ? target[target.length - 1] : null;
+				if (last && last.toA == joined.fromA) target[target.length - 1] = new Change(last.fromA, joined.toA, last.fromB, joined.toB, last.deleted.concat(joined.deleted), last.inserted.concat(joined.inserted));else target.push(joined);
+			} else {
+				for (let j = startI; j <= i; j++) target.push(changes[j]);
+			}
+		}
+		return changes;
+	}
+	function combine(a, b) {
+		return a === b ? a : null;
+	}
+	function fillChange(changes, fromB, toB) {
+		let fromA = changes[0].fromA - (changes[0].fromB - fromB);
+		let last = changes[changes.length - 1];
+		let toA = last.toA + (toB - last.toB);
+		let deleted = Span.none,
+			inserted = Span.none;
+		let delData = (changes[0].deleted.length ? changes[0].deleted : changes[0].inserted)[0].data;
+		let insData = (changes[0].inserted.length ? changes[0].inserted : changes[0].deleted)[0].data;
+		for (let posA = fromA, posB = fromB, i = 0;; i++) {
+			let next = i == changes.length ? null : changes[i];
+			let endA = next ? next.fromA : toA,
+				endB = next ? next.fromB : toB;
+			if (endA > posA) deleted = Span.join(deleted, [new Span(endA - posA, delData)], combine);
+			if (endB > posB) inserted = Span.join(inserted, [new Span(endB - posB, insData)], combine);
+			if (!next) break;
+			deleted = Span.join(deleted, next.deleted, combine);
+			inserted = Span.join(inserted, next.inserted, combine);
+			if (deleted.length) delData = deleted[deleted.length - 1].data;
+			if (inserted.length) insData = inserted[inserted.length - 1].data;
+			posA = next.toA;
+			posB = next.toB;
+		}
+		return new Change(fromA, toA, fromB, toB, deleted, inserted);
+	}
+
+	/**
+	A change set tracks the changes to a document from a given point
+	in the past. It condenses a number of step maps down to a flat
+	sequence of replacements, and simplifies replacments that
+	partially undo themselves by comparing their content.
+	*/
+	class ChangeSet {
+		/**
+		@internal
+		*/
+		constructor(
+		/**
+		@internal
+		*/
+		config,
+		/**
+		Replaced regions.
+		*/
+		changes) {
+			this.config = config;
+			this.changes = changes;
+		}
+		/**
+		Computes a new changeset by adding the given step maps and
+		metadata (either as an array, per-map, or as a single value to be
+		associated with all maps) to the current set. Will not mutate the
+		old set.
+		
+		Note that due to simplification that happens after each add,
+		incrementally adding steps might create a different final set
+		than adding all those changes at once, since different document
+		tokens might be matched during simplification depending on the
+		boundaries of the current changed ranges.
+		*/
+		addSteps(newDoc, maps, data) {
+			// This works by inspecting the position maps for the changes,
+			// which indicate what parts of the document were replaced by new
+			// content, and the size of that new content. It uses these to
+			// build up Change objects.
+			//
+			// These change objects are put in sets and merged together using
+			// Change.merge, giving us the changes created by the new steps.
+			// Those changes can then be merged with the existing set of
+			// changes.
+			//
+			// For each change that was touched by the new steps, we recompute
+			// a diff to try to minimize the change by dropping matching
+			// pieces of the old and new document from the change.
+			let stepChanges = [];
+			// Add spans for new steps.
+			for (let i = 0; i < maps.length; i++) {
+				let d = Array.isArray(data) ? data[i] : data;
+				let off = 0;
+				maps[i].forEach((fromA, toA, fromB, toB) => {
+					stepChanges.push(new Change(fromA + off, toA + off, fromB, toB, fromA == toA ? Span.none : [new Span(toA - fromA, d)], fromB == toB ? Span.none : [new Span(toB - fromB, d)]));
+					off = toB - fromB - (toA - fromA);
+				});
+			}
+			if (stepChanges.length == 0) return this;
+			let newChanges = mergeAll(stepChanges, this.config.combine);
+			let changes = Change.merge(this.changes, newChanges, this.config.combine);
+			let updated = changes;
+			// Minimize changes when possible
+			for (let i = 0; i < updated.length; i++) {
+				let change = updated[i];
+				if (change.fromA == change.toA || change.fromB == change.toB ||
+				// Only look at changes that touch newly added changed ranges
+				!newChanges.some(r => r.toB > change.fromB && r.fromB < change.toB)) continue;
+				let diff = computeDiff(this.config.doc.content, newDoc.content, change, this.config.encoder);
+				// Fast path: If they are completely different, don't do anything
+				if (diff.length == 1 && diff[0].fromB == 0 && diff[0].toB == change.toB - change.fromB) continue;
+				if (updated == changes) updated = changes.slice();
+				if (diff.length == 1) {
+					updated[i] = diff[0];
+				} else {
+					updated.splice(i, 1, ...diff);
+					i += diff.length - 1;
+				}
+			}
+			return new ChangeSet(this.config, updated);
+		}
+		/**
+		The starting document of the change set.
+		*/
+		get startDoc() {
+			return this.config.doc;
+		}
+		/**
+		Map the span's data values in the given set through a function
+		and construct a new set with the resulting data.
+		*/
+		map(f) {
+			let mapSpan = span => {
+				let newData = f(span);
+				return newData === span.data ? span : new Span(span.length, newData);
+			};
+			return new ChangeSet(this.config, this.changes.map(ch => {
+				return new Change(ch.fromA, ch.toA, ch.fromB, ch.toB, ch.deleted.map(mapSpan), ch.inserted.map(mapSpan));
+			}));
+		}
+		/**
+		Compare two changesets and return the range in which they are
+		changed, if any. If the document changed between the maps, pass
+		the maps for the steps that changed it as second argument, and
+		make sure the method is called on the old set and passed the new
+		set. The returned positions will be in new document coordinates.
+		*/
+		changedRange(b, maps) {
+			if (b == this) return null;
+			let touched = maps && touchedRange(maps);
+			let moved = touched ? touched.toB - touched.fromB - (touched.toA - touched.fromA) : 0;
+			function map(p) {
+				return !touched || p <= touched.fromA ? p : p + moved;
+			}
+			let from = touched ? touched.fromB : 2e8,
+				to = touched ? touched.toB : -2e8;
+			function add(start, end = start) {
+				from = Math.min(start, from);
+				to = Math.max(end, to);
+			}
+			let rA = this.changes,
+				rB = b.changes;
+			for (let iA = 0, iB = 0; iA < rA.length && iB < rB.length;) {
+				let rangeA = rA[iA],
+					rangeB = rB[iB];
+				if (rangeA && rangeB && sameRanges(rangeA, rangeB, map)) {
+					iA++;
+					iB++;
+				} else if (rangeB && (!rangeA || map(rangeA.fromB) >= rangeB.fromB)) {
+					add(rangeB.fromB, rangeB.toB);
+					iB++;
+				} else {
+					add(map(rangeA.fromB), map(rangeA.toB));
+					iA++;
+				}
+			}
+			return from <= to ? {
+				from,
+				to
+			} : null;
+		}
+		/**
+		Create a changeset with the given base object and configuration.
+		
+		The `combine` function is used to compare and combine metadata—it
+		should return null when metadata isn't compatible, and a combined
+		version for a merged range when it is.
+		
+		When given, a token encoder determines how document tokens are
+		serialized and compared when diffing the content produced by
+		changes. The default is to just compare nodes by name and text
+		by character, ignoring marks and attributes.
+		*/
+		static create(doc, combine = (a, b) => a === b ? a : null, tokenEncoder = DefaultEncoder) {
+			return new ChangeSet({
+				combine,
+				doc,
+				encoder: tokenEncoder
+			}, []);
+		}
+	}
+	/**
+	Exported for testing @internal
+	*/
+	ChangeSet.computeDiff = computeDiff;
+	// Divide-and-conquer approach to merging a series of ranges.
+	function mergeAll(ranges, combine, start = 0, end = ranges.length) {
+		if (end == start + 1) return [ranges[start]];
+		let mid = start + end >> 1;
+		return Change.merge(mergeAll(ranges, combine, start, mid), mergeAll(ranges, combine, mid, end), combine);
+	}
+	function endRange(maps) {
+		let from = 2e8,
+			to = -2e8;
+		for (let i = 0; i < maps.length; i++) {
+			let map = maps[i];
+			if (from != 2e8) {
+				from = map.map(from, -1);
+				to = map.map(to, 1);
+			}
+			map.forEach((_s, _e, start, end) => {
+				from = Math.min(from, start);
+				to = Math.max(to, end);
+			});
+		}
+		return from == 2e8 ? null : {
+			from,
+			to
+		};
+	}
+	function touchedRange(maps) {
+		let b = endRange(maps);
+		if (!b) return null;
+		let a = endRange(maps.map(m => m.invert()).reverse());
+		return {
+			fromA: a.from,
+			toA: a.to,
+			fromB: b.from,
+			toB: b.to
+		};
+	}
+	function sameRanges(a, b, map) {
+		return map(a.fromB) == b.fromB && map(a.toB) == b.toB && sameSpans(a.deleted, b.deleted) && sameSpans(a.inserted, b.inserted);
+	}
+	function sameSpans(a, b) {
+		if (a.length != b.length) return false;
+		for (let i = 0; i < a.length; i++) if (a[i].length != b[i].length || a[i].data !== b[i].data) return false;
+		return true;
+	}
+
+	// [version-diff] Unified inline diff of "version vs previous version" (N vs N-1), Google-Docs style.
+	// The diff is baked straight INTO the document model: we build ONE merged document (version N with the
+	// removed N-1 slices spliced back in) and tag every changed span — text via the `diffChange` mark,
+	// attachment/mention atoms via their `diffState` attribute. Because the tags are part of the model
+	// (not a positional decoration overlay), they ride along through every later transaction — most
+	// importantly the async attachment/mention resolve (setNodeMarkup) that used to wipe decorations —
+	// with zero recompute. The merged doc is built once per version; toggling the highlight is then a pure
+	// CSS class flip on the preview wrapper (no transaction, no content reload, no re-resolve).
+
+	// Plans the N-vs-N-1 diff. Returns the removed base slices to splice into version N (each with the
+	// version-N position it sits at) and the version-N ranges that were added. On any failure returns an
+	// empty plan — the preview must never break because the diff failed.
+	function planVersionDiff(baseDoc, versionDoc) {
+		try {
+			const transform = new Transform(baseDoc);
+			transform.replace(0, baseDoc.content.size, new Slice(versionDoc.content, 0, 0));
+			const changes = simplifyChanges(ChangeSet.create(baseDoc).addSteps(transform.doc, transform.mapping.maps, null).changes, transform.doc);
+			const inserts = [];
+			const addedVersionRanges = [];
+			changes.forEach(change => {
+				if (change.toA > change.fromA) {
+					inserts.push({
+						pos: change.fromB,
+						slice: baseDoc.slice(change.fromA, change.toA)
+					});
+				}
+				if (change.toB > change.fromB) {
+					addedVersionRanges.push({
+						from: change.fromB,
+						to: change.toB
+					});
+				}
+			});
+			return {
+				inserts,
+				addedVersionRanges
+			};
+		} catch {
+			return {
+				inserts: [],
+				addedVersionRanges: []
+			};
+		}
+	}
+
+	// Tags every changed span in one range: text runs get the `diffChange` mark, atoms that carry a
+	// `diffState` attr (attachments, mentions) get the attr set. Positions are collected first, then
+	// applied — marks and setNodeMarkup preserve node sizes, so pre-collected positions stay valid.
+	function tagRange(transform, markType, from, to, state) {
+		const textRuns = [];
+		const atoms = [];
+		transform.doc.nodesBetween(from, to, (node, pos) => {
+			if (node.isText) {
+				const start = Math.max(from, pos);
+				const end = Math.min(to, pos + node.nodeSize);
+				if (end > start) {
+					textRuns.push([start, end]);
+				}
+			} else if (node.attrs && Object.prototype.hasOwnProperty.call(node.attrs, 'diffState')) {
+				atoms.push(pos);
+			}
+		});
+		if (markType) {
+			textRuns.forEach(([start, end]) => transform.addMark(start, end, markType.create({
+				state
+			})));
+		}
+		atoms.forEach(pos => {
+			const node = transform.doc.nodeAt(pos);
+			if (node) {
+				transform.setNodeMarkup(pos, undefined, {
+					...node.attrs,
+					diffState: state
+				});
+			}
+		});
+	}
+
+	// Builds the merged diff document (version N + spliced-in removed N-1 slices, everything tagged) and
+	// returns it as JSON for editor.commands.setContent(). On any failure returns the plain version-N doc
+	// JSON — the preview must always render, even without the diff.
+	function buildVersionDiffDoc(schema, versionDocJson, baseDocJson) {
+		const versionDoc = schema.nodeFromJSON(versionDocJson);
+		try {
+			const baseDoc = schema.nodeFromJSON(baseDocJson);
+			const plan = planVersionDiff(baseDoc, versionDoc);
+			const markType = schema.marks.diffChange || null;
+			const transform = new Transform(versionDoc);
+
+			// Splice removed slices highest-position-first so lower positions stay valid without remapping.
+			// Record each one with the step index after which it was inserted, to map it forward afterwards.
+			const removedRaw = [];
+			plan.inserts.slice().sort((left, right) => right.pos - left.pos).forEach(insert => {
+				try {
+					transform.replace(insert.pos, insert.pos, insert.slice);
+					removedRaw.push({
+						from: insert.pos,
+						to: insert.pos + insert.slice.size,
+						afterStep: transform.steps.length
+					});
+				} catch {
+					// A slice that will not fit this boundary is skipped rather than breaking the diff.
+				}
+			});
+
+			// Map every recorded range to its final coordinates in the now-spliced merged doc.
+			const removedRanges = removedRaw.map(raw => {
+				const mapping = transform.mapping.slice(raw.afterStep);
+				return {
+					from: mapping.map(raw.from, 1),
+					to: mapping.map(raw.to, -1)
+				};
+			}).filter(range => range.to > range.from);
+			const addedRanges = plan.addedVersionRanges.map(range => ({
+				from: transform.mapping.map(range.from, 1),
+				to: transform.mapping.map(range.to, -1)
+			})).filter(range => range.to > range.from);
+			addedRanges.forEach(range => tagRange(transform, markType, range.from, range.to, 'added'));
+			removedRanges.forEach(range => tagRange(transform, markType, range.from, range.to, 'removed'));
+			return transform.doc.toJSON();
+		} catch {
+			return versionDoc.toJSON();
+		}
+	}
+
 	// `/note` prefix is optional: the SPA is mounted on base `/note/`, so `/document/{id}/` and
 	// `/note/document/{id}/` denote the same internal document link (user-typed short form must not reload).
 	const DOCUMENT_PATH_PATTERN = /^(?:\/note)?\/document\/(\d+)\/?$/;
@@ -69928,9 +71745,14 @@ ${nextLine.slice(indentLevel + 2)}`;
 	function createUploadToken() {
 		return `upload-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 	}
+
+	// `select` puts a NodeSelection on the just-inserted (atom) node — used by the attachments hotkey
+	// so the tile lands focused: click it to browse-and-upload, or move the caret away to keep typing.
+	// The toolbar `+` buttons pass it falsy and keep the caret after the node, as before.
 	function insertUploadAssetNode(editor, assetKind, {
 		documentId,
-		collectionId
+		collectionId,
+		select = false
 	} = {}) {
 		if (!editor) {
 			return;
@@ -69944,7 +71766,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 			from,
 			to
 		} : editor.state.doc.content.size;
-		editor.chain().focus().insertContentAt(range, {
+		const insertAnchor = hasSelection ? from : editor.state.doc.content.size;
+		const uploadToken = createUploadToken();
+		const chain = editor.chain().focus().insertContentAt(range, {
 			type: 'uploadAsset',
 			attrs: {
 				assetKind,
@@ -69952,9 +71776,54 @@ ${nextLine.slice(indentLevel + 2)}`;
 				collectionId: normalizedCollectionId,
 				status: 'pending',
 				errorMessage: '',
-				uploadToken: createUploadToken()
+				uploadToken
 			}
-		}).run();
+		});
+		if (select) {
+			// Put a NodeSelection on the tile just inserted (attachments hotkey: click to browse, arrow
+			// away to skip). Locate it by its unique uploadToken rather than the pre-insert caret position —
+			// insertContentAt splits/maps around the caret, so the node rarely lands exactly at `from`.
+			chain.command(({
+				tr,
+				dispatch
+			}) => {
+				if (!dispatch) {
+					return true;
+				}
+				const isInsertedTile = node => {
+					return node.type.name === 'uploadAsset' && node.attrs.uploadToken === uploadToken;
+				};
+
+				// Scan around the mapped insertion anchor rather than the whole document: the tile lands next
+				// to where the caret was. The token check keeps the scan self-verifying, and a miss (filtered
+				// or relocated insert) falls back to the full walk, so correctness never depends on the window.
+				let nodePos = null;
+				const anchor = tr.mapping.map(insertAnchor, -1);
+				tr.doc.nodesBetween(Math.max(0, anchor - 1), Math.min(tr.doc.content.size, anchor + 2), (node, pos) => {
+					if (nodePos === null && isInsertedTile(node)) {
+						nodePos = pos;
+					}
+					return nodePos === null;
+				});
+				if (nodePos === null) {
+					tr.doc.descendants((node, pos) => {
+						if (nodePos === null && isInsertedTile(node)) {
+							nodePos = pos;
+						}
+						return nodePos === null;
+					});
+				}
+				if (nodePos !== null) {
+					try {
+						tr.setSelection(NodeSelection.create(tr.doc, nodePos));
+					} catch {
+						// Node isn't selectable (e.g. filtered on insert) — leave the caret as inserted.
+					}
+				}
+				return true;
+			});
+		}
+		chain.run();
 	}
 	function createScopedUploadService(uploadAdapter, collectionId, documentId) {
 		const scopedCollectionId = normalizeCollectionId(collectionId);
@@ -69995,14 +71864,44 @@ ${nextLine.slice(indentLevel + 2)}`;
 		components: {
 			EditorToolbarComponent,
 			TableContextMenuComponent,
-			LinkFloatingPopupComponent
+			LinkFloatingPopupComponent,
+			ActivityLineComponent: note_ui_documentHistory.ActivityLineComponent,
+			Loader: note_ui_loader.Loader
+			// [#11 rework] NoteDocumentEditor (self) is registered right after this object literal —
+			// see the self-registration statement at the end of the file and the `contentOnly` prop doc.
 		},
 		props: {
+			// [#11 rework] True only for the nested read-only instance this component mounts for
+			// itself while previewing a version (see `isPreviewMode`/`setPreview` below): suppresses
+			// the title block and the activity line, which the OUTER instance already renders (the
+			// preview only replaces the document body, not the whole page chrome).
+			contentOnly: {
+				type: Boolean,
+				default: false
+			},
+			// [version-diff] Preview-only props (set on the nested content-only instance): when
+			// `diffHighlight` is on and `diffBaseMarkdown` holds the live document's markdown, the
+			// preview overlays a diff of the rendered version against that base (see applyVersionDiff).
+			diffHighlight: {
+				type: Boolean,
+				default: false
+			},
+			diffBaseMarkdown: {
+				type: String,
+				default: null
+			},
 			editable: {
 				type: Boolean,
 				default: true
 			},
 			showToolbar: {
+				type: Boolean,
+				default: true
+			},
+			// Off for embedded surfaces that are not a document page (the collection description):
+			// the activity line's chip/views/bell belong to a document the user navigated to, and
+			// skipping the component also skips its own views/subscription requests.
+			showActivityLine: {
 				type: Boolean,
 				default: true
 			},
@@ -70049,9 +71948,49 @@ ${nextLine.slice(indentLevel + 2)}`;
 			onMentionClick: {
 				type: Function,
 				default: null
+			},
+			// [P1.T5 relocation, #2] Activity line hub (chip / eye / bell), rendered right under the
+			// <h1> title — that DOM lives in this component, not in note-document-page.js.
+			// ActivityLineComponent now lives in the note.ui.document-history extension and owns its
+			// own lang (see historyMessages below). `lastChange` is `{ authors, time } | null`,
+			// normalized upstream in note.app's route-document-resolver.js and threaded through
+			// create-document-state.js/EditorMount (the bell is self-contained since P6.T4 — no
+			// `subscribed` prop needed).
+			lastChange: {
+				type: Object,
+				default: null
+			},
+			// [P8.T5] ISO creation timestamp — passed through to ActivityLineComponent for the chip's
+			// "Created <date>" fallback when there is no last-change info.
+			createdAt: {
+				type: String,
+				default: null
+			},
+			// [P8.T2/T3] Bootstrap UI flags. historyEnabled gates the chip's history-open affordance;
+			// notificationsEnabled gates the subscription bell. Both default off (hidden).
+			historyEnabled: {
+				type: Boolean,
+				default: false
+			},
+			notificationsEnabled: {
+				type: Boolean,
+				default: false
+			},
+			// [#6] Initial "who viewed" snapshot bundled with the document bootstrap payload —
+			// passed straight through to ActivityLineComponent/ViewsWidgetComponent, which uses it
+			// as a base and skips its own getViews call when present (see note.editor's type.js).
+			initialViews: {
+				type: Object,
+				default: null
+			},
+			// Bell state bundled with the document bootstrap — passed through to ActivityLineComponent/
+			// SubscriptionBellComponent so the bell skips its own getState call on mount.
+			initialSubscription: {
+				type: Object,
+				default: null
 			}
 		},
-		emits: ['ready', 'update:modelValue', 'update:content', 'rename-title', 'open-internal-link'],
+		emits: ['ready', 'update:modelValue', 'update:content', 'rename-title', 'open-internal-link', 'open-history'],
 		data() {
 			return {
 				editor: null,
@@ -70066,16 +72005,40 @@ ${nextLine.slice(indentLevel + 2)}`;
 				isTitleEditing: false,
 				titleBeforeEdit: '',
 				editableLocal: this.editable,
-				showToolbarLocal: this.showToolbar
+				showToolbarLocal: this.showToolbar,
+				// Toolbar enter/leave animation state. `toolbarInDom` keeps the node mounted
+				// through the leave transition; `toolbarShown` toggles the `.is-visible` class
+				// the CSS transition animates. Driven by a rAF (not Vue <Transition>, which
+				// force-reflows on every toggle).
+				toolbarInDom: this.showToolbar,
+				toolbarShown: this.showToolbar,
+				// [#11/#12 rework] Version-preview state — driven imperatively by EditorMount's
+				// setPreview()/clearPreview() (see create-document-feature.js's showVersionPreview/
+				// hideVersionPreview), not by props: this instance is mounted once via
+				// BitrixVue.createApp and its props don't re-flow reactively from outside afterwards
+				// (the same reason `title` is pushed via `updateTitle()` instead of a prop watcher).
+				previewActive: false,
+				previewLoading: false,
+				previewMarkdown: null,
+				previewMeta: null,
+				previewError: false,
+				// [version-diff] Diff state pushed down to the nested preview instance as reactive props
+				// (unlike the imperative preview-body state above, this crosses an ordinary Vue child
+				// boundary, so a plain data->prop binding is enough).
+				previewDiffHighlight: false,
+				previewDiffBaseMarkdown: null
 			};
 		},
 		computed: {
+			isPreviewMode() {
+				return this.previewActive;
+			},
 			displayTitle() {
 				if (this.internalTitle) {
 					return this.internalTitle;
 				}
 				const id = Number(this.documentId);
-				return id > 0 ? `Документ #${id}` : '';
+				return id > 0 ? `${main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_TITLE')} #${id}` : '';
 			},
 			headingLevel() {
 				const current = this.editor;
@@ -70100,6 +72063,11 @@ ${nextLine.slice(indentLevel + 2)}`;
 			},
 			effectiveEditable() {
 				return Boolean(this.editableLocal) && !this.isReadOnly;
+			},
+			// Static per-request lang strings for the history hub (note.ui.document-history owns
+			// its own lang now — see that extension's src/messages.js).
+			historyMessages() {
+				return note_ui_documentHistory.createHistoryMessages();
 			}
 		},
 		watch: {
@@ -70108,6 +72076,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 			},
 			showToolbar(nextShowToolbar) {
 				this.showToolbarLocal = Boolean(nextShowToolbar);
+			},
+			showToolbarLocal(nextShow) {
+				this.animateToolbar(Boolean(nextShow));
 			},
 			editableLocal() {
 				this.applyEditableState();
@@ -70126,7 +72097,20 @@ ${nextLine.slice(indentLevel + 2)}`;
 					return;
 				}
 				this.internalTitle = nextValue;
+			},
+			// [version-diff] The highlight toggle is NOT watched here: the diff is baked into the doc once
+			// per version, and showing/hiding it is a pure CSS class flip on the preview wrapper (driven by
+			// the parent's previewDiffHighlight) — no content reload, no re-resolve. Only a change of the
+			// base document (i.e. a version switch) rebuilds the merged doc. The version body itself is
+			// handled by the content watcher → syncIncomingContent → renderPreviewDoc.
+			diffBaseMarkdown() {
+				this.renderPreviewDoc();
 			}
+		},
+		created() {
+			// Non-reactive handles for the toolbar enter/leave animation.
+			this.toolbarEnterRaf = 0;
+			this.toolbarLeaveTimer = 0;
 		},
 		mounted() {
 			this.createEditor();
@@ -70138,7 +72122,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.toolbarTracker.start();
 		},
 		beforeUnmount() {
+			this.clearToolbarAnim();
 			this.toolbarTracker?.stop();
+			this.editor?.off?.('note:hotkey', this.handleEditorHotkeyIntent);
 			this.editor?.destroy();
 			this.editor = null;
 		},
@@ -70175,6 +72161,85 @@ ${nextLine.slice(indentLevel + 2)}`;
 			updateTitle(newTitle) {
 				this.internalTitle = newTitle;
 			},
+			handleOpenHistory() {
+				this.$emit('open-history');
+			},
+			// Reuses the mention-chip navigation contract (open-link.js): native user card in the
+			// mobile app, a new tab on desktop. Handed down to the activity line's avatar stack.
+			openUserProfile(userId) {
+				const id = Number(userId);
+				if (!Number.isInteger(id) || id <= 0) {
+					return;
+				}
+				openLinkNative(`/company/personal/user/${id}/`);
+			},
+			// [#11/NEW-A rework] Called imperatively by EditorMount (see create-document-feature.js's
+			// showVersionPreview) — merges partial state so the caller can call it once with
+			// `{ loading: true, meta }` to show the loader immediately, then again with just
+			// `{ loading: false, markdown }` once the version body has loaded, without re-sending
+			// `meta`. Never touches `this.editor` (the live, collaboration-bound instance) — the
+			// preview body renders in a separate nested instance of this same component instead
+			// (see `contentOnly` prop and the template's `isPreviewMode` branch).
+			setPreview({
+				loading = false,
+				markdown = null,
+				meta = null,
+				error = false,
+				highlight = null,
+				baseMarkdown = null
+			} = {}) {
+				this.previewActive = true;
+				this.previewLoading = loading;
+				this.previewError = error;
+				if (markdown !== null) {
+					this.previewMarkdown = markdown;
+				}
+				if (meta !== null) {
+					this.previewMeta = meta;
+				}
+
+				// [version-diff] Merge-updatable like the fields above: a highlight toggle re-calls
+				// setPreview with only `highlight`/`baseMarkdown`, leaving the loaded body untouched.
+				if (highlight !== null) {
+					this.previewDiffHighlight = Boolean(highlight);
+				}
+				if (baseMarkdown !== null) {
+					this.previewDiffBaseMarkdown = baseMarkdown;
+				}
+			},
+			clearPreview() {
+				this.previewActive = false;
+				this.previewLoading = false;
+				this.previewMarkdown = null;
+				this.previewMeta = null;
+				this.previewError = false;
+				this.previewDiffHighlight = false;
+				this.previewDiffBaseMarkdown = null;
+			},
+			// [version-diff] Renders the preview body for the content-only instance, baking the diff into
+			// the document ONCE per version. When a base (previous) version is present it builds the merged
+			// doc (version N + spliced-in removed N-1 slices, every change tagged by the diffChange mark /
+			// diffState attr); otherwise it renders the plain version. Called on create and on a version
+			// switch (content / base change) — NOT on the highlight toggle, which is a pure CSS flip. A
+			// signature guard skips redundant rebuilds so the two watchers firing on one switch cost one
+			// setContent. setContent(doc, false) emits no update and there is no provider — fully inert.
+			renderPreviewDoc() {
+				const editor = this.editor;
+				if (!editor || !this.contentOnly) {
+					return;
+				}
+				const markdown = main_core.Type.isString(this.content) ? this.content : '';
+				const hasBase = main_core.Type.isString(this.diffBaseMarkdown);
+				const signature = `${markdown}\0${hasBase ? `1:${this.diffBaseMarkdown}` : `0`}`;
+				if (signature === this.previewDocSignature) {
+					return;
+				}
+				this.previewDocSignature = signature;
+				const versionDocJson = safeParseMarkdown(editor, markdown).doc;
+				const doc = hasBase ? buildVersionDiffDoc(editor.schema, versionDocJson, safeParseMarkdown(editor, this.diffBaseMarkdown).doc) : versionDocJson;
+				editor.commands.setContent(doc, false);
+				this.editorTick += 1;
+			},
 			setEditable(value) {
 				this.editableLocal = Boolean(value);
 			},
@@ -70194,6 +72259,41 @@ ${nextLine.slice(indentLevel + 2)}`;
 			},
 			setShowToolbar(value) {
 				this.showToolbarLocal = Boolean(value);
+			},
+			animateToolbar(show) {
+				this.clearToolbarAnim();
+				if (show) {
+					// Mount at the "from" state (no .is-visible), let the browser paint it, then
+					// flip to visible so the transition has a committed start value. Double rAF
+					// (paint the from-state on frame 1, animate on frame 2) does what Vue's
+					// forceReflow() does, but without the synchronous document.body.offsetHeight
+					// read that was causing the jank.
+					this.toolbarInDom = true;
+					this.$nextTick(() => {
+						this.toolbarEnterRaf = requestAnimationFrame(() => {
+							this.toolbarEnterRaf = requestAnimationFrame(() => {
+								this.toolbarShown = true;
+							});
+						});
+					});
+				} else {
+					// Play the leave transition, then unmount once it has finished (see
+					// --note-editor-toolbar-anim duration mirrored in editor.css).
+					this.toolbarShown = false;
+					this.toolbarLeaveTimer = setTimeout(() => {
+						this.toolbarInDom = false;
+					}, 200);
+				}
+			},
+			clearToolbarAnim() {
+				if (this.toolbarEnterRaf) {
+					cancelAnimationFrame(this.toolbarEnterRaf);
+					this.toolbarEnterRaf = 0;
+				}
+				if (this.toolbarLeaveTimer) {
+					clearTimeout(this.toolbarLeaveTimer);
+					this.toolbarLeaveTimer = 0;
+				}
 			},
 			onTitleFocus() {
 				this.titleBeforeEdit = this.internalTitle;
@@ -70297,7 +72397,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 						this.$emit('ready', editor);
 					}
 				});
-				if (isMarkdownContent) {
+				// The preview instance sets its own body via renderPreviewDoc (baking the diff) below —
+				// skip the plain initial setContent for it to avoid a throwaway render + double resolve.
+				if (isMarkdownContent && !this.contentOnly) {
 					const {
 						doc
 					} = safeParseMarkdown(this.editor, resolvedContent);
@@ -70305,6 +72407,17 @@ ${nextLine.slice(indentLevel + 2)}`;
 				}
 				this.editor.registerPlugin(createLinkSelectionDecorationPlugin());
 				this.editor.registerPlugin(createAttachmentSelectionDecorationPlugin());
+				// The attachments hotkey can't insert an upload node from the keymap (no document/collection
+				// context there), so it emits an intent the live editor turns into the same file tile the
+				// `+` menu inserts — see handleEditorHotkeyIntent. Preview instances don't edit, so skip.
+				if (!this.contentOnly) {
+					this.editor.on('note:hotkey', this.handleEditorHotkeyIntent);
+				}
+				// [version-diff] The preview instance bakes the diff into its body here; the live instance
+				// (no base markdown) just renders the plain content. Nothing to do for the live editor.
+				if (this.contentOnly) {
+					this.renderPreviewDoc();
+				}
 			},
 			resolveInitialContent() {
 				return this.modelValue ?? this.content ?? DEFAULT_CONTENT;
@@ -70324,6 +72437,13 @@ ${nextLine.slice(indentLevel + 2)}`;
 					return;
 				}
 				if (!this.editor || nextValue === null || nextValue === undefined) {
+					return;
+				}
+
+				// [version-diff] The preview instance owns its body via renderPreviewDoc, which bakes the
+				// diff and dedups by (version + base) signature — bypass the plain-content sync entirely.
+				if (this.contentOnly) {
+					this.renderPreviewDoc();
 					return;
 				}
 				const incomingSerialized = this.serializeContent(nextValue);
@@ -70354,6 +72474,18 @@ ${nextLine.slice(indentLevel + 2)}`;
 					collectionId: this.collectionId
 				});
 			},
+			// Attachments hotkey (see hotkeys-bindings.js `insertFileNode`): drop a file tile at the caret
+			// and select it, so a click browses-and-uploads while an arrow key / click-away just moves on.
+			handleEditorHotkeyIntent(payload) {
+				if (payload?.action !== 'insertFileNode' || !this.editor?.isEditable) {
+					return;
+				}
+				insertUploadAssetNode(this.editor, 'file', {
+					documentId: this.documentId,
+					collectionId: this.collectionId,
+					select: true
+				});
+			},
 			handleInsertImageStub() {
 				if (!this.editor?.isEditable) {
 					return;
@@ -70378,14 +72510,15 @@ ${nextLine.slice(indentLevel + 2)}`;
 		<div ref="root" class="note-editor-root" :style="{ '--note-editor-toolbar-sticky-top': toolbarTop + 'px' }">
 			<div ref="toolbarAnchor"></div>
 			<EditorToolbarComponent
-				v-if="showToolbarLocal"
+				v-if="toolbarInDom && !isPreviewMode"
+				:class="{ 'is-visible': toolbarShown }"
 				:editor="editor"
 				:heading-level="headingLevel"
 				:editor-tick="editorTick"
 				:can-undo="canUndo"
 				:can-redo="canRedo"
 				:max-image-size="${MAX_IMAGE_SIZE}"
-				:max-file-size="${MAX_FILE_SIZE}"
+				:max-file-size="${MAX_FILE_SIZE$1}"
 				:fixed="toolbarFixed"
 				:fixed-top="toolbarTop"
 				:fixed-left="toolbarLeft"
@@ -70394,8 +72527,8 @@ ${nextLine.slice(indentLevel + 2)}`;
 				@insertImageStub="handleInsertImageStub"
 				@insertVideoStub="handleInsertVideoStub"
 			/>
-			<div v-if="showToolbarLocal && toolbarFixed" class="note-editor-toolbar-placeholder"></div>
-			<div v-if="displayTitle || effectiveEditable" class="note-editor-title-block">
+			<div v-if="toolbarInDom && toolbarFixed && !isPreviewMode" class="note-editor-toolbar-placeholder" :class="{ 'is-visible': toolbarShown }"></div>
+			<div v-if="!contentOnly && (displayTitle || effectiveEditable)" class="note-editor-title-block">
 				<h1
 					ref="titleEl"
 					class="note-editor-title"
@@ -70406,7 +72539,43 @@ ${nextLine.slice(indentLevel + 2)}`;
 					@paste="onTitlePaste"
 				>{{ displayTitle }}</h1>
 			</div>
-			<div ref="contentWrapper" class="note-editor-content-wrapper">
+			<ActivityLineComponent
+				v-if="!contentOnly && showActivityLine"
+				:document-id="Number(documentId)"
+				:collection-id="Number(collectionId) || 0"
+				:provider="provider"
+				:can-edit="effectiveEditable"
+				:messages="historyMessages"
+				:last-change="lastChange"
+				:created-at="createdAt"
+				:history-enabled="historyEnabled"
+				:notifications-enabled="notificationsEnabled"
+				:preview-info="isPreviewMode ? previewMeta : null"
+				:initial-views="initialViews"
+				:initial-subscription="initialSubscription"
+				:current-user="normalizedCurrentUser"
+				:open-user-profile="openUserProfile"
+				@open-history="handleOpenHistory"
+			/>
+			<div v-if="isPreviewMode" class="note-editor-content-wrapper note-editor-content-wrapper--preview" :class="{ 'note-editor-content-wrapper--diff': previewDiffHighlight }" role="region" :aria-label="historyMessages.historyPreviewLabel">
+				<div v-if="previewLoading" class="note-editor-document-loading" role="status" :aria-label="historyMessages.historyPreviewLabel">
+					<Loader :label="historyMessages.historyPreviewLabel" />
+				</div>
+				<div v-else-if="previewError" class="note-editor-preview-error">{{ historyMessages.historyPreviewLoadError }}</div>
+				<NoteDocumentEditor
+					v-else
+					key="version-preview"
+					:document-id="documentId"
+					:content="previewMarkdown"
+					:read-only="true"
+					:editable="false"
+					:show-toolbar="false"
+					:content-only="true"
+					:diff-highlight="previewDiffHighlight"
+					:diff-base-markdown="previewDiffBaseMarkdown"
+				/>
+			</div>
+			<div v-show="!isPreviewMode" ref="contentWrapper" class="note-editor-content-wrapper">
 				<div ref="content" class="note-editor-content"></div>
 			</div>
 			<TableContextMenuComponent :editor="editor" :editor-tick="editorTick" />
@@ -70414,6 +72583,11 @@ ${nextLine.slice(indentLevel + 2)}`;
 		</div>
 	`
 	};
+
+	// [#11 rework] Self-registration for the nested read-only preview instance (see `contentOnly`
+	// prop + template above) — added after the object literal so the reference exists by the time
+	// Vue resolves `<NoteDocumentEditor>` at render time (component resolution is lazy).
+	DocumentEditorComponent.components.NoteDocumentEditor = DocumentEditorComponent;
 
 	function createDocumentMessages() {
 		return {
@@ -70440,13 +72614,29 @@ ${nextLine.slice(indentLevel + 2)}`;
 			delete: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_MENU_DELETE'),
 			restoreFromTrash: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_MENU_RESTORE_FROM_TRASH'),
 			hardDelete: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_MENU_HARD_DELETE'),
+			download: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_MENU_DOWNLOAD'),
 			documents: main_core.Loc.getMessage('NOTE_EDITOR_CHILDREN_HEADER'),
 			archivedRemote: main_core.Loc.getMessage('NOTE_EDITOR_DOC_ARCHIVED_REMOTE'),
 			trashedRemote: main_core.Loc.getMessage('NOTE_EDITOR_DOC_TRASHED_REMOTE'),
 			restoredRemote: main_core.Loc.getMessage('NOTE_EDITOR_DOC_RESTORED_REMOTE'),
 			hardDeletedRemote: main_core.Loc.getMessage('NOTE_EDITOR_DOC_HARD_DELETED_REMOTE'),
 			accessRevokedRemote: main_core.Loc.getMessage('NOTE_EDITOR_DOC_ACCESS_REVOKED_REMOTE'),
-			editRevokedRemote: main_core.Loc.getMessage('NOTE_EDITOR_DOC_EDIT_REVOKED_REMOTE')
+			editRevokedRemote: main_core.Loc.getMessage('NOTE_EDITOR_DOC_EDIT_REVOKED_REMOTE'),
+			participantsTitle: main_core.Loc.getMessage('NOTE_EDITOR_PARTICIPANTS_TITLE'),
+			participantViewing: main_core.Loc.getMessage('NOTE_EDITOR_PARTICIPANT_VIEWING'),
+			participantEditing: main_core.Loc.getMessage('NOTE_EDITOR_PARTICIPANT_EDITING'),
+			participantSelf: main_core.Loc.getMessage('NOTE_EDITOR_PARTICIPANT_SELF'),
+			// [#11 rework] The header's primary action button morphs Edit → Restore while a version
+			// preview is open (see document-header.js's `showRestoreButton`).
+			restoreVersion: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_RESTORE_VERSION'),
+			restoringVersion: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_RESTORING_VERSION'),
+			exitPreview: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_EXIT_PREVIEW'),
+			importMarkdown: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_MENU_IMPORT_MARKDOWN'),
+			importMdErrExtension: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_IMPORT_MD_ERR_EXTENSION'),
+			importMdErrTooLarge: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_IMPORT_MD_ERR_TOO_LARGE'),
+			importMdErrUnreadable: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_IMPORT_MD_ERR_UNREADABLE'),
+			importMdErrGeneric: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_IMPORT_MD_ERR_GENERIC'),
+			importMdDegraded: main_core.Loc.getMessage('NOTE_EDITOR_DOCUMENT_IMPORT_MD_DEGRADED')
 		};
 	}
 
@@ -70475,6 +72665,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			canEdit: false,
 			canEditCollection: false,
 			canManagePermissions: false,
+			isMain: false,
 			isArchived: false,
 			archivedAt: null,
 			isTrashed: false,
@@ -70487,10 +72678,25 @@ ${nextLine.slice(indentLevel + 2)}`;
 			collaborationStatus: 'idle',
 			readOnly: false,
 			currentUser: {},
+			participants: [],
 			mode: 'view',
 			isLoading: true,
 			isSaving: false,
-			loadRequestId: 0
+			loadRequestId: 0,
+			// [#6] Initial "who viewed" snapshot bundled with the document bootstrap — handed down
+			// to ViewsWidgetComponent so it can skip its own getViews call on mount (see type.js's
+			// DocumentViewsSnapshot).
+			initialViews: null,
+			// [#2] `{ authors, time } | null` — last content-change snapshot bundled with the
+			// document bootstrap, handed down to ActivityLineComponent's chip (see type.js's
+			// DocumentLastChange).
+			lastChange: null,
+			// [P8.T5] ISO-8601 creation timestamp from the bootstrap payload — the activity-line chip
+			// falls back to "Created <date>" when there is no last-change info to show.
+			createdAt: null,
+			// Bell state bundled with the document bootstrap, handed down to SubscriptionBellComponent
+			// so it skips its own getState request on mount.
+			initialSubscription: null
 		};
 	}
 
@@ -70580,6 +72786,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 		#userId;
 		#userName;
 		#userColor;
+		#userAvatar;
+		#getMode;
+		#onParticipantsChange;
 		#hasPendingUpdates;
 		#heartbeatTimer;
 		#staleCheckTimer;
@@ -70595,6 +72804,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 			userId,
 			userName,
 			userColor,
+			userAvatar = null,
+			getMode = () => 'view',
+			onParticipantsChange = () => {},
 			hasPendingUpdates = () => false
 		}) {
 			this.#awareness = awareness;
@@ -70602,6 +72814,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.#userId = userId;
 			this.#userName = userName;
 			this.#userColor = userColor;
+			this.#userAvatar = userAvatar;
+			this.#getMode = getMode;
+			this.#onParticipantsChange = onParticipantsChange;
 			this.#hasPendingUpdates = hasPendingUpdates;
 			this.#heartbeatTimer = null;
 			this.#staleCheckTimer = null;
@@ -70621,7 +72836,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 				type: 'join',
 				userId: this.#userId,
 				name: this.#userName,
-				color: this.#userColor
+				color: this.#userColor,
+				avatar: this.#userAvatar,
+				mode: this.#getMode()
 			});
 			this.#startHeartbeat();
 			this.#startStaleCheck();
@@ -70636,6 +72853,41 @@ ${nextLine.slice(indentLevel + 2)}`;
 				userId: this.#userId,
 				position: null
 			});
+		}
+
+		// Called when the local user toggles view/edit — re-broadcast so peers refresh the participant chip.
+		broadcastMode() {
+			if (this.#isDestroyed) {
+				return;
+			}
+			this.#sendAwarenessMessage({
+				type: 'heartbeat',
+				userId: this.#userId,
+				name: this.#userName,
+				color: this.#userColor,
+				avatar: this.#userAvatar,
+				mode: this.#getMode()
+			});
+		}
+		getParticipants() {
+			const participants = [];
+			for (const userId of this.#remoteUsers.keys()) {
+				const syntheticClientId = this.#getSyntheticClientId(userId);
+				const state = this.#awareness?.states?.get(syntheticClientId);
+				const user = state?.user;
+				if (!user) {
+					continue;
+				}
+				participants.push({
+					id: userId,
+					name: String(user.name || ''),
+					color: String(user.color || '#999999'),
+					avatar: typeof user.avatar === 'string' && user.avatar !== '' ? user.avatar : null,
+					mode: user.mode === 'edit' ? 'edit' : 'view',
+					hasCursor: Boolean(state?.cursor)
+				});
+			}
+			return participants;
 		}
 		leave() {
 			this.#unsubscribeFromLocalAwareness();
@@ -70689,16 +72941,18 @@ ${nextLine.slice(indentLevel + 2)}`;
 			}
 			const name = String(params.name || '');
 			const color = String(params.color || '#999999');
+			const avatar = typeof params.avatar === 'string' && params.avatar !== '' ? params.avatar : null;
+			const mode = params.mode === 'edit' ? 'edit' : 'view';
 			switch (params?.type) {
 				case 'join':
-					this.#addOrRefreshRemoteUser(remoteUserId, name, color);
+					this.#addOrRefreshRemoteUser(remoteUserId, name, color, avatar, mode);
 					this.#sendPresenceResponse();
 					break;
 				case 'heartbeat':
-					this.#addOrRefreshRemoteUser(remoteUserId, name, color);
+					this.#addOrRefreshRemoteUser(remoteUserId, name, color, avatar, mode);
 					break;
 				case 'presence':
-					this.#addOrRefreshRemoteUser(remoteUserId, name, color);
+					this.#addOrRefreshRemoteUser(remoteUserId, name, color, avatar, mode);
 					if (params.position !== null && params.position !== undefined) {
 						this.#updateRemoteCursor(remoteUserId, params.position);
 					}
@@ -70711,17 +72965,21 @@ ${nextLine.slice(indentLevel + 2)}`;
 					break;
 			}
 		}
-		#addOrRefreshRemoteUser(userId, name, color) {
+		#addOrRefreshRemoteUser(userId, name, color, avatar = null, mode = 'view') {
 			const syntheticClientId = this.#getSyntheticClientId(userId);
 			const wasNew = !this.#remoteUsers.has(userId);
 			this.#remoteUsers.set(userId, this.#nowSeconds());
 			const existingState = this.#awareness.states.get(syntheticClientId) || {};
+			const existingUser = existingState.user || {};
 			const newState = {
 				...existingState,
+				// Cursor-only messages don't carry name/avatar — keep the last known values on refresh.
 				user: {
 					id: userId,
-					name,
-					color
+					name: name || existingUser.name || '',
+					color: color || existingUser.color || '#999999',
+					avatar: avatar ?? existingUser.avatar ?? null,
+					mode
 				}
 			};
 			this.#awareness.states.set(syntheticClientId, newState);
@@ -70874,6 +73132,8 @@ ${nextLine.slice(indentLevel + 2)}`;
 				userId: this.#userId,
 				name: this.#userName,
 				color: this.#userColor,
+				avatar: this.#userAvatar,
+				mode: this.#getMode(),
 				position: this.#awareness?.getLocalState()?.cursor ?? null
 			});
 		}
@@ -70884,7 +73144,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 					type: 'heartbeat',
 					userId: this.#userId,
 					name: this.#userName,
-					color: this.#userColor
+					color: this.#userColor,
+					avatar: this.#userAvatar,
+					mode: this.#getMode()
 				});
 			}, HEARTBEAT_INTERVAL_MS);
 		}
@@ -70944,6 +73206,14 @@ ${nextLine.slice(indentLevel + 2)}`;
 					updated,
 					removed
 				}, 'remote']);
+			}
+			if (added.length > 0 || updated.length > 0 || removed.length > 0) {
+				this.#notifyParticipants();
+			}
+		}
+		#notifyParticipants() {
+			if (typeof this.#onParticipantsChange === 'function') {
+				this.#onParticipantsChange(this.getParticipants());
 			}
 		}
 		#refreshMeta(syntheticClientId) {
@@ -71570,6 +73840,8 @@ ${nextLine.slice(indentLevel + 2)}`;
 		#userId;
 		#userName;
 		#userColor;
+		#userAvatar;
+		#mode;
 		#schema;
 		#flushManager;
 		#pullTransport;
@@ -71581,6 +73853,8 @@ ${nextLine.slice(indentLevel + 2)}`;
 			userId,
 			userName,
 			userColor,
+			userAvatar = null,
+			mode = 'view',
 			schema
 		}) {
 			this.documentId = documentId;
@@ -71588,6 +73862,8 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.#userId = userId;
 			this.#userName = userName;
 			this.#userColor = userColor;
+			this.#userAvatar = userAvatar;
+			this.#mode = mode === 'edit' ? 'edit' : 'view';
 			this.#schema = schema;
 			this.document = null;
 			this.awareness = null;
@@ -71605,6 +73881,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.onRemoteHardDelete = null;
 			this.onRemoteContentOverwritten = null;
 			this.onRemoteCapabilities = null;
+			this.onParticipants = null;
 			this.#flushManager = new FlushManager({
 				documentId
 			});
@@ -71708,7 +73985,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 				this.awareness.setLocalStateField('user', {
 					id: this.#userId,
 					name: this.#userName,
-					color: this.#userColor
+					color: this.#userColor,
+					avatar: this.#userAvatar,
+					mode: this.#mode
 				});
 			}
 			if (this.#awarenessManager) {
@@ -71716,6 +73995,27 @@ ${nextLine.slice(indentLevel + 2)}`;
 			}
 			this.isConnected = true;
 			this.#emitStatus('connected');
+		}
+		setMode(mode) {
+			const normalized = mode === 'edit' ? 'edit' : 'view';
+			if (normalized === this.#mode) {
+				return;
+			}
+			this.#mode = normalized;
+			if (this.awareness) {
+				const localState = this.awareness.getLocalState() || {};
+				this.awareness.setLocalStateField('user', {
+					...(localState.user || {}),
+					id: this.#userId,
+					name: this.#userName,
+					color: this.#userColor,
+					avatar: this.#userAvatar,
+					mode: this.#mode
+				});
+			}
+			if (this.#awarenessManager) {
+				this.#awarenessManager.broadcastMode();
+			}
 		}
 		clearCursor() {
 			if (this.#awarenessManager) {
@@ -71849,7 +74149,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.awareness.setLocalStateField('user', {
 				id: this.#userId,
 				name: this.#userName,
-				color: this.#userColor
+				color: this.#userColor,
+				avatar: this.#userAvatar,
+				mode: this.#mode
 			});
 			this.#awarenessManager = new AwarenessManager({
 				awareness: this.awareness,
@@ -71857,6 +74159,13 @@ ${nextLine.slice(indentLevel + 2)}`;
 				userId: this.#userId,
 				userName: this.#userName,
 				userColor: this.#userColor,
+				userAvatar: this.#userAvatar,
+				getMode: () => this.#mode,
+				onParticipantsChange: participants => {
+					if (this.onParticipants) {
+						this.onParticipants(participants);
+					}
+				},
 				hasPendingUpdates: () => this.#flushManager.hasPendingUpdates()
 			});
 			this.#awarenessManager.start();
@@ -71986,6 +74295,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 		#isHandlingAuthFailure;
 		#idleTracker;
 		#compactTimerId;
+		#participantsTimer;
 		constructor({
 			state,
 			schema,
@@ -72011,9 +74321,13 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.#isHandlingAuthFailure = false;
 			this.#idleTracker = new IdleTracker();
 			this.#compactTimerId = null;
+			this.#participantsTimer = null;
 		}
 		get provider() {
 			return this.#provider;
+		}
+		setMode(mode) {
+			this.#provider?.setMode?.(mode);
 		}
 		async initialize(documentId, user, collaborationData = null) {
 			if (documentId <= 0 || !user?.id) {
@@ -72025,9 +74339,27 @@ ${nextLine.slice(indentLevel + 2)}`;
 				userId: Number(user.id),
 				userName: String(user.name || ''),
 				userColor: String(user.color || '#999999'),
+				userAvatar: typeof user.avatar === 'string' && user.avatar !== '' ? user.avatar : null,
+				mode: this.#state.mode === 'edit' ? 'edit' : 'view',
 				schema: this.#schema
 			}));
 			this.#provider.collectionId = Number(this.#state.collectionId) || 0;
+			this.#provider.onParticipants = participants => {
+				// Presence arrives as one pull message per peer (each answers our `join` independently),
+				// so the initial fill trickles in over a window wider than a normal update.
+				// Use a longer settle window while the list is still empty to gather everyone into one
+				// batch, then a short debounce afterwards so mode/join changes stay responsive.
+				const next = Array.isArray(participants) ? participants : [];
+				const isInitialFill = this.#state.participants.length === 0 && next.length > 0;
+				const settleMs = isInitialFill ? 500 : 180;
+				if (this.#participantsTimer !== null) {
+					clearTimeout(this.#participantsTimer);
+				}
+				this.#participantsTimer = setTimeout(() => {
+					this.#participantsTimer = null;
+					this.#state.participants = next;
+				}, settleMs);
+			};
 			this.#provider.onStatus = ({
 				status
 			}) => {
@@ -72093,10 +74425,15 @@ ${nextLine.slice(indentLevel + 2)}`;
 		destroy() {
 			this.stopCompaction();
 			this.#idleTracker.stop();
+			if (this.#participantsTimer !== null) {
+				clearTimeout(this.#participantsTimer);
+				this.#participantsTimer = null;
+			}
 			if (this.#provider) {
 				this.#provider.destroy();
 				this.#provider = null;
 			}
+			this.#state.participants = [];
 			this.#state.collaborationStatus = CollaborationStatus.IDLE;
 		}
 		startIdleTracking() {
@@ -72268,6 +74605,258 @@ ${nextLine.slice(indentLevel + 2)}`;
 		}
 	}
 
+	const MENTION_NODE_TYPE = 'noteMention';
+	const ASSET_NODE_TYPES = new Set(['imageAttachment', 'fileAttachment', 'video']);
+
+	// Maps the ProseMirror node type name to the wire assetType used in the [[type fileId=N]] token.
+	const ASSET_NODE_TYPE_TO_ASSET_TYPE = {
+		imageAttachment: 'image',
+		fileAttachment: 'file',
+		video: 'video'
+	};
+
+	// Mirrors MENTION_TOKEN_RE from note-mention-node.js (`/^@\{([a-z]+):(\d+)\}/`), but global and
+	// unanchored so a `.replace()` over the whole markdown string catches every occurrence, not just
+	// one match at the string start.
+	const MENTION_TOKEN_RE = /@\{([a-z]+):(\d+)\}/g;
+
+	// Mirrors the token core matched by NOTE_ASSET_RE in note-asset-parser.js (type/fileId/attrs).
+	// The block-level indentation and trailing-newline capture from that regex are dropped here:
+	// a global replace only needs to swap the token substring itself, leaving surrounding
+	// whitespace/newlines in the source markdown untouched.
+	const ASSET_TOKEN_RE = /\[\[(image|file|video) fileId=(\d+)(?:[ \t]+[a-z]+=[^\s\]]+)*\]\]/g;
+
+	// Normative source for the zip entry naming contract: DocumentZipExportService::sanitizeFileName
+	// (PHP) MUST fold identically. The client writes `attachments/{fileId}-{name}` links into the .md
+	// and the server names the archived file the same way — they only resolve if both produce a
+	// byte-identical string. We fold every character outside printable ASCII (0x20-0x7E) plus the
+	// forbidden punctuation class to '_': CZip stores entry names as CP866 without the ZIP UTF-8 flag
+	// (main zip.php:1164), so a non-ASCII name is mojibake in external extractors and characters
+	// outside CP866 (é, emoji, CJK) become '?', breaking the link even on Windows. The unicode flag
+	// folds an astral character (emoji) to a single '_' so it matches the PHP /u pattern.
+	const FORBIDDEN_NAME_CHARS_RE = /[^\x20-\x7E]|[\\/:*?"'<>|~#&;]/gu;
+
+	// Cap the entry base name so `{fileId}-{name}` stays under the filesystem's 255-byte per-component
+	// limit. Mirrored by the server; after the fold the name is pure ASCII, so length == bytes and
+	// slicing is byte-exact on both sides.
+	const MAX_ENTRY_BASE_NAME = 100;
+	function capEntryBaseName(name) {
+		if (name.length <= MAX_ENTRY_BASE_NAME) {
+			return name;
+		}
+		const dot = name.lastIndexOf('.');
+		if (dot > 0 && name.length - dot <= 16) {
+			const ext = name.slice(dot);
+			const keep = MAX_ENTRY_BASE_NAME - ext.length;
+			return keep > 0 ? name.slice(0, keep) + ext : name.slice(0, MAX_ENTRY_BASE_NAME);
+		}
+		return name.slice(0, MAX_ENTRY_BASE_NAME);
+	}
+
+	/**
+	 * Forces resolution of unresolved mention/file nodes before export.
+	 *
+	 * Export reads mention/asset attrs straight off the node — attrs that are normally filled in
+	 * asynchronously by the debounced background resolver (RESOLVE_DEBOUNCE_MS/RESOLVE_MAX_WAIT_MS).
+	 * Without this, exporting right after inserting a mention/file would carry empty label/url.
+	 *
+	 * One forced attempt per export call — no retry loop if resolveMentionsBatch reports a
+	 * transient failure (null); any mentions left unresolved stay in their current node state.
+	 *
+	 * @param {Object} editor - Tiptap editor instance.
+	 * @param {number} documentId - owning document id.
+	 * @returns {Promise<void>}
+	 */
+	async function ensureResolved(editor, documentId) {
+		await resolveFileNodes(editor, documentId);
+		const items = collectUnresolvedMentions(editor.state.doc, new Set());
+		if (items.length === 0) {
+			return;
+		}
+		const resolvedMap = await resolveMentionsBatch(items);
+		if (resolvedMap === null) {
+			return;
+		}
+		const {
+			tr,
+			doc
+		} = editor.state;
+		let changed = false;
+		doc.descendants((node, pos) => {
+			if (node.type.name !== MENTION_NODE_TYPE) {
+				return;
+			}
+			const {
+				entityType,
+				entityId,
+				available
+			} = node.attrs;
+			if (available !== null) {
+				return; // already resolved
+			}
+			const mention = resolvedMap.get(`${entityType}:${entityId}`);
+
+			// Same attribute set as note-mention-resolver-extension.js:106-129 — a missing key means
+			// the backend reported the entity as gone/no-access, so it becomes unavailable:true.
+			tr.setNodeMarkup(pos, undefined, {
+				...node.attrs,
+				label: mention?.label ?? null,
+				avatar: mention?.avatar ?? null,
+				url: mention?.url ?? null,
+				available: Boolean(mention?.available),
+				isCurrentUser: Boolean(mention?.isCurrentUser),
+				unavailable: !mention?.available
+			});
+			changed = true;
+		});
+		if (changed) {
+			editor.view.dispatch(tr);
+		}
+	}
+
+	/**
+	 * Builds the deterministic zip entry name for an attachment: `{fileId}-{sanitizedBaseName}`.
+	 *
+	 * @param {number} fileId
+	 * @param {string} originalName - may include a path; only the base name is kept.
+	 * @returns {string}
+	 */
+	function zipEntryName(fileId, originalName) {
+		const baseName = String(originalName ?? '').replace(/^.*[\\/]/, '');
+		const sanitizedBaseName = capEntryBaseName(baseName.replace(FORBIDDEN_NAME_CHARS_RE, '_'));
+		return `${fileId}-${sanitizedBaseName}`;
+	}
+
+	/**
+	 * Percent-encodes a zip entry name for use inside a markdown/HTML link destination. Spaces and
+	 * parentheses left in a file name (e.g. "img 1 (2).png") otherwise terminate the `](...)`
+	 * destination early and break the link. encodeURIComponent leaves `!'()*` intact, so those are
+	 * encoded explicitly. The archived file keeps its raw name; a compliant renderer percent-decodes
+	 * the destination back to it.
+	 *
+	 * @param {string} entryName
+	 * @returns {string}
+	 */
+	function encodeZipEntryPath(entryName) {
+		return encodeURIComponent(String(entryName ?? '')).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+	}
+
+	/**
+	 * Escapes markdown link/image text so a `]`, `[` or `\` in a file name or mention label does not
+	 * terminate the `[...]`/`![...]` span early.
+	 *
+	 * @param {string} text
+	 * @returns {string}
+	 */
+	function escapeLinkText(text) {
+		return String(text ?? '').replace(/[[\]\\]/g, char => `\\${char}`);
+	}
+	function buildMentionMap(doc) {
+		const mentionMap = new Map();
+		doc.descendants(node => {
+			if (node.type.name !== MENTION_NODE_TYPE) {
+				return;
+			}
+			const {
+				entityType,
+				entityId,
+				label,
+				url,
+				available
+			} = node.attrs;
+			if (!entityType || !Number.isInteger(entityId) || entityId <= 0) {
+				return;
+			}
+			mentionMap.set(`${entityType}:${entityId}`, {
+				label,
+				url,
+				available
+			});
+		});
+		return mentionMap;
+	}
+	function buildAssetMap(doc) {
+		const assetMap = new Map();
+		doc.descendants(node => {
+			if (!ASSET_NODE_TYPES.has(node.type.name)) {
+				return;
+			}
+			const {
+				fileId,
+				name,
+				downloadUrl
+			} = node.attrs;
+			if (!Number.isInteger(fileId) || fileId <= 0) {
+				return;
+			}
+			assetMap.set(fileId, {
+				name,
+				downloadUrl,
+				assetType: ASSET_NODE_TYPE_TO_ASSET_TYPE[node.type.name]
+			});
+		});
+		return assetMap;
+	}
+
+	/**
+	 * Canonical export algorithm (ALG-01): turns the live editor document into readable markdown
+	 * with mentions replaced by markdown links (or bare labels when unavailable) and attachment
+	 * tokens replaced by absolute download links (`mode: 'links'`) or `attachments/...` zip paths
+	 * (`mode: 'zip'`).
+	 *
+	 * A regex match that has no counterpart in the mention/asset map (e.g. hand-typed text that
+	 * happens to look like a token) is left untouched rather than replaced with an empty/undefined
+	 * label — the map is the only source of truth for what is a real node-backed token.
+	 *
+	 * @param {Object} editor - Tiptap editor instance.
+	 * @param {number} documentId - owning document id, forwarded to ensureResolved.
+	 * @param {'links' | 'zip'} mode
+	 * @returns {Promise<string>}
+	 */
+	async function exportMarkdown(editor, documentId, mode) {
+		await ensureResolved(editor, documentId);
+		const mentionMap = buildMentionMap(editor.state.doc);
+		const assetMap = buildAssetMap(editor.state.doc);
+		const {
+			origin
+		} = window.location;
+		let markdown = editor.getMarkdown();
+		markdown = markdown.replace(MENTION_TOKEN_RE, (raw, type, idStr) => {
+			const mention = mentionMap.get(`${type}:${Number(idStr)}`);
+			if (!mention) {
+				return raw;
+			}
+			const label = mention.label ?? '';
+			return mention.available === true ? `[${escapeLinkText(label)}](${origin}${mention.url ?? ''})` : label;
+		});
+		markdown = markdown.replace(ASSET_TOKEN_RE, (raw, type, idStr) => {
+			const asset = assetMap.get(Number(idStr));
+			if (!asset) {
+				return raw;
+			}
+			const name = asset.name ?? '';
+			const target = mode === 'zip' ? `attachments/${encodeZipEntryPath(zipEntryName(Number(idStr), name))}` : `${origin}${asset.downloadUrl ?? ''}`;
+			const text = escapeLinkText(name);
+			return asset.assetType === 'image' ? `![${text}](${target})` : `[${text}](${target})`;
+		});
+		return markdown;
+	}
+
+	/**
+	 * @param {Object} editor - Tiptap editor instance.
+	 * @returns {boolean} true if the document has at least one image/file/video node with a
+	 * positive integer fileId.
+	 */
+	function hasAttachments(editor) {
+		let found = false;
+		editor.state.doc.descendants(node => {
+			if (ASSET_NODE_TYPES.has(node.type.name) && Number.isInteger(node.attrs.fileId) && node.attrs.fileId > 0) {
+				found = true;
+			}
+		});
+		return found;
+	}
+
 	class EditorMount {
 		#state;
 		#getDocumentId;
@@ -72293,9 +74882,17 @@ ${nextLine.slice(indentLevel + 2)}`;
 			currentUser = {},
 			readOnly = false,
 			title = '',
+			initialViews = null,
+			lastChange = null,
+			createdAt = null,
+			initialSubscription = null,
+			historyEnabled = false,
+			notificationsEnabled = false,
+			showActivityLine = true,
 			onRenameTitle = null,
 			onOpenInternalLink = null,
-			onMentionClick = null
+			onMentionClick = null,
+			onOpenHistory = null
 		} = {}) {
 			const target = document.getElementById(this.#state.editorMountId);
 			if (!(target instanceof HTMLElement)) {
@@ -72313,9 +74910,28 @@ ${nextLine.slice(indentLevel + 2)}`;
 					currentUser,
 					readOnly,
 					title,
+					// [#6] Base snapshot for the views widget — see create-document-feature.js's
+					// applyLoadedDocument(); null falls back to the widget's own getViews call.
+					initialViews,
+					// [#2] `{ authors, time } | null` for the activity-line chip's default (non-preview)
+					// state — see create-document-feature.js's applyLoadedDocument()/state.lastChange.
+					lastChange,
+					// [P8.T5] ISO creation timestamp for the chip's "Created …" fallback.
+					createdAt,
+					// Bell state bundled with the bootstrap — the bell adopts it instead of its own getState.
+					initialSubscription,
+					// [P8.T2/T3] UI feature flags — gate the chip's history-open affordance and the bell.
+					historyEnabled,
+					notificationsEnabled,
+					showActivityLine,
+					// [P1.T5 relocation] Activity line renders inside DocumentEditorComponent (right
+					// under the title) and builds its own lang via note.ui.document-history's
+					// createHistoryMessages() — it no longer needs this bundle's own messages. The
+					// open-history bridge still crosses this createApp() boundary.
 					onRenameTitle,
 					onOpenInternalLink,
-					onMentionClick
+					onMentionClick,
+					onOpenHistory
 				});
 				this.#editorVm = this.#editorApp.mount(`#${this.#state.editorMountId}`);
 				return true;
@@ -72341,6 +74957,16 @@ ${nextLine.slice(indentLevel + 2)}`;
 		setShowToolbar(value) {
 			this.#editorVm?.setShowToolbar?.(value);
 		}
+
+		// [#11/NEW-A rework] Bridges document-page.js's version-preview state across the
+		// BitrixVue.createApp() boundary — same pattern as setEditable/setShowToolbar above.
+		// See DocumentEditorComponent.setPreview() for the merge semantics.
+		setPreview(payload) {
+			this.#editorVm?.setPreview?.(payload);
+		}
+		clearPreview() {
+			this.#editorVm?.clearPreview?.();
+		}
 		focusTitleAndSelectAll() {
 			this.#editorVm?.focusTitleAndSelectAll?.();
 		}
@@ -72357,6 +74983,25 @@ ${nextLine.slice(indentLevel + 2)}`;
 				return typeof markdown === 'string' ? markdown : null;
 			} catch {
 				return null;
+			}
+		}
+		async exportMarkdown(mode) {
+			try {
+				const editor = this.#editorVm?.editor;
+				if (!editor) {
+					return null;
+				}
+				return await exportMarkdown(editor, Number(this.#getDocumentId()), mode);
+			} catch {
+				return null;
+			}
+		}
+		hasAttachments() {
+			try {
+				const editor = this.#editorVm?.editor;
+				return editor ? hasAttachments(editor) : false;
+			} catch {
+				return false;
 			}
 		}
 	}
@@ -72411,6 +75056,79 @@ ${nextLine.slice(indentLevel + 2)}`;
 		state.titleDraft = title;
 	}
 
+	// Closed set of file-validation failures for markdown import — do not extend without
+	// updating every switch/if that maps codes to user-facing messages (document-page.js).
+	const ImportMdErrorCode = Object.freeze({
+		INVALID_EXTENSION: 'INVALID_EXTENSION',
+		FILE_TOO_LARGE: 'FILE_TOO_LARGE',
+		UNREADABLE: 'UNREADABLE'
+	});
+	const MAX_FILE_SIZE = 1048576;
+	class ImportMdError extends Error {
+		constructor(code) {
+			super(code);
+			this.name = 'ImportMdError';
+			this.code = code;
+		}
+	}
+
+	// Reads and validates a `.md` file. Knows nothing about the editor/markdown parsing —
+	// that is the job of applyImportedContent (feature/import/apply-imported-content.js).
+	function readMarkdownFile(file) {
+		return new Promise((resolve, reject) => {
+			const name = typeof file?.name === 'string' ? file.name : '';
+			if (!name.toLowerCase().endsWith('.md')) {
+				reject(new ImportMdError(ImportMdErrorCode.INVALID_EXTENSION));
+				return;
+			}
+			if (Number(file?.size) > MAX_FILE_SIZE) {
+				reject(new ImportMdError(ImportMdErrorCode.FILE_TOO_LARGE));
+				return;
+			}
+			const reader = new FileReader();
+			reader.onload = () => {
+				resolve(typeof reader.result === 'string' ? reader.result : '');
+			};
+			reader.onerror = () => {
+				reject(new ImportMdError(ImportMdErrorCode.UNREADABLE));
+			};
+			reader.readAsText(file);
+		});
+	}
+
+	// Reads, parses and applies a `.md` file as the single, entire content of the editor.
+	// Callers (create-document-feature.js) are responsible for permission/mode gating and
+	// for resolving the currently mounted editor instance.
+	async function applyImportedContent(editor, file) {
+		const text = await readMarkdownFile(file);
+		const {
+			doc,
+			degraded,
+			droppedCount
+		} = safeParseMarkdown(editor, text);
+
+		// Under an active Yjs provider, yUndoPlugin already owns an UndoManager (see
+		// @tiptap/extension-collaboration). Closing its current capture boundary keeps the
+		// replacement as one isolated undo step instead of merging with prior edits.
+		// Without a provider this is undefined — the native UndoRedo extension handles undo instead.
+		const undoManager = yUndoPluginKey.getState(editor.state)?.undoManager ?? null;
+		if (undoManager) {
+			undoManager.stopCapturing();
+		}
+		editor.commands.setContent(doc);
+
+		// setContent stamps a fresh change time on the Yjs undo item, so without closing the capture
+		// boundary again a keystroke within the default 500 ms captureTimeout would merge into the import
+		// step and get rolled back together with it. Close it so the next edit is its own undo step.
+		if (undoManager) {
+			undoManager.stopCapturing();
+		}
+		return {
+			degraded,
+			droppedCount
+		};
+	}
+
 	function extractCollaborationContext(documentData) {
 		const collaboration = main_core.Type.isPlainObject(documentData?.collaboration) ? documentData.collaboration : {};
 		return {
@@ -72431,15 +75149,33 @@ ${nextLine.slice(indentLevel + 2)}`;
 			messages,
 			onOpenInternalLink = null,
 			onHardDelete = null,
-			onAccessRevoked = null
+			onAccessRevoked = null,
+			onContentChange = null,
+			onOpenHistory = null,
+			historyEnabled = false,
+			notificationsEnabled = false,
+			showActivityLine = true
 		}) {
 			this.state = state;
 			this.getDocumentId = getDocumentId;
 			this.nextTick = nextTick;
 			this.messages = messages;
+			// [P8.T2/T3] Bootstrap-level UI flags. history_enabled gates the chip's history-open
+			// affordance; notifications_enabled gates the subscription bell. Default off.
+			this.historyEnabled = Boolean(historyEnabled);
+			this.notificationsEnabled = Boolean(notificationsEnabled);
+			// Embedded surfaces (the collection description) render the editor without the activity line.
+			this.showActivityLine = showActivityLine !== false;
 			this.onOpenInternalLink = typeof onOpenInternalLink === 'function' ? onOpenInternalLink : null;
 			this.onHardDelete = typeof onHardDelete === 'function' ? onHardDelete : null;
 			this.onAccessRevoked = typeof onAccessRevoked === 'function' ? onAccessRevoked : null;
+			// Optional reporter of the editor's live emptiness so an embedding surface can react to
+			// content becoming (non-)empty -- including remote edits -- without a mode/save/ACL flip.
+			this.notifyContentEmpty = typeof onContentChange === 'function' ? onContentChange : null;
+			// [P1.T5 relocation] Activity line chip lives inside DocumentEditorComponent now
+			// (own createApp() instance) — bridge its "open history" click back to the page
+			// component the same way onOpenInternalLink bridges mention clicks.
+			this.onOpenHistory = typeof onOpenHistory === 'function' ? onOpenHistory : null;
 
 			// Handles internal-link mention clicks (document/collection) from NodeView dispatcher.
 			// NodeView dispatches by navKind: slider types open SidePanel directly;
@@ -72459,11 +75195,17 @@ ${nextLine.slice(indentLevel + 2)}`;
 			};
 			this.capabilityRefreshTimer = null;
 			// When a lifecycle event (trash/archive) triggers the access re-check, its own toast
-			// already explains the removal — suppress the redundant access-revoked toast.
+			// already explains the removal - suppress the redundant access-revoked toast.
 			this.silentAccessRevoke = false;
 
 			// Cleanup for the active anchor pinning session (see #keepTargetPinned).
 			this.anchorPinCleanup = null;
+
+			// Attached to the editor's `update` on every mount so local and remote content changes
+			// report the current emptiness upward. Dropped automatically when the editor is destroyed.
+			this.handleEditorContentChange = () => {
+				this.notifyContentEmpty?.(this.#isEditorContentEmpty());
+			};
 			this.editorMount = new EditorMount({
 				state,
 				getDocumentId,
@@ -72559,7 +75301,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 				}
 			}
 
-			// Patch ancestors list — breadcrumb of a child document reflects parent renames.
+			// Patch ancestors list - breadcrumb of a child document reflects parent renames.
 			if (Array.isArray(this.state.ancestors) && this.state.ancestors.length > 0) {
 				const next = this.state.ancestors.map(ancestor => Number(ancestor?.id) === id ? {
 					...ancestor,
@@ -72610,7 +75352,10 @@ ${nextLine.slice(indentLevel + 2)}`;
 			if (this.state.isTrashed || this.state.isArchived) {
 				return '';
 			}
-			if (this.state.sharedAccess || !this.state.collectionId) {
+
+			// Shared access has no collectionId (the workspace is closed to this user), but the
+			// container name is still shown — as plain text, see DocumentHeader.pathCrumbs.
+			if (!this.state.sharedAccess && !this.state.collectionId) {
 				return '';
 			}
 			if (main_core.Type.isStringFilled(this.state.collectionTitle)) {
@@ -72659,7 +75404,11 @@ ${nextLine.slice(indentLevel + 2)}`;
 				this.providerLifecycle.startIdleTracking();
 				this.editorMount.unmount();
 				await this.nextTick();
-				await this.#mountEditorWithContext(false);
+				// Remount with the CURRENT mode, not a hardcoded false: genesis runs after isLoading is
+				// cleared, so the user can enter edit mode while it is still in flight. Remounting
+				// read-only then left state.mode = 'edit' with a read-only editor — header "Готово", no
+				// toolbar, until the user toggled edit mode again.
+				await this.#mountEditorWithContext(this.isEditMode());
 				if (this.providerLifecycle.provider) {
 					this.providerLifecycle.startCompaction();
 				}
@@ -72670,6 +75419,13 @@ ${nextLine.slice(indentLevel + 2)}`;
 					await this.#mountEditorWithContext(false);
 				}
 				showErrorToast(extractErrorMessage(error, this.messages.loadError));
+			} finally {
+				// Convert always remounts read-only (#mountEditorWithContext(false) above), so reflect the
+				// current state.mode once conversion settles: an edit session opened during the unawaited
+				// reload path (applyRouteDocumentContext md branch, where `ready` -> enterEditMode races the
+				// convert remount) -> editable editor, not a stuck read-only one. Idempotent for the awaited
+				// caller (#handleRemoteContentOverwritten), which re-applies right after.
+				this.#applyEditorState();
 			}
 		}
 		async #handleRemoteContentOverwritten(params) {
@@ -72677,6 +75433,16 @@ ${nextLine.slice(indentLevel + 2)}`;
 			if (documentId <= 0 || Number(params?.documentId) !== documentId) {
 				return;
 			}
+
+			// [NEW-B] PushNotificationService::sendDocumentContentOverwritten deliberately does NOT
+			// exclude the initiator (unlike documentArchive/documentDelete) — an out-of-band overwrite
+			// must reach even the initiator's own open tab so it rebuilds too. That means MY OWN
+			// restore/overwrite arrives back at me as this same push. The reload below still has to
+			// run (server state genuinely changed), but the "someone else changed it" toast is wrong
+			// when byUserId is me — see #notifyContentOverwritten.
+			const byUserId = Number(params?.byUserId);
+			const currentUserId = Number(this.state.currentUser?.id);
+			const isOwnAction = Number.isInteger(byUserId) && byUserId > 0 && byUserId === currentUserId;
 			const requestId = this.state.loadRequestId + 1;
 			this.state.loadRequestId = requestId;
 			this.providerLifecycle.destroy();
@@ -72704,12 +75470,23 @@ ${nextLine.slice(indentLevel + 2)}`;
 					lastPatchId
 				}
 			};
+
+			// The editor app (which hosts the activity-line chip) is unmounted+remounted below, so its
+			// live `content_changed` update is lost — refresh the bootstrap prop from this reload's
+			// fresh lastChange, or the chip would revert to the pre-overwrite time (same normalization
+			// as applyLoadedDocument).
+			this.state.lastChange = main_core.Type.isPlainObject(data.lastChange) ? data.lastChange : null;
+			// createdAt is immutable; only adopt a fresh value if the reload actually carried one,
+			// otherwise keep the bootstrap value so the remounted chip's fallback stays correct.
+			if (typeof data.createdAt === 'string' && data.createdAt !== '') {
+				this.state.createdAt = data.createdAt;
+			}
 			this.state.content = this.resolveDocumentContent(documentData);
 			this.editorMount.unmount();
 			await this.nextTick();
 			await this.#mountEditorWithContext(this.isEditMode());
 			if (contentFormat === 'md') {
-				// Re-runs the genesis flow: PM JSON → Y.Doc → provider.connect with patches=[].
+				// Re-runs the genesis flow: PM JSON -> Y.Doc -> provider.connect with patches=[].
 				await this.convertAndStartCollaboration(documentData);
 			} else {
 				const providerData = {
@@ -72730,9 +75507,13 @@ ${nextLine.slice(indentLevel + 2)}`;
 				}
 			}
 
-			// convertAndStartCollaboration always remounts with editable=false; restore UI state from state.mode.
+			// The yjs branch mounts with isEditMode() but still needs readOnly/toolbar/provider synced here;
+			// for the md branch convertAndStartCollaboration already restored state from state.mode -> this is
+			// an idempotent re-apply.
 			this.#applyEditorState();
-			this.#notifyContentOverwritten();
+			if (!isOwnAction) {
+				this.#notifyContentOverwritten();
+			}
 		}
 		#notifyContentOverwritten() {
 			const center = BX?.UI?.Notification?.Center;
@@ -72751,6 +75532,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.state.canEdit = Boolean(documentData.canEdit);
 			this.state.canEditCollection = Boolean(documentData.canEditCollection);
 			this.state.canManagePermissions = Boolean(documentData.canManagePermissions);
+			this.state.isMain = Boolean(documentData.isMain);
 			this.state.isArchived = Boolean(documentData.isArchived);
 			this.state.archivedAt = documentData.archivedAt ?? null;
 			this.state.isTrashed = Boolean(documentData.isTrashed);
@@ -72763,6 +75545,16 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.state.title = String(documentData.title || '');
 			this.state.titleDraft = this.state.title;
 			this.state.content = this.resolveDocumentContent(documentData);
+			// [#6] Base snapshot for the views widget — null falls back to its own getViews call.
+			this.state.initialViews = main_core.Type.isPlainObject(documentData.views) ? documentData.views : null;
+			// [#2] Bootstrap snapshot for the activity-line chip — already normalized upstream in
+			// note.app's route-document-resolver.js (or null if the backend has nothing to report yet).
+			this.state.lastChange = main_core.Type.isPlainObject(documentData.lastChange) ? documentData.lastChange : null;
+			// [P8.T5] ISO creation timestamp — spread from the resolver payload (route-document-resolver's
+			// ...row). Used for the chip's "Created …" fallback when there is no last-change info.
+			this.state.createdAt = typeof documentData.createdAt === 'string' && documentData.createdAt !== '' ? documentData.createdAt : null;
+			// Bell state — null falls back to the bell's own getState call on mount.
+			this.state.initialSubscription = main_core.Type.isPlainObject(documentData.subscription) ? documentData.subscription : null;
 			const collaborationContext = extractCollaborationContext(documentData);
 			if (!this.state.canEdit || this.state.isArchived || this.state.isTrashed) {
 				collaborationContext.readOnly = true;
@@ -72803,6 +75595,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.state.canEdit = false;
 			this.state.canEditCollection = false;
 			this.state.canManagePermissions = false;
+			this.state.isMain = false;
 			this.state.isArchived = false;
 			this.state.archivedAt = null;
 			this.state.isTrashed = false;
@@ -72814,6 +75607,10 @@ ${nextLine.slice(indentLevel + 2)}`;
 			this.state.sharedAccess = false;
 			this.state.readOnly = false;
 			this.state.currentUser = {};
+			this.state.initialViews = null;
+			this.state.lastChange = null;
+			this.state.createdAt = null;
+			this.state.initialSubscription = null;
 			this.editorMount.unmount();
 		}
 		async applyRouteDocumentContext(routeContext) {
@@ -72863,13 +75660,25 @@ ${nextLine.slice(indentLevel + 2)}`;
 				if (!isMdFormat && this.providerLifecycle.provider) {
 					this.providerLifecycle.startCompaction();
 				}
+
+				// Md genesis remounts the editor, so it must run BEFORE entering edit mode: otherwise the
+				// toolbar flashes in and vanishes right after a drag-and-drop import. The remount itself
+				// now carries the current mode over (see convertAndStartCollaboration), so a mode entered
+				// while genesis is in flight survives it.
+				if (isMdFormat) {
+					await this.convertAndStartCollaboration(routeContext.document);
+					if (currentRequestId !== this.state.loadRequestId) {
+						return;
+					}
+				}
 				if (shouldAutoEdit && this.canEdit()) {
-					await this.enterEditMode();
+					// A new document is named first: the title owns the focus here, so edit mode must not
+					// grab the body (see enterEditMode's focusContent).
+					await this.enterEditMode({
+						focusContent: false
+					});
 					await this.nextTick();
 					this.editorMount.focusTitleAndSelectAll();
-				}
-				if (isMdFormat) {
-					void this.convertAndStartCollaboration(routeContext.document);
 				}
 				return;
 			}
@@ -72893,7 +75702,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			await this.nextTick();
 
 			// `slug` comes straight from the URL hash, so it may contain characters
-			// (`"`, `]`, `\`) that make an `[id="…"]` selector throw a SyntaxError.
+			// (`"`, `]`, `\`) that make an `[id="..."]` selector throw a SyntaxError.
 			// CSS.escape keeps the lookup a safe no-match instead of an exception.
 			const target = editorRoot.querySelector(`#${CSS.escape(slug)}`);
 			if (!(target instanceof HTMLElement)) {
@@ -72915,16 +75724,16 @@ ${nextLine.slice(indentLevel + 2)}`;
 
 			// Extend the scrollable area only as much as needed for this specific
 			// target. Documents without anchor navigation keep their natural height
-			// — no permanent empty void at the bottom.
+			// - no permanent empty void at the bottom.
 			this.#ensureRoomToScrollTargetToTop(scroller, target);
 
 			// Initial alignment is smooth (unless the user prefers reduced motion);
-			// every later `realign` inside #keepTargetPinned stays 'auto' — see there.
+			// every later `realign` inside #keepTargetPinned stays 'auto' - see there.
 			this.#alignTargetToTop(scroller, target, this.#getAnchorScrollBehavior());
 
 			// Images above the target may still load later (browser prefetch, user
 			// scrolls up). Keep the target visually pinned by re-aligning inside the
-			// ResizeObserver callback, which fires after layout but before paint —
+			// ResizeObserver callback, which fires after layout but before paint -
 			// so the heading never drifts away on screen.
 			this.#keepTargetPinned(scroller, target, editorRoot);
 		}
@@ -72944,7 +75753,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			return prefersReducedMotion ? 'auto' : 'smooth';
 		}
 		#alignTargetToTop(scrollContainer, target, behavior = 'auto') {
-			// Land the heading where the document title normally sits — flush against
+			// Land the heading where the document title normally sits - flush against
 			// the sticky page actions bar (plus the mobile fixed page header).
 			const {
 				reservedTop
@@ -72969,7 +75778,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 				return;
 			}
 
-			// Pad just enough — plus a small buffer — and accumulate across repeated
+			// Pad just enough - plus a small buffer - and accumulate across repeated
 			// in-document anchor jumps. The padding is inline, so it vanishes with
 			// the component when the user navigates to another document.
 			const current = parseFloat(docContent.style.paddingBottom) || 0;
@@ -72988,13 +75797,13 @@ ${nextLine.slice(indentLevel + 2)}`;
 				}
 
 				// Re-align synchronously so the same paint that shows the new image
-				// also shows the corrected scroll position — no visible jump.
+				// also shows the corrected scroll position - no visible jump.
 				this.#ensureRoomToScrollTargetToTop(scrollContainer, target);
 				this.#alignTargetToTop(scrollContainer, target);
 			};
 
 			// Image `load` events don't bubble, but a capture-phase listener on the
-			// editor root still receives them — including from Vue NodeViews that
+			// editor root still receives them - including from Vue NodeViews that
 			// mount their <img> after the initial scroll. This is the most direct
 			// signal for layout shifts caused by late-loading images above the target.
 			const onLoadCapture = event => {
@@ -73015,7 +75824,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			}));
 
 			// ResizeObserver as a fallback for anything else that resizes the editor
-			// (videos, web fonts, late NodeView mounting, …).
+			// (videos, web fonts, late NodeView mounting, ...).
 			// ResizeObserver always fires once on observe() with the current size (no real change);
 			// that spurious 'auto' realign would clobber the smooth scroll scrollToAnchor just started.
 			let skipInitialResize = true;
@@ -73083,8 +75892,8 @@ ${nextLine.slice(indentLevel + 2)}`;
 				if (overflowY === 'auto' || overflowY === 'scroll') {
 					// On mobile the height chain is `height:auto` and the page scrolls the native
 					// viewport, yet <body> still computes overflow-y:auto (mobile.css's overflow-x:hidden
-					// coerces overflow-y to auto). Such a match isn't a real inner scrollport —
-					// body.scrollTo() is a no-op — so treat it as "use the window" (return null; the
+					// coerces overflow-y to auto). Such a match isn't a real inner scrollport -
+					// body.scrollTo() is a no-op - so treat it as "use the window" (return null; the
 					// caller falls back to the viewport scroller).
 					if (parent === document.body || parent === document.documentElement) {
 						return null;
@@ -73107,7 +75916,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			for (let i = 0; i < entries.length; i++) {
 				const entry = entries[i];
 				// Plain headings (table, blockquote, callout) neither collapse anything
-				// nor terminate a range — same rules the collapse mask follows (see
+				// nor terminate a range - same rules the collapse mask follows (see
 				// heading-anchor-plugin).
 				if (!entry.collapsed || entry.plain || entry.pos >= targetPos) {
 					continue;
@@ -73149,7 +75958,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 
 			// View mode: surfacing an anchor target must NOT mutate or persist the
 			// shared document. A meta-only transaction (no document steps) tells the
-			// anchor plugin to drop the collapse mask locally — FlushManager never
+			// anchor plugin to drop the collapse mask locally - FlushManager never
 			// sees a non-remote update, so nothing is saved for read-only viewers.
 			const tr = editor.state.tr;
 			tr.setMeta(headingAnchorPluginKey, {
@@ -73158,7 +75967,16 @@ ${nextLine.slice(indentLevel + 2)}`;
 			tr.setMeta('addToHistory', false);
 			editor.view.dispatch(tr);
 		}
-		async enterEditMode() {
+
+		/**
+		 * `focusContent: false` keeps the caret where the caller wants it. Needed by the autoEdit path
+		 * of a freshly created document, whose focus target is the title, not the body: tiptap's focus
+		 * command lands through requestAnimationFrame, so a body focus started here would win a frame
+		 * AFTER focusTitleAndSelectAll() and steal the title away.
+		 */
+		async enterEditMode({
+			focusContent = true
+		} = {}) {
 			if (this.state.isLoading || this.state.isSaving || this.isEditMode() || !this.canEdit()) {
 				return;
 			}
@@ -73167,11 +75985,29 @@ ${nextLine.slice(indentLevel + 2)}`;
 			}
 			this.state.mode = 'edit';
 			this.state.titleDraft = this.state.title;
+			this.providerLifecycle.setMode('edit');
 			if (!this.editorMount.isMounted()) {
 				await this.#mountEditorWithContext(true);
+				if (focusContent) {
+					await this.#focusEditorContent();
+				}
 				return;
 			}
 			this.#applyEditorState();
+			if (focusContent) {
+				await this.#focusEditorContent();
+			}
+		}
+		async #focusEditorContent() {
+			// A11Y (WCAG 2.4.3 Focus Order): entering edit mode must move focus into the editor.
+			// The edit-trigger button unmounts on the mode flip, so without this focus falls back to
+			// <body>. The embed hides the title, so land the caret at the start of the document body.
+			await this.nextTick();
+			this.editorMount.vm?.editor?.commands?.focus?.('start');
+		}
+		#isEditorContentEmpty() {
+			const editor = this.editorMount.vm?.editor;
+			return editor ? Boolean(editor.isEmpty) : true;
 		}
 		async finishEdit() {
 			if (!this.isEditMode() || this.state.isSaving) {
@@ -73182,6 +76018,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			}
 			this.state.mode = 'view';
 			this.state.titleDraft = this.state.title;
+			this.providerLifecycle.setMode('view');
 			if (!this.editorMount.isMounted()) {
 				await this.#mountEditorWithContext(false);
 				return;
@@ -73190,6 +76027,23 @@ ${nextLine.slice(indentLevel + 2)}`;
 		}
 		async cancelEdit() {
 			return this.finishEdit();
+		}
+
+		// Replaces the entire document content from a user-picked `.md` file. Gate duplicates the
+		// menu-item visibility check (defence in depth) and guarantees edit mode is entered before
+		// resolving the editor instance, since entering edit mode may remount it.
+		async importMarkdown(file) {
+			if (!this.canEdit() || this.state.isArchived || this.state.isTrashed) {
+				throw new Error('Document is not editable');
+			}
+			if (!this.isEditMode()) {
+				await this.enterEditMode();
+			}
+			const editor = this.editorMount.vm?.editor;
+			if (!editor) {
+				throw new Error('Editor is not mounted');
+			}
+			return applyImportedContent(editor, file);
 		}
 		async saveDocumentAction() {
 			if (!this.isEditMode() || this.state.isSaving || this.state.isLoading || !this.canEdit()) {
@@ -73268,7 +76122,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 					}
 				}));
 			} catch {
-				// Silently ignore — the title in the editor stays as typed
+				// Silently ignore - the title in the editor stays as typed
 			}
 		}
 		scheduleCapabilityRefresh({
@@ -73315,7 +76169,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 					return;
 				}
 
-				// Access retained — clear any pending lifecycle suppression so a later genuine revoke toasts.
+				// Access retained - clear any pending lifecycle suppression so a later genuine revoke toasts.
 				this.silentAccessRevoke = false;
 				const wasInEditMode = this.isEditMode();
 				const hadEditRights = Boolean(this.state.canEdit);
@@ -73331,8 +76185,8 @@ ${nextLine.slice(indentLevel + 2)}`;
 				const remoteRecycleBinId = Number(access.recycleBinId);
 				this.state.recycleBinId = Number.isFinite(remoteRecycleBinId) && remoteRecycleBinId > 0 ? remoteRecycleBinId : null;
 				this.state.trashedAt = typeof access.trashedAt === 'string' && access.trashedAt !== '' ? access.trashedAt : null;
-				// Without these the more-menu's «Restore» / «Delete forever» items stay hidden
-				// after a push-driven mode flip — they read state.canRestore/canHardDelete imperatively.
+				// Without these the more-menu's "Restore" / "Delete forever" items stay hidden
+				// after a push-driven mode flip - they read state.canRestore/canHardDelete imperatively.
 				this.state.canRestore = Boolean(access.canRestore);
 				this.state.canHardDelete = Boolean(access.canHardDelete);
 				this.state.isOrphan = Boolean(access.isOrphan);
@@ -73340,7 +76194,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 					const previousCollectionId = Number(this.state.collectionId) || 0;
 					const nextCollectionId = Number(access.collectionId);
 					this.state.collectionId = nextCollectionId;
-					// documentMove flips state.collectionId — re-extend pull watch on the new
+					// documentMove flips state.collectionId - re-extend pull watch on the new
 					// collection so cascade/ACL pushes land on this tab.
 					if (nextCollectionId !== previousCollectionId) {
 						const provider = this.providerLifecycle.provider;
@@ -73351,17 +76205,17 @@ ${nextLine.slice(indentLevel + 2)}`;
 					}
 				}
 
-				// EDIT → VIEW downgrade: yank the user out of edit mode, lock the mount.
+				// EDIT -> VIEW downgrade: yank the user out of edit mode, lock the mount.
 				if (hadEditRights && !nextCanEdit) {
 					this.#handleEditDowngraded(wasInEditMode);
 				}
 
-				// VIEW → EDIT upgrade: unlock writes so the user can re-enter edit-mode via the header button.
+				// VIEW -> EDIT upgrade: unlock writes so the user can re-enter edit-mode via the header button.
 				if (!hadEditRights && nextCanEdit) {
 					this.#handleEditUpgraded();
 				}
-			} catch (error) {
-				console.warn('[NOTE PULL EDITOR] capability refresh failed', documentId, error);
+			} catch {
+				// Non-critical: background capability refresh failed; retried on the next tick.
 			}
 		}
 		#handleEditDowngraded(wasInEditMode) {
@@ -73376,12 +76230,12 @@ ${nextLine.slice(indentLevel + 2)}`;
 		#handleLifecycleChange(reason) {
 			if (reason === 'restored') {
 				this.providerLifecycle.startCompaction();
-				// Capabilities may have shifted while the doc was archived/trashed — refetch to settle canEdit.
+				// Capabilities may have shifted while the doc was archived/trashed - refetch to settle canEdit.
 				this.scheduleCapabilityRefresh();
 			} else if (reason === 'archived' || reason === 'trashed') {
 				this.providerLifecycle.stopCompaction();
 				// Trash/archive may strip access (e.g. collection delete cascade). Re-check now:
-				// access kept → stay on the recyclebin/archive banner, lost → redirect, mirroring reload.
+				// access kept -> stay on the recyclebin/archive banner, lost -> redirect, mirroring reload.
 				// The lifecycle toast already explains the removal, so the revoke path stays silent.
 				this.scheduleCapabilityRefresh({
 					immediate: true,
@@ -73394,7 +76248,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			return Boolean(this.state.isArchived) || Boolean(this.state.isTrashed) || Boolean(this.state.recycleBinId) || !this.state.canEdit;
 		}
 
-		// Single source of truth for editor UI state — recomputed from `state`, applied to
+		// Single source of truth for editor UI state - recomputed from `state`, applied to
 		// the mounted Vue editor and Yjs provider. All lifecycle / ACL handlers funnel here.
 		#applyEditorState() {
 			const locked = this.#isEditingLocked();
@@ -73416,6 +76270,59 @@ ${nextLine.slice(indentLevel + 2)}`;
 				} else {
 					provider.unfreezeWrites();
 				}
+			}
+
+			// Presence action reflects the real editable state (a lock forces 'view' even if mode is edit).
+			this.providerLifecycle.setMode(editable ? 'edit' : 'view');
+		}
+
+		// [P1.T5 restore flow, SDD 455-468] Exposes the periodic auto-compact path (see
+		// provider-lifecycle.js#startCompaction / compact-manager.js) for an on-demand call —
+		// the client always compacts the pending patch window right before a version restore.
+		async compactBeforeRestore() {
+			const provider = this.providerLifecycle.provider;
+			if (!provider) {
+				return;
+			}
+			await provider.compact(() => this.editorMount.readMarkdown());
+		}
+
+		// [#11/NEW-A rework] Bridges document-page.js's version-preview flow into the isolated
+		// editor Vue app (EditorMount) — the caller (document-page.js) owns fetching the version
+		// markdown (HistoryApi.getVersion) and the restore/compact/409-retry flow (SDD P1.T2); this
+		// controller only pushes the resulting state across the createApp() boundary.
+		showVersionPreview({
+			loading = false,
+			markdown = null,
+			meta = null,
+			error = false,
+			highlight = null,
+			baseMarkdown = null
+		} = {}) {
+			this.editorMount.setPreview({
+				loading,
+				markdown,
+				meta,
+				error,
+				highlight,
+				baseMarkdown
+			});
+		}
+		hideVersionPreview() {
+			this.editorMount.clearPreview();
+		}
+		scrollToParticipant(userId) {
+			const id = Number(userId);
+			if (!Number.isFinite(id) || id <= 0) {
+				return;
+			}
+			const root = document.getElementById(this.state.editorMountId) ?? document;
+			const caret = root.querySelector(`.collaboration-cursor__caret[data-user-id="${id}"]`);
+			if (caret) {
+				caret.scrollIntoView({
+					behavior: 'smooth',
+					block: 'center'
+				});
 			}
 		}
 		#showLifecycleToast(content) {
@@ -73468,15 +76375,31 @@ ${nextLine.slice(indentLevel + 2)}`;
 			}
 		}
 		async #mountEditorWithContext(editable) {
-			return this.editorMount.mount(editable, {
+			const mounted = await this.editorMount.mount(editable, {
 				provider: this.providerLifecycle.provider,
 				currentUser: this.state.currentUser,
 				readOnly: this.state.readOnly,
 				title: this.state.title,
+				initialViews: this.state.initialViews,
+				lastChange: this.state.lastChange,
+				createdAt: this.state.createdAt,
+				initialSubscription: this.state.initialSubscription,
+				historyEnabled: this.historyEnabled,
+				notificationsEnabled: this.notificationsEnabled,
+				showActivityLine: this.showActivityLine,
 				onRenameTitle: this.handleTitleRename,
 				onOpenInternalLink: this.onOpenInternalLink,
-				onMentionClick: this.onMentionClick
+				onMentionClick: this.onMentionClick,
+				onOpenHistory: this.onOpenHistory
 			});
+
+			// A fresh editor instance is created on every mount; wire live emptiness reporting to it.
+			// The listener is dropped when the editor is destroyed on unmount, so no manual off().
+			if (mounted && this.notifyContentEmpty) {
+				this.editorMount.vm?.editor?.on('update', this.handleEditorContentChange);
+				this.notifyContentEmpty(this.#isEditorContentEmpty());
+			}
+			return mounted;
 		}
 	}
 	function createDocumentFeature(options) {
@@ -73489,6 +76412,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			messages,
 			isEditMode: () => controller.isEditMode(),
 			canEdit: () => controller.canEdit(),
+			isMain: () => Boolean(controller.state.isMain),
 			getDocumentTitle: () => controller.getDocumentTitle(),
 			headerDocumentTitle: () => controller.headerDocumentTitle(),
 			collectionLabel: () => controller.collectionLabel(),
@@ -73498,7 +76422,14 @@ ${nextLine.slice(indentLevel + 2)}`;
 			finishEdit: () => controller.finishEdit(),
 			saveDocument: () => controller.saveDocumentAction(),
 			getEditorMarkdown: () => controller.editorMount.readMarkdown(),
+			importMarkdown: file => controller.importMarkdown(file),
+			getExportMarkdown: mode => controller.editorMount.exportMarkdown(mode),
+			hasAttachments: () => controller.editorMount.hasAttachments(),
 			scrollToAnchor: hash => controller.scrollToAnchor(hash),
+			compactBeforeRestore: () => controller.compactBeforeRestore(),
+			showVersionPreview: payload => controller.showVersionPreview(payload),
+			hideVersionPreview: () => controller.hideVersionPreview(),
+			scrollToParticipant: userId => controller.scrollToParticipant(userId),
 			destroy: () => controller.destroy()
 		};
 	}
@@ -73531,6 +76462,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 			});
 		}
 		#buildMenuItems(docId, context) {
+			const isMain = Boolean(context?.isMain);
 			const isTrashed = Boolean(context?.isTrashed);
 			const isArchived = Boolean(context?.isArchived);
 			const canEditCollection = Boolean(context?.canEditCollection);
@@ -73538,25 +76470,57 @@ ${nextLine.slice(indentLevel + 2)}`;
 			const canRestore = Boolean(context?.canRestore);
 			const canHardDelete = Boolean(context?.canHardDelete);
 			const documentTitle = main_core.Type.isString(context?.documentTitle) ? context.documentTitle : '';
+			const onCopyLink = typeof context?.onCopyLink === 'function' ? context.onCopyLink : null;
+			const canEdit = Boolean(context?.canEdit);
 			const onCopyMarkdown = typeof context?.onCopyMarkdown === 'function' ? context.onCopyMarkdown : null;
+			const onDownload = typeof context?.onDownload === 'function' ? context.onDownload : null;
+			const onImportMarkdown = typeof context?.onImportMarkdown === 'function' ? context.onImportMarkdown : null;
 			const onArchive = typeof context?.onArchive === 'function' ? context.onArchive : null;
 			const onRestore = typeof context?.onRestore === 'function' ? context.onRestore : null;
 			const onDelete = typeof context?.onDelete === 'function' ? context.onDelete : null;
 			const onRestoreFromTrash = typeof context?.onRestoreFromTrash === 'function' ? context.onRestoreFromTrash : null;
 			const onHardDelete = typeof context?.onHardDelete === 'function' ? context.onHardDelete : null;
 			const items = [];
+			if (onCopyLink) {
+				items.push({
+					text: this.#messages.copyLink ?? '',
+					iconModifier: 'o-link',
+					testId: 'note-doc-menu-copy-link',
+					onClick: onCopyLink
+				});
+			}
 			if (onCopyMarkdown) {
 				items.push({
 					text: this.#messages.copyMarkdown ?? '',
 					iconModifier: 'o-copy',
+					testId: 'note-doc-menu-copy-markdown',
 					onClick: onCopyMarkdown
 				});
+			}
+
+			// Not gated by isTrashed/isArchived/canEditCollection: viewing the document page
+			// already implies view access, and downloading is allowed for trashed/archived docs too.
+			if (onDownload) {
+				items.push({
+					text: this.#messages.download ?? '',
+					iconModifier: 'o-download',
+					testId: 'note-doc-menu-download',
+					onClick: onDownload
+				});
+			}
+
+			// The collection's main document (the "About" description) cannot be archived,
+			// deleted, moved, or have its permissions managed - it lives and dies with the
+			// collection. Expose only the safe, non-destructive actions (e.g. copy markdown).
+			if (isMain) {
+				return items;
 			}
 			if (isTrashed) {
 				if (canRestore && onRestoreFromTrash) {
 					items.push({
 						text: this.#messages.restoreFromTrash ?? '',
 						iconModifier: 'o-undo',
+						testId: 'note-doc-menu-restore',
 						onClick: onRestoreFromTrash
 					});
 				}
@@ -73565,6 +76529,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 						text: this.#messages.hardDelete ?? '',
 						iconModifier: 'o-trashcan',
 						danger: true,
+						testId: 'note-doc-menu-hard-delete',
 						onClick: onHardDelete
 					});
 				}
@@ -73575,6 +76540,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 					items.push({
 						text: this.#messages.restore ?? '',
 						iconModifier: 'o-undo',
+						testId: 'note-doc-menu-restore',
 						onClick: onRestore
 					});
 				}
@@ -73583,15 +76549,25 @@ ${nextLine.slice(indentLevel + 2)}`;
 						text: this.#messages.delete ?? '',
 						iconModifier: 'o-trashcan',
 						danger: true,
+						testId: 'note-doc-menu-delete',
 						onClick: onDelete
 					});
 				}
 				return items;
 			}
+			if (!isArchived && canEdit && onImportMarkdown) {
+				items.push({
+					text: this.#messages.importMarkdown ?? '',
+					iconModifier: 'o-share',
+					testId: 'note-doc-menu-import-markdown',
+					onClick: onImportMarkdown
+				});
+			}
 			if (!isArchived && canEditCollection && onArchive) {
 				items.push({
 					text: this.#messages.archive ?? '',
 					iconModifier: 'o-box-with-lid',
+					testId: 'note-doc-menu-archive',
 					onClick: onArchive
 				});
 			}
@@ -73599,6 +76575,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 				items.push({
 					text: this.#messages.permissions ?? '',
 					iconModifier: 'o-settings',
+					testId: 'note-doc-menu-permissions',
 					onClick: () => {
 						void note_permissions.App.openDocumentPopup(docId, {
 							documentTitle
@@ -73611,10 +76588,109 @@ ${nextLine.slice(indentLevel + 2)}`;
 					text: this.#messages.delete ?? '',
 					iconModifier: 'o-trashcan',
 					danger: true,
+					testId: 'note-doc-menu-delete',
 					onClick: onDelete
 				});
 			}
 			return items;
+		}
+	}
+
+	const FORBIDDEN_FILENAME_CHARS_RE = /[\\/:*?"<>|\r\n]+/g;
+	const MD_EXTENSION = 'md';
+	const MD_MIME_TYPE = 'text/markdown;charset=utf-8';
+	function sanitizeFileName(rawTitle, documentId) {
+		const sanitized = String(rawTitle ?? '').replace(FORBIDDEN_FILENAME_CHARS_RE, '').trim();
+		return sanitized === '' ? `note-${documentId}` : sanitized;
+	}
+	function triggerBlobDownload(content, fileName, mimeType) {
+		const blob = new Blob([content], {
+			type: mimeType
+		});
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = fileName;
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		URL.revokeObjectURL(url);
+	}
+	async function getExportContent(feature, mode) {
+		const content = await feature?.getExportMarkdown?.(mode);
+
+		// null/undefined means the serializer failed (editor-mount catches everything and returns null)
+		// or the export API is unavailable — surface it so DownloadService.download shows a toast instead
+		// of silently uploading an empty article. An empty string is a legitimately empty document.
+		if (content === null || content === undefined) {
+			throw new Error('Export serialization failed');
+		}
+		return String(content);
+	}
+	async function downloadPlain({
+		feature,
+		documentId,
+		documentTitle
+	}) {
+		const content = await getExportContent(feature, 'links');
+		const fileName = `${sanitizeFileName(documentTitle, documentId)}.${MD_EXTENSION}`;
+		triggerBlobDownload(content, fileName, MD_MIME_TYPE);
+	}
+	async function downloadViaServer({
+		feature,
+		documentId,
+		documentTitle
+	}) {
+		const content = await getExportContent(feature, 'zip');
+		const response = await main_core.ajax.runAction('note.infrastructure.ExportController.prepareZip', {
+			data: {
+				documentId: Number(documentId),
+				content
+			}
+		});
+		const token = response?.data?.token;
+		if (!main_core.Type.isStringFilled(token)) {
+			throw new Error('Export token is missing');
+		}
+		const url = `/bitrix/services/main/ajax.php?action=note.infrastructure.ExportController.downloadZip&token=${encodeURIComponent(token)}`;
+		const zipName = `${sanitizeFileName(documentTitle, documentId)}.zip`;
+
+		// Inside the mobile app the download URL must go through the native document viewer so the app
+		// session travels with the request; window.open would escape to the session-less OS browser and
+		// the auth'd downloadZip action would reject it. On desktop openFileNative is a no-op and we open
+		// a new tab, where the browser session authorizes the download.
+		if (openFileNative(url, zipName)) {
+			return;
+		}
+		openLinkNative(url);
+	}
+	class DownloadService {
+		static async download({
+			feature,
+			documentId,
+			documentTitle
+		}) {
+			try {
+				// Server path when the document has attachments (needs a zip) OR we are on mobile, where a
+				// Blob + <a download> click is silently ignored by the classic webview. On mobile a clean
+				// document therefore arrives as a zip holding the single .md — a documented deviation from
+				// the desktop bare-file download.
+				if (Boolean(feature?.hasAttachments?.()) || isMobileApp()) {
+					await downloadViaServer({
+						feature,
+						documentId,
+						documentTitle
+					});
+					return;
+				}
+				await downloadPlain({
+					feature,
+					documentId,
+					documentTitle
+				});
+			} catch (error) {
+				showErrorToast(extractErrorMessage(error, main_core.Loc.getMessage('NOTE_EDITOR_DOWNLOAD_ERROR')));
+			}
 		}
 	}
 
@@ -73623,7 +76699,8 @@ ${nextLine.slice(indentLevel + 2)}`;
 		name: 'NoteEditorDocumentHeader',
 		components: {
 			BIcon: ui_iconSet_api_vue.BIcon,
-			Loader: note_ui_loader.Loader
+			Loader: note_ui_loader.Loader,
+			NoteAvatarStack: note_ui_avatarStack.NoteAvatarStack
 		},
 		props: {
 			collectionLabel: {
@@ -73654,6 +76731,34 @@ ${nextLine.slice(indentLevel + 2)}`;
 				type: Boolean,
 				default: false
 			},
+			isEditMode: {
+				type: Boolean,
+				default: false
+			},
+			// [#11 rework] Whether the main editor currently shows a read-only version preview
+			// (note.editor's DocumentEditorComponent) — morphs the primary action button from
+			// Edit/Done into Restore (mockup's `pvActions="meta"`: editBtn → IC_RESTORE), and shows
+			// an explicit "exit preview" affordance alongside it.
+			isPreviewing: {
+				type: Boolean,
+				default: false
+			},
+			isRestoringVersion: {
+				type: Boolean,
+				default: false
+			},
+			canEdit: {
+				type: Boolean,
+				default: false
+			},
+			isSaving: {
+				type: Boolean,
+				default: false
+			},
+			isMobile: {
+				type: Boolean,
+				default: false
+			},
 			sharedAccess: {
 				type: Boolean,
 				default: false
@@ -73677,19 +76782,65 @@ ${nextLine.slice(indentLevel + 2)}`;
 		},
 		data() {
 			return {
-				ancestorsMenu: null
+				ancestorsMenu: null,
+				// Responsive breadcrumb: available row width and cached per-crumb widths drive how many
+				// middle crumbs collapse into the "…" overflow menu (root + current stay readable).
+				availableWidth: 0,
+				crumbWidths: {},
+				measurePass: false
 			};
 		},
 		created() {
 			this.ancestorsMenu = ui_vue3.markRaw(new note_ui_actionMenu.ActionMenuService({
 				additionalClassName: ANCESTORS_MENU_MODIFIER
 			}));
+			this.crumbEls = {};
+			this.breadcrumbResizeObserver = null;
+		},
+		mounted() {
+			this.scheduleCrumbMeasure();
+			if (typeof ResizeObserver === 'function' && this.$refs.breadcrumb) {
+				this.breadcrumbResizeObserver = new ResizeObserver(() => this.updateAvailableWidth());
+				this.breadcrumbResizeObserver.observe(this.$refs.breadcrumb);
+			}
 		},
 		beforeUnmount() {
 			this.ancestorsMenu?.destroy?.();
 			this.ancestorsMenu = null;
+			this.breadcrumbResizeObserver?.disconnect?.();
+			this.breadcrumbResizeObserver = null;
+		},
+		watch: {
+			crumbSignature() {
+				// Labels/levels changed — crumb widths are stale, so re-measure them from scratch.
+				this.scheduleCrumbMeasure();
+			}
 		},
 		computed: {
+			canShowEditButton() {
+				return !this.isArchived && !this.isTrashed;
+			},
+			// [#11 rework] Takes priority over the edit/done branch regardless of isEditMode — a
+			// version preview can in principle be opened while mid-edit (the sidebar tiles are always
+			// clickable), and Restore is the only sensible primary action for the header at that point.
+			showRestoreButton() {
+				return this.isPreviewing && this.canShowEditButton;
+			},
+			restoreButtonDisabled() {
+				return this.isLoading || !this.canEdit || this.isRestoringVersion;
+			},
+			primaryButtonDisabled() {
+				if (this.isLoading) {
+					return true;
+				}
+				if (this.isEditMode) {
+					return this.isSaving;
+				}
+				return this.isSaving || !this.canEdit;
+			},
+			secondaryActionsDisabled() {
+				return this.isLoading;
+			},
 			effectiveMode() {
 				// Prefer the loaded document's flags when available, otherwise fall back to viewMode
 				// (so during loading the breadcrumb root matches the source page — archive/recyclebin/shared).
@@ -73724,10 +76875,14 @@ ${nextLine.slice(indentLevel + 2)}`;
 				return Boolean(this.collectionLabel) && Number(this.collectionId) > 0;
 			},
 			showCollectionSegment() {
-				return this.effectiveMode === 'normal' && Boolean(this.collectionLabel);
+				// Shared mode shows the container too, but as plain text: without collectionId
+				// canOpenCollection stays false, so pathCrumbs renders it non-clickable.
+				return (this.effectiveMode === 'normal' || this.effectiveMode === 'shared') && Boolean(this.collectionLabel);
 			},
 			showAncestorsSegment() {
-				return this.effectiveMode === 'normal';
+				// In shared mode the server already truncated the chain at the first ancestor the
+				// user may not see, so every crumb here is openable.
+				return this.effectiveMode === 'normal' || this.effectiveMode === 'shared';
 			},
 			rootRouteName() {
 				if (this.effectiveMode === 'recyclebin') {
@@ -73757,31 +76912,88 @@ ${nextLine.slice(indentLevel + 2)}`;
 					}
 				}).href : '';
 			},
-			parentHref() {
-				return this.directParent ? this.$router.resolve({
-					name: 'document',
-					params: {
-						id: Number(this.directParent.id)
-					}
-				}).href : '';
-			},
 			hasAncestors() {
 				return Array.isArray(this.ancestors) && this.ancestors.length > 0;
 			},
-			directParent() {
-				if (!this.hasAncestors) {
-					return null;
+			pathCrumbs() {
+				// Ordered middle segments between root and current (collection, then the ancestor chain).
+				// These are the ones that collapse into the "…" overflow menu when the row runs out of room.
+				const crumbs = [];
+				if (this.showCollectionSegment && this.collectionLabel) {
+					crumbs.push({
+						key: 'collection',
+						type: this.canOpenCollection ? 'collection' : 'text',
+						id: Number(this.collectionId) || 0,
+						title: String(this.collectionLabel),
+						href: this.canOpenCollection ? this.collectionHref : ''
+					});
 				}
-				return this.ancestors[this.ancestors.length - 1] ?? null;
-			},
-			middleAncestors() {
-				if (!this.hasAncestors) {
-					return [];
+				if (this.showAncestorsSegment && this.hasAncestors) {
+					this.ancestors.forEach(ancestor => {
+						const id = Number(ancestor.id) || 0;
+						crumbs.push({
+							key: `anc-${id}`,
+							type: 'ancestor',
+							id,
+							title: String(ancestor.title || `#${id}`),
+							href: this.ancestorHref(id)
+						});
+					});
 				}
-				return this.ancestors.slice(0, -1);
+				return crumbs;
 			},
-			hasMiddleAncestors() {
-				return this.middleAncestors.length > 0;
+			crumbSignature() {
+				// Cheap change detector for the path — triggers a width re-measure when labels/levels change.
+				return JSON.stringify({
+					mode: this.effectiveMode,
+					root: this.rootLabel,
+					current: this.headerDocumentTitle,
+					crumbs: this.pathCrumbs.map(crumb => [crumb.key, crumb.title])
+				});
+			},
+			collapseStart() {
+				// How many leading middle crumbs to hide into the "…" menu. 0 = show them all.
+				if (this.measurePass) {
+					return 0;
+				}
+				const crumbs = this.pathCrumbs;
+				const avail = this.availableWidth;
+				if (crumbs.length === 0 || avail <= 0) {
+					return 0;
+				}
+				const widths = this.crumbWidths;
+				const rootWidth = widths.__root || 0;
+				const currentWidth = widths.__current || 0;
+				let sumAll = rootWidth + currentWidth;
+				for (const crumb of crumbs) {
+					// A width we haven't measured yet — bail out to "show all" and let the next measure decide.
+					if (!(crumb.key in widths)) {
+						return 0;
+					}
+					sumAll += widths[crumb.key];
+				}
+				if (sumAll <= avail) {
+					return 0;
+				}
+				const budget = avail - rootWidth - currentWidth - (widths.__more || 0);
+				let used = 0;
+				let shown = 0;
+				for (let i = crumbs.length - 1; i >= 0; i--) {
+					const width = widths[crumbs[i].key] || 0;
+					if (used + width <= budget) {
+						used += width;
+						shown += 1;
+					} else {
+						break;
+					}
+				}
+				return crumbs.length - shown;
+			},
+			showMoreButton() {
+				return this.collapseStart > 0;
+			},
+			collapsedCrumbs() {
+				return this.pathCrumbs.slice(0, this.collapseStart);
 			},
 			effectiveCollaborationStatus() {
 				// IDLE is the pre-connect window before the provider mounts; visually equivalent to CONNECTING.
@@ -73796,48 +77008,99 @@ ${nextLine.slice(indentLevel + 2)}`;
 					[CollaborationStatus.UNKNOWN]: main_core.Loc.getMessage('NOTE_EDITOR_COLLAB_STATUS_UNKNOWN')
 				};
 				return labels[this.effectiveCollaborationStatus] || labels[CollaborationStatus.UNKNOWN];
-			},
-			visibleParticipants() {
-				return Array.isArray(this.participants) ? this.participants.slice(0, 3) : [];
-			},
-			extraParticipantsCount() {
-				const total = Array.isArray(this.participants) ? this.participants.length : 0;
-				return total > 3 ? total - 3 : 0;
 			}
 		},
-		emits: ['open-collection', 'open-root', 'open-document'],
+		emits: ['open-collection', 'open-root', 'open-document', 'enter-edit-mode', 'finish-edit', 'copy-link', 'open-more', 'scroll-to-participant', 'restore-version', 'exit-preview'],
 		methods: {
-			handleCollectionClick() {
-				if (this.canOpenCollection) {
-					this.$emit('open-collection', Number(this.collectionId));
-				}
-			},
 			handleRootClick() {
 				if (this.isRootClickable) {
 					this.$emit('open-root', this.rootRouteName);
 				}
 			},
-			handleParentClick() {
-				if (this.directParent) {
-					this.$emit('open-document', Number(this.directParent.id));
+			handleCrumbClick(crumb) {
+				if (crumb?.type === 'collection') {
+					this.$emit('open-collection', Number(crumb.id));
+				} else if (crumb?.type === 'ancestor') {
+					this.$emit('open-document', Number(crumb.id));
 				}
 			},
+			ancestorHref(id) {
+				const documentId = Number(id) || 0;
+				return documentId > 0 ? this.$router.resolve({
+					name: 'document',
+					params: {
+						id: documentId
+					}
+				}).href : '';
+			},
 			handleMoreClick() {
-				if (!this.hasMiddleAncestors || !this.ancestorsMenu) {
+				if (!this.ancestorsMenu || this.collapsedCrumbs.length === 0) {
 					return;
 				}
-				const target = this.$refs.ancestorsMoreButton;
+				const target = this.$refs.moreButton;
 				if (!target) {
 					return;
 				}
-				const items = this.middleAncestors.map(ancestor => ({
-					text: String(ancestor.title || `#${Number(ancestor.id)}`),
+				const items = this.collapsedCrumbs.map(crumb => ({
+					text: crumb.title,
 					onClick: () => {
-						this.$emit('open-document', Number(ancestor.id));
+						if (crumb.type === 'collection') {
+							this.$emit('open-collection', Number(crumb.id));
+						} else if (crumb.type === 'ancestor') {
+							this.$emit('open-document', Number(crumb.id));
+						}
 					}
 				}));
 				this.ancestorsMenu.open(items, target, {
-					key: 'breadcrumb-ancestors'
+					key: 'breadcrumb-overflow'
+				});
+			},
+			setCrumbEl(key, el) {
+				if (el) {
+					this.crumbEls[key] = el;
+				} else {
+					delete this.crumbEls[key];
+				}
+			},
+			updateAvailableWidth() {
+				const el = this.$refs.breadcrumb;
+				if (el instanceof HTMLElement) {
+					this.availableWidth = el.clientWidth;
+				}
+			},
+			measureCrumbs() {
+				// Read natural widths of every unit (each includes its leading separator). Fresh object so
+				// widths of crumbs no longer on the path don't linger across navigations.
+				const widths = {};
+				const root = this.$refs.rootUnit;
+				if (root instanceof HTMLElement) {
+					widths.__root = root.offsetWidth;
+				}
+				const current = this.$refs.currentUnit;
+				if (current instanceof HTMLElement) {
+					widths.__current = current.offsetWidth;
+				}
+				const more = this.$refs.moreUnit;
+				if (more instanceof HTMLElement && more.offsetWidth > 0) {
+					widths.__more = more.offsetWidth;
+				} else if (this.crumbWidths.__more) {
+					widths.__more = this.crumbWidths.__more;
+				}
+				this.pathCrumbs.forEach(crumb => {
+					const el = this.crumbEls[crumb.key];
+					if (el instanceof HTMLElement && el.offsetWidth > 0) {
+						widths[crumb.key] = el.offsetWidth;
+					}
+				});
+				this.crumbWidths = widths;
+			},
+			scheduleCrumbMeasure() {
+				// Force every crumb visible for one tick so all widths are measurable, then collapse.
+				this.measurePass = true;
+				this.$nextTick(() => {
+					this.measureCrumbs();
+					this.updateAvailableWidth();
+					this.measurePass = false;
 				});
 			}
 		},
@@ -73845,51 +77108,57 @@ ${nextLine.slice(indentLevel + 2)}`;
 		template: `
 		<div class="note-page-document-header">
 			<div class="note-page-document-titles">
-				<div class="note-page-breadcrumb">
-					<a
-						v-if="isRootClickable"
-						class="note-page-breadcrumb-link note-page-breadcrumb-root"
-						:href="rootHref"
-						:title="rootLabel"
-						@click.prevent="handleRootClick"
-					>{{ rootLabel }}</a>
-					<span v-else class="note-page-breadcrumb-root" :title="rootLabel">{{ rootLabel }}</span>
-					<template v-if="showCollectionSegment">
-						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="24" />
+				<div ref="breadcrumb" class="note-page-breadcrumb" :class="{ '--measuring': measurePass }">
+					<span ref="rootUnit" class="note-page-breadcrumb-unit --root">
 						<a
-							v-if="canOpenCollection"
-							class="note-page-breadcrumb-link"
-							:href="collectionHref"
-							:title="collectionLabel"
-							@click.prevent="handleCollectionClick"
-						>{{ collectionLabel }}</a>
-						<span v-else class="note-page-breadcrumb-text" :title="collectionLabel">{{ collectionLabel }}</span>
-					</template>
-					<template v-if="showAncestorsSegment && hasMiddleAncestors">
-						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="24" />
+							v-if="isRootClickable"
+							class="note-page-breadcrumb-link note-page-breadcrumb-root"
+							:href="rootHref"
+							:title="rootLabel"
+							@click.prevent="handleRootClick"
+						>{{ rootLabel }}</a>
+						<span v-else class="note-page-breadcrumb-root" :title="rootLabel">{{ rootLabel }}</span>
+					</span>
+					<span
+						v-show="showMoreButton || measurePass"
+						ref="moreUnit"
+						class="note-page-breadcrumb-unit --more"
+					>
+						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="20" />
 						<button
-							ref="ancestorsMoreButton"
+							ref="moreButton"
 							type="button"
 							class="note-page-breadcrumb-more-button"
+							:aria-label="messages.more"
 							@click="handleMoreClick"
-						><BIcon class="note-page-breadcrumb-more" name="more-s" :size="24" /></button>
-					</template>
-					<template v-if="showAncestorsSegment && directParent">
-						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="24" />
+						><BIcon class="note-page-breadcrumb-more" name="more-s" :size="20" /></button>
+					</span>
+					<span
+						v-for="(crumb, index) in pathCrumbs"
+						v-show="index >= collapseStart"
+						:key="crumb.key"
+						:ref="(el) => setCrumbEl(crumb.key, el)"
+						class="note-page-breadcrumb-unit"
+					>
+						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="20" />
 						<a
+							v-if="crumb.href"
 							class="note-page-breadcrumb-link"
-							:href="parentHref"
-							:title="directParent.title || ('#' + directParent.id)"
-							@click.prevent="handleParentClick"
-						>{{ directParent.title || ('#' + directParent.id) }}</a>
-					</template>
-					<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="24" />
-					<Loader
-						v-if="isLoading && !headerDocumentTitle"
-						class="note-page-breadcrumb-current-loader"
-						:label="messages.loading"
-					/>
-					<span v-else class="note-page-breadcrumb-current" :title="headerDocumentTitle">{{ headerDocumentTitle }}</span>
+							:href="crumb.href"
+							:title="crumb.title"
+							@click.prevent="handleCrumbClick(crumb)"
+						>{{ crumb.title }}</a>
+						<span v-else class="note-page-breadcrumb-text" :title="crumb.title">{{ crumb.title }}</span>
+					</span>
+					<span ref="currentUnit" class="note-page-breadcrumb-unit --current">
+						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="20" />
+						<Loader
+							v-if="isLoading && !headerDocumentTitle"
+							class="note-page-breadcrumb-current-loader"
+							:label="messages.loading"
+						/>
+						<span v-else class="note-page-breadcrumb-current" :title="headerDocumentTitle">{{ headerDocumentTitle }}</span>
+					</span>
 				</div>
 			</div>
 			<div class="note-page-document-header-right">
@@ -73900,21 +77169,120 @@ ${nextLine.slice(indentLevel + 2)}`;
 				>
 					<span class="note-editor-collaboration-status-dot"></span>
 				</div>
-				<div
-					v-if="visibleParticipants.length > 0 || extraParticipantsCount > 0"
-					class="note-page-document-members"
-				>
-					<span
-						v-for="(participant, index) in visibleParticipants"
-						:key="participant.id || index"
-						class="note-page-document-member"
-						:title="participant.name || ''"
-						:style="participant.avatar ? { backgroundImage: 'url(' + participant.avatar + ')' } : null"
-					></span>
-					<span
-						v-if="extraParticipantsCount > 0"
-						class="note-page-document-member-extra"
-					>+{{ extraParticipantsCount }}</span>
+				<NoteAvatarStack
+					:participants="participants"
+					:compact="isMobile"
+					:viewing-label="messages.participantViewing"
+					:editing-label="messages.participantEditing"
+					:self-label-template="messages.participantSelf"
+					:menu-aria-label="messages.participantsTitle"
+					@activate="(participant) => $emit('scroll-to-participant', Number(participant.id))"
+				/>
+				<div class="note-page-document-actions">
+					<button
+						v-if="isPreviewing"
+						type="button"
+						class="note-page-document-action-icon"
+						:title="messages.exitPreview"
+						:aria-label="messages.exitPreview"
+						@click="$emit('exit-preview')"
+					>
+						<div class="ui-icon-set --cross-l"></div>
+					</button>
+					<template v-if="isMobile">
+						<!-- Mobile is view-only for versions: no restore action, and edit/done stay hidden while previewing. -->
+						<button
+							v-if="!isPreviewing && canShowEditButton && !isEditMode"
+							type="button"
+							class="note-page-document-action-icon"
+							:title="messages.edit"
+							:aria-label="messages.edit"
+							:disabled="primaryButtonDisabled"
+							data-testid="note-doc-edit"
+							@click="$emit('enter-edit-mode')"
+						>
+							<div class="ui-icon-set --edit-l"></div>
+						</button>
+						<button
+							v-else-if="!isPreviewing && canShowEditButton"
+							type="button"
+							class="note-page-document-action-icon"
+							:title="messages.done"
+							:aria-label="messages.done"
+							:disabled="primaryButtonDisabled"
+							data-testid="note-doc-done"
+							@click="$emit('finish-edit')"
+						>
+							<div class="ui-icon-set --check-l"></div>
+						</button>
+						<button
+							type="button"
+							class="note-page-document-action-icon"
+							:title="messages.more"
+							:aria-label="messages.more"
+							:disabled="secondaryActionsDisabled"
+							data-testid="note-doc-more"
+							@click="(e) => $emit('open-more', e.currentTarget)"
+						>
+							<div class="ui-icon-set --more-l"></div>
+						</button>
+					</template>
+					<template v-else>
+						<button
+							v-if="showRestoreButton"
+							type="button"
+							class="ui-btn --air ui-btn-md --style-filled ui-btn-no-caps --with-left-icon"
+							:disabled="restoreButtonDisabled"
+							data-testid="note-doc-restore-version"
+							@click="$emit('restore-version')"
+						>
+							<div class="ui-icon-set --o-undo"></div>
+							{{ isRestoringVersion ? messages.restoringVersion : messages.restoreVersion }}
+						</button>
+						<button
+							v-else-if="canShowEditButton && !isEditMode"
+							type="button"
+							class="ui-btn --air ui-btn-md --style-filled ui-btn-no-caps --with-left-icon"
+							:disabled="primaryButtonDisabled"
+							data-testid="note-doc-edit"
+							@click="$emit('enter-edit-mode')"
+						>
+							<div class="ui-icon-set --edit-l"></div>
+							{{ messages.edit }}
+						</button>
+						<button
+							v-else-if="canShowEditButton"
+							type="button"
+							class="ui-btn --air ui-btn-md --style-filled ui-btn-no-caps"
+							:disabled="primaryButtonDisabled"
+							data-testid="note-doc-done"
+							@click="$emit('finish-edit')"
+						>
+							{{ messages.done }}
+						</button>
+						<button
+							type="button"
+							class="note-page-document-action-icon"
+							:title="messages.copyLink"
+							:aria-label="messages.copyLink"
+							:disabled="secondaryActionsDisabled"
+							data-testid="note-doc-copy-link"
+							@click="$emit('copy-link')"
+						>
+							<div class="ui-icon-set --o-link"></div>
+						</button>
+						<button
+							type="button"
+							class="note-page-document-action-icon"
+							:title="messages.more"
+							:aria-label="messages.more"
+							:disabled="secondaryActionsDisabled"
+							data-testid="note-doc-more"
+							@click="(e) => $emit('open-more', e.currentTarget)"
+						>
+							<div class="ui-icon-set --more-l"></div>
+						</button>
+					</template>
 				</div>
 			</div>
 		</div>
@@ -73980,24 +77348,6 @@ ${nextLine.slice(indentLevel + 2)}`;
 				default: () => ({})
 			}
 		},
-		emits: ['enter-edit-mode', 'finish-edit', 'copy-link', 'open-more'],
-		computed: {
-			canShowEditButton() {
-				return !this.isArchived && !this.isTrashed;
-			},
-			primaryButtonDisabled() {
-				if (this.isLoading) {
-					return true;
-				}
-				if (this.isEditMode) {
-					return this.isSaving;
-				}
-				return this.isSaving || !this.canEdit;
-			},
-			secondaryActionsDisabled() {
-				return this.isLoading;
-			}
-		},
 		// language=Vue
 		template: `
 		<div class="note-editor-document-page">
@@ -74008,47 +77358,6 @@ ${nextLine.slice(indentLevel + 2)}`;
 					'note-editor-document-content--edit-mode': isEditMode,
 				}"
 			>
-				<div class="note-page-document-actions">
-					<button
-						v-if="canShowEditButton && !isEditMode"
-						type="button"
-						class="ui-btn --air ui-btn-md --style-filled ui-btn-no-caps --with-left-icon"
-						:disabled="primaryButtonDisabled"
-						@click="$emit('enter-edit-mode')"
-					>
-						<div class="ui-icon-set --edit-l"></div>
-						{{ messages.edit }}
-					</button>
-					<button
-						v-else-if="canShowEditButton"
-						type="button"
-						class="ui-btn --air ui-btn-md --style-filled ui-btn-no-caps"
-						:disabled="primaryButtonDisabled"
-						@click="$emit('finish-edit')"
-					>
-						{{ messages.done }}
-					</button>
-					<button
-						type="button"
-						class="note-page-document-action-icon"
-						:title="messages.copyLink"
-						:aria-label="messages.copyLink"
-						:disabled="secondaryActionsDisabled"
-						@click="$emit('copy-link')"
-					>
-						<div class="ui-icon-set --o-link"></div>
-					</button>
-					<button
-						type="button"
-						class="note-page-document-action-icon"
-						:title="messages.more"
-						:aria-label="messages.more"
-						:disabled="secondaryActionsDisabled"
-						@click="(e) => $emit('open-more', e.currentTarget)"
-					>
-						<div class="ui-icon-set --more-l"></div>
-					</button>
-				</div>
 				<div
 					v-if="isLoading"
 					class="note-editor-document-loading"
@@ -74149,7 +77458,10 @@ ${nextLine.slice(indentLevel + 2)}`;
 		components: {
 			DocumentHeaderComponent,
 			DocumentContentComponent,
-			DocumentChildrenComponent
+			DocumentChildrenComponent,
+			VersionTimelineComponent: note_ui_documentHistory.VersionTimelineComponent,
+			HotkeysPanelComponent: note_ui_hotkeys.HotkeysPanelComponent,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
 			documentId: {
@@ -74181,14 +77493,54 @@ ${nextLine.slice(indentLevel + 2)}`;
 				default: () => ({})
 			}
 		},
+		// One inject block per component: a second one silently replaces the first (plain object
+		// literal semantics), which is exactly how markdownIoEnabled stopped being injected and
+		// the download/upload .md items disappeared from the menu even with the flag on.
+		inject: {
+			sidebarState: {
+				from: 'noteSidebarState',
+				default: () => ({})
+			},
+			// Feature flag (provided by note.app): gates the download/upload .md menu items.
+			markdownIoEnabled: {
+				default: false
+			},
+			// Gates every way to reach the shortcuts help: button, `?`/`Cmd+/` listener, panel.
+			hotkeysEnabled: {
+				default: false
+			}
+		},
 		data() {
 			return {
 				state: createDocumentState(),
 				feature: null,
-				actionMenuService: null
+				actionMenuService: null,
+				Outline: ui_iconSet_api_vue.Outline,
+				// [P1.T5] History sidebar open/closed — purely local UI state, not persisted.
+				historyOpen: false,
+				// Hotkeys help panel open/closed. Mutually exclusive with the history sidebar — both are
+				// the single right-hand rail (see openHotkeys / openHistory). Purely local UI state.
+				hotkeysOpen: false,
+				// [#11 rework] Which version (if any) the main editor currently shows a read-only
+				// preview of — 0 means "no preview". Drives VersionTimelineComponent's active-tile
+				// highlight, DocumentHeaderComponent's Edit→Restore morph, and the actual preview
+				// content pushed across the EditorMount boundary (see handleVersionPreview below).
+				previewVersionId: 0,
+				previewRestoring: false,
+				// [version-diff] Timeline "highlight changes" toggle — when on, an opened version
+				// preview overlays its diff against the PREVIOUS version N-1 (see handleVersionPreview /
+				// handleToggleDiff). A UI preference, persisted across version switches, not per-open.
+				highlightChanges: false,
+				// Markdown of the previous version (N-1), delivered by getVersion alongside the opened
+				// version's own body — the diff base. Kept so a highlight toggle re-overlays without a
+				// second fetch. Empty when the opened version is the document's first.
+				previewBaseMarkdown: ''
 			};
 		},
 		created() {
+			// Plain instance field on purpose: a DOM node in data() would be wrapped in a reactive proxy,
+			// and the proxy no longer compares equal to activeElement.
+			this.hotkeysFocusOrigin = null;
 			this.feature = createDocumentFeature({
 				state: this.state,
 				getDocumentId: () => this.documentId,
@@ -74197,7 +77549,15 @@ ${nextLine.slice(indentLevel + 2)}`;
 				onHardDelete: ({
 					mode
 				}) => this.handleRemoteHardDelete(mode),
-				onAccessRevoked: () => this.handleAccessRevoked()
+				onAccessRevoked: () => this.handleAccessRevoked(),
+				// [P1.T5 relocation] The activity line's chip now lives inside the editor's own
+				// Vue app (see note-editor.js) — bridge its click back to this component's local
+				// historyOpen state, same as it did when ActivityLineComponent was mounted here.
+				// [#3] A repeat click toggles the sidebar closed instead of always (re-)opening it.
+				onOpenHistory: () => this.toggleHistory(),
+				// [P8.T2/T3] Bootstrap UI flags threaded to the isolated editor app (chip + bell).
+				historyEnabled: Boolean(this.sidebarState?.historyEnabled),
+				notificationsEnabled: Boolean(this.sidebarState?.notificationsEnabled)
 			});
 			this.actionMenuService = ui_vue3.markRaw(new DocumentActionMenuService(this.feature?.messages ?? {}));
 		},
@@ -74214,11 +77574,34 @@ ${nextLine.slice(indentLevel + 2)}`;
 			messages() {
 				return this.feature?.messages ?? {};
 			},
+			// note.ui.document-history owns its own lang now (see that extension's src/messages.js) —
+			// VersionTimelineComponent no longer reads from this page's own `messages`.
+			historyMessages() {
+				return note_ui_documentHistory.createHistoryMessages();
+			},
+			// [#11 rework] Whether the main editor currently shows a read-only version preview —
+			// gates VersionTimelineComponent's active-tile highlight and DocumentHeaderComponent's
+			// Edit→Restore morph.
+			isPreviewing() {
+				return this.previewVersionId > 0;
+			},
 			isEditMode() {
 				return this.feature?.isEditMode?.() ?? false;
 			},
 			canEdit() {
 				return this.feature?.canEdit?.() ?? false;
+			},
+			isMobile() {
+				return Boolean(this.sidebarState?.isMobile);
+			},
+			// [P8.T2] history_enabled bootstrap flag (from the injected sidebar root state). Gates the
+			// version-timeline panel and the chip's history-open path.
+			historyEnabled() {
+				return Boolean(this.sidebarState?.historyEnabled);
+			},
+			// [P8.T3] notifications_enabled bootstrap flag — gates the subscription bell.
+			notificationsEnabled() {
+				return Boolean(this.sidebarState?.notificationsEnabled);
 			},
 			canEditCollection() {
 				return Boolean(this.state.canEditCollection);
@@ -74264,11 +77647,35 @@ ${nextLine.slice(indentLevel + 2)}`;
 				return mode === '' ? 'normal' : mode;
 			},
 			collaborationParticipants() {
-				const participants = this.feature?.collaborationParticipants?.();
-				return Array.isArray(participants) ? participants : [];
+				// While disconnected (idle timeout, offline) presence goes stale — we no longer receive
+				// updates, so peers may have left without us knowing. Collapse to just self until we
+				// reconnect; sync() re-broadcasts join and active peers repopulate the list.
+				const remote = Array.isArray(this.state.participants) && this.state.collaborationStatus !== CollaborationStatus.DISCONNECTED ? this.state.participants : [];
+				const self = this.state.currentUser || {};
+				const selfId = Number(self.id) || 0;
+
+				// Show the current user's own avatar as soon as the document is loaded — even alone,
+				// so presence is visible from entry. Without a resolved self, fall back to remote peers.
+				if (selfId <= 0) {
+					return remote;
+				}
+
+				// Self is listed first, but rendered beneath peers in the stack (see header z-index).
+				return [{
+					id: selfId,
+					name: String(self.name || ''),
+					color: String(self.color || '#999999'),
+					avatar: typeof self.avatar === 'string' && self.avatar !== '' ? self.avatar : null,
+					mode: this.state.mode === 'edit' ? 'edit' : 'view',
+					hasCursor: false,
+					isSelf: true
+				}, ...remote];
 			},
 			hasChildrenBlock() {
 				return this.children.length > 0;
+			},
+			hotkeysButtonLabel() {
+				return main_core.Loc.getMessage('NOTE_HOTKEYS_ACTION_HELP_OPEN') || '';
 			}
 		},
 		watch: {
@@ -74277,6 +77684,15 @@ ${nextLine.slice(indentLevel + 2)}`;
 					if (!this.feature) {
 						return;
 					}
+
+					// [#11 rework] This component instance persists across document-to-document
+					// navigation (the router reuses it for the same route, only `documentId` changes)
+					// — local preview state from the PREVIOUS document must not leak into the next
+					// one. The editor's own preview state is destroyed for free (applyRouteDocumentContext
+					// unmounts/remounts EditorMount), but this page's own bookkeeping needs an explicit reset.
+					this.previewVersionId = 0;
+					this.previewRestoring = false;
+					this.previewBaseMarkdown = '';
 					await this.feature.applyRouteDocumentContext(this.routeDocumentContext);
 					if (String(this.routeDocumentContext?.status || '') === 'ready' && this.$route?.hash) {
 						void this.feature.scrollToAnchor(this.$route.hash);
@@ -74290,7 +77706,16 @@ ${nextLine.slice(indentLevel + 2)}`;
 				}
 			}
 		},
+		mounted() {
+			// Global hotkey listener lives with the panel's owning component (the panel is editor-only),
+			// so it binds/unbinds with the document page. Capture phase mirrors the toolbar's own combo
+			// handling and lets the input/popup guard run before the editor consumes the key.
+			if (this.hotkeysEnabled) {
+				document.addEventListener('keydown', this.handleHelpKeydown, true);
+			}
+		},
 		beforeUnmount() {
+			document.removeEventListener('keydown', this.handleHelpKeydown, true);
 			this.actionMenuService?.destroy?.();
 			this.actionMenuService = null;
 			this.feature?.destroy?.();
@@ -74304,6 +77729,255 @@ ${nextLine.slice(indentLevel + 2)}`;
 			finishEdit() {
 				if (this.feature) {
 					void this.feature.finishEdit();
+				}
+			},
+			scrollToParticipant(userId) {
+				this.feature?.scrollToParticipant?.(userId);
+			},
+			openHistory() {
+				// [P8.T2] history_enabled off — the timeline entry point is closed; keep it a no-op.
+				if (!this.historyEnabled) {
+					return;
+				}
+
+				// The history sidebar and the hotkeys panel share the single right-hand rail — opening
+				// one closes the other.
+				this.hotkeysOpen = false;
+				this.historyOpen = true;
+			},
+			// Reuses the mention-chip navigation contract (open-link.js): native user card in the
+			// mobile app, a new tab on desktop. Handed down to the history sidebar's avatar stacks.
+			openUserProfile(userId) {
+				const id = Number(userId);
+				if (!Number.isInteger(id) || id <= 0) {
+					return;
+				}
+				openLinkNative(`/company/personal/user/${id}/`);
+			},
+			closeHistory() {
+				this.historyOpen = false;
+				// [#11 rework, mockup closeHist→setPreview(false)] Closing the sidebar exits preview too.
+				this.exitPreview();
+			},
+			// [#3] The chip's own toggle: open when closed, close (same as the X button) when already open.
+			toggleHistory() {
+				// [P8.T2] history_enabled off — no timeline at all.
+				if (!this.historyEnabled) {
+					return;
+				}
+				if (this.historyOpen) {
+					this.closeHistory();
+					return;
+				}
+				this.openHistory();
+			},
+			// SC-002/SC-003: the hotkeys help panel. Opening it closes the history sidebar (shared rail).
+			openHotkeys() {
+				this.historyOpen = false;
+				this.exitPreview();
+				this.hotkeysOpen = true;
+				// Remember where focus came from: the global shortcut can fire from anywhere on the page, and
+				// the FAB is not always the right place to come back to (it is absent on mobile entirely).
+				const active = this.$el?.ownerDocument?.activeElement;
+				this.hotkeysFocusOrigin = active?.closest?.('.note-hotkeys-panel') ? null : active ?? null;
+				// The FAB turns visibility:hidden while the panel is open, so keyboard focus would land on
+				// body. Move it into the panel (the close button is the first stop) — a keyboard anchor from
+				// which Escape and Tab work naturally. openHistory() clears hotkeysOpen directly, not via
+				// closeHotkeys(), so this focus dance only runs on a genuine open of the hotkeys panel.
+				this.$nextTick(() => {
+					this.$el?.ownerDocument?.querySelector?.('.note-hotkeys-panel__close')?.focus?.();
+				});
+			},
+			closeHotkeys() {
+				this.hotkeysOpen = false;
+				// Give focus back so a keyboard user isn't dropped on body while the close button they were
+				// standing on turns inert: the element that opened the panel first, the FAB as a fallback.
+				// Only reached on an explicit close (Escape, the close button, or toggling the FAB), never
+				// when history takes over the rail.
+				const origin = this.hotkeysFocusOrigin;
+				this.hotkeysFocusOrigin = null;
+				this.$nextTick(() => {
+					if (origin?.isConnected && main_core.Type.isFunction(origin.focus)) {
+						origin.focus();
+						return;
+					}
+					this.$refs.hotkeysFab?.focus?.();
+				});
+			},
+			toggleHotkeys() {
+				if (this.hotkeysOpen) {
+					this.closeHotkeys();
+					return;
+				}
+				this.openHotkeys();
+			},
+			// ALG-01: open the hotkeys panel on ?/Cmd+/ (Ctrl+/ off macOS), and close it (or the history
+			// sidebar) on Escape. Skip while typing (input/textarea/contenteditable) or inside an open
+			// popup so the combo never swallows a form/editor keystroke.
+			handleHelpKeydown(event) {
+				if (event.key === 'Escape' && this.hotkeysOpen) {
+					event.preventDefault();
+					this.closeHotkeys();
+					return;
+				}
+				if (!this.isHelpCombo(event)) {
+					return;
+				}
+				const target = event.target;
+				if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable === true || main_core.Type.isFunction(target.closest) && target.closest('.popup-window'))) {
+					return;
+				}
+				event.preventDefault();
+				this.toggleHotkeys();
+			},
+			isHelpCombo(event) {
+				const bare = event.key === '?' && !(event.ctrlKey || event.metaKey || event.altKey);
+				const slash = event.key === '/' && (main_core.Browser.isMac() ? event.metaKey : event.ctrlKey) && !event.altKey;
+				return bare || slash;
+			},
+			// [#11/#12/NEW-A rework] Clicking a restorable tile in VersionTimelineComponent lands
+			// here (see version-timeline.js's `preview` emit). A second click on the SAME tile is the
+			// explicit "exit preview" path handled by VersionTimelineComponent's own highlight — it
+			// keeps emitting `preview` for that tile, so toggle off here when the id repeats.
+			async handleVersionPreview({
+				versionId,
+				item
+			}) {
+				const id = Number(versionId);
+				if (!Number.isInteger(id) || id <= 0) {
+					return;
+				}
+
+				// [mobile two-screen swap] The history overlay is full-screen on mobile, covering the
+				// editor preview and the header Restore button. Tapping a version leaves the list for the
+				// preview screen (hide overlay, keep preview alive → editor shows it, header shows
+				// Restore). Re-tapping the currently-previewed tile just re-reveals it; NO toggle-off
+				// here (that would strand the user with the preview gone and no way back to the tile).
+				if (this.isMobile) {
+					this.historyOpen = false;
+					if (this.previewVersionId === id) {
+						return;
+					}
+				} else if (this.previewVersionId === id) {
+					this.exitPreview();
+					return;
+				}
+				this.previewVersionId = id;
+				const meta = {
+					authors: Array.isArray(item?.authors) ? item.authors : [],
+					time: typeof item?.createdAt === 'string' ? item.createdAt : ''
+				};
+				this.feature?.showVersionPreview({
+					loading: true,
+					meta
+				});
+				try {
+					const response = await note_ui_documentHistory.HistoryApi.getVersion({
+						documentId: this.documentId,
+						versionId: id
+					});
+					// Stale-response guard: the user may have exited or switched to another version
+					// while this request was in flight.
+					if (this.previewVersionId !== id) {
+						return;
+					}
+					const markdown = String(response?.data?.markdown ?? '');
+					// N-1 snapshot for the diff base, delivered with the version body.
+					this.previewBaseMarkdown = String(response?.data?.previousMarkdown ?? '');
+					this.feature?.showVersionPreview({
+						loading: false,
+						markdown,
+						highlight: this.highlightChanges,
+						baseMarkdown: this.previewBaseMarkdown
+					});
+				} catch (error) {
+					if (this.previewVersionId !== id) {
+						return;
+					}
+					this.feature?.showVersionPreview({
+						loading: false,
+						error: true
+					});
+					showErrorToast(extractErrorMessage(error, this.historyMessages.historyPreviewLoadError));
+				}
+			},
+			// [mobile two-screen swap] The X on the mobile preview screen is a BACK action: return to
+			// the history list (reopen the overlay), keeping the preview alive so the originating tile
+			// stays highlighted. Full exit to the live document happens from the list's own close button
+			// (closeHistory → exitPreview). On desktop the timeline is a side column, so X stays a plain
+			// exit-preview.
+			handleExitPreview() {
+				if (this.isMobile) {
+					this.openHistory();
+					return;
+				}
+				this.exitPreview();
+			},
+			// [#11 rework] Explicit exit path — closing the sidebar (closeHistory) and a repeat click
+			// on the active tile (handleVersionPreview) both funnel here.
+			exitPreview() {
+				if (this.previewVersionId === 0) {
+					return;
+				}
+				this.previewVersionId = 0;
+				this.previewBaseMarkdown = '';
+				this.feature?.hideVersionPreview();
+			},
+			// [version-diff] Timeline checkbox flip. Re-pushes only the diff fields to the preview
+			// (merge-updatable — the loaded body stays put); the N-1 base was already fetched with
+			// the version, so no second request is needed.
+			handleToggleDiff(value) {
+				this.highlightChanges = Boolean(value);
+				if (!this.isPreviewing) {
+					return;
+				}
+				this.feature?.showVersionPreview({
+					highlight: this.highlightChanges,
+					baseMarkdown: this.previewBaseMarkdown
+				});
+			},
+			// [P1.T2 client flow, SDD 455-468] Relocated from VersionTimelineComponent (see that
+			// extension's history — this used to live in the sidebar's own restore button). Always
+			// compact the pending patch window before restoring; a 409 NOTE_RESTORE_DIRTY_WINDOW means
+			// a patch landed in the gap, so compact once more and retry exactly once.
+			async attemptRestore(versionId) {
+				const compactBeforeRestore = this.feature?.compactBeforeRestore;
+				if (typeof compactBeforeRestore === 'function') {
+					await compactBeforeRestore();
+				}
+				try {
+					await note_ui_documentHistory.HistoryApi.restoreVersion({
+						documentId: this.documentId,
+						versionId
+					});
+				} catch (error) {
+					if (!note_ui_documentHistory.isRestoreDirtyWindowError(error)) {
+						throw error;
+					}
+					if (typeof compactBeforeRestore === 'function') {
+						await compactBeforeRestore();
+					}
+					await note_ui_documentHistory.HistoryApi.restoreVersion({
+						documentId: this.documentId,
+						versionId
+					});
+				}
+			},
+			async restorePreviewedVersion() {
+				if (!this.canEdit || this.previewVersionId === 0 || this.previewRestoring) {
+					return;
+				}
+				const versionId = this.previewVersionId;
+				this.previewRestoring = true;
+				try {
+					await this.attemptRestore(versionId);
+					// The restore push (documentContentOverwritten) refreshes the live editor content —
+					// NEW-B suppresses the "changed by another user" toast for this, our own, restore.
+					this.exitPreview();
+				} catch (error) {
+					showErrorToast(extractErrorMessage(error, this.historyMessages.historyRestoreError));
+				} finally {
+					this.previewRestoring = false;
 				}
 			},
 			openChildDocument(child) {
@@ -74375,7 +78049,7 @@ ${nextLine.slice(indentLevel + 2)}`;
 					}
 
 					// When the hash actually changes, the `$route.hash` watcher runs
-					// scrollToAnchor — calling it here too would double every jump
+					// scrollToAnchor - calling it here too would double every jump
 					// (two DOM passes, two pinning sessions). Scroll directly only
 					// when the hash is unchanged and the watcher won't fire.
 					const nextHash = `#${anchorHash}`;
@@ -74476,12 +78150,49 @@ ${nextLine.slice(indentLevel + 2)}`;
 					});
 				}
 			},
+			resolveImportMarkdownErrorMessage(error) {
+				switch (error?.code) {
+					case ImportMdErrorCode.INVALID_EXTENSION:
+						return this.messages.importMdErrExtension;
+					case ImportMdErrorCode.FILE_TOO_LARGE:
+						return this.messages.importMdErrTooLarge;
+					case ImportMdErrorCode.UNREADABLE:
+						return this.messages.importMdErrUnreadable;
+					default:
+						return this.messages.importMdErrGeneric;
+				}
+			},
+			async importDocumentMarkdown() {
+				const file = await FileUploadService.pickFile({
+					accept: '.md'
+				});
+				if (!file) {
+					return;
+				}
+				try {
+					const {
+						degraded
+					} = await this.feature.importMarkdown(file);
+					if (degraded) {
+						BX.UI.Notification.Center.notify({
+							content: this.messages.importMdDegraded,
+							position: 'top-right'
+						});
+					}
+				} catch (error) {
+					BX.UI.Notification.Center.notify({
+						content: this.resolveImportMarkdownErrorMessage(error),
+						position: 'top-right'
+					});
+				}
+			},
 			openMoreMenu(target) {
 				if (!this.actionMenuService || !target) {
 					return;
 				}
 				const actions = this.documentActions ?? {};
 				this.actionMenuService.open(this.documentId, target, {
+					isMain: Boolean(this.state.isMain),
 					isArchived: this.isArchived,
 					isTrashed: this.isTrashed,
 					isOrphan: this.isOrphan,
@@ -74489,8 +78200,22 @@ ${nextLine.slice(indentLevel + 2)}`;
 					canHardDelete: this.canHardDelete,
 					canEditCollection: this.canEditCollection,
 					canManagePermissions: this.canManagePermissions,
+					canEdit: this.canEdit,
 					documentTitle: this.headerDocumentTitle,
+					// On mobile the standalone copy-link icon is dropped from the header row;
+					// surface it inside the more menu instead. Desktop keeps its own button.
+					onCopyLink: this.isMobile ? () => this.copyDocumentLink() : null,
 					onCopyMarkdown: () => this.copyDocumentMarkdown(),
+					// Download / upload .md are behind the markdown_io_enabled feature flag; passing null
+					// keeps the menu item out of the list entirely (see DocumentActionMenuService).
+					onDownload: this.markdownIoEnabled ? () => {
+						void DownloadService.download({
+							feature: this.feature,
+							documentId: this.documentId,
+							documentTitle: this.headerDocumentTitle
+						});
+					} : null,
+					onImportMarkdown: this.markdownIoEnabled ? () => this.importDocumentMarkdown() : null,
 					onArchive: typeof actions.archive === 'function' ? () => actions.archive(this.documentId) : null,
 					onRestore: typeof actions.restore === 'function' ? () => actions.restore(this.documentId) : null,
 					onDelete: typeof actions.delete === 'function' ? () => actions.delete(this.documentId) : null,
@@ -74511,54 +78236,327 @@ ${nextLine.slice(indentLevel + 2)}`;
 		// language=Vue
 		template: `
 		<div class="note-editor-document-shell">
-			<teleport to="#note-page-header-slot">
-				<DocumentHeaderComponent
-					:collection-label="collectionLabel"
-					:collection-id="collectionId"
-					:ancestors="ancestors"
-					:header-document-title="headerDocumentTitle"
+			<div class="note-editor-document-main">
+				<teleport to="#note-page-header-slot">
+					<DocumentHeaderComponent
+						:collection-label="collectionLabel"
+						:collection-id="collectionId"
+						:ancestors="ancestors"
+						:header-document-title="headerDocumentTitle"
+						:is-loading="state.isLoading"
+						:is-archived="isArchived"
+						:is-trashed="isTrashed"
+						:is-edit-mode="isEditMode"
+						:is-previewing="isPreviewing"
+						:is-restoring-version="previewRestoring"
+						:can-edit="canEdit"
+						:is-saving="state.isSaving"
+						:is-mobile="isMobile"
+						:shared-access="sharedAccess"
+						:view-mode="viewMode"
+						:collaboration-status="state.collaborationStatus"
+						:participants="collaborationParticipants"
+						:messages="messages"
+						@open-collection="openCollection"
+						@open-root="openRoot"
+						@open-document="openAncestorDocument"
+						@enter-edit-mode="enterEditMode"
+						@finish-edit="finishEdit"
+						@copy-link="copyDocumentLink"
+						@open-more="openMoreMenu"
+						@scroll-to-participant="scrollToParticipant"
+						@restore-version="restorePreviewedVersion"
+						@exit-preview="handleExitPreview"
+					/>
+				</teleport>
+				<DocumentContentComponent
 					:is-loading="state.isLoading"
+					:loading-label="messages.loading"
+					:editor-mount-id="state.editorMountId"
+					:has-children-block="hasChildrenBlock"
+					:is-edit-mode="isEditMode"
+					:can-edit="canEdit"
 					:is-archived="isArchived"
 					:is-trashed="isTrashed"
-					:shared-access="sharedAccess"
-					:view-mode="viewMode"
-					:collaboration-status="state.collaborationStatus"
-					:participants="collaborationParticipants"
+					:trashed-at="trashedAt"
+					:is-orphan="isOrphan"
+					:can-restore="canRestore"
+					:is-saving="state.isSaving"
 					:messages="messages"
-					@open-collection="openCollection"
-					@open-root="openRoot"
-					@open-document="openAncestorDocument"
+				>
+					<DocumentChildrenComponent
+						v-if="!state.isLoading"
+						:children="children"
+						:children-loading="childrenLoading"
+						:children-has-more="childrenHasMore"
+						:load-more-children="loadMoreChildren"
+						:documents-label="messages.documents"
+						@open-child="openChildDocument"
+					/>
+				</DocumentContentComponent>
+			</div>
+			<button
+				v-if="!isMobile && hotkeysEnabled"
+				ref="hotkeysFab"
+				type="button"
+				class="note-hotkeys-fab"
+				:class="{ 'is-hidden': hotkeysOpen, 'is-shifted': historyOpen }"
+				:title="hotkeysButtonLabel"
+				:aria-label="hotkeysButtonLabel"
+				:aria-pressed="hotkeysOpen.toString()"
+				@click="toggleHotkeys"
+			>
+				<BIcon class="note-hotkeys-fab__icon" :name="Outline.KEYBOARD" :size="24" />
+			</button>
+			<teleport to="#note-page-history-slot">
+				<VersionTimelineComponent
+					v-if="historyEnabled"
+					:open="historyOpen"
+					:document-id="documentId"
+					:preview-version-id="previewVersionId"
+					:highlight-changes="highlightChanges"
+					:messages="historyMessages"
+					:open-user-profile="openUserProfile"
+					@close="closeHistory"
+					@preview="handleVersionPreview"
+					@toggle-diff="handleToggleDiff"
+				/>
+				<HotkeysPanelComponent
+					v-if="hotkeysEnabled"
+					:open="hotkeysOpen"
+					@close="closeHotkeys"
 				/>
 			</teleport>
-			<DocumentContentComponent
-				:is-loading="state.isLoading"
-				:loading-label="messages.loading"
-				:editor-mount-id="state.editorMountId"
-				:has-children-block="hasChildrenBlock"
-				:is-edit-mode="isEditMode"
-				:can-edit="canEdit"
-				:is-archived="isArchived"
-				:is-trashed="isTrashed"
-				:trashed-at="trashedAt"
-				:is-orphan="isOrphan"
-				:can-restore="canRestore"
-				:is-saving="state.isSaving"
-				:messages="messages"
-				@enter-edit-mode="enterEditMode"
-				@finish-edit="finishEdit"
-				@copy-link="copyDocumentLink"
-				@open-more="openMoreMenu"
+		</div>
+	`
+	};
+
+	const ACTION_GET_DOCUMENT = 'note.infrastructure.DocumentController.get';
+
+	// Payload reported upward through `state-change`. Keep this shape in sync with the AboutPanel
+	// relay (note.workspace) and its top-bar consumer, which mirror the same named type.
+
+	// Embeddable, router-agnostic surface for editing a single document inline (used by the
+	// workspace "About" tab for the collection's main document). It reuses the exact editing
+	// engine of the full document page - createDocumentFeature + the shared DocumentEditorComponent
+	// mounted into #state.editorMountId - so autosave via the collaboration provider works the same.
+	//
+	// Unlike NoteDocumentPageComponent it owns no router/teleport wiring: it renders only the editor
+	// host, exposes enterEditMode()/finishEdit() for the parent toolbar, and surfaces state through
+	// events (`ready`, `state-change`, `load-error`, `open-internal-link`). The parent decides when
+	// to show the toolbar, the empty state, and how to navigate internal links.
+	const NoteDocumentEmbedComponent = {
+		name: 'NoteDocumentEmbed',
+		components: {
+			Loader: note_ui_loader.Loader
+		},
+		props: {
+			documentId: {
+				type: Number,
+				required: true
+			},
+			// Optional pre-fetched DocumentController.get payload; when absent the component loads it itself.
+			preloadedDocument: {
+				type: Object,
+				default: null
+			}
+		},
+		emits: ['ready', 'state-change', 'load-error', 'open-internal-link'],
+		data() {
+			return {
+				state: createDocumentState(),
+				feature: null,
+				loadError: false,
+				requestId: 0,
+				// Reactive emptiness of the document. Seeded from the loaded payload and kept live by the
+				// feature's onContentChange callback (local and remote edits), so a filled/cleared
+				// document re-emits state-change via stateKey without a mode/save/ACL flip.
+				contentEmpty: true
+			};
+		},
+		computed: {
+			isLoading() {
+				return Boolean(this.state.isLoading);
+			},
+			isEditMode() {
+				return this.state.mode === 'edit';
+			},
+			canEditContent() {
+				return Boolean(this.state.canEdit);
+			},
+			isSaving() {
+				return Boolean(this.state.isSaving);
+			},
+			loadingLabel() {
+				return this.feature?.messages?.loading ?? '';
+			},
+			loadErrorText() {
+				return this.feature?.messages?.loadError ?? '';
+			},
+			// Aggregate key so a single watcher re-emits `state-change` whenever any tracked flag flips.
+			// Emptiness is included so a live/remote content change updates the consumer's empty-state.
+			stateKey() {
+				return `${this.isEditMode}|${this.canEditContent}|${this.isSaving}|${this.contentEmpty}`;
+			}
+		},
+		watch: {
+			stateKey() {
+				this.emitState();
+			},
+			documentId() {
+				void this.reload();
+			}
+		},
+		created() {
+			this.feature = createDocumentFeature({
+				state: this.state,
+				getDocumentId: () => Number(this.documentId),
+				nextTick: () => this.$nextTick(),
+				onOpenInternalLink: payload => this.handleOpenInternalLink(payload),
+				onContentChange: isEmpty => this.handleContentEmptyChange(isEmpty),
+				// The description is not a document page: no activity chip, views counter or bell.
+				showActivityLine: false
+			});
+			void this.reload();
+		},
+		beforeUnmount() {
+			this.feature?.destroy?.();
+			this.feature = null;
+		},
+		methods: {
+			async reload() {
+				const documentId = Number(this.documentId);
+				const currentRequestId = ++this.requestId;
+				this.loadError = false;
+				this.state.isLoading = true;
+				if (documentId <= 0) {
+					// No valid document to load: settle into the same terminal error state as a failed
+					// fetch instead of hanging in `isLoading` forever (public API may be mounted with a
+					// bad id even though AboutPanel never mounts the embed for documentId <= 0).
+					this.loadError = true;
+					this.state.isLoading = false;
+					this.$emit('load-error');
+					return;
+				}
+				let document = main_core.Type.isPlainObject(this.preloadedDocument) ? this.preloadedDocument : null;
+				try {
+					if (document === null) {
+						const response = await main_core.ajax.runAction(ACTION_GET_DOCUMENT, {
+							data: {
+								id: documentId
+							}
+						});
+						if (currentRequestId !== this.requestId) {
+							return;
+						}
+						document = response?.data ?? null;
+					}
+					if (!main_core.Type.isPlainObject(document)) {
+						throw new Error('Empty document payload');
+					}
+					await this.feature.applyRouteDocumentContext({
+						status: 'ready',
+						document,
+						autoEdit: false,
+						viewMode: 'normal'
+					});
+					if (currentRequestId !== this.requestId) {
+						return;
+					}
+
+					// The mount inside applyRouteDocumentContext already pushed a live emptiness value;
+					// refine it from the authoritative payload (a yjs doc may not expose markdown yet).
+					this.contentEmpty = this.computePayloadEmpty(document);
+					this.$emit('ready', {
+						isEmpty: this.contentEmpty
+					});
+					this.emitState();
+				} catch (error) {
+					if (currentRequestId !== this.requestId) {
+						return;
+					}
+					this.loadError = true;
+					this.state.isLoading = false;
+					this.$emit('load-error');
+				}
+			},
+			emitState() {
+				const payload = {
+					isEditMode: this.isEditMode,
+					canEdit: this.canEditContent,
+					isSaving: this.isSaving,
+					isEmpty: this.contentEmpty
+				};
+				this.$emit('state-change', payload);
+			},
+			// Live emptiness pushed by the feature on every editor `update` (local or remote); keeps the
+			// empty-state in sync with the mounted document without a mode/save/ACL flip.
+			handleContentEmptyChange(isEmpty) {
+				this.contentEmpty = Boolean(isEmpty);
+			},
+			computePayloadEmpty(document) {
+				const markdown = document?.markdown ?? null;
+				if (typeof markdown === 'string') {
+					return markdown.trim() === '';
+				}
+				if (main_core.Type.isPlainObject(markdown)) {
+					return this.isEmptyDocJson(markdown);
+				}
+
+				// No markdown returned: a yjs document with persisted state is treated as non-empty.
+				return !main_core.Type.isStringFilled(document?.yjsState ?? '');
+			},
+			isEmptyDocJson(doc) {
+				const content = Array.isArray(doc?.content) ? doc.content : [];
+				if (content.length === 0) {
+					return true;
+				}
+				if (content.length === 1) {
+					const only = content[0];
+					const onlyContent = Array.isArray(only?.content) ? only.content : [];
+					return only?.type === 'paragraph' && onlyContent.length === 0;
+				}
+				return false;
+			},
+			handleOpenInternalLink(payload) {
+				if (!payload) {
+					return;
+				}
+
+				// In-document anchor jumps stay inside this surface - the parent has no scrollport of ours.
+				if (payload.type === 'anchor') {
+					void this.feature?.scrollToAnchor?.(payload.hash);
+					return;
+				}
+				this.$emit('open-internal-link', payload);
+			},
+			// Public API for the parent toolbar (called through a template ref).
+			enterEditMode() {
+				void this.feature?.enterEditMode?.();
+			},
+			finishEdit() {
+				void this.feature?.finishEdit?.();
+			}
+		},
+		// language=Vue
+		template: `
+		<div class="note-document-embed" data-testid="note-document-embed">
+			<div
+				v-if="isLoading"
+				class="note-editor-document-loading"
+				role="status"
+				:aria-label="loadingLabel"
 			>
-				<DocumentChildrenComponent
-					v-if="!state.isLoading"
-					:children="children"
-					:children-loading="childrenLoading"
-					:children-has-more="childrenHasMore"
-					:load-more-children="loadMoreChildren"
-					:documents-label="messages.documents"
-					@open-child="openChildDocument"
-				/>
-			</DocumentContentComponent>
+				<Loader :label="loadingLabel" />
+			</div>
+			<div v-else-if="loadError" class="note-document-embed__error" role="alert" data-testid="note-document-embed-error">
+				<p class="note-document-embed__error-text">{{ loadErrorText }}</p>
+			</div>
+			<div
+				v-show="!isLoading && !loadError"
+				:id="state.editorMountId"
+				class="note-document-embed__host"
+			></div>
 		</div>
 	`
 	};
@@ -74588,8 +78586,9 @@ ${nextLine.slice(indentLevel + 2)}`;
 	}
 
 	exports.DocumentEditorComponent = DocumentEditorComponent;
+	exports.NoteDocumentEmbedComponent = NoteDocumentEmbedComponent;
 	exports.NoteDocumentPageComponent = NoteDocumentPageComponent;
 	exports.NoteEditorApp = NoteEditorApp;
 
-})(this.BX.Note.Editor = this.BX.Note.Editor || {}, BX.UI.Viewer, BX, BX, BX.Vue3, BX.Note.Ui, BX, BX.UI.IconSet, BX.UI.EntitySelector, BX.UI.Uploader, BX.UI.Uploader, BX.UI.Uploader, BX.UI.Notification, BX.Vue3, BX.Note.Ui, BX.Event, BX.Note.Sidebar, BX, BX.Note.Ui, BX.Note.Permissions, BX.Note.Ui, BX.UI, window, BX.Note.Ui, BX.Note);
+})(this.BX.Note.Editor = this.BX.Note.Editor || {}, BX.UI.Viewer, BX, BX, BX.Vue3, BX.Note.Ui, BX.Note.Ui, BX.Note.Ui, BX, BX.UI.IconSet, BX.UI.EntitySelector, BX.UI.Uploader, BX.UI.Uploader, BX.UI.Uploader, BX.UI.Notification, BX.Vue3, BX.Note.Ui, BX.Event, BX.Note.Sidebar, BX, BX.Note.Ui, BX.Note.Permissions, BX.UI, window, BX.Note.Ui, BX.Note.Ui, BX.Note.Ui, BX.Note);
 //# sourceMappingURL=editor.bundle.js.map

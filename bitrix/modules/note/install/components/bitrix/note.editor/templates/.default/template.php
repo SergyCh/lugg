@@ -11,27 +11,6 @@ use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Json;
 
 $error = (array)($arResult['ERROR'] ?? []);
-if (($error['REASON'] ?? null) === 'tariff')
-{
-	Extension::load(['main.sidepanel', 'ui.info-helper']);
-	$sliderCode = (string)($error['SLIDER_CODE'] ?? '');
-	?>
-	<script>
-		BX.ready(() => {
-			BX.addCustomEvent('SidePanel.Slider:onCloseComplete', () => {
-				window.location.replace('/');
-			});
-			BX.UI.InfoHelper.show('<?= CUtil::JSEscape($sliderCode) ?>', {
-				isLimit: true,
-				limitAnalyticsLabels: { module: 'note' },
-			});
-		});
-	</script>
-	<?php
-
-	return;
-}
-
 if (!empty($error['TITLE']))
 {
 	$APPLICATION->IncludeComponent(
@@ -56,6 +35,12 @@ $initialSidebarContextJson = Json::encode($arResult['INITIAL_SIDEBAR_CONTEXT'] ?
 $initialWelcomeDocId = (int)($arResult['INITIAL_WELCOME_DOC_ID'] ?? 0);
 $sidebarOptionsJson = Json::encode($arResult['SIDEBAR_OPTIONS'] ?? null);
 $isMobile = !empty($arResult['IS_MOBILE']);
+$tariffSliderCode = (string)($arResult['TARIFF_SLIDER_CODE'] ?? '');
+$historyEnabled = !empty($arResult['HISTORY_ENABLED']);
+$notificationsEnabled = !empty($arResult['NOTIFICATIONS_ENABLED']);
+$hotkeysEnabled = !empty($arResult['HOTKEYS_ENABLED']);
+$sharedTreeEnabled = !empty($arResult['SHARED_TREE_ENABLED']);
+$markdownIoEnabled = !empty($arResult['MARKDOWN_IO_ENABLED']);
 $theme = ($arResult['THEME'] ?? 'light') === 'dark' ? 'dark' : 'light';
 $themeContextClass = $theme === 'dark' ? '--ui-context-content-dark' : '--ui-context-content-light';
 
@@ -93,7 +78,39 @@ $APPLICATION->SetTitle(Loc::getMessage('NOTE_EDITOR_TEMPLATE_PAGE_TITLE'));
 			initialWelcomeDocId: <?= $initialWelcomeDocId ?>,
 			sidebarOptions: <?= $sidebarOptionsJson ?>,
 			isMobile: <?= $isMobile ? 'true' : 'false' ?>,
+			historyEnabled: <?= $historyEnabled ? 'true' : 'false' ?>,
+			notificationsEnabled: <?= $notificationsEnabled ? 'true' : 'false' ?>,
+			hotkeysEnabled: <?= $hotkeysEnabled ? 'true' : 'false' ?>,
+			sharedTreeEnabled: <?= $sharedTreeEnabled ? 'true' : 'false' ?>,
+			markdownIoEnabled: <?= $markdownIoEnabled ? 'true' : 'false' ?>,
 			theme: '<?= CUtil::JSEscape($theme) ?>',
+			tariffBlocked: <?= $tariffSliderCode !== '' ? 'true' : 'false' ?>,
 		});
 	});
 </script>
+<?php
+if ($tariffSliderCode !== '')
+{
+	// Tariff/tool blocks access: the interface stays mounted underneath while the
+	// tariff slider opens on top. On desktop, closing the slider redirects the user
+	// away. On mobile we intentionally skip the redirect: navigating the webview to
+	// the portal root escapes into the external OS browser, so we leave the user on
+	// the (blocked) page instead.
+	Extension::load(['main.sidepanel', 'ui.info-helper']);
+	?>
+	<script>
+		BX.ready(() => {
+			<?php if (!$isMobile): ?>
+			BX.addCustomEvent('SidePanel.Slider:onCloseComplete', () => {
+				window.location.replace('/');
+			});
+			<?php endif; ?>
+			BX.UI.InfoHelper.show('<?= CUtil::JSEscape($tariffSliderCode) ?>', {
+				isLimit: true,
+				limitAnalyticsLabels: { module: 'note' },
+			});
+		});
+	</script>
+	<?php
+}
+?>

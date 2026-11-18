@@ -1,4 +1,7 @@
 <?php
+
+$MESS['VI_PRODUCT_SOURCE_NAME'] = 'Телефония';
+$MESS['VI_PRODUCT_SOURCE_DESCRIPTION'] = 'Пропущенные и входящие звонки';
 $MESS['ERROR_WORK_PHONE'] = 'Ошибка заполнения поля "Рабочий телефон".';
 $MESS['ERROR_PERSONAL_PHONE'] = 'Ошибка заполнения поля "Телефон".';
 $MESS['ERROR_PERSONAL_MOBILE'] = 'Ошибка заполнения поля "Мобильный телефон".';

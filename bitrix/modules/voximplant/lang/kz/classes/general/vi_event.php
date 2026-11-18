@@ -7,3 +7,5 @@ $MESS["ERROR_PHONE_INNER_IN_USAGE"] = "\"Ішкі нөмір\" өрісін то
 $MESS["ERROR_WORK_PHONE"] = "\"Жұмыс телефоны\" өрісін толтыру қатесі.";
 $MESS["VI_EVENTS_NOTIFICATIONS"] = "Телефония мәлімдемелері";
 $MESS["VI_EVENTS_SIP_STATUS_NOTIFICATIONS_V3"] = "SIP-қосылулар мәртебесін өзгерту туралы мәлімдемелер";
+$MESS['VI_PRODUCT_SOURCE_DESCRIPTION'] = 'Қабылданбаған және кіріс қоңыраулар';
+$MESS['VI_PRODUCT_SOURCE_NAME'] = 'Телефония';

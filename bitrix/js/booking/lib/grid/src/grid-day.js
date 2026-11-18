@@ -1,13 +1,14 @@
-import { Core } from 'booking.core';
-import { Model } from 'booking.const';
 import { Duration } from 'booking.lib.duration';
-import { GridBase } from './grid-base';
 
-class GridDay extends GridBase
+import { GridBase } from './grid-base';
+import { gridTokens } from './grid-tokens';
+import { GridTokenKey, HoursInDay } from './const';
+
+export class GridDay extends GridBase
 {
 	calculateLeft(resourceId: number): number
 	{
-		const cellWidth = 280 * this.#zoom;
+		const cellWidth = gridTokens.get(GridTokenKey.DayCellWidth) * this.#zoom;
 		const indexOfResource = this.#resourcesIds.indexOf(resourceId);
 
 		return indexOfResource * cellWidth;
@@ -15,24 +16,21 @@ class GridDay extends GridBase
 
 	calculateTop(fromTs: number): number
 	{
-		const hourHeight = 50 * this.#zoom;
-
 		const from = new Date(Math.max(this.#selectedDateTs, fromTs + this.#offset));
 		const bookingMinutes = from.getHours() * 60 + from.getMinutes();
 		const fromMinutes = this.#fromHour * 60;
 
-		return (bookingMinutes - fromMinutes) * (hourHeight / 60);
+		return (bookingMinutes - fromMinutes) * (this.#hourHeight / 60);
 	}
 
 	calculateHeight(fromTs: number, toTs: number): number
 	{
-		const hourHeight = 50 * this.#zoom;
-		const minHeight = hourHeight / 4;
+		const minHeight = this.#hourHeight / 4;
 
 		const from = Math.max(this.#selectedDateTs, fromTs + this.#offset);
-		const to = Math.min(new Date(this.#selectedDateTs).setHours(24), toTs + this.#offset);
+		const to = Math.min(new Date(this.#selectedDateTs).setHours(HoursInDay), toTs + this.#offset);
 
-		return Math.max((to - from) / Duration.getUnitDurations().H * hourHeight, minHeight);
+		return Math.max((to - from) / Duration.getUnitDurations().H * this.#hourHeight, minHeight);
 	}
 
 	calculateWidth(width: number): number
@@ -42,51 +40,53 @@ class GridDay extends GridBase
 
 	calculateRealHeight(fromTs: number, toTs: number): number
 	{
-		const hourHeight = 50 * this.#zoom;
-		const minHeight = hourHeight / 4;
+		const minHeight = this.#hourHeight / 4;
 
 		const minTs = new Date(this.#selectedDateTs).setHours(this.#offHoursExpanded ? 0 : this.#fromHour);
-		const maxTs = new Date(this.#selectedDateTs).setHours(this.#offHoursExpanded ? 24 : this.#toHour);
+		const maxTs = new Date(this.#selectedDateTs).setHours(this.#offHoursExpanded ? HoursInDay : this.#toHour);
 		const from = Math.max(minTs, fromTs + this.#offset);
 		const to = Math.min(maxTs, toTs + this.#offset);
 
-		return Math.max((to - from) / Duration.getUnitDurations().H * hourHeight, minHeight);
+		return Math.max((to - from) / Duration.getUnitDurations().H * this.#hourHeight, minHeight);
+	}
+
+	get #hourHeight(): number
+	{
+		return gridTokens.get(GridTokenKey.DayHourHeight) * this.#zoom;
 	}
 
 	get #selectedDateTs(): number
 	{
-		return Core.getStore().getters[`${Model.Interface}/selectedDateTs`] + this.#offset;
+		return this.getParamValue('selectedDateTs') + this.#offset;
 	}
 
 	get #offset(): number
 	{
-		return Core.getStore().getters[`${Model.Interface}/offset`];
+		return this.getParamValue('offset');
 	}
 
 	get #zoom(): number
 	{
-		return Core.getStore().getters[`${Model.Interface}/zoom`];
+		return this.getParamValue('zoom');
 	}
 
 	get #resourcesIds(): number[]
 	{
-		return Core.getStore().getters[`${Model.Interface}/resourcesIds`];
+		return this.getParamValue('resourcesIds');
 	}
 
 	get #fromHour(): number
 	{
-		return Core.getStore().getters[`${Model.Interface}/fromHour`];
+		return this.getParamValue('fromHour');
 	}
 
 	get #toHour(): number
 	{
-		return Core.getStore().getters[`${Model.Interface}/toHour`];
+		return this.getParamValue('toHour');
 	}
 
 	get #offHoursExpanded(): boolean
 	{
-		return Core.getStore().getters[`${Model.Interface}/offHoursExpanded`];
+		return this.getParamValue('offHoursExpanded');
 	}
 }
-
-export const gridDay = new GridDay();

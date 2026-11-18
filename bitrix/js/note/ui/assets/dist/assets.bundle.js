@@ -12,7 +12,7 @@ this.BX.Note = this.BX.Note || {};
 	const AssetUrl = Object.freeze({
 		collectionIcon: `${IMAGES_BASE}/collection.svg`,
 		systemUserAvatar: `${IMAGES_BASE}/system-user-avatar.png`,
-		zefirDecoration: `${IMAGES_BASE}/zefir-decoration.png`
+		zefirDecoration: `${IMAGES_BASE}/zefir-decoration.webp`
 	});
 
 	exports.AssetUrl = AssetUrl;

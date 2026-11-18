@@ -53,7 +53,6 @@ $MESS['BRCW_SETTINGS_CARD_SLOT_LENGTH_SELECTOR_CUSTOM'] = 'Свой вариан
 $MESS['BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_1'] = 'дней';
 $MESS['BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_2'] = 'часов';
 $MESS['BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_3'] = 'минут';
-$MESS['BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_LIMIT_HOUR'] = 'Длительность записи пока может быть не больше 12 часов';
 $MESS['BRCW_SETTINGS_CARD_SLOT_LENGTH_PRECISION_LIMIT_MINUTES'] = 'Если запись дольше часа, введите часы и минуты в отдельные поля';
 
 $MESS['BRCW_NOTIFICATION_CARD_BASE_INFO_TITLE'] = 'Сообщение клиенту о записи';
@@ -158,6 +157,7 @@ $MESS['BRCW_METHODS_COMMUNICATION_AI_SETTINGS_TITLE'] = 'Настройки AI-�
 $MESS['BRCW_METHODS_COMMUNICATION_AI_SETTINGS_SUBTITLE'] = 'AI-звонки вместо ручных обзвонов';
 $MESS['BRCW_METHODS_COMMUNICATION_AI_SETTINGS_DESCRIPTION'] = 'Позвольте менеджерам сосредоточиться на более важных задачах, а AI‑агент возьмёт на себя однообразные звонки и уведомления';
 $MESS['BRCW_METHODS_COMMUNICATION_AI_SETTINGS_BTN'] = 'Настроить';
+$MESS['BRCW_METHODS_COMMUNICATION_AI_SETTINGS_ACCESS_DENIED'] = 'Недостаточно прав для настройки. Напишите администратору вашего Битрикс24';
 
 $MESS['BRCW_NOTIFICATION_CARD_MESSAGE_AI'] = 'Звонок клиенту';
 $MESS['BRCW_NOTIFICATION_CARD_MESSAGE_AI_TEXT'] = 'Сценарий звонка';

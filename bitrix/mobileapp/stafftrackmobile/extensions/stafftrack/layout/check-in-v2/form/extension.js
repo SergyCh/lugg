@@ -102,12 +102,12 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 				isUnavailable: false,
 				snapshotUrl: null,
 				address: null,
-				description: '',
 				files: [],
 				dialogId: null,
 				dialogName: null,
 			};
 
+			this.latestDescription = '';
 			this.latitude = null;
 			this.longitude = null;
 			this.locationExternalId = null;
@@ -366,7 +366,8 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 
 		#showConfirmOnFormClosing()
 		{
-			const { description, files } = this.state;
+			const { files } = this.state;
+			const description = this.latestDescription;
 
 			const hasDescription = Boolean(description && String(description).trim().length > 0);
 			const hasFiles = Type.isArrayFilled(files);
@@ -464,15 +465,20 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 
 		get #hasInputError()
 		{
-			return this.state.description.length >= MAX_DESCRIPTION_LENGTH;
+			return this.latestDescription.length >= MAX_DESCRIPTION_LENGTH;
 		}
 
 		get #remainderCharacters()
 		{
-			return MAX_DESCRIPTION_LENGTH - this.state.description.length;
+			return MAX_DESCRIPTION_LENGTH - this.latestDescription.length;
 		}
 
-		#onChangeDescription = debounce((description) => this.setState({ description }), 300);
+		#refreshDescription = debounce(() => this.setState({}), 300);
+
+		#onChangeDescription = (description) => {
+			this.latestDescription = description;
+			this.#refreshDescription();
+		};
 
 		get #canUploadFiles()
 		{
@@ -562,7 +568,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 		}
 
 		#sendCheckIn = async () => {
-			if (this.#hasUploadingFiles())
+			if (this.#hasUploadingFiles() || this.#hasInputError)
 			{
 				return;
 			}
@@ -592,7 +598,8 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 
 			this.setState({ isSubmitting: true });
 
-			const { description, snapshotUrl, address, dialogId, files } = this.state;
+			const { snapshotUrl, address, dialogId, files } = this.state;
+			const description = this.latestDescription;
 			const { uploadedFiles, fileIds } = this.#prepareFilesForSubmit();
 
 			const result = await dispatch(createCheckIn({

@@ -25,6 +25,7 @@ Extension::load([
 	'ui.hint',
 	'ui.a11y',
 	'main.popup',
+	'ui.icon-set.outline',
 ]);
 
 $isAjax = $component->isAjax();
@@ -328,7 +329,19 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 </script>
 <?php endif; ?>
 
-<?php if (!$arParams['ITEMS'] && $arParams['TYPE'] === 'STORE' ):
+<?php if (!empty($arParams['IS_DELETED']) && !$arParams['ITEMS'] && $arParams['TOTAL_COUNT'] === 0): ?>
+	<div class="landing-sites__trash-empty" data-testid="landing-sites-trash-empty">
+		<div class="landing-sites__trash-empty-card">
+			<div class="landing-sites__trash-empty-image" aria-hidden="true">
+				<span class="ui-icon-set --o-trashcan"></span>
+			</div>
+			<div class="landing-sites__trash-empty-title" role="status">
+				<?= htmlspecialcharsbx(Loc::getMessage('LANDING_SITE_TILE_TRASH_EMPTY_TITLE')) ?>
+			</div>
+		</div>
+	</div>
+	<div class="landing-sites" id="landing-sites"></div>
+<?php elseif (!$arParams['ITEMS'] && $arParams['TYPE'] === 'STORE' ):
 	$features[] = $component->getMessageType('LANDING_SITE_TILE_EMPTY_FEAT1');
 	if ($zone === 'ru')
 	{
@@ -633,6 +646,7 @@ if ($arParams['TYPE'] === 'PAGE' && $isAiSiteChatAvailable && empty($arParams['I
 			}).then(function()
 			{
 				item.remove({ announce: true });
+				top.BX.onCustomEvent('BX.Landing.Filter:apply');
 			});
 		});
 		<?if ($arParams['TYPE'] === 'STORE'):?>

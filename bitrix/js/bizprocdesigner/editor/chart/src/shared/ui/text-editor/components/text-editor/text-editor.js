@@ -1,7 +1,6 @@
-import { HtmlFormatterComponent, type HtmlFormatterOptions } from 'ui.bbcode.formatter.html-formatter';
+import { HtmlFormatterComponent } from 'ui.bbcode.formatter.html-formatter';
 import { TextEditorComponent } from 'ui.text-editor';
 import { type VueUploaderAdapter } from 'ui.uploader.vue';
-import { markRaw } from 'ui.vue3';
 
 import { UserFieldWidgetComponent, type UserFieldWidgetOptions } from 'disk.uploader.user-field-widget';
 
@@ -23,10 +22,7 @@ type TextEditorSetup = {
 	fileServices: typeof textEditorServices;
 	fileService: typeof TextEditorService;
 	editorService: typeof TextEditorService;
-	formatterOptions: HtmlFormatterOptions;
 };
-
-const FORMATTER_OPTIONS: HtmlFormatterOptions = { fileMode: 'disk' };
 
 const EDITOR_CONTENT_CLASS_NAMES = {
 	base: 'editor-chart-text-editor__editor-content',
@@ -92,15 +88,6 @@ export const TextEditor = {
 			fileServices,
 			fileService,
 			editorService,
-			formatterOptions: FORMATTER_OPTIONS,
-		};
-	},
-	data(): Object
-	{
-		return {
-			// markRaw: formatData is replaced as a whole, never mutated field by field,
-			// so the formatter has no use for a reactive proxy of it.
-			formatData: markRaw({ files: this.files }),
 		};
 	},
 	computed: {
@@ -128,9 +115,11 @@ export const TextEditor = {
 				},
 			};
 		},
-		filesSignature(): string
+		formatData(): { files: string }
 		{
-			return JSON.stringify(this.files);
+			return {
+				files: this.files,
+			};
 		},
 		hasFiles(): boolean
 		{
@@ -156,13 +145,6 @@ export const TextEditor = {
 		},
 	},
 	watch: {
-		// The diagram hands out deep clones of block data on every graph change, so the files
-		// prop gets a new reference with unchanged content. Rebuilding formatData only on a real
-		// content change keeps the formatter from re-rendering the preview and reloading images.
-		filesSignature(): void
-		{
-			this.formatData = markRaw({ files: this.files });
-		},
 		height(newHeight: number): void
 		{
 			this.getEditor()?.setMinHeight(newHeight * 2);
@@ -309,7 +291,7 @@ export const TextEditor = {
 				<div :class="previewContentClassNames">
 					<HtmlFormatterComponent
 						:bbcode="text"
-						:options="formatterOptions"
+						:options="{ fileMode: 'disk' }"
 						:formatData="formatData"
 						ref="htmlFormatter"
 					/>

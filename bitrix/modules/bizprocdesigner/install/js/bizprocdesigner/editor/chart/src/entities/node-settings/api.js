@@ -1,6 +1,6 @@
 import { ajax } from 'main.core';
 import type { ActivityData } from '../../shared/types';
-import type { ActionDictEntry, NodeSettings, Rule } from './types';
+import type { ActionDictEntry, AvailableBlocks, NodeSettings, Rule } from './types';
 
 const post = async (action: string, data: Object): Promise<Object | null> => {
 	const response = await ajax.runAction(`bizprocdesigner.v2.${action}`, {
@@ -23,6 +23,7 @@ export type ComplexNodeLoadSettingsPayload = {
 	actions: Record<string, ActionDictEntry>,
 	fixedDocumentType: Array<string> | null,
 	filterSupported: boolean,
+	availableBlocks?: AvailableBlocks,
 }
 
 export const complexNodeApi = Object.freeze({

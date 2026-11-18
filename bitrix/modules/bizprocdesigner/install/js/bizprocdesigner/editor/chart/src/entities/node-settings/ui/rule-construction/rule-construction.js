@@ -66,14 +66,23 @@ export const RuleConstruction = {
 				'--action': CONSTRUCTION_TYPES.ACTION === this.construction.type,
 				'--filter': CONSTRUCTION_TYPES.FILTER === this.construction.type,
 				'--output': CONSTRUCTION_TYPES.OUTPUT === this.construction.type,
+				'--base-settings': CONSTRUCTION_TYPES.BASE_SETTINGS === this.construction.type,
 			};
 		},
 		expressionName(): string
 		{
-			return this.conditionSet.has(this.construction.type)
-				? 'condition'
-				: this.construction.type
-			;
+			if (this.conditionSet.has(this.construction.type))
+			{
+				return 'condition';
+			}
+
+			// base-settings maps to its own named slot
+			if (this.construction.type === CONSTRUCTION_TYPES.BASE_SETTINGS)
+			{
+				return 'base-settings';
+			}
+
+			return this.construction.type;
 		},
 		isBooleanType(): boolean
 		{
@@ -92,10 +101,18 @@ export const RuleConstruction = {
 		},
 		parsedMessage(): string
 		{
-			return this.construction.type === CONSTRUCTION_TYPES.action
-				? this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_THEN')
-				: this.getMessage(CONSTRUCTION_LABELS[this.construction.type])
-			;
+			if (this.construction.type === CONSTRUCTION_TYPES.action)
+			{
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_THEN');
+			}
+
+			const labelKey = CONSTRUCTION_LABELS[this.construction.type];
+			if (labelKey)
+			{
+				return this.getMessage(labelKey);
+			}
+
+			return this.construction.type;
 		},
 		description(): string
 		{
@@ -107,9 +124,10 @@ export const RuleConstruction = {
 			const descriptions = {
 				[CONSTRUCTION_TYPES.ACTION]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_DESCRIPTION'),
 				[CONSTRUCTION_TYPES.OUTPUT]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OUTPUT_DESCRIPTION'),
+				[CONSTRUCTION_TYPES.BASE_SETTINGS]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BASE_SETTINGS_HINT'),
 			};
 
-			return descriptions[this.construction.type];
+			return descriptions[this.construction.type] ?? '';
 		},
 	},
 	template: `
@@ -117,6 +135,7 @@ export const RuleConstruction = {
 			data-name="rule-construction"
 			class="editor-chart-node-settings-rule-construction"
 			:class="constructionClassName"
+			:data-test-id="$testId('complexNodeRuleSettingsRuleConstruction', construction.id)"
 			:data-id="construction.id"
 			:data-rule-card-id="ruleCardId"
 		>

@@ -34,8 +34,8 @@ Manager::setPageView(
 	'<meta property="Bitrix24SiteType" content="mainpage" />'
 );
 
-$faviconPath = $arResult['SITE_RELATIVE_URL'] ?: '/';
+$faviconPath = rtrim((string)($arResult['SITE_RELATIVE_URL'] ?? ''), '/') . '/favicon.ico';
 Manager::setPageView(
 	'BeforeHeadClose',
-	'<link rel="icon" type="image/x-icon" href="' . \htmlspecialcharsbx($faviconPath) . 'favicon.ico">'
+	'<link rel="icon" type="image/x-icon" href="' . \htmlspecialcharsbx($faviconPath) . '">'
 );

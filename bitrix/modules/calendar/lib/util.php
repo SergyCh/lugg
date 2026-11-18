@@ -2,6 +2,7 @@
 namespace Bitrix\Calendar;
 
 use Bitrix\Calendar\Core\Event\Tools\Dictionary;
+use Bitrix\Calendar\Integration\HumanResources\TeamAccessCode;
 use Bitrix\Calendar\Integration\Pull\PushCommand;
 use Bitrix\Calendar\Integration\Pull\PushService;
 use Bitrix\Calendar\Sync\Util\MsTimezoneConverter;
@@ -154,6 +155,11 @@ class Util
 				{
 					$codeList[] = 'DR'.$entity['id'];
 				}
+				elseif ($entity['entityId'] === 'structure-node')
+				{
+					// humanresources team: flat membership access code (CODE-01)
+					$codeList[] = TeamAccessCode::fromNodeId((int)$entity['id']);
+				}
 			}
 		}
 		return $codeList;
@@ -173,18 +179,18 @@ class Util
 						'id' => 'all-users'
 					];
 				}
-				elseif (mb_substr($code, 0, 1) == 'U')
+				elseif (str_starts_with($code, 'U'))
 				{
 					$entityList[] = [
 						'entityId' => 'user',
-						'id' => intval(mb_substr($code, 1))
+						'id' => (int)mb_substr($code, 1)
 					];
 				}
-				if (mb_substr($code, 0, 2) == 'DR')
+				if (str_starts_with($code, 'DR'))
 				{
 					$entityList[] = [
 						'entityId' => 'department',
-						'id' => intval(mb_substr($code, 2))
+						'id' => (int)mb_substr($code, 2)
 					];
 				}
 				elseif (preg_match('/^SG([0-9]+)_?([AEKMO])?$/', $code, $match) && isset($match[2]))
@@ -195,11 +201,19 @@ class Util
 						'id' => mb_substr($code, 2)
 					];
 				}
-				elseif (mb_substr($code, 0, 2) == 'SG')
+				elseif (str_starts_with($code, 'SG'))
 				{
 					$entityList[] = [
 						'entityId' => 'project',
-						'id' => intval(mb_substr($code, 2))
+						'id' => (int)mb_substr($code, 2)
+					];
+				}
+				// strict SNT<id> only, so SNTR<id> (recursive) is not caught here (CODE-01)
+				elseif (($nodeId = TeamAccessCode::extractNodeId($code)) !== null)
+				{
+					$entityList[] = [
+						'entityId' => 'structure-node',
+						'id' => $nodeId,
 					];
 				}
 			}

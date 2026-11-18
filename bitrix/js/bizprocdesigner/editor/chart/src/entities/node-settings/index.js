@@ -9,3 +9,4 @@ export * from './constants';
 export * from './types';
 export * from './directives/drag-rule-entity';
 export * from './utils';
+export * from './block-registry';

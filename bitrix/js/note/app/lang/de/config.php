@@ -1,4 +1,6 @@
 <?php
+$MESS["NOTE_APP_AI_CHAT_MOUNT_ERROR"] = "\"#NAME#\" konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.";
+$MESS["NOTE_APP_AI_CHAT_OPEN"] = "#NAME# öffnen";
 $MESS["NOTE_APP_ARCHIVE"] = "Ins Archiv verschieben";
 $MESS["NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT"] = "Der Artikel wird ins Archiv verschoben. Fortfahren?";
 $MESS["NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT_TITLE"] = "Artikel ins Archiv verschieben";
@@ -7,6 +9,7 @@ $MESS["NOTE_APP_HARD_DELETE_CONFIRM_MESSAGE"] = "Der Artikel \"#TITLE#\" wird au
 $MESS["NOTE_APP_HARD_DELETE_CONFIRM_OK"] = "Löschen";
 $MESS["NOTE_APP_HARD_DELETE_CONFIRM_TITLE"] = "Artikel löschen";
 $MESS["NOTE_SIDEBAR_ARCHIVE"] = "Archiv";
+$MESS["NOTE_SIDEBAR_ARCHIVE_WITH_NESTED"] = "Auch übergeordnete Artikel archivieren";
 $MESS["NOTE_SIDEBAR_BRAND_NAME"] = "Bitrix";
 $MESS["NOTE_SIDEBAR_BRAND_SUFFIX"] = "24";
 $MESS["NOTE_SIDEBAR_CANCEL"] = "Abbrechen";
@@ -17,6 +20,7 @@ $MESS["NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT"] = "Der Artikel wird in den Papierk
 $MESS["NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT_TITLE"] = "Artikel löschen";
 $MESS["NOTE_SIDEBAR_CREATE_DOCUMENT"] = "Neuer Artikel";
 $MESS["NOTE_SIDEBAR_DELETE"] = "Löschen";
+$MESS["NOTE_SIDEBAR_DELETE_WITH_NESTED"] = "Auch übergeordnete Artikel löschen";
 $MESS["NOTE_SIDEBAR_DOCUMENTS"] = "Artikel";
 $MESS["NOTE_SIDEBAR_EMPTY_COLLECTIONS"] = "Hier gibt es keine Spaces.";
 $MESS["NOTE_SIDEBAR_EMPTY_DOCUMENTS"] = "Hier gibt es keine Artikel.";

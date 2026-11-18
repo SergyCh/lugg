@@ -1222,7 +1222,11 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 			},
 			itemOptions: {
 				default: {
-					avatar: '/bitrix/js/humanresources/company-structure/structure-components/src/images/selectors/bind-chat-chat-item.svg'
+					avatar: '/bitrix/js/humanresources/company-structure/structure-components/src/images/selectors/bind-chat-chat-item.svg',
+					avatarOptions: {
+						// im keeps small chat avatars unresized, so 'contain' would letterbox them inside the round frame
+						bgSize: 'cover'
+					}
 				}
 			},
 			options: {
@@ -1325,10 +1329,13 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 
 	/**
 	 * ui.hint with reactive content
+	 *
+	 * `content` is plain text: the hint popup renders it via innerHTML, so it is encoded before show()
 	 */
 	const ResponsiveHint = {
 		name: 'ResponsiveHint',
 		props: {
+			/** Plain text only: the popup renders it via innerHTML, so it is encoded before show(). */
 			content: {
 				type: String,
 				required: true
@@ -1385,7 +1392,7 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 						...parameters
 					} // destruct parameters to recreate hint
 				});
-				this.hint.show(this.$refs['hint-container'], this.content);
+				this.hint.show(this.$refs['hint-container'], main_core.Text.encode(this.content));
 			});
 			main_core.Event.bind(this.$refs['hint-container'], 'mouseleave', () => {
 				this.hint?.hide(); // hide() function also destroys popup
@@ -1408,6 +1415,7 @@ this.BX.Humanresources = this.BX.Humanresources || {};
 			ResponsiveHint
 		},
 		props: {
+			/** Plain text only: the popup renders it via innerHTML, so it is encoded before show(). */
 			content: {
 				type: String,
 				required: true

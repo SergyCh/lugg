@@ -1,4 +1,5 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_CONTENT_BLOCK_EMPTY"] = "Модель таңдалмаған";
 $MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Бұл процес үшін сұраныс шегі асып кетті. Кейінірек көріңіз";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "AI моделі таңдалмаған";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "AI-өңдеу үшін промпт берілмеген";

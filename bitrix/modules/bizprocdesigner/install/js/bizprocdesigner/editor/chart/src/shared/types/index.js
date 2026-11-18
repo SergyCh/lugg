@@ -29,13 +29,6 @@ export type Port = {
 	isActive?: boolean;
 }
 
-export type Ports = {
-	input: Array<Port>;
-	output: Array<Port>;
-	aux: Array<Port>;
-	topAux: Array<Port>;
-};
-
 export type BlockNode = {
 	title: string;
 	type: string;
@@ -43,9 +36,10 @@ export type BlockNode = {
 	colorIndex: number;
 	contentBlockColor?: ?number;
 	shouldShowAuxPorts?: boolean;
+	relationsAvailable?: ?boolean;
 };
 
-export type BlockType = 'simple' | 'trigger' | 'complex' | 'frame';
+export type BlockType = 'simple' | 'trigger' | 'complex' | 'frame' | 'tool' | 'services' | 'operators';
 
 export type ConnectionType = 'aux';
 
@@ -54,7 +48,7 @@ export type Block = {
 	type: BlockType;
 	position: BlockPosition;
 	dimensions: BlockDimensions;
-	ports: Ports;
+	ports: Array<Port>;
 	node: BlockNode;
 	activity: ActivityData;
 };
@@ -125,6 +119,11 @@ export type ActivityData = {
 	ReturnProperties: Array<ActivityProperty>;
 	Document: BizprocExpression;
 	Children?: Array<ActivityData>;
+	ContentBlock: ContentBlock;
+}
+
+export type ContentBlock = {
+	text: string;
 }
 
 export type BizprocExpression = string;
@@ -162,6 +161,7 @@ export type TimestampMap = Record<string, number>;
 export type ToastMessage = {
 	message: string,
 	type: ToastType;
+	colorScheme?: string;
 };
 
 export type CustomToastType = string;

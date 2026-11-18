@@ -43,6 +43,8 @@ export {
 	useCopyPaste,
 	useActionShortcut,
 	useCanvasFocus,
+	isSelectionModifier,
+	useSelectionModifier,
 } from './composables';
 export type {
 	UseCopyPaste,

@@ -154,6 +154,7 @@ export const SidebarFooter = {
 				:title="recycleBinLabel"
 				:aria-label="recycleBinLabel"
 				:aria-pressed="isRecycleBinActive.toString()"
+				data-testid="note-sidebar-recyclebin"
 				@click="onRecycleBin"
 			>
 				<BIcon class="sidebar-footer__icon" name="o-trashcan" :size="26" />
@@ -164,6 +165,7 @@ export const SidebarFooter = {
 				class="sidebar-footer__btn"
 				:title="permissionsLabel"
 				:aria-label="permissionsLabel"
+				data-testid="note-sidebar-permissions"
 				@click="onOpenPermissions"
 			>
 				<BIcon class="sidebar-footer__icon" name="o-settings" :size="26" />
@@ -174,6 +176,7 @@ export const SidebarFooter = {
 				class="sidebar-footer__btn"
 				:title="importLabel"
 				:aria-label="importLabel"
+				data-testid="note-sidebar-import"
 				@click="openImportDialog"
 			>
 				<BIcon class="sidebar-footer__icon" name="o-share" :size="26" />
@@ -185,6 +188,7 @@ export const SidebarFooter = {
 				:title="themeLabel"
 				:aria-label="themeLabel"
 				:aria-pressed="isDarkTheme.toString()"
+				data-testid="note-sidebar-theme"
 				@click="onToggleTheme"
 			>
 				<BIcon class="sidebar-footer__icon" :name="themeIconName" :size="26" />
@@ -196,6 +200,7 @@ export const SidebarFooter = {
 				:title="toggleLabel"
 				:aria-label="toggleLabel"
 				:aria-pressed="isCollapsed.toString()"
+				data-testid="note-sidebar-collapse"
 				@click="onToggleCollapsed"
 			>
 				<BIcon class="sidebar-footer__icon" :name="toggleIconName" :size="26" />

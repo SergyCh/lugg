@@ -19,6 +19,7 @@ const PullCommand = Object.freeze({
 	COLLECTION_DELETE: 'collectionDelete',
 	COLLECTION_CAPABILITIES: 'collectionCapabilities',
 	COLLECTION_LIST_INVALIDATED: 'collectionListInvalidated',
+	DOCUMENT_ACCESS_CASCADE: 'documentAccessCascade',
 });
 
 export { PullCommand };

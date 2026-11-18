@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Bitrix\BizprocDesigner\Infrastructure\Dto\Catalog;
 
 use Bitrix\Bizproc\Activity\ActivityDescription;
+use Bitrix\Bizproc\Activity\ContentBlockResolver;
 use Bitrix\Bizproc\Activity\Dto\NodeSettings;
 use Bitrix\Bizproc\Activity\Enum\ActivityNodeType;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
+use Bitrix\Bizproc\Internal\Service\Container;
+use Bitrix\BizprocDesigner\Internal\Config\Feature;
 
 class NodeCatalogItemDtoFactory
 {
@@ -18,6 +21,12 @@ class NodeCatalogItemDtoFactory
 		$this->fillTriggerNodeTypeIfNeeded($description);
 		$defaultSettings = $description->getNodeSettings() ?? self::makeDefaultSettingsByType(
 			$description->getNodeType()
+		);
+
+		$defaultProperties = $description->get('PROPERTIES');
+		$contentBlock = ContentBlockResolver::resolve(
+			(string)$description->getClass(),
+			is_array($defaultProperties) ? $defaultProperties : [],
 		);
 
 		return new NodeCatalogItemDto(
@@ -34,6 +43,25 @@ class NodeCatalogItemDtoFactory
 			returnProperties: self::makeReturnProperties($description->getClass()),
 			defaultSettings: $defaultSettings->toArray(),
 			hasAuxPorts: $description->getNodeSettings()?->ports?->aux !== null,
+			relationsAvailable: self::resolveRelationsAvailable($description),
+			contentBlock: $contentBlock?->toArray(),
+			contentBlockProducer: ContentBlockResolver::getScopeContribution((string)$description->getClass()),
+			contentBlockConsumer: ContentBlockResolver::getScopeConsumption((string)$description->getClass()),
+		);
+	}
+
+	/**
+	 * Relations-block availability for a node: its explicit availableBlocks descriptor intersected
+	 * with the complexNodeConnections runtime gate — the same gated source TemplateToNodes and
+	 * loadSettings use, so the canvas gate is consistent for a node created from the catalog
+	 * (drag & drop), not only for one loaded from a saved template. Returns null for legacy nodes
+	 * without an explicit descriptor so the frontend keeps its feature-flag fallback.
+	 */
+	private static function resolveRelationsAvailable(ActivityDescription $description): ?bool
+	{
+		return Container::instance()->getCapabilityCatalogService()->getRelationsAvailabilityForNode(
+			$description,
+			Feature::instance()->areComplexNodeConnectionsAvailable(),
 		);
 	}
 
@@ -65,7 +93,17 @@ class NodeCatalogItemDtoFactory
 		return array_values($props);
 	}
 
-	private static function makeDefaultSettingsByType(?string $type): NodeSettings
+	/**
+	 * Fallback node topology (width/height/ports) for activities that do not declare explicit
+	 * NodeSettings. Shared source of truth for the node editor catalog and the agent REST catalog
+	 * so both build identical default ports for the same NODE_TYPE.
+	 *
+	 * OPERATORS is intentionally not a dedicated branch: every in-scope OPERATORS activity ships
+	 * explicit NodeSettings, so it never reaches this fallback; a hypothetical OPERATORS activity
+	 * without them safely gets the default single input/output topology (i0/o0). COMPLEX keeps its
+	 * empty-output branch unchanged (out of scope).
+	 */
+	public static function makeDefaultSettingsByType(?string $type): NodeSettings
 	{
 		$defaultSettings = match ($type)
 		{

@@ -141,18 +141,60 @@ export const EditActionExpression = {
 	methods:
 	{
 		...mapActions(useNodeSettingsStore, ['changeRuleExpression']),
-		getMenuItems(): Array<MenuItem>
+		makeActionItem(id: string, title: string): Object
 		{
-			return [...this.nodeSettings.actions.values()].map(({ id, title }) => {
-				return {
-					id,
-					text: title,
-					onclick: () => {
-						this.selectedActionId = id;
-						this.menu.close();
-					},
-				};
-			});
+			return {
+				id,
+				text: title,
+				dataset: { testId: `actionSelectItem-${id}` },
+				onclick: () => {
+					this.selectedActionId = id;
+					this.menu.close();
+				},
+			};
+		},
+		getGroupTitle(groupId: string): string
+		{
+			const key = `BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_GROUP_${groupId.toUpperCase()}`;
+			return this.getMessage(key) || groupId;
+		},
+		getMenuItems(): Array<Object>
+		{
+			const entries = [...this.nodeSettings.actions.values()];
+			const grouped = new Map();
+			for (const entry of entries)
+			{
+				const key = entry.group ?? null;
+				if (!grouped.has(key))
+				{
+					grouped.set(key, []);
+				}
+				grouped.get(key).push(entry);
+			}
+
+			if (grouped.size === 1 && grouped.has(null))
+			{
+				return entries.map(({ id, title }) => this.makeActionItem(id, title));
+			}
+
+			const items = [];
+			for (const [groupId, groupEntries] of grouped)
+			{
+				if (groupId !== null)
+				{
+					items.push({
+						id: `action-group-${groupId}`,
+						text: this.getGroupTitle(groupId),
+						disabled: true,
+					});
+				}
+				for (const { id, title } of groupEntries)
+				{
+					items.push(this.makeActionItem(id, title));
+				}
+			}
+
+			return items;
 		},
 		onShowMenu({ currentTarget }: PointerEvent): void
 		{
@@ -194,6 +236,7 @@ export const EditActionExpression = {
 				</span>
 				<div
 					class="ui-ctl ui-ctl-after-icon ui-ctl-dropdown editor-chart-node-settings-edit-action-expression-form__dropdown"
+					:data-test-id="$testId('actionSelect')"
 					@click="onShowMenu"
 				>
 					<div class="ui-ctl-after ui-ctl-icon-angle"></div>
@@ -233,12 +276,14 @@ export const EditActionExpression = {
 						v-if="isExpanded"
 						name="minus-20"
 						color="#828b95"
+						:data-test-id="$testId('actionCollapseBtn')"
 						@click="isExpanded=false"
 					/>
 					<BIcon
 						v-else
 						name="plus-20"
 						color="#828b95"
+						:data-test-id="$testId('actionExpandBtn')"
 						@click="isExpanded=true"
 					/>
 				</div>

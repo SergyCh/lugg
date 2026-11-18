@@ -4,32 +4,25 @@ this.BX.Calendar = this.BX.Calendar || {};
 (function (exports, main_core, main_core_events, main_popup, calendar_sharing_analytics, calendar_util, main_date, ui_entitySelector, ui_iconSet_actions, ui_avatar, ui_iconSet_api_core, ui_dialogs_messagebox, ui_buttons, main_qrcode, ui_designTokens, main_loader, ui_switcher, spotlight, ui_tour, ui_cnt, ui_infoHelper) {
 	'use strict';
 
-	function _classPrivateMethodInitSpec$8(e, a) { _checkPrivateRedeclaration$b(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$b(e, t, a) { _checkPrivateRedeclaration$b(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$b(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldGet$b(s, a) { return s.get(_assertClassBrand$d(s, a)); }
-	function _classPrivateFieldSet$b(s, a, r) { return s.set(_assertClassBrand$d(s, a), r), r; }
-	function _assertClassBrand$d(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _calendarSettings$1 = /*#__PURE__*/new WeakMap();
-	var _RangeModel_brand = /*#__PURE__*/new WeakSet();
 	class RangeModel extends main_core_events.EventEmitter {
+		#calendarSettings;
 		constructor(params) {
 			super();
-			_classPrivateMethodInitSpec$8(this, _RangeModel_brand);
-			_classPrivateFieldInitSpec$b(this, _calendarSettings$1, void 0);
 			this.setEventNamespace('Calendar.Sharing.Range');
-			const id = params.id,
-				range = params.range,
-				rule = params.rule,
-				calendarSettings = params.calendarSettings,
-				isNew = params.isNew;
+			const {
+				id,
+				range,
+				rule,
+				calendarSettings,
+				isNew
+			} = params;
 			this.id = id;
 			this.rule = rule;
 			this.from = range.from;
 			this.to = range.to;
 			this.new = isNew;
 			this.deletable = false;
-			_classPrivateFieldSet$b(_calendarSettings$1, this, calendarSettings);
+			this.#calendarSettings = calendarSettings;
 			this.setWeekDays(range.weekdays);
 		}
 		toArray() {
@@ -53,8 +46,8 @@ this.BX.Calendar = this.BX.Calendar || {};
 		}
 		setFrom(value) {
 			this.from = parseInt(value, 10);
-			if (this.from + _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this) > this.to) {
-				this.to = this.from + _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this);
+			if (this.from + this.#getSlotSize() > this.to) {
+				this.to = this.from + this.#getSlotSize();
 			}
 			this.updated();
 		}
@@ -69,12 +62,12 @@ this.BX.Calendar = this.BX.Calendar || {};
 			this.updated();
 		}
 		updateSlotSize() {
-			const maxFrom = 24 * 60 - _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this);
+			const maxFrom = 24 * 60 - this.#getSlotSize();
 			if (this.from > maxFrom) {
 				this.from = maxFrom;
-				this.to = this.from + _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this);
-			} else if (this.from + _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this) > this.to) {
-				this.to = this.from + _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this);
+				this.to = this.from + this.#getSlotSize();
+			} else if (this.from + this.#getSlotSize() > this.to) {
+				this.to = this.from + this.#getSlotSize();
 			}
 			this.updated();
 		}
@@ -94,8 +87,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 			this.weekdays = this.sortWeekdays(weekdays);
 			this.updated();
 		}
-		getWeekdaysTitle() {
-			let forceLong = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : false;
+		getWeekdaysTitle(forceLong = false) {
 			if ([...this.weekdays].sort().join(',') === [1, 2, 3, 4, 5].sort().join(',')) {
 				return main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_WORKDAYS_MSGVER_1');
 			}
@@ -107,14 +99,14 @@ this.BX.Calendar = this.BX.Calendar || {};
 			if (weekdays.length === 0) {
 				return '';
 			}
-			return weekdays.map(w => weekdaysLoc[w]).reduce((a, b) => "".concat(a, ", ").concat(b));
+			return weekdays.map(w => weekdaysLoc[w]).reduce((a, b) => `${a}, ${b}`);
 		}
 		sortWeekdays(weekdays) {
-			return weekdays.map(w => w < _classPrivateFieldGet$b(_calendarSettings$1, this).weekStart ? w + 10 : w).sort((a, b) => a - b).map(w => w % 10);
+			return weekdays.map(w => w < this.#calendarSettings.weekStart ? w + 10 : w).sort((a, b) => a - b).map(w => w % 10);
 		}
 		getAvailableTimeFrom() {
 			const timeStamps = [];
-			const maxFrom = 24 * 60 - _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this);
+			const maxFrom = 24 * 60 - this.#getSlotSize();
 			for (let hour = 0; hour <= 24; hour++) {
 				if (hour * 60 <= maxFrom) {
 					timeStamps.push({
@@ -134,13 +126,13 @@ this.BX.Calendar = this.BX.Calendar || {};
 		getAvailableTimeTo() {
 			const timeStamps = [];
 			for (let hour = 0; hour <= 24; hour++) {
-				if (hour * 60 >= this.from + _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this)) {
+				if (hour * 60 >= this.from + this.#getSlotSize()) {
 					timeStamps.push({
 						value: hour * 60,
 						name: calendar_util.Util.formatTime(hour, 0)
 					});
 				}
-				if (hour !== 24 && hour * 60 + 30 >= this.from + _assertClassBrand$d(_RangeModel_brand, this, _getSlotSize).call(this)) {
+				if (hour !== 24 && hour * 60 + 30 >= this.from + this.#getSlotSize()) {
 					timeStamps.push({
 						value: hour * 60 + 30,
 						name: calendar_util.Util.formatTime(hour, 30)
@@ -161,8 +153,11 @@ this.BX.Calendar = this.BX.Calendar || {};
 		setNew(isNew) {
 			this.new = isNew;
 		}
+		#getSlotSize() {
+			return this.rule.getSlotSize();
+		}
 		getWeekStart() {
-			return _classPrivateFieldGet$b(_calendarSettings$1, this).weekStart;
+			return this.#calendarSettings.weekStart;
 		}
 		formatMinutes(minutes) {
 			const date = new Date(calendar_util.Util.parseDate('01.01.2000').getTime() + minutes * 60 * 1000);
@@ -173,30 +168,20 @@ this.BX.Calendar = this.BX.Calendar || {};
 			this.getRule().updated();
 		}
 	}
-	function _getSlotSize() {
-		return this.rule.getSlotSize();
-	}
 
-	function _classPrivateMethodInitSpec$7(e, a) { _checkPrivateRedeclaration$a(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$a(e, t, a) { _checkPrivateRedeclaration$a(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$a(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldGet$a(s, a) { return s.get(_assertClassBrand$c(s, a)); }
-	function _classPrivateFieldSet$a(s, a, r) { return s.set(_assertClassBrand$c(s, a), r), r; }
-	function _assertClassBrand$c(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _calendarSettings = /*#__PURE__*/new WeakMap();
-	var _RuleModel_brand = /*#__PURE__*/new WeakSet();
 	class RuleModel extends main_core_events.EventEmitter {
+		AVAILABLE_INTERVALS = [30, 45, 60, 90, 120, 180];
+		MAX_RANGES = 5;
+		DEFAULT_SLOT_SIZE = 60;
+		#calendarSettings;
 		constructor(params) {
 			super();
-			_classPrivateMethodInitSpec$7(this, _RuleModel_brand);
-			babelHelpers.defineProperty(this, "AVAILABLE_INTERVALS", [30, 45, 60, 90, 120, 180]);
-			babelHelpers.defineProperty(this, "MAX_RANGES", 5);
-			babelHelpers.defineProperty(this, "DEFAULT_SLOT_SIZE", 60);
-			_classPrivateFieldInitSpec$a(this, _calendarSettings, void 0);
 			this.setEventNamespace('Calendar.Sharing.Rule');
-			const rule = params.rule,
-				calendarSettings = params.calendarSettings;
-			_classPrivateFieldSet$a(_calendarSettings, this, calendarSettings);
+			const {
+				rule,
+				calendarSettings
+			} = params;
+			this.#calendarSettings = calendarSettings;
 			this.ranges = [];
 			for (const range of rule.ranges) {
 				this.addRange(range, false);
@@ -215,12 +200,12 @@ this.BX.Calendar = this.BX.Calendar || {};
 				rule: {
 					slotSize: this.DEFAULT_SLOT_SIZE,
 					ranges: [{
-						from: _classPrivateFieldGet$a(_calendarSettings, this).workTimeStart,
-						to: _classPrivateFieldGet$a(_calendarSettings, this).workTimeEnd,
-						weekdays: _classPrivateFieldGet$a(_calendarSettings, this).workDays
+						from: this.#calendarSettings.workTimeStart,
+						to: this.#calendarSettings.workTimeEnd,
+						weekdays: this.#calendarSettings.workDays
 					}]
 				},
-				calendarSettings: _classPrivateFieldGet$a(_calendarSettings, this)
+				calendarSettings: this.#calendarSettings
 			});
 		}
 		getAvailableIntervals() {
@@ -264,21 +249,19 @@ this.BX.Calendar = this.BX.Calendar || {};
 				return accumulator + w * 10 ** (10 - index);
 			}, 0);
 		}
-		addRange(range) {
-			var _this$internalRangeId;
-			let isNew = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : true;
+		addRange(range, isNew = true) {
 			if (!this.canAddRange()) {
 				return;
 			}
-			(_this$internalRangeId = this.internalRangeId) !== null && _this$internalRangeId !== void 0 ? _this$internalRangeId : this.internalRangeId = 1;
+			this.internalRangeId ??= 1;
 			this.ranges.push(new RangeModel({
 				id: this.internalRangeId++,
-				range: range !== null && range !== void 0 ? range : this.getDefaultRule().getRanges()[0],
-				calendarSettings: _classPrivateFieldGet$a(_calendarSettings, this),
+				range: range ?? this.getDefaultRule().getRanges()[0],
+				calendarSettings: this.#calendarSettings,
 				isNew,
 				rule: this
 			}));
-			_assertClassBrand$c(_RuleModel_brand, this, _updateRanges).call(this);
+			this.#updateRanges();
 			this.updated();
 		}
 		removeRange(rangeToRemove) {
@@ -288,9 +271,15 @@ this.BX.Calendar = this.BX.Calendar || {};
 			this.ranges = this.ranges.filter(range => {
 				return range.getId() !== rangeToRemove.getId();
 			});
-			_assertClassBrand$c(_RuleModel_brand, this, _updateRanges).call(this);
+			this.#updateRanges();
 			this.rangeDeleted();
 			return true;
+		}
+		#updateRanges() {
+			for (const range of this.ranges.slice(0, -1)) {
+				range.setDeletable(true);
+			}
+			this.ranges.slice(-1)[0].setDeletable(this.ranges.length === 5);
 		}
 		canAddRange() {
 			return this.ranges.length < this.MAX_RANGES;
@@ -305,37 +294,39 @@ this.BX.Calendar = this.BX.Calendar || {};
 			this.emit('rangeDeleted');
 		}
 	}
-	function _updateRanges() {
-		for (const range of this.ranges.slice(0, -1)) {
-			range.setDeletable(true);
-		}
-		this.ranges.slice(-1)[0].setDeletable(this.ranges.length === 5);
-	}
 
-	function _classPrivateMethodInitSpec$6(e, a) { _checkPrivateRedeclaration$9(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$9(e, t, a) { _checkPrivateRedeclaration$9(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$9(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldGet$9(s, a) { return s.get(_assertClassBrand$b(s, a)); }
-	function _classPrivateFieldSet$9(s, a, r) { return s.set(_assertClassBrand$b(s, a), r), r; }
-	function _assertClassBrand$b(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _params$3 = /*#__PURE__*/new WeakMap();
-	var _rule = /*#__PURE__*/new WeakMap();
-	var _memberIds = /*#__PURE__*/new WeakMap();
-	var _SettingsModel_brand = /*#__PURE__*/new WeakSet();
 	class SettingsModel {
+		#params;
+		#rule;
+		#memberIds;
 		constructor(params) {
-			_classPrivateMethodInitSpec$6(this, _SettingsModel_brand);
-			_classPrivateFieldInitSpec$9(this, _params$3, void 0);
-			_classPrivateFieldInitSpec$9(this, _rule, void 0);
-			_classPrivateFieldInitSpec$9(this, _memberIds, void 0);
-			_classPrivateFieldSet$9(_params$3, this, params);
-			const _rule2 = params.rule,
-				_calendarSettings = params.calendarSettings;
-			_classPrivateFieldSet$9(_rule, this, _assertClassBrand$b(_SettingsModel_brand, this, _createRuleModel).call(this, _rule2, _calendarSettings));
+			this.#params = params;
+			const {
+				rule,
+				calendarSettings
+			} = params;
+			this.#rule = this.#createRuleModel(rule, calendarSettings);
+		}
+		#createRuleModel(rule, calendarSettings) {
+			const {
+				weekStart,
+				weekHolidays,
+				workTimeStart,
+				workTimeEnd
+			} = calendarSettings;
+			return new RuleModel({
+				rule,
+				calendarSettings: {
+					weekStart: calendar_util.Util.getIndByWeekDay(weekStart),
+					workTimeStart: this.getMinutesFromTime(workTimeStart),
+					workTimeEnd: this.getMinutesFromTime(workTimeEnd),
+					workDays: this.getWorkingDays(weekHolidays)
+				}
+			});
 		}
 		getMinutesFromTime(time) {
 			const dateString = new Date().toDateString();
-			const date = new Date("".concat(dateString, " ").concat("".concat(time).replace('.', ':'), ":00"));
+			const date = new Date(`${dateString} ${`${time}`.replace('.', ':')}:00`);
 			const shortTimeFormat = main_date.DateTimeFormat.getFormat('SHORT_TIME_FORMAT');
 			const parsedTime = calendar_util.Util.parseTime(main_date.DateTimeFormat.format(shortTimeFormat, date / 1000));
 			return parsedTime.h * 60 + parsedTime.m;
@@ -352,7 +343,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 		}
 		getChanges(rule) {
 			const currentRule = this.getRule().toArray();
-			const anotherRule = (rule !== null && rule !== void 0 ? rule : this.getRule().getDefaultRule()).toArray();
+			const anotherRule = (rule ?? this.getRule().getDefaultRule()).toArray();
 			const sizeChanged = currentRule.slotSize !== anotherRule.slotSize;
 			const daysChanged = JSON.stringify(currentRule.ranges) !== JSON.stringify(anotherRule.ranges);
 			const changes = [];
@@ -368,52 +359,51 @@ this.BX.Calendar = this.BX.Calendar || {};
 			this.getRule().sortRanges();
 		}
 		getRule() {
-			return _classPrivateFieldGet$9(_rule, this);
+			return this.#rule;
 		}
 		getUserInfo() {
-			return _classPrivateFieldGet$9(_params$3, this).userInfo;
+			return this.#params.userInfo;
 		}
 		getContext() {
-			return _classPrivateFieldGet$9(_params$3, this).context;
+			return this.#params.context;
 		}
 		getLinkHash() {
-			return _classPrivateFieldGet$9(_params$3, this).linkHash;
+			return this.#params.linkHash;
 		}
 		getSharingUrl() {
-			return _classPrivateFieldGet$9(_params$3, this).sharingUrl;
+			return this.#params.sharingUrl;
 		}
 		isCollapsed() {
-			return _classPrivateFieldGet$9(_params$3, this).collapsed;
+			return this.#params.collapsed;
 		}
 		sortJointLinksByFrequentUse() {
-			return _classPrivateFieldGet$9(_params$3, this).sortJointLinksByFrequentUse;
+			return this.#params.sortJointLinksByFrequentUse;
 		}
 		getCalendarContext() {
-			return _classPrivateFieldGet$9(_params$3, this).calendarContext;
+			return this.#params.calendarContext;
 		}
 		changeSortJointLinksByFrequentUse() {
-			_classPrivateFieldGet$9(_params$3, this).sortJointLinksByFrequentUse = !_classPrivateFieldGet$9(_params$3, this).sortJointLinksByFrequentUse;
-			_assertClassBrand$b(_SettingsModel_brand, this, _updateSortByFrequentUse).call(this);
+			this.#params.sortJointLinksByFrequentUse = !this.#params.sortJointLinksByFrequentUse;
+			this.#updateSortByFrequentUse();
 		}
 		setMemberIds(memberIds) {
-			_classPrivateFieldSet$9(_memberIds, this, memberIds);
+			this.#memberIds = memberIds;
 		}
 		getMemberIds() {
-			return _classPrivateFieldGet$9(_memberIds, this);
+			return this.#memberIds;
 		}
 		async saveJointLink() {
-			var _classPrivateFieldGet2, _classPrivateFieldGet3;
-			const action = ((_classPrivateFieldGet2 = _classPrivateFieldGet$9(_params$3, this).calendarContext) === null || _classPrivateFieldGet2 === void 0 ? void 0 : _classPrivateFieldGet2.sharingObjectType) === 'group' ? 'calendar.api.sharinggroupajax.generateJointSharingLink' : 'calendar.api.sharingajax.generateUserJointSharingLink';
+			const action = this.#params.calendarContext?.sharingObjectType === 'group' ? 'calendar.api.sharinggroupajax.generateJointSharingLink' : 'calendar.api.sharingajax.generateUserJointSharingLink';
 			const response = await BX.ajax.runAction(action, {
 				data: {
 					memberIds: this.getMemberIds(),
-					groupId: (_classPrivateFieldGet3 = _classPrivateFieldGet$9(_params$3, this).calendarContext) === null || _classPrivateFieldGet3 === void 0 ? void 0 : _classPrivateFieldGet3.sharingObjectId
+					groupId: this.#params.calendarContext?.sharingObjectId
 				}
 			});
 			return response.data;
 		}
 		save() {
-			if (!this.isDifferentFrom(_assertClassBrand$b(_SettingsModel_brand, this, _createRuleModel).call(this, _classPrivateFieldGet$9(_params$3, this).rule, _classPrivateFieldGet$9(_params$3, this).calendarSettings))) {
+			if (!this.isDifferentFrom(this.#createRuleModel(this.#params.rule, this.#params.calendarSettings))) {
 				return null;
 			}
 			const changes = this.getChanges();
@@ -427,7 +417,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 					}
 				}).then(() => {
 					main_core_events.EventEmitter.emit('CalendarSharing:RuleUpdated');
-					_classPrivateFieldGet$9(_params$3, this).rule = newRule;
+					this.#params.rule = newRule;
 					resolve();
 				}, error => {
 					// eslint-disable-next-line no-console
@@ -450,31 +440,15 @@ this.BX.Calendar = this.BX.Calendar || {};
 				}
 			});
 		}
-	}
-	function _createRuleModel(rule, calendarSettings) {
-		const weekStart = calendarSettings.weekStart,
-			weekHolidays = calendarSettings.weekHolidays,
-			workTimeStart = calendarSettings.workTimeStart,
-			workTimeEnd = calendarSettings.workTimeEnd;
-		return new RuleModel({
-			rule,
-			calendarSettings: {
-				weekStart: calendar_util.Util.getIndByWeekDay(weekStart),
-				workTimeStart: this.getMinutesFromTime(workTimeStart),
-				workTimeEnd: this.getMinutesFromTime(workTimeEnd),
-				workDays: this.getWorkingDays(weekHolidays)
-			}
-		});
-	}
-	function _updateSortByFrequentUse() {
-		BX.ajax.runAction('calendar.api.sharingajax.setSortJointLinksByFrequentUse', {
-			data: {
-				sortByFrequentUse: _classPrivateFieldGet$9(_params$3, this).sortJointLinksByFrequentUse ? 'Y' : 'N'
-			}
-		});
+		#updateSortByFrequentUse() {
+			BX.ajax.runAction('calendar.api.sharingajax.setSortJointLinksByFrequentUse', {
+				data: {
+					sortByFrequentUse: this.#params.sortJointLinksByFrequentUse ? 'Y' : 'N'
+				}
+			});
+		}
 	}
 
-	var _templateObject$8;
 	class Weekday {
 		constructor(options) {
 			this.wrap = null;
@@ -488,7 +462,12 @@ this.BX.Calendar = this.BX.Calendar || {};
 		}
 		render() {
 			const className = this.active ? '--selected' : '';
-			this.wrap = main_core.Tag.render(_templateObject$8 || (_templateObject$8 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings-popup-weekday ", "\" onmousedown=\"", "\">\n\t\t\t\t<div class=\"calendar-sharing__settings-popup-weekday-text\">", "</div>\n\t\t\t\t<div class=\"calendar-sharing__settings-popup-weekday-icon\"></div>\n\t\t\t</div>\n\t\t"])), className, e => this.handleMouseDown(e), this.name);
+			this.wrap = main_core.Tag.render`
+			<div class="calendar-sharing__settings-popup-weekday ${className}" onmousedown="${e => this.handleMouseDown(e)}">
+				<div class="calendar-sharing__settings-popup-weekday-text">${this.name}</div>
+				<div class="calendar-sharing__settings-popup-weekday-icon"></div>
+			</div>
+		`;
 			return this.wrap;
 		}
 		handleMouseDown(event) {
@@ -514,605 +493,724 @@ this.BX.Calendar = this.BX.Calendar || {};
 		}
 	}
 
-	var _templateObject$7, _templateObject2$6, _templateObject3$5, _templateObject4$5, _templateObject5$5, _templateObject6$5, _templateObject7$5, _templateObject8$4;
-	function _classPrivateMethodInitSpec$5(e, a) { _checkPrivateRedeclaration$8(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$8(e, t, a) { _checkPrivateRedeclaration$8(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$8(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateGetter$3(s, r, a) { return a(_assertClassBrand$a(s, r)); }
-	function _classPrivateFieldGet$8(s, a) { return s.get(_assertClassBrand$a(s, a)); }
-	function _classPrivateFieldSet$8(s, a, r) { return s.set(_assertClassBrand$a(s, a), r), r; }
-	function _assertClassBrand$a(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _params$2 = /*#__PURE__*/new WeakMap();
-	var _layout$8 = /*#__PURE__*/new WeakMap();
-	var _Range_brand = /*#__PURE__*/new WeakSet();
 	class Range {
+		#params;
+		#layout;
 		constructor(params) {
-			_classPrivateMethodInitSpec$5(this, _Range_brand);
-			_classPrivateFieldInitSpec$8(this, _params$2, void 0);
-			_classPrivateFieldInitSpec$8(this, _layout$8, void 0);
-			_classPrivateFieldSet$8(_params$2, this, params);
-			_classPrivateFieldSet$8(_layout$8, this, {});
+			this.#params = params;
+			this.#layout = {};
 			this.showReadOnlyPopup = main_core.Type.isFunction(params.showReadOnlyPopup) ? params.showReadOnlyPopup : () => {};
-			this.onRangeUpdated = _assertClassBrand$a(_Range_brand, this, _onRangeUpdated).bind(this);
-			_assertClassBrand$a(_Range_brand, this, _bindEvents$2).call(this);
+			this.onRangeUpdated = this.#onRangeUpdated.bind(this);
+			this.#bindEvents();
+		}
+		get #model() {
+			return this.#params.model;
 		}
 		hasShownPopups() {
 			const weekdaysPopupShown = this.weekdaysMenu.isShown();
-			const startPopupShown = main_core.Dom.hasClass(_classPrivateFieldGet$8(_layout$8, this).fromTimeSelect, '--active');
-			const endPopupShown = main_core.Dom.hasClass(_classPrivateFieldGet$8(_layout$8, this).toTimeSelect, '--active');
+			const startPopupShown = main_core.Dom.hasClass(this.#layout.fromTimeSelect, '--active');
+			const endPopupShown = main_core.Dom.hasClass(this.#layout.toTimeSelect, '--active');
 			return weekdaysPopupShown || startPopupShown || endPopupShown;
 		}
+		#bindEvents() {
+			this.#model.subscribe('updated', this.onRangeUpdated);
+		}
 		destroy() {
-			_classPrivateFieldGet$8(_layout$8, this).wrap.remove();
-			_assertClassBrand$a(_Range_brand, this, _unbindEvents).call(this);
+			this.#layout.wrap.remove();
+			this.#unbindEvents();
+		}
+		#unbindEvents() {
+			this.#model.unsubscribe('updated', this.onRangeUpdated);
+		}
+		#onRangeUpdated() {
+			this.updateWeekdaysTitle();
 		}
 		render() {
-			_classPrivateFieldGet$8(_layout$8, this).wrap = main_core.Tag.render(_templateObject$7 || (_templateObject$7 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings-range\">\n\t\t\t\t", "\n\t\t\t\t<div class=\"calendar-sharing__settings-time-interval\">\n\t\t\t\t\t", "\n\t\t\t\t\t<div class=\"calendar-sharing__settings-dash\"></div>\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), _assertClassBrand$a(_Range_brand, this, _renderWeekdaysSelect).call(this), _assertClassBrand$a(_Range_brand, this, _renderTimeFromSelect).call(this), _assertClassBrand$a(_Range_brand, this, _renderTimeToSelect).call(this), this.renderButton());
-			if (_classPrivateGetter$3(_Range_brand, this, _get_model$2).isNew()) {
-				_assertClassBrand$a(_Range_brand, this, _animate).call(this);
+			this.#layout.wrap = main_core.Tag.render`
+			<div class="calendar-sharing__settings-range">
+				${this.#renderWeekdaysSelect()}
+				<div class="calendar-sharing__settings-time-interval">
+					${this.#renderTimeFromSelect()}
+					<div class="calendar-sharing__settings-dash"></div>
+					${this.#renderTimeToSelect()}
+				</div>
+				${this.renderButton()}
+			</div>
+		`;
+			if (this.#model.isNew()) {
+				this.#animate();
 			}
-			return _classPrivateFieldGet$8(_layout$8, this).wrap;
+			return this.#layout.wrap;
+		}
+		#animate() {
+			main_core.Dom.addClass(this.#layout.wrap, '--animate-show');
+			setTimeout(() => {
+				main_core.Dom.removeClass(this.#layout.wrap, '--animate-show');
+				this.#model.setNew(false);
+			}, 300);
 		}
 		renderButton() {
-			var _classPrivateFieldGet2;
-			const button = _assertClassBrand$a(_Range_brand, this, _getButton).call(this);
-			(_classPrivateFieldGet2 = _classPrivateFieldGet$8(_layout$8, this).button) === null || _classPrivateFieldGet2 === void 0 || _classPrivateFieldGet2.replaceWith(button);
-			_classPrivateFieldGet$8(_layout$8, this).button = button;
-			return _classPrivateFieldGet$8(_layout$8, this).button;
+			const button = this.#getButton();
+			this.#layout.button?.replaceWith(button);
+			this.#layout.button = button;
+			return this.#layout.button;
+		}
+		#getButton() {
+			if (this.#model.isDeletable()) {
+				return main_core.Tag.render`
+				<div
+					class="calendar-sharing__settings-delete"
+					onclick="${this.#onDeleteButtonClickHandler.bind(this)}"
+				></div>
+			`;
+			}
+			return main_core.Tag.render`
+			<div
+				class="calendar-sharing__settings-add"
+				onclick="${this.#onAddButtonClickHandler.bind(this)}"
+			></div>
+		`;
+		}
+		#onDeleteButtonClickHandler() {
+			if (this.#params.readOnly) {
+				this.showReadOnlyPopup(this.#layout.button);
+			} else {
+				this.#remove();
+			}
+		}
+		#onAddButtonClickHandler() {
+			if (this.#params.readOnly) {
+				this.showReadOnlyPopup(this.#layout.button);
+			} else {
+				this.#add();
+			}
+		}
+		#add() {
+			this.#model.getRule().addRange();
+		}
+		#remove() {
+			if (!this.#model.getRule().removeRange(this.#model)) {
+				return;
+			}
+			main_core.Dom.addClass(this.#layout.wrap, '--animate-remove');
+			setTimeout(() => this.destroy(), 300);
+		}
+		#renderWeekdaysSelect() {
+			const weekdaysLoc = calendar_util.Util.getWeekdaysLoc().map((loc, index) => {
+				return {
+					loc,
+					index,
+					active: this.#model.getWeekDays().includes(index)
+				};
+			});
+			weekdaysLoc.push(...weekdaysLoc.splice(0, this.#model.getWeekStart()));
+			this.#layout.weekdaysSelect = main_core.Tag.render`
+			<div
+				class="calendar-sharing__settings-weekdays calendar-sharing__settings-select calendar-sharing__settings-select-arrow"
+				title="${this.#model.formatWeekdays()}"
+			>
+				${this.#model.getWeekdaysTitle()}
+			</div>
+		`;
+
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-io-without-polyfill
+			const observer = new IntersectionObserver(() => {
+				if (this.#layout.weekdaysSelect.offsetWidth > 0) {
+					this.updateWeekdaysTitle();
+				}
+			});
+			observer.observe(this.#layout.weekdaysSelect);
+			main_core.Event.bind(this.#layout.weekdaysSelect, 'click', this.#onWeekdaysSelectClickHandler.bind(this));
+			this.weekdays = weekdaysLoc.map(weekdayLoc => this.#createWeekday(weekdayLoc));
+			const weekdaysPopupId = `calendar-sharing-settings-weekdays-${this.#params.model.id}`;
+			this.weekdaysMenu = main_popup.PopupManager.getPopupById(weekdaysPopupId);
+			if (!this.weekdaysMenu) {
+				this.weekdaysMenu = this.#createWeekdaysPopup(weekdaysPopupId);
+				this.weekdaysMenu.canBeClosed = true;
+			}
+			this.weekdaysMenu.setBindElement(this.#layout.weekdaysSelect);
+			return this.#layout.weekdaysSelect;
 		}
 		updateWeekdaysTitle() {
-			_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect.title = _classPrivateGetter$3(_Range_brand, this, _get_model$2).formatWeekdays(false);
-			_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect.innerText = _classPrivateGetter$3(_Range_brand, this, _get_model$2).getWeekdaysTitle(true);
-			const weekdaysSelectWidth = _classPrivateFieldGet$8(_layout$8, this).weekdaysSelect.offsetWidth - 32;
-			const weekdaysTextWidth = _assertClassBrand$a(_Range_brand, this, _getTextNodeWidth).call(this, _classPrivateFieldGet$8(_layout$8, this).weekdaysSelect.firstChild);
+			this.#layout.weekdaysSelect.title = this.#model.formatWeekdays(false);
+			this.#layout.weekdaysSelect.innerText = this.#model.getWeekdaysTitle(true);
+			const weekdaysSelectWidth = this.#layout.weekdaysSelect.offsetWidth - 32;
+			const weekdaysTextWidth = this.#getTextNodeWidth(this.#layout.weekdaysSelect.firstChild);
 			const weekdaysWidthIsOverflowing = weekdaysSelectWidth < weekdaysTextWidth;
 			if (weekdaysWidthIsOverflowing) {
-				_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect.innerText = _classPrivateGetter$3(_Range_brand, this, _get_model$2).getWeekdaysTitle(false);
+				this.#layout.weekdaysSelect.innerText = this.#model.getWeekdaysTitle(false);
+			}
+		}
+		#getTextNodeWidth(textNode) {
+			if (!textNode) {
+				return 0;
+			}
+			const spanNode = BX.Tag.render`<span style="position: absolute;">${textNode.cloneNode()}</span>`;
+			textNode.replaceWith(spanNode);
+			const textWidth = spanNode.offsetWidth;
+			spanNode.replaceWith(textNode);
+			return textWidth;
+		}
+		#createWeekdaysPopup(id) {
+			return new main_popup.Popup({
+				id,
+				content: main_core.Tag.render`
+				<div class="calendar-sharing__settings-popup-weekdays">
+					${this.weekdays.map(weekday => weekday.render())}
+				</div>
+			`,
+				autoHide: true,
+				closeByEsc: true,
+				angle: {
+					position: 'top',
+					offset: 105
+				},
+				autoHideHandler: () => this.weekdaysMenu.canBeClosed,
+				events: {
+					onPopupShow: () => main_core.Dom.addClass(this.#layout.weekdaysSelect, '--active'),
+					onPopupClose: () => main_core.Dom.removeClass(this.#layout.weekdaysSelect, '--active')
+				}
+			});
+		}
+		#createWeekday(weekdayLoc) {
+			return new Weekday({
+				name: weekdayLoc.loc,
+				index: weekdayLoc.index,
+				active: weekdayLoc.active,
+				onSelected: () => this.#model.addWeekday(weekdayLoc.index),
+				onDiscarded: () => this.#model.removeWeekday(weekdayLoc.index),
+				canBeDiscarded: () => this.#model.getWeekDays().length > 1,
+				onMouseDown: this.#onWeekdayMouseDown.bind(this)
+			});
+		}
+		#onWeekdayMouseDown(event, currentWeekday) {
+			this.weekdaysMenu.canBeClosed = false;
+			const startX = event.clientX;
+			const select = currentWeekday.active;
+			this.controllableWeekdays = [];
+			this.collectIntersectedWeekdays = e => {
+				for (const weekday of this.weekdays) {
+					const right = weekday.wrap.getBoundingClientRect().right;
+					const left = weekday.wrap.getBoundingClientRect().left;
+					if (startX > right && e.clientX < right || startX < left && e.clientX > left || left < startX && startX < right) {
+						if (!this.controllableWeekdays.includes(weekday)) {
+							this.controllableWeekdays.push(weekday);
+						}
+						weekday.intersected = true;
+					}
+				}
+			};
+			this.onMouseMove = e => {
+				this.controllableWeekdays.forEach(controllableWeekday => {
+					// eslint-disable-next-line no-param-reassign
+					controllableWeekday.intersected = false;
+				});
+				this.collectIntersectedWeekdays(e);
+				for (const weekday of this.controllableWeekdays) {
+					if (weekday.intersected && select || !weekday.intersected && !select) {
+						weekday.select();
+					} else {
+						weekday.discard();
+					}
+				}
+			};
+			main_core.Event.bind(document, 'mousemove', this.onMouseMove);
+			main_core.Event.bind(document, 'mouseup', () => {
+				main_core.Event.unbind(document, 'mousemove', this.onMouseMove);
+				setTimeout(() => {
+					this.weekdaysMenu.canBeClosed = true;
+				}, 0);
+			});
+		}
+		#renderTimeFromSelect() {
+			this.#layout.fromTimeSelect = this.#renderTimeSelect(this.#model.getFromFormatted(), {
+				getTimeStamps: () => this.#model.getAvailableTimeFrom(),
+				isSelected: minutes => this.#model.getFrom() === minutes,
+				onItemSelected: minutes => this.#model.setFrom(minutes)
+			}, 'calendar-sharing-settings-range-from');
+			return this.#layout.fromTimeSelect;
+		}
+		#renderTimeToSelect() {
+			this.#layout.toTimeSelect = this.#renderTimeSelect(this.#model.getToFormatted(), {
+				getTimeStamps: () => this.#model.getAvailableTimeTo(),
+				isSelected: minutes => this.#model.getTo() === minutes,
+				onItemSelected: minutes => this.#model.setTo(minutes)
+			}, 'calendar-sharing-settings-range-to');
+			return this.#layout.toTimeSelect;
+		}
+		#renderTimeSelect(time, callbacks, dataId) {
+			const timeSelect = main_core.Tag.render`
+			<div
+				class="calendar-sharing__settings-select calendar-sharing__settings-time calendar-sharing__settings-select-arrow"
+				data-id="${dataId}"
+			>
+				${this.formatAmPmSpan(time)}
+			</div>
+		`;
+			main_core.Event.bind(timeSelect, 'click', () => this.#onTimeSelectClickHandler(timeSelect, callbacks));
+			return timeSelect;
+		}
+		#onTimeSelectClickHandler(timeSelect, callbacks) {
+			if (this.#params.readOnly) {
+				this.showReadOnlyPopup(timeSelect);
+			} else if (!main_core.Dom.hasClass(timeSelect, '--active')) {
+				this.#showTimeMenu(timeSelect, callbacks);
+			}
+		}
+		#showTimeMenu(timeSelect, callbacks) {
+			// eslint-disable-next-line init-declarations
+			let timeMenu;
+			const items = callbacks.getTimeStamps().map(timeStamp => {
+				return {
+					html: main_core.Tag.render`
+					<div class="calendar-sharing__am-pm-container">${timeStamp.name}</div>
+				`,
+					className: callbacks.isSelected(timeStamp.value) ? 'menu-popup-no-icon --selected' : 'menu-popup-no-icon',
+					onclick: () => {
+						// eslint-disable-next-line no-param-reassign
+						timeSelect.innerHTML = timeStamp.name;
+						callbacks.onItemSelected(timeStamp.value);
+						timeMenu.close();
+					}
+				};
+			});
+			timeMenu = main_popup.MenuManager.create({
+				id: `calendar-sharing-settings-time-menu${Date.now()}`,
+				className: 'calendar-sharing-settings-time-menu',
+				bindElement: timeSelect,
+				items,
+				autoHide: true,
+				closeByEsc: true,
+				events: {
+					onShow: () => main_core.Dom.addClass(timeSelect, '--active'),
+					onClose: () => main_core.Dom.removeClass(timeSelect, '--active')
+				},
+				maxHeight: 300,
+				minWidth: timeSelect.offsetWidth
+			});
+			timeMenu.show();
+			const timezonesPopup = timeMenu.getPopupWindow();
+			const popupContent = timezonesPopup.getContentContainer();
+			const selectedTimezoneItem = popupContent.querySelector('.menu-popup-item.--selected');
+			popupContent.scrollTop = selectedTimezoneItem.offsetTop - selectedTimezoneItem.offsetHeight * 2;
+		}
+		#onWeekdaysSelectClickHandler() {
+			if (this.#params.readOnly) {
+				this.showReadOnlyPopup(this.#layout.weekdaysSelect);
+			} else {
+				this.weekdaysMenu.show();
 			}
 		}
 		formatAmPmSpan(time) {
-			return time.toLowerCase().replace(/(am|pm)/g, '<span class="calendar-sharing__settings-time-am-pm">$1</span>');
-		}
-	}
-	function _get_model$2(_this) {
-		return _classPrivateFieldGet$8(_params$2, _this).model;
-	}
-	function _bindEvents$2() {
-		_classPrivateGetter$3(_Range_brand, this, _get_model$2).subscribe('updated', this.onRangeUpdated);
-	}
-	function _unbindEvents() {
-		_classPrivateGetter$3(_Range_brand, this, _get_model$2).unsubscribe('updated', this.onRangeUpdated);
-	}
-	function _onRangeUpdated() {
-		this.updateWeekdaysTitle();
-	}
-	function _animate() {
-		main_core.Dom.addClass(_classPrivateFieldGet$8(_layout$8, this).wrap, '--animate-show');
-		setTimeout(() => {
-			main_core.Dom.removeClass(_classPrivateFieldGet$8(_layout$8, this).wrap, '--animate-show');
-			_classPrivateGetter$3(_Range_brand, this, _get_model$2).setNew(false);
-		}, 300);
-	}
-	function _getButton() {
-		if (_classPrivateGetter$3(_Range_brand, this, _get_model$2).isDeletable()) {
-			return main_core.Tag.render(_templateObject2$6 || (_templateObject2$6 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div\n\t\t\t\t\tclass=\"calendar-sharing__settings-delete\"\n\t\t\t\t\tonclick=\"", "\"\n\t\t\t\t></div>\n\t\t\t"])), _assertClassBrand$a(_Range_brand, this, _onDeleteButtonClickHandler).bind(this));
-		}
-		return main_core.Tag.render(_templateObject3$5 || (_templateObject3$5 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div\n\t\t\t\tclass=\"calendar-sharing__settings-add\"\n\t\t\t\tonclick=\"", "\"\n\t\t\t></div>\n\t\t"])), _assertClassBrand$a(_Range_brand, this, _onAddButtonClickHandler).bind(this));
-	}
-	function _onDeleteButtonClickHandler() {
-		if (_classPrivateFieldGet$8(_params$2, this).readOnly) {
-			this.showReadOnlyPopup(_classPrivateFieldGet$8(_layout$8, this).button);
-		} else {
-			_assertClassBrand$a(_Range_brand, this, _remove).call(this);
-		}
-	}
-	function _onAddButtonClickHandler() {
-		if (_classPrivateFieldGet$8(_params$2, this).readOnly) {
-			this.showReadOnlyPopup(_classPrivateFieldGet$8(_layout$8, this).button);
-		} else {
-			_assertClassBrand$a(_Range_brand, this, _add).call(this);
-		}
-	}
-	function _add() {
-		_classPrivateGetter$3(_Range_brand, this, _get_model$2).getRule().addRange();
-	}
-	function _remove() {
-		if (!_classPrivateGetter$3(_Range_brand, this, _get_model$2).getRule().removeRange(_classPrivateGetter$3(_Range_brand, this, _get_model$2))) {
-			return;
-		}
-		main_core.Dom.addClass(_classPrivateFieldGet$8(_layout$8, this).wrap, '--animate-remove');
-		setTimeout(() => this.destroy(), 300);
-	}
-	function _renderWeekdaysSelect() {
-		const weekdaysLoc = calendar_util.Util.getWeekdaysLoc().map((loc, index) => {
-			return {
-				loc,
-				index,
-				active: _classPrivateGetter$3(_Range_brand, this, _get_model$2).getWeekDays().includes(index)
-			};
-		});
-		weekdaysLoc.push(...weekdaysLoc.splice(0, _classPrivateGetter$3(_Range_brand, this, _get_model$2).getWeekStart()));
-		_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect = main_core.Tag.render(_templateObject4$5 || (_templateObject4$5 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div\n\t\t\t\tclass=\"calendar-sharing__settings-weekdays calendar-sharing__settings-select calendar-sharing__settings-select-arrow\"\n\t\t\t\ttitle=\"", "\"\n\t\t\t>\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), _classPrivateGetter$3(_Range_brand, this, _get_model$2).formatWeekdays(), _classPrivateGetter$3(_Range_brand, this, _get_model$2).getWeekdaysTitle());
-		const observer = new IntersectionObserver(() => {
-			if (_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect.offsetWidth > 0) {
-				this.updateWeekdaysTitle();
-			}
-		});
-		observer.observe(_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect);
-		main_core.Event.bind(_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect, 'click', _assertClassBrand$a(_Range_brand, this, _onWeekdaysSelectClickHandler).bind(this));
-		this.weekdays = weekdaysLoc.map(weekdayLoc => _assertClassBrand$a(_Range_brand, this, _createWeekday).call(this, weekdayLoc));
-		const weekdaysPopupId = "calendar-sharing-settings-weekdays-".concat(_classPrivateFieldGet$8(_params$2, this).model.id);
-		this.weekdaysMenu = main_popup.PopupManager.getPopupById(weekdaysPopupId);
-		if (!this.weekdaysMenu) {
-			this.weekdaysMenu = _assertClassBrand$a(_Range_brand, this, _createWeekdaysPopup).call(this, weekdaysPopupId);
-			this.weekdaysMenu.canBeClosed = true;
-		}
-		this.weekdaysMenu.setBindElement(_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect);
-		return _classPrivateFieldGet$8(_layout$8, this).weekdaysSelect;
-	}
-	function _getTextNodeWidth(textNode) {
-		const spanNode = BX.Tag.render(_templateObject5$5 || (_templateObject5$5 = babelHelpers.taggedTemplateLiteral(["<span style=\"position: absolute;\">", "</span>"])), textNode.cloneNode());
-		textNode.replaceWith(spanNode);
-		const textWidth = spanNode.offsetWidth;
-		spanNode.replaceWith(textNode);
-		return textWidth;
-	}
-	function _createWeekdaysPopup(id) {
-		return new main_popup.Popup({
-			id,
-			content: main_core.Tag.render(_templateObject6$5 || (_templateObject6$5 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__settings-popup-weekdays\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), this.weekdays.map(weekday => weekday.render())),
-			autoHide: true,
-			closeByEsc: true,
-			angle: {
-				position: 'top',
-				offset: 105
-			},
-			autoHideHandler: () => this.weekdaysMenu.canBeClosed,
-			events: {
-				onPopupShow: () => main_core.Dom.addClass(_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect, '--active'),
-				onPopupClose: () => main_core.Dom.removeClass(_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect, '--active')
-			}
-		});
-	}
-	function _createWeekday(weekdayLoc) {
-		return new Weekday({
-			name: weekdayLoc.loc,
-			index: weekdayLoc.index,
-			active: weekdayLoc.active,
-			onSelected: () => _classPrivateGetter$3(_Range_brand, this, _get_model$2).addWeekday(weekdayLoc.index),
-			onDiscarded: () => _classPrivateGetter$3(_Range_brand, this, _get_model$2).removeWeekday(weekdayLoc.index),
-			canBeDiscarded: () => _classPrivateGetter$3(_Range_brand, this, _get_model$2).getWeekDays().length > 1,
-			onMouseDown: _assertClassBrand$a(_Range_brand, this, _onWeekdayMouseDown).bind(this)
-		});
-	}
-	function _onWeekdayMouseDown(event, currentWeekday) {
-		this.weekdaysMenu.canBeClosed = false;
-		const startX = event.clientX;
-		const select = currentWeekday.active;
-		this.controllableWeekdays = [];
-		this.collectIntersectedWeekdays = e => {
-			for (const weekday of this.weekdays) {
-				const right = weekday.wrap.getBoundingClientRect().right;
-				const left = weekday.wrap.getBoundingClientRect().left;
-				if (startX > right && e.clientX < right || startX < left && e.clientX > left || left < startX && startX < right) {
-					if (!this.controllableWeekdays.includes(weekday)) {
-						this.controllableWeekdays.push(weekday);
-					}
-					weekday.intersected = true;
-				}
-			}
-		};
-		this.onMouseMove = e => {
-			this.controllableWeekdays.forEach(controllableWeekday => {
-				controllableWeekday.intersected = false;
-			});
-			this.collectIntersectedWeekdays(e);
-			for (const weekday of this.controllableWeekdays) {
-				if (weekday.intersected && select || !weekday.intersected && !select) {
-					weekday.select();
-				} else {
-					weekday.discard();
-				}
-			}
-		};
-		main_core.Event.bind(document, 'mousemove', this.onMouseMove);
-		main_core.Event.bind(document, 'mouseup', () => {
-			main_core.Event.unbind(document, 'mousemove', this.onMouseMove);
-			setTimeout(() => {
-				this.weekdaysMenu.canBeClosed = true;
-			}, 0);
-		});
-	}
-	function _renderTimeFromSelect() {
-		_classPrivateFieldGet$8(_layout$8, this).fromTimeSelect = _assertClassBrand$a(_Range_brand, this, _renderTimeSelect).call(this, _classPrivateGetter$3(_Range_brand, this, _get_model$2).getFromFormatted(), {
-			getTimeStamps: () => _classPrivateGetter$3(_Range_brand, this, _get_model$2).getAvailableTimeFrom(),
-			isSelected: minutes => _classPrivateGetter$3(_Range_brand, this, _get_model$2).getFrom() === minutes,
-			onItemSelected: minutes => _classPrivateGetter$3(_Range_brand, this, _get_model$2).setFrom(minutes)
-		}, 'calendar-sharing-settings-range-from');
-		return _classPrivateFieldGet$8(_layout$8, this).fromTimeSelect;
-	}
-	function _renderTimeToSelect() {
-		_classPrivateFieldGet$8(_layout$8, this).toTimeSelect = _assertClassBrand$a(_Range_brand, this, _renderTimeSelect).call(this, _classPrivateGetter$3(_Range_brand, this, _get_model$2).getToFormatted(), {
-			getTimeStamps: () => _classPrivateGetter$3(_Range_brand, this, _get_model$2).getAvailableTimeTo(),
-			isSelected: minutes => _classPrivateGetter$3(_Range_brand, this, _get_model$2).getTo() === minutes,
-			onItemSelected: minutes => _classPrivateGetter$3(_Range_brand, this, _get_model$2).setTo(minutes)
-		}, 'calendar-sharing-settings-range-to');
-		return _classPrivateFieldGet$8(_layout$8, this).toTimeSelect;
-	}
-	function _renderTimeSelect(time, callbacks, dataId) {
-		const timeSelect = main_core.Tag.render(_templateObject7$5 || (_templateObject7$5 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div\n\t\t\t\tclass=\"calendar-sharing__settings-select calendar-sharing__settings-time calendar-sharing__settings-select-arrow\"\n\t\t\t\tdata-id=\"", "\"\n\t\t\t>\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), dataId, this.formatAmPmSpan(time));
-		main_core.Event.bind(timeSelect, 'click', () => _assertClassBrand$a(_Range_brand, this, _onTimeSelectClickHandler).call(this, timeSelect, callbacks));
-		return timeSelect;
-	}
-	function _onTimeSelectClickHandler(timeSelect, callbacks) {
-		if (_classPrivateFieldGet$8(_params$2, this).readOnly) {
-			this.showReadOnlyPopup(timeSelect);
-		} else if (!main_core.Dom.hasClass(timeSelect, '--active')) {
-			_assertClassBrand$a(_Range_brand, this, _showTimeMenu).call(this, timeSelect, callbacks);
-		}
-	}
-	function _showTimeMenu(timeSelect, callbacks) {
-		let timeMenu;
-		const items = callbacks.getTimeStamps().map(timeStamp => {
-			return {
-				html: main_core.Tag.render(_templateObject8$4 || (_templateObject8$4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t\t<div class=\"calendar-sharing__am-pm-container\">", "</div>\n\t\t\t\t"])), timeStamp.name),
-				className: callbacks.isSelected(timeStamp.value) ? 'menu-popup-no-icon --selected' : 'menu-popup-no-icon',
-				onclick: () => {
-					timeSelect.innerHTML = timeStamp.name;
-					callbacks.onItemSelected(timeStamp.value);
-					timeMenu.close();
-				}
-			};
-		});
-		timeMenu = main_popup.MenuManager.create({
-			id: "calendar-sharing-settings-time-menu".concat(Date.now()),
-			className: 'calendar-sharing-settings-time-menu',
-			bindElement: timeSelect,
-			items,
-			autoHide: true,
-			closeByEsc: true,
-			events: {
-				onShow: () => main_core.Dom.addClass(timeSelect, '--active'),
-				onClose: () => main_core.Dom.removeClass(timeSelect, '--active')
-			},
-			maxHeight: 300,
-			minWidth: timeSelect.offsetWidth
-		});
-		timeMenu.show();
-		const timezonesPopup = timeMenu.getPopupWindow();
-		const popupContent = timezonesPopup.getContentContainer();
-		const selectedTimezoneItem = popupContent.querySelector('.menu-popup-item.--selected');
-		popupContent.scrollTop = selectedTimezoneItem.offsetTop - selectedTimezoneItem.offsetHeight * 2;
-	}
-	function _onWeekdaysSelectClickHandler() {
-		if (_classPrivateFieldGet$8(_params$2, this).readOnly) {
-			this.showReadOnlyPopup(_classPrivateFieldGet$8(_layout$8, this).weekdaysSelect);
-		} else {
-			this.weekdaysMenu.show();
+			return time.toLowerCase().replaceAll(/(am|pm)/g, '<span class="calendar-sharing__settings-time-am-pm">$1</span>');
 		}
 	}
 
-	var _templateObject$6, _templateObject2$5, _templateObject3$4, _templateObject4$4, _templateObject5$4, _templateObject6$4, _templateObject7$4, _templateObject8$3, _templateObject9$1;
-	function _classPrivateMethodInitSpec$4(e, a) { _checkPrivateRedeclaration$7(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$7(e, t, a) { _checkPrivateRedeclaration$7(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$7(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateGetter$2(s, r, a) { return a(_assertClassBrand$9(s, r)); }
-	function _classPrivateFieldGet$7(s, a) { return s.get(_assertClassBrand$9(s, a)); }
-	function _classPrivateFieldSet$7(s, a, r) { return s.set(_assertClassBrand$9(s, a), r), r; }
-	function _assertClassBrand$9(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _params$1 = /*#__PURE__*/new WeakMap();
-	var _layout$7 = /*#__PURE__*/new WeakMap();
-	var _Settings_brand = /*#__PURE__*/new WeakSet();
 	class Settings {
+		#params;
+		#layout;
 		constructor(params) {
-			_classPrivateMethodInitSpec$4(this, _Settings_brand);
-			_classPrivateFieldInitSpec$7(this, _params$1, void 0);
-			_classPrivateFieldInitSpec$7(this, _layout$7, void 0);
-			_classPrivateFieldSet$7(_params$1, this, params);
-			_classPrivateFieldSet$7(_layout$7, this, {});
+			this.#params = params;
+			this.#layout = {};
 			this.readOnly = params.readOnly;
-			_assertClassBrand$9(_Settings_brand, this, _bindEvents$1).call(this);
+			this.#bindEvents();
+		}
+		get #model() {
+			return this.#params.model;
+		}
+		get #rule() {
+			return this.#model.getRule();
+		}
+		#bindEvents() {
+			this.#rule.subscribe('updated', this.#onRuleUpdated.bind(this));
+			this.#rule.subscribe('rangeDeleted', this.#onRangeDeleted.bind(this));
+		}
+		#onRuleUpdated() {
+			this.#updateSubtitle();
+			this.#removeRuleHeight();
+			this.#renderRanges();
+		}
+		#onRangeDeleted() {
+			this.#updateSubtitle();
+			this.#removeRuleHeight();
+			this.#layout.ranges.forEach(range => range.renderButton());
 		}
 		hasShownPopups() {
-			var _classPrivateFieldGet2, _this$readOnlyPopup;
-			const rangesWithPopup = (_classPrivateFieldGet2 = _classPrivateFieldGet$7(_layout$7, this).ranges.filter(range => range.hasShownPopups())) !== null && _classPrivateFieldGet2 !== void 0 ? _classPrivateFieldGet2 : [];
+			const rangesWithPopup = this.#layout.ranges.filter(range => range.hasShownPopups()) ?? [];
 			const rangePopupShown = rangesWithPopup.length > 0;
-			const slotSizePopupShown = main_core.Dom.hasClass(_classPrivateFieldGet$7(_layout$7, this).slotSizeSelect, '--active');
-			const readOnlyPopupShown = (_this$readOnlyPopup = this.readOnlyPopup) === null || _this$readOnlyPopup === void 0 ? void 0 : _this$readOnlyPopup.isShown();
+			const slotSizePopupShown = main_core.Dom.hasClass(this.#layout.slotSizeSelect, '--active');
+			const readOnlyPopupShown = this.readOnlyPopup?.isShown();
 			return rangePopupShown || slotSizePopupShown || readOnlyPopupShown;
 		}
 		render() {
 			const readOnlyClass = this.readOnly ? '--read-only' : '';
-			const expandedClass = _classPrivateGetter$2(_Settings_brand, this, _get_model$1).isCollapsed() ? '--hide' : '';
-			const contextClass = "--".concat(_classPrivateGetter$2(_Settings_brand, this, _get_model$1).getContext());
-			_classPrivateFieldGet$7(_layout$7, this).wrap = main_core.Tag.render(_templateObject$6 || (_templateObject$6 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings ", " ", " ", "\">\n\t\t\t\t", "\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), readOnlyClass, expandedClass, contextClass, _assertClassBrand$9(_Settings_brand, this, _renderHeader).call(this), _assertClassBrand$9(_Settings_brand, this, _renderRule).call(this));
-			return _classPrivateFieldGet$7(_layout$7, this).wrap;
+			const expandedClass = this.#model.isCollapsed() ? '--hide' : '';
+			const contextClass = `--${this.#model.getContext()}`;
+			this.#layout.wrap = main_core.Tag.render`
+			<div class="calendar-sharing__settings ${readOnlyClass} ${expandedClass} ${contextClass}">
+				${this.#renderHeader()}
+				${this.#renderRule()}
+			</div>
+		`;
+			return this.#layout.wrap;
 		}
-	}
-	function _get_model$1(_this) {
-		return _classPrivateFieldGet$7(_params$1, _this).model;
-	}
-	function _get_rule(_this2) {
-		return _classPrivateGetter$2(_Settings_brand, _this2, _get_model$1).getRule();
-	}
-	function _bindEvents$1() {
-		_classPrivateGetter$2(_Settings_brand, this, _get_rule).subscribe('updated', _assertClassBrand$9(_Settings_brand, this, _onRuleUpdated).bind(this));
-		_classPrivateGetter$2(_Settings_brand, this, _get_rule).subscribe('rangeDeleted', _assertClassBrand$9(_Settings_brand, this, _onRangeDeleted).bind(this));
-	}
-	function _onRuleUpdated() {
-		_assertClassBrand$9(_Settings_brand, this, _updateSubtitle).call(this);
-		_assertClassBrand$9(_Settings_brand, this, _removeRuleHeight).call(this);
-		_assertClassBrand$9(_Settings_brand, this, _renderRanges).call(this);
-	}
-	function _onRangeDeleted() {
-		_assertClassBrand$9(_Settings_brand, this, _updateSubtitle).call(this);
-		_assertClassBrand$9(_Settings_brand, this, _removeRuleHeight).call(this);
-		_classPrivateFieldGet$7(_layout$7, this).ranges.forEach(range => range.renderButton());
-	}
-	function _renderHeader() {
-		return main_core.Tag.render(_templateObject2$5 || (_templateObject2$5 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings-header-container\">\n\t\t\t\t<div class=\"calendar-sharing__settings-header\">\n\t\t\t\t\t<div class=\"calendar-sharing__settings-title\">\n\t\t\t\t\t\t", "\n\t\t\t\t\t</div>\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t\t<div class=\"calendar-sharing__settings-header-button\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t"])), main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_TITLE_V2'), _assertClassBrand$9(_Settings_brand, this, _renderSubtitle).call(this), _assertClassBrand$9(_Settings_brand, this, _renderExpandRuleButton).call(this));
-	}
-	function _renderSubtitle() {
-		_classPrivateFieldGet$7(_layout$7, this).subtitle = main_core.Tag.render(_templateObject3$4 || (_templateObject3$4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings-subtitle\">\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), _assertClassBrand$9(_Settings_brand, this, _getSubtitleText).call(this));
-		return _classPrivateFieldGet$7(_layout$7, this).subtitle;
-	}
-	function _updateSubtitle() {
-		if (!_classPrivateFieldGet$7(_layout$7, this).subtitle) {
-			return;
+		#renderHeader() {
+			return main_core.Tag.render`
+			<div class="calendar-sharing__settings-header-container">
+				<div class="calendar-sharing__settings-header">
+					<div class="calendar-sharing__settings-title">
+						${main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_TITLE_V2')}
+					</div>
+					${this.#renderSubtitle()}
+				</div>
+				<div class="calendar-sharing__settings-header-button">
+					${this.#renderExpandRuleButton()}
+				</div>
+			</div>
+		`;
 		}
-		_classPrivateFieldGet$7(_layout$7, this).subtitle.innerText = _assertClassBrand$9(_Settings_brand, this, _getSubtitleText).call(this);
-	}
-	function _getSubtitleText() {
-		if (_classPrivateGetter$2(_Settings_brand, this, _get_model$1).isDefaultRule()) {
-			return main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_SUBTITLE_DEFAULT');
+		#renderSubtitle() {
+			this.#layout.subtitle = main_core.Tag.render`
+			<div class="calendar-sharing__settings-subtitle">
+				${this.#getSubtitleText()}
+			</div>
+		`;
+			return this.#layout.subtitle;
 		}
-		return main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_SUBTITLE_PERSONAL');
-	}
-	function _renderExpandRuleButton() {
-		if (this.readOnly) {
-			return '';
-		}
-		_classPrivateFieldGet$7(_layout$7, this).expandRuleArrow = main_core.Tag.render(_templateObject4$4 || (_templateObject4$4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings-select-arrow ", "\"></div>\n\t\t"])), _classPrivateGetter$2(_Settings_brand, this, _get_model$1).isCollapsed() ? '' : '--active');
-		_classPrivateFieldGet$7(_layout$7, this).expandRuleButton = main_core.Tag.render(_templateObject5$4 || (_templateObject5$4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings-expand\">\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), _classPrivateFieldGet$7(_layout$7, this).expandRuleArrow);
-		main_core.Event.bind(_classPrivateFieldGet$7(_layout$7, this).expandRuleButton, 'click', _assertClassBrand$9(_Settings_brand, this, _toggleExpand).bind(this));
-		return _classPrivateFieldGet$7(_layout$7, this).expandRuleButton;
-	}
-	function _renderRule() {
-		_classPrivateFieldGet$7(_layout$7, this).rule = main_core.Tag.render(_templateObject6$4 || (_templateObject6$4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings-rule\">\n\t\t\t\t", "\n\t\t\t\t<div class=\"calendar-sharing__settings-slotSize\">\n\t\t\t\t\t<span class=\"calendar-sharing__settings-slotSize-title\">", "</span>\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t"])), _assertClassBrand$9(_Settings_brand, this, _renderRanges).call(this), main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_SLOT_SIZE_V2'), _assertClassBrand$9(_Settings_brand, this, _renderSettingsSlotSizeSelect).call(this));
-		return _classPrivateFieldGet$7(_layout$7, this).rule;
-	}
-	function _toggleExpand() {
-		_assertClassBrand$9(_Settings_brand, this, _updateRuleHeight).call(this);
-		setTimeout(() => {
-			main_core.Dom.toggleClass(_classPrivateFieldGet$7(_layout$7, this).wrap, '--hide');
-			main_core.Dom.toggleClass(_classPrivateFieldGet$7(_layout$7, this).expandRuleArrow, '--active');
-			_classPrivateGetter$2(_Settings_brand, this, _get_model$1).updateCollapsed(main_core.Dom.hasClass(_classPrivateFieldGet$7(_layout$7, this).wrap, '--hide'));
-		}, 0);
-	}
-	function _updateRuleHeight() {
-		main_core.Dom.style(_classPrivateFieldGet$7(_layout$7, this).rule, 'height', "".concat(_assertClassBrand$9(_Settings_brand, this, _calculateRuleHeight).call(this), "px"));
-	}
-	function _renderRanges() {
-		var _classPrivateFieldGet3, _classPrivateFieldGet4;
-		(_classPrivateFieldGet3 = _classPrivateFieldGet$7(_layout$7, this).ranges) === null || _classPrivateFieldGet3 === void 0 || _classPrivateFieldGet3.forEach(range => range.destroy());
-		_classPrivateFieldGet$7(_layout$7, this).ranges = _classPrivateGetter$2(_Settings_brand, this, _get_rule).getRanges().map(range => _assertClassBrand$9(_Settings_brand, this, _createRange).call(this, range));
-		const rangesContainer = main_core.Tag.render(_templateObject7$4 || (_templateObject7$4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__settings-range-list\">\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), _classPrivateFieldGet$7(_layout$7, this).ranges.map(range => range.render()));
-		(_classPrivateFieldGet4 = _classPrivateFieldGet$7(_layout$7, this).rangesContainer) === null || _classPrivateFieldGet4 === void 0 || _classPrivateFieldGet4.replaceWith(rangesContainer);
-		_classPrivateFieldGet$7(_layout$7, this).rangesContainer = rangesContainer;
-		_classPrivateFieldGet$7(_layout$7, this).ranges.forEach(range => range.updateWeekdaysTitle());
-		return rangesContainer;
-	}
-	function _createRange(range) {
-		return new Range({
-			model: range,
-			readOnly: this.readOnly,
-			showReadOnlyPopup: _assertClassBrand$9(_Settings_brand, this, _showReadOnlyPopup).bind(this)
-		});
-	}
-	function _renderSettingsSlotSizeSelect() {
-		_classPrivateFieldGet$7(_layout$7, this).slotSizeText = main_core.Tag.render(_templateObject8$3 || (_templateObject8$3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<span class=\"calendar-sharing__settings-select-link\">\n\t\t\t\t", "\n\t\t\t</span>\n\t\t"])), _classPrivateGetter$2(_Settings_brand, this, _get_rule).getFormattedSlotSize());
-		_classPrivateFieldGet$7(_layout$7, this).slotSizeSelect = main_core.Tag.render(_templateObject9$1 || (_templateObject9$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<span class=\"calendar-sharing__settings-select-arrow --small-arrow\">\n\t\t\t\t", "\n\t\t\t</span>\n\t\t"])), _classPrivateFieldGet$7(_layout$7, this).slotSizeText);
-		main_core.Event.bind(_classPrivateFieldGet$7(_layout$7, this).slotSizeSelect, 'click', _assertClassBrand$9(_Settings_brand, this, _slotSizeSelectClickHandler).bind(this));
-		this.slotSizeMenu = main_popup.MenuManager.create({
-			id: "calendar-sharing-settings-slotSize".concat(Date.now()),
-			bindElement: _classPrivateFieldGet$7(_layout$7, this).slotSizeSelect,
-			items: _classPrivateGetter$2(_Settings_brand, this, _get_model$1).getRule().getAvailableIntervals().map(minutes => {
-				return {
-					text: calendar_util.Util.formatDuration(minutes),
-					onclick: () => {
-						_classPrivateGetter$2(_Settings_brand, this, _get_rule).setSlotSize(minutes);
-						_classPrivateFieldGet$7(_layout$7, this).slotSizeText.innerHTML = _classPrivateGetter$2(_Settings_brand, this, _get_rule).getFormattedSlotSize();
-						this.slotSizeMenu.close();
-					}
-				};
-			}),
-			closeByEsc: true,
-			events: {
-				onShow: () => main_core.Dom.addClass(_classPrivateFieldGet$7(_layout$7, this).slotSizeSelect, '--active'),
-				onClose: () => main_core.Dom.removeClass(_classPrivateFieldGet$7(_layout$7, this).slotSizeSelect, '--active')
+		#updateSubtitle() {
+			if (!this.#layout.subtitle) {
+				return;
 			}
-		});
-		return _classPrivateFieldGet$7(_layout$7, this).slotSizeSelect;
-	}
-	function _calculateRuleHeight() {
-		const topMarginHeight = 10;
-		const bottomMarginHeight = 2;
-		const marginsHeight = topMarginHeight + bottomMarginHeight;
-		const slotSizeHeight = 15;
-		const rangeHeight = 45;
-		return rangeHeight * _classPrivateGetter$2(_Settings_brand, this, _get_model$1).getRule().getRanges().length + (marginsHeight + slotSizeHeight);
-	}
-	function _removeRuleHeight() {
-		main_core.Dom.style(_classPrivateFieldGet$7(_layout$7, this).rule, 'height', null);
-	}
-	function _slotSizeSelectClickHandler() {
-		if (this.readOnly) {
-			_assertClassBrand$9(_Settings_brand, this, _showReadOnlyPopup).call(this, _classPrivateFieldGet$7(_layout$7, this).slotSizeSelect);
-		} else {
-			this.slotSizeMenu.show();
+			this.#layout.subtitle.innerText = this.#getSubtitleText();
 		}
-	}
-	function _showReadOnlyPopup(pivotNode) {
-		_assertClassBrand$9(_Settings_brand, this, _closeReadOnlyPopup).call(this);
-		_assertClassBrand$9(_Settings_brand, this, _getReadOnlyPopup).call(this, pivotNode).show();
-	}
-	function _getReadOnlyPopup(pivotNode) {
-		var _classPrivateGetter$g;
-		const readonlyHint = ((_classPrivateGetter$g = _classPrivateGetter$2(_Settings_brand, this, _get_model$1).getCalendarContext()) === null || _classPrivateGetter$g === void 0 ? void 0 : _classPrivateGetter$g.sharingObjectType) === 'group' ? 'CALENDAR_SHARING_SETTINGS_READ_ONLY_HINT_GROUP' : 'CALENDAR_SHARING_SETTINGS_READ_ONLY_HINT';
-		this.readOnlyPopup = new main_popup.Popup({
-			bindElement: pivotNode,
-			className: 'calendar-sharing__settings-read-only-hint',
-			content: main_core.Loc.getMessage(readonlyHint),
-			angle: {
-				offset: 0
-			},
-			width: 300,
-			offsetLeft: pivotNode.offsetWidth / 2,
-			darkMode: true,
-			autoHide: true
-		});
-		main_core.Event.bind(this.readOnlyPopup.popupContainer, 'click', () => _assertClassBrand$9(_Settings_brand, this, _closeReadOnlyPopup).call(this));
-		clearTimeout(this.closePopupTimeout);
-		this.closePopupTimeout = setTimeout(() => _assertClassBrand$9(_Settings_brand, this, _closeReadOnlyPopup).call(this), 3000);
-		return this.readOnlyPopup;
-	}
-	function _closeReadOnlyPopup() {
-		var _this$readOnlyPopup2;
-		(_this$readOnlyPopup2 = this.readOnlyPopup) === null || _this$readOnlyPopup2 === void 0 || _this$readOnlyPopup2.destroy();
+		#getSubtitleText() {
+			if (this.#model.isDefaultRule()) {
+				return main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_SUBTITLE_DEFAULT');
+			}
+			return main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_SUBTITLE_PERSONAL');
+		}
+		#renderExpandRuleButton() {
+			if (this.readOnly) {
+				return '';
+			}
+			this.#layout.expandRuleArrow = main_core.Tag.render`
+			<div class="calendar-sharing__settings-select-arrow ${this.#model.isCollapsed() ? '' : '--active'}"></div>
+		`;
+			this.#layout.expandRuleButton = main_core.Tag.render`
+			<div class="calendar-sharing__settings-expand">
+				${this.#layout.expandRuleArrow}
+			</div>
+		`;
+			main_core.Event.bind(this.#layout.expandRuleButton, 'click', this.#toggleExpand.bind(this));
+			return this.#layout.expandRuleButton;
+		}
+		#renderRule() {
+			this.#layout.rule = main_core.Tag.render`
+			<div class="calendar-sharing__settings-rule">
+				${this.#renderRanges()}
+				<div class="calendar-sharing__settings-slotSize">
+					<span class="calendar-sharing__settings-slotSize-title">${main_core.Loc.getMessage('CALENDAR_SHARING_SETTINGS_SLOT_SIZE_V2')}</span>
+					${this.#renderSettingsSlotSizeSelect()}
+				</div>
+			</div>
+		`;
+			return this.#layout.rule;
+		}
+		#toggleExpand() {
+			this.#updateRuleHeight();
+			setTimeout(() => {
+				main_core.Dom.toggleClass(this.#layout.wrap, '--hide');
+				main_core.Dom.toggleClass(this.#layout.expandRuleArrow, '--active');
+				this.#model.updateCollapsed(main_core.Dom.hasClass(this.#layout.wrap, '--hide'));
+			}, 0);
+		}
+		#updateRuleHeight() {
+			main_core.Dom.style(this.#layout.rule, 'height', `${this.#calculateRuleHeight()}px`);
+		}
+		#renderRanges() {
+			this.#layout.ranges?.forEach(range => range.destroy());
+			this.#layout.ranges = this.#rule.getRanges().map(range => this.#createRange(range));
+			const rangesContainer = main_core.Tag.render`
+			<div class="calendar-sharing__settings-range-list">
+				${this.#layout.ranges.map(range => range.render())}
+			</div>
+		`;
+			this.#layout.rangesContainer?.replaceWith(rangesContainer);
+			this.#layout.rangesContainer = rangesContainer;
+			this.#layout.ranges.forEach(range => range.updateWeekdaysTitle());
+			return rangesContainer;
+		}
+		#createRange(range) {
+			return new Range({
+				model: range,
+				readOnly: this.readOnly,
+				showReadOnlyPopup: this.#showReadOnlyPopup.bind(this)
+			});
+		}
+		#renderSettingsSlotSizeSelect() {
+			this.#layout.slotSizeText = main_core.Tag.render`
+			<span class="calendar-sharing__settings-select-link">
+				${this.#rule.getFormattedSlotSize()}
+			</span>
+		`;
+			this.#layout.slotSizeSelect = main_core.Tag.render`
+			<span class="calendar-sharing__settings-select-arrow --small-arrow">
+				${this.#layout.slotSizeText}
+			</span>
+		`;
+			main_core.Event.bind(this.#layout.slotSizeSelect, 'click', this.#slotSizeSelectClickHandler.bind(this));
+			this.slotSizeMenu = main_popup.MenuManager.create({
+				id: `calendar-sharing-settings-slotSize${Date.now()}`,
+				bindElement: this.#layout.slotSizeSelect,
+				items: this.#model.getRule().getAvailableIntervals().map(minutes => {
+					return {
+						text: calendar_util.Util.formatDuration(minutes),
+						onclick: () => {
+							this.#rule.setSlotSize(minutes);
+							this.#layout.slotSizeText.innerHTML = this.#rule.getFormattedSlotSize();
+							this.slotSizeMenu.close();
+						}
+					};
+				}),
+				closeByEsc: true,
+				events: {
+					onShow: () => main_core.Dom.addClass(this.#layout.slotSizeSelect, '--active'),
+					onClose: () => main_core.Dom.removeClass(this.#layout.slotSizeSelect, '--active')
+				}
+			});
+			return this.#layout.slotSizeSelect;
+		}
+		#calculateRuleHeight() {
+			const topMarginHeight = 10;
+			const bottomMarginHeight = 2;
+			const marginsHeight = topMarginHeight + bottomMarginHeight;
+			const slotSizeHeight = 15;
+			const rangeHeight = 45;
+			return rangeHeight * this.#model.getRule().getRanges().length + (marginsHeight + slotSizeHeight);
+		}
+		#removeRuleHeight() {
+			main_core.Dom.style(this.#layout.rule, 'height', null);
+		}
+		#slotSizeSelectClickHandler() {
+			if (this.readOnly) {
+				this.#showReadOnlyPopup(this.#layout.slotSizeSelect);
+			} else {
+				this.slotSizeMenu.show();
+			}
+		}
+		#showReadOnlyPopup(pivotNode) {
+			this.#closeReadOnlyPopup();
+			this.#getReadOnlyPopup(pivotNode).show();
+		}
+		#getReadOnlyPopup(pivotNode) {
+			const readonlyHint = this.#model.getCalendarContext()?.sharingObjectType === 'group' ? 'CALENDAR_SHARING_SETTINGS_READ_ONLY_HINT_GROUP' : 'CALENDAR_SHARING_SETTINGS_READ_ONLY_HINT';
+			this.readOnlyPopup = new main_popup.Popup({
+				bindElement: pivotNode,
+				className: 'calendar-sharing__settings-read-only-hint',
+				content: main_core.Loc.getMessage(readonlyHint),
+				angle: {
+					offset: 0
+				},
+				width: 300,
+				offsetLeft: pivotNode.offsetWidth / 2,
+				darkMode: true,
+				autoHide: true
+			});
+			main_core.Event.bind(this.readOnlyPopup.popupContainer, 'click', () => this.#closeReadOnlyPopup());
+			clearTimeout(this.closePopupTimeout);
+			this.closePopupTimeout = setTimeout(() => this.#closeReadOnlyPopup(), 3000);
+			return this.readOnlyPopup;
+		}
+		#closeReadOnlyPopup() {
+			this.readOnlyPopup?.destroy();
+		}
 	}
 
-	var _templateObject$5;
-	function _classPrivateFieldInitSpec$6(e, t, a) { _checkPrivateRedeclaration$6(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$6(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldGet$6(s, a) { return s.get(_assertClassBrand$8(s, a)); }
-	function _classPrivateFieldSet$6(s, a, r) { return s.set(_assertClassBrand$8(s, a), r), r; }
-	function _assertClassBrand$8(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _bindElement$2 = /*#__PURE__*/new WeakMap();
-	var _layout$6 = /*#__PURE__*/new WeakMap();
-	var _popup$2 = /*#__PURE__*/new WeakMap();
 	class HintInfo {
+		#bindElement;
+		#layout;
+		#popup;
 		constructor(props) {
-			_classPrivateFieldInitSpec$6(this, _bindElement$2, void 0);
-			_classPrivateFieldInitSpec$6(this, _layout$6, void 0);
-			_classPrivateFieldInitSpec$6(this, _popup$2, void 0);
-			_classPrivateFieldSet$6(_bindElement$2, this, props.bindElement);
-			_classPrivateFieldSet$6(_layout$6, this, {});
-			_classPrivateFieldSet$6(_popup$2, this, new main_popup.Popup({
-				bindElement: _classPrivateFieldGet$6(_bindElement$2, this),
+			this.#bindElement = props.bindElement;
+			this.#layout = {};
+			this.#popup = new main_popup.Popup({
+				bindElement: this.#bindElement,
 				bindOptions: {
 					position: 'top'
 				},
 				angle: {
-					offset: _classPrivateFieldGet$6(_bindElement$2, this).offsetWidth / 2 + 24
+					offset: this.#bindElement.offsetWidth / 2 + 24
 				},
 				borderRadius: '24px',
 				width: 425,
 				content: this.getContent(),
 				animation: 'fading-slide'
-			}));
+			});
 		}
 		getContent() {
-			if (!_classPrivateFieldGet$6(_layout$6, this).wrapper) {
-				_classPrivateFieldGet$6(_layout$6, this).wrapper = main_core.Tag.render(_templateObject$5 || (_templateObject$5 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__user-selector-hint-wrapper\">\n\t\t\t\t\t<div class=\"calendar-sharing__user-selector-hint-text-wrapper\">\n\t\t\t\t\t\t<div class=\"calendar-sharing__user-selector-hint-text-title\">\n\t\t\t\t\t\t\t", "\n\t\t\t\t\t\t</div>\n\t\t\t\t\t\t<div class=\"calendar-sharing__user-selector-hint-text-desc\">\n\t\t\t\t\t\t\t", "\n\t\t\t\t\t\t</div>\n\t\t\t\t\t</div>\n\t\t\t\t\t<div class=\"calendar-sharing__user-selector-hint-icon\"></div>\n\t\t\t\t</div>\n\t\t\t"])), main_core.Loc.getMessage('CALENDAR_SHARING_USER_SELECTOR_HINT_TITLE'), main_core.Loc.getMessage('CALENDAR_SHARING_USER_SELECTOR_HINT_DESC'));
+			if (!this.#layout.wrapper) {
+				this.#layout.wrapper = main_core.Tag.render`
+				<div class="calendar-sharing__user-selector-hint-wrapper">
+					<div class="calendar-sharing__user-selector-hint-text-wrapper">
+						<div class="calendar-sharing__user-selector-hint-text-title">
+							${main_core.Loc.getMessage('CALENDAR_SHARING_USER_SELECTOR_HINT_TITLE')}
+						</div>
+						<div class="calendar-sharing__user-selector-hint-text-desc">
+							${main_core.Loc.getMessage('CALENDAR_SHARING_USER_SELECTOR_HINT_DESC')}
+						</div>
+					</div>
+					<div class="calendar-sharing__user-selector-hint-icon"></div>
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$6(_layout$6, this).wrapper;
+			return this.#layout.wrapper;
 		}
 		show() {
-			var _classPrivateFieldGet2;
-			(_classPrivateFieldGet2 = _classPrivateFieldGet$6(_popup$2, this)) === null || _classPrivateFieldGet2 === void 0 || _classPrivateFieldGet2.show();
+			this.#popup?.show();
 		}
 		close() {
-			var _classPrivateFieldGet3;
-			(_classPrivateFieldGet3 = _classPrivateFieldGet$6(_popup$2, this)) === null || _classPrivateFieldGet3 === void 0 || _classPrivateFieldGet3.close();
+			this.#popup?.close();
 		}
 	}
 
-	var _templateObject$4, _templateObject2$4, _templateObject3$3, _templateObject4$3, _templateObject5$3, _templateObject6$3, _templateObject7$3;
-	function _classPrivateMethodInitSpec$3(e, a) { _checkPrivateRedeclaration$5(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$5(e, t, a) { _checkPrivateRedeclaration$5(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$5(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldGet$5(s, a) { return s.get(_assertClassBrand$7(s, a)); }
-	function _classPrivateFieldSet$5(s, a, r) { return s.set(_assertClassBrand$7(s, a), r), r; }
-	function _assertClassBrand$7(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _layout$5 = /*#__PURE__*/new WeakMap();
-	var _userSelectorDialog = /*#__PURE__*/new WeakMap();
-	var _selectedEntityList = /*#__PURE__*/new WeakMap();
-	var _selectedEntityNodeList = /*#__PURE__*/new WeakMap();
-	var _defaultUserEntity = /*#__PURE__*/new WeakMap();
-	var _onMembersAdded = /*#__PURE__*/new WeakMap();
-	var _model = /*#__PURE__*/new WeakMap();
-	var _UserSelector_brand = /*#__PURE__*/new WeakSet();
 	class UserSelector {
-		constructor() {
-			let props = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
-			_classPrivateMethodInitSpec$3(this, _UserSelector_brand);
-			_classPrivateFieldInitSpec$5(this, _layout$5, void 0);
-			_classPrivateFieldInitSpec$5(this, _userSelectorDialog, void 0);
-			_classPrivateFieldInitSpec$5(this, _selectedEntityList, void 0);
-			_classPrivateFieldInitSpec$5(this, _selectedEntityNodeList, void 0);
-			_classPrivateFieldInitSpec$5(this, _defaultUserEntity, void 0);
-			_classPrivateFieldInitSpec$5(this, _onMembersAdded, void 0);
-			_classPrivateFieldInitSpec$5(this, _model, void 0);
-			_classPrivateFieldSet$5(_layout$5, this, {});
-			_classPrivateFieldSet$5(_userSelectorDialog, this, null);
-			_classPrivateFieldSet$5(_selectedEntityList, this, {});
-			_classPrivateFieldSet$5(_selectedEntityNodeList, this, {});
-			_classPrivateFieldSet$5(_model, this, props.model);
-			_classPrivateFieldSet$5(_defaultUserEntity, this, _classPrivateFieldGet$5(_model, this).getUserInfo());
-			_classPrivateFieldSet$5(_onMembersAdded, this, props.onMembersAdded);
+		#layout;
+		#userSelectorDialog;
+		#selectedEntityList;
+		#selectedEntityNodeList;
+		#defaultUserEntity;
+		#onMembersAdded;
+		#model;
+		constructor(props = {}) {
+			this.#layout = {};
+			this.#userSelectorDialog = null;
+			this.#selectedEntityList = {};
+			this.#selectedEntityNodeList = {};
+			this.#model = props.model;
+			this.#defaultUserEntity = this.#model.getUserInfo();
+			this.#onMembersAdded = props.onMembersAdded;
 			this.openEntitySelector = this.openEntitySelector.bind(this);
 		}
 		render() {
-			if (!_classPrivateFieldGet$5(_layout$5, this).wrapper) {
-				const contextClass = "--".concat(_classPrivateFieldGet$5(_model, this).getContext());
-				_classPrivateFieldGet$5(_layout$5, this).wrapper = main_core.Tag.render(_templateObject$4 || (_templateObject$4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__user-selector-main ", "\">\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), contextClass, _assertClassBrand$7(_UserSelector_brand, this, _renderTitle).call(this), this.renderUserSelectorWrapper());
+			if (!this.#layout.wrapper) {
+				const contextClass = `--${this.#model.getContext()}`;
+				this.#layout.wrapper = main_core.Tag.render`
+				<div class="calendar-sharing__user-selector-main ${contextClass}">
+					${this.#renderTitle()}
+					${this.renderUserSelectorWrapper()}
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$5(_layout$5, this).wrapper;
+			return this.#layout.wrapper;
+		}
+		#renderTitle() {
+			if (!this.#layout.title) {
+				this.#layout.title = main_core.Tag.render`
+				<div class="calendar-sharing__user-selector-title">
+					<div class="calendar-sharing__user-selector-title-icon"></div>
+					<div class="calendar-sharing__user-selector-title-text">
+						${this.#getTitleText()}
+					</div>
+				</div>
+			`;
+				const infoNotify = this.#layout.title.querySelector('[ data-role="calendar-sharing_popup-joint-slots"]');
+				if (infoNotify) {
+					let hintInfo;
+					let timer;
+					main_core.Event.bind(infoNotify, 'mouseenter', () => {
+						timer = setTimeout(() => {
+							if (!hintInfo) {
+								hintInfo = new HintInfo({
+									bindElement: infoNotify
+								});
+							}
+							hintInfo.show();
+						}, 1000);
+					});
+					main_core.Event.bind(infoNotify, 'mouseleave', () => {
+						clearTimeout(timer);
+						if (hintInfo) {
+							hintInfo.close();
+						}
+					});
+				}
+			}
+			return this.#layout.title;
+		}
+		#getTitleText() {
+			switch (this.#model.getContext()) {
+				case 'calendar':
+					return main_core.Loc.getMessage('CALENDAR_SHARING_USER_SELECTOR_TITLE_V2');
+				case 'crm':
+					return main_core.Loc.getMessage('CALENDAR_SHARING_USER_SELECTOR_TITLE_CRM');
+				default:
+					return '';
+			}
 		}
 		renderUserSelectorWrapper() {
-			if (!_classPrivateFieldGet$5(_layout$5, this).userSelectorWrapper) {
-				_classPrivateFieldGet$5(_layout$5, this).userSelectorWrapper = main_core.Tag.render(_templateObject2$4 || (_templateObject2$4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__user-selector-wrapper\">\n\t\t\t\t\t", "\n\t\t\t\t\t<div class=\"calendar-sharing__user-selector-add\">\n\t\t\t\t\t\t<div class=\"ui-icon-set --plus-20\"></div>\n\t\t\t\t\t</div>\n\t\t\t\t</div>\n\t\t\t"])), this.renderUserSelector());
-				main_core.Event.bind(_classPrivateFieldGet$5(_layout$5, this).userSelectorWrapper, 'click', this.openEntitySelector);
+			if (!this.#layout.userSelectorWrapper) {
+				this.#layout.userSelectorWrapper = main_core.Tag.render`
+				<div class="calendar-sharing__user-selector-wrapper">
+					${this.renderUserSelector()}
+					<div class="calendar-sharing__user-selector-add">
+						<div class="ui-icon-set --plus-20"></div>
+					</div>
+				</div>
+			`;
+				main_core.Event.bind(this.#layout.userSelectorWrapper, 'click', this.openEntitySelector);
 			}
-			return _classPrivateFieldGet$5(_layout$5, this).userSelectorWrapper;
+			return this.#layout.userSelectorWrapper;
 		}
 		renderUserSelector() {
-			if (!_classPrivateFieldGet$5(_layout$5, this).userSelector) {
+			if (!this.#layout.userSelector) {
 				const entityNode = this.getDefaultEntityNode();
-				_classPrivateFieldGet$5(_layout$5, this).userSelector = main_core.Tag.render(_templateObject3$3 || (_templateObject3$3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__user-selector-container\" data-id=\"calendar-sharing-members\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), entityNode);
+				this.#layout.userSelector = main_core.Tag.render`
+				<div class="calendar-sharing__user-selector-container" data-id="calendar-sharing-members">
+					${entityNode}
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$5(_layout$5, this).userSelector;
+			return this.#layout.userSelector;
 		}
 		getDefaultEntityNode() {
-			const entityNode = this.renderUserEntity(_classPrivateFieldGet$5(_defaultUserEntity, this));
-			const key = this.getEntityKey(_classPrivateFieldGet$5(_defaultUserEntity, this).id);
-			_classPrivateFieldGet$5(_selectedEntityList, this)[key] = _classPrivateFieldGet$5(_defaultUserEntity, this);
-			_classPrivateFieldGet$5(_selectedEntityNodeList, this)[key] = entityNode;
-			_classPrivateFieldGet$5(_model, this).setMemberIds(this.getSelectedUserIdList());
+			const entityNode = this.renderUserEntity(this.#defaultUserEntity);
+			const key = this.getEntityKey(this.#defaultUserEntity.id);
+			this.#selectedEntityList[key] = this.#defaultUserEntity;
+			this.#selectedEntityNodeList[key] = entityNode;
+			this.#model.setMemberIds(this.getSelectedUserIdList());
 			return entityNode;
 		}
 		renderUserEntity(entity) {
 			if (entity.isCollabUser) {
-				return main_core.Tag.render(_templateObject4$3 || (_templateObject4$3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__user-selector-entity-container\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), _assertClassBrand$7(_UserSelector_brand, this, _renderCollabAvatar).call(this, entity));
+				return main_core.Tag.render`
+				<div class="calendar-sharing__user-selector-entity-container">
+					${this.#renderCollabAvatar(entity)}
+				</div>
+			`;
 			}
 			if (this.hasAvatar(entity.avatar)) {
-				return main_core.Tag.render(_templateObject5$3 || (_templateObject5$3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__user-selector-entity-container\">\n\t\t\t\t\t<img class=\"calendar-sharing__user-selector-entity\" title=\"", "\" src=\"", "\" alt=\"\">\n\t\t\t\t</div>\n\t\t\t"])), main_core.Text.encode(entity.name), entity.avatar);
+				return main_core.Tag.render`
+				<div class="calendar-sharing__user-selector-entity-container">
+					<img class="calendar-sharing__user-selector-entity" title="${main_core.Text.encode(entity.name)}" src="${entity.avatar}" alt="">
+				</div>
+			`;
 			}
-			return main_core.Tag.render(_templateObject6$3 || (_templateObject6$3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"ui-icon ui-icon-common-user calendar-sharing__user-selector-entity\" title=\"", "\"><i></i></div>\n\t\t"])), main_core.Text.encode(entity === null || entity === void 0 ? void 0 : entity.name));
+			return main_core.Tag.render`
+			<div class="ui-icon ui-icon-common-user calendar-sharing__user-selector-entity" title="${main_core.Text.encode(entity?.name)}"><i></i></div>
+		`;
 		}
 		hasAvatar(avatar) {
 			return avatar && avatar !== '/bitrix/images/1.gif';
 		}
 		openEntitySelector() {
-			if (!_classPrivateFieldGet$5(_layout$5, this).userSelector) {
+			if (!this.#layout.userSelector) {
 				return;
 			}
-			const preselectedItem = ['user', _classPrivateFieldGet$5(_defaultUserEntity, this).id];
-			if (!_classPrivateFieldGet$5(_userSelectorDialog, this)) {
-				var _classPrivateFieldGet2;
-				_classPrivateFieldSet$5(_userSelectorDialog, this, new ui_entitySelector.Dialog({
+			const preselectedItem = ['user', this.#defaultUserEntity.id];
+			if (!this.#userSelectorDialog) {
+				this.#userSelectorDialog = new ui_entitySelector.Dialog({
 					width: 340,
-					targetNode: _classPrivateFieldGet$5(_layout$5, this).userSelector,
+					targetNode: this.#layout.userSelector,
 					context: 'CALENDAR_SHARING',
 					preselectedItems: [preselectedItem],
 					enableSearch: true,
@@ -1126,14 +1224,14 @@ this.BX.Calendar = this.BX.Calendar || {};
 						},
 						'onHide': () => {
 							if (this.hasChanges()) {
-								_classPrivateFieldGet$5(_onMembersAdded, this).call(this);
+								this.#onMembersAdded();
 							}
 						}
 					},
 					entities: [{
 						id: 'user',
 						options: {
-							intranetUsersOnly: !(((_classPrivateFieldGet2 = _classPrivateFieldGet$5(_model, this).getCalendarContext()) === null || _classPrivateFieldGet2 === void 0 ? void 0 : _classPrivateFieldGet2.sharingObjectType) === 'group'),
+							intranetUsersOnly: !(this.#model.getCalendarContext()?.sharingObjectType === 'group'),
 							emailUsers: false,
 							inviteEmployeeLink: false,
 							inviteGuestLink: false,
@@ -1143,20 +1241,19 @@ this.BX.Calendar = this.BX.Calendar || {};
 							id: 'calendar.jointSharingFilter'
 						}]
 					}]
-				}));
+				});
 			}
-			_classPrivateFieldGet$5(_userSelectorDialog, this).show();
+			this.#userSelectorDialog.show();
 		}
 		isUserSelectorDialogOpened() {
-			if (_classPrivateFieldGet$5(_userSelectorDialog, this)) {
-				return _classPrivateFieldGet$5(_userSelectorDialog, this).isOpen();
+			if (this.#userSelectorDialog) {
+				return this.#userSelectorDialog.isOpen();
 			}
 			return false;
 		}
 		onUserSelectorSelect(event) {
-			var _item$customData$get;
 			const item = event.data.item;
-			const name = item.customData.get('name') ? "".concat(item.customData.get('name'), " ").concat((_item$customData$get = item.customData.get('lastName')) !== null && _item$customData$get !== void 0 ? _item$customData$get : '').trim() : String(item.customData.get('login'));
+			const name = item.customData.get('name') ? `${item.customData.get('name')} ${item.customData.get('lastName') ?? ''}`.trim() : String(item.customData.get('login'));
 			const entity = {
 				id: item.id,
 				avatar: item.avatar,
@@ -1164,161 +1261,134 @@ this.BX.Calendar = this.BX.Calendar || {};
 				isCollabUser: item.entityType === 'collaber'
 			};
 			const entityNode = this.renderUserEntity(entity);
-			if (_classPrivateFieldGet$5(_layout$5, this).userSelector) {
-				main_core.Dom.append(entityNode, _classPrivateFieldGet$5(_layout$5, this).userSelector);
+			if (this.#layout.userSelector) {
+				main_core.Dom.append(entityNode, this.#layout.userSelector);
 			}
 			const key = this.getEntityKey(entity.id);
-			_classPrivateFieldGet$5(_selectedEntityList, this)[key] = entity;
-			_classPrivateFieldGet$5(_selectedEntityNodeList, this)[key] = entityNode;
-			_classPrivateFieldGet$5(_model, this).setMemberIds(this.getSelectedUserIdList());
+			this.#selectedEntityList[key] = entity;
+			this.#selectedEntityNodeList[key] = entityNode;
+			this.#model.setMemberIds(this.getSelectedUserIdList());
 		}
 		onUserSelectorDeselect(event) {
 			const item = event.data.item;
 			const key = this.getEntityKey(item.id);
-			const entityNode = _classPrivateFieldGet$5(_selectedEntityNodeList, this)[key];
+			const entityNode = this.#selectedEntityNodeList[key];
 			if (entityNode) {
 				main_core.Dom.remove(entityNode);
-				delete _classPrivateFieldGet$5(_selectedEntityList, this)[key];
-				delete _classPrivateFieldGet$5(_selectedEntityNodeList, this)[key];
+				delete this.#selectedEntityList[key];
+				delete this.#selectedEntityNodeList[key];
 			}
-			_classPrivateFieldGet$5(_model, this).setMemberIds(this.getSelectedUserIdList());
+			this.#model.setMemberIds(this.getSelectedUserIdList());
 		}
 		clearSelectedUsers() {
-			if (_classPrivateFieldGet$5(_layout$5, this).userSelector) {
-				main_core.Dom.clean(_classPrivateFieldGet$5(_layout$5, this).userSelector);
-				_classPrivateFieldSet$5(_selectedEntityList, this, {});
-				_classPrivateFieldSet$5(_selectedEntityNodeList, this, {});
+			if (this.#layout.userSelector) {
+				main_core.Dom.clean(this.#layout.userSelector);
+				this.#selectedEntityList = {};
+				this.#selectedEntityNodeList = {};
 				const entityNode = this.getDefaultEntityNode();
-				main_core.Dom.append(entityNode, _classPrivateFieldGet$5(_layout$5, this).userSelector);
+				main_core.Dom.append(entityNode, this.#layout.userSelector);
 			}
-			if (_classPrivateFieldGet$5(_userSelectorDialog, this)) {
-				_classPrivateFieldGet$5(_userSelectorDialog, this).destroy();
-				_classPrivateFieldSet$5(_userSelectorDialog, this, null);
+			if (this.#userSelectorDialog) {
+				this.#userSelectorDialog.destroy();
+				this.#userSelectorDialog = null;
 			}
 		}
 		hasChanges() {
 			return this.getPeopleCount() > 1;
 		}
 		getPeopleCount() {
-			return Object.keys(_classPrivateFieldGet$5(_selectedEntityList, this)).length;
+			return Object.keys(this.#selectedEntityList).length;
 		}
 		getSelectedUserIdList() {
 			const result = [];
-			Object.values(_classPrivateFieldGet$5(_selectedEntityList, this)).forEach(entity => {
+			Object.values(this.#selectedEntityList).forEach(entity => {
 				result.push(entity.id);
 			});
 			return result;
 		}
 		getEntityKey(id) {
-			return "user-".concat(id);
+			return `user-${id}`;
 		}
-	}
-	function _renderTitle() {
-		if (!_classPrivateFieldGet$5(_layout$5, this).title) {
-			_classPrivateFieldGet$5(_layout$5, this).title = main_core.Tag.render(_templateObject7$3 || (_templateObject7$3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__user-selector-title\">\n\t\t\t\t\t<div class=\"calendar-sharing__user-selector-title-icon\"></div>\n\t\t\t\t\t<div class=\"calendar-sharing__user-selector-title-text\">\n\t\t\t\t\t\t", "\n\t\t\t\t\t</div>\n\t\t\t\t</div>\n\t\t\t"])), _assertClassBrand$7(_UserSelector_brand, this, _getTitleText).call(this));
-			const infoNotify = _classPrivateFieldGet$5(_layout$5, this).title.querySelector('[ data-role="calendar-sharing_popup-joint-slots"]');
-			if (infoNotify) {
-				let hintInfo;
-				let timer;
-				main_core.Event.bind(infoNotify, 'mouseenter', () => {
-					timer = setTimeout(() => {
-						if (!hintInfo) {
-							hintInfo = new HintInfo({
-								bindElement: infoNotify
-							});
-						}
-						hintInfo.show();
-					}, 1000);
-				});
-				main_core.Event.bind(infoNotify, 'mouseleave', () => {
-					clearTimeout(timer);
-					if (hintInfo) {
-						hintInfo.close();
-					}
-				});
-			}
+		#renderCollabAvatar(member) {
+			return new ui_avatar.AvatarRoundGuest({
+				size: 36,
+				userName: member.name,
+				userpicPath: this.hasAvatar(member.avatar) && member.avatar,
+				baseColor: '#19cc45'
+			}).getContainer();
 		}
-		return _classPrivateFieldGet$5(_layout$5, this).title;
-	}
-	function _getTitleText() {
-		switch (_classPrivateFieldGet$5(_model, this).getContext()) {
-			case 'calendar':
-				return main_core.Loc.getMessage('CALENDAR_SHARING_USER_SELECTOR_TITLE_V2');
-			case 'crm':
-				return main_core.Loc.getMessage('CALENDAR_SHARING_USER_SELECTOR_TITLE_CRM');
-			default:
-				return '';
-		}
-	}
-	function _renderCollabAvatar(member) {
-		return new ui_avatar.AvatarRoundGuest({
-			size: 36,
-			userName: member.name,
-			userpicPath: this.hasAvatar(member.avatar) && member.avatar,
-			baseColor: '#19cc45'
-		}).getContainer();
 	}
 
-	var _templateObject$3, _templateObject2$3, _templateObject3$2, _templateObject4$2, _templateObject5$2, _templateObject6$2, _templateObject7$2, _templateObject8$2, _templateObject9, _templateObject0;
-	function _classPrivateFieldInitSpec$4(e, t, a) { _checkPrivateRedeclaration$4(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$4(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldGet$4(s, a) { return s.get(_assertClassBrand$6(s, a)); }
-	function _classPrivateFieldSet$4(s, a, r) { return s.set(_assertClassBrand$6(s, a), r), r; }
-	function _assertClassBrand$6(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
 	const MAX_AVATAR_COUNT = 4;
-	var _props$1 = /*#__PURE__*/new WeakMap();
-	var _layout$4 = /*#__PURE__*/new WeakMap();
-	var _avatarPopup = /*#__PURE__*/new WeakMap();
-	var _deletePopup = /*#__PURE__*/new WeakMap();
 	class ListItem {
+		#props;
+		#layout;
+		#avatarPopup;
+		#deletePopup;
 		constructor(props) {
-			_classPrivateFieldInitSpec$4(this, _props$1, void 0);
-			_classPrivateFieldInitSpec$4(this, _layout$4, void 0);
-			_classPrivateFieldInitSpec$4(this, _avatarPopup, void 0);
-			_classPrivateFieldInitSpec$4(this, _deletePopup, void 0);
-			_classPrivateFieldSet$4(_props$1, this, props);
-			_classPrivateFieldSet$4(_layout$4, this, {});
-			_classPrivateFieldSet$4(_avatarPopup, this, null);
-			_classPrivateFieldSet$4(_deletePopup, this, null);
+			this.#props = props;
+			this.#layout = {};
+			this.#avatarPopup = null;
+			this.#deletePopup = null;
 			this.openAvatarList = this.openAvatarList.bind(this);
 			this.onCopyButtonClick = this.onCopyButtonClick.bind(this);
 			this.onDeleteButtonClick = this.onDeleteButtonClick.bind(this);
 		}
 		render() {
-			if (!_classPrivateFieldGet$4(_layout$4, this).wrapper) {
-				_classPrivateFieldGet$4(_layout$4, this).wrapper = main_core.Tag.render(_templateObject$3 || (_templateObject$3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-item\">\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), this.renderAvatarContainer(), this.renderDate(), this.renderCopyButton(), this.renderDeleteButton());
+			if (!this.#layout.wrapper) {
+				this.#layout.wrapper = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-item">
+					${this.renderAvatarContainer()}
+					${this.renderDate()}
+					${this.renderCopyButton()}
+					${this.renderDeleteButton()}
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$4(_layout$4, this).wrapper;
+			return this.#layout.wrapper;
 		}
 		renderAvatarContainer() {
-			if (!_classPrivateFieldGet$4(_layout$4, this).avatarContainer) {
-				const showMoreIcon = _classPrivateFieldGet$4(_props$1, this).members.length > MAX_AVATAR_COUNT;
-				const moreCounter = _classPrivateFieldGet$4(_props$1, this).members.length - MAX_AVATAR_COUNT;
-				_classPrivateFieldGet$4(_layout$4, this).avatarContainer = main_core.Tag.render(_templateObject2$3 || (_templateObject2$3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-item-avatar-container\">\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), this.renderAvatar(_classPrivateFieldGet$4(_props$1, this).userInfo), _classPrivateFieldGet$4(_props$1, this).members.slice(0, MAX_AVATAR_COUNT).map(member => this.renderAvatar(member)), showMoreIcon ? this.renderMore(moreCounter) : null);
-				main_core.Event.bind(_classPrivateFieldGet$4(_layout$4, this).avatarContainer, 'click', this.openAvatarList);
+			if (!this.#layout.avatarContainer) {
+				const showMoreIcon = this.#props.members.length > MAX_AVATAR_COUNT;
+				const moreCounter = this.#props.members.length - MAX_AVATAR_COUNT;
+				this.#layout.avatarContainer = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-item-avatar-container">
+					${this.renderAvatar(this.#props.userInfo)}
+					${this.#props.members.slice(0, MAX_AVATAR_COUNT).map(member => this.renderAvatar(member))}
+					${showMoreIcon ? this.renderMore(moreCounter) : null}
+				</div>
+			`;
+				main_core.Event.bind(this.#layout.avatarContainer, 'click', this.openAvatarList);
 			}
-			return _classPrivateFieldGet$4(_layout$4, this).avatarContainer;
+			return this.#layout.avatarContainer;
 		}
 		renderAvatar(user) {
-			var _user$lastName;
-			const name = "".concat(user.name, " ").concat((_user$lastName = user.lastName) !== null && _user$lastName !== void 0 ? _user$lastName : '').trim();
+			const name = `${user.name} ${user.lastName ?? ''}`.trim();
 			if (this.hasAvatar(user.avatar)) {
-				return main_core.Tag.render(_templateObject3$2 || (_templateObject3$2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<img class=\"calendar-sharing__dialog-link-list-item-avatar\" title=\"", "\" alt=\"\" src=\"", "\">\n\t\t\t"])), main_core.Text.encode(name), user.avatar);
+				return main_core.Tag.render`
+				<img class="calendar-sharing__dialog-link-list-item-avatar" title="${main_core.Text.encode(name)}" alt="" src="${user.avatar}">
+			`;
 			}
-			return main_core.Tag.render(_templateObject4$2 || (_templateObject4$2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"ui-icon ui-icon-common-user calendar-sharing__dialog-link-list-item-avatar\" title=\"", "\"><i></i></div>\n\t\t"])), main_core.Text.encode(name));
+			return main_core.Tag.render`
+			<div class="ui-icon ui-icon-common-user calendar-sharing__dialog-link-list-item-avatar" title="${main_core.Text.encode(name)}"><i></i></div>
+		`;
 		}
 		hasAvatar(avatar) {
 			return avatar && avatar !== '/bitrix/images/1.gif';
 		}
 		renderMore(counter) {
-			return main_core.Tag.render(_templateObject5$2 || (_templateObject5$2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__dialog-link-list-item-more\">\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-item-more-text\">", "</div>\n\t\t\t</div>\n\t\t"])), "+".concat(counter));
+			return main_core.Tag.render`
+			<div class="calendar-sharing__dialog-link-list-item-more">
+				<div class="calendar-sharing__dialog-link-list-item-more-text">${`+${counter}`}</div>
+			</div>
+		`;
 		}
 		openAvatarList() {
-			if (!_classPrivateFieldGet$4(_avatarPopup, this)) {
+			if (!this.#avatarPopup) {
 				const uid = BX.util.getRandomString(6);
-				_classPrivateFieldSet$4(_avatarPopup, this, main_popup.MenuManager.create({
-					id: "calendar-sharing-dialog_".concat(uid),
-					bindElement: _classPrivateFieldGet$4(_layout$4, this).avatarContainer,
+				this.#avatarPopup = main_popup.MenuManager.create({
+					id: `calendar-sharing-dialog_${uid}`,
+					bindElement: this.#layout.avatarContainer,
 					bindOptions: {
 						position: 'top'
 					},
@@ -1328,11 +1398,11 @@ this.BX.Calendar = this.BX.Calendar || {};
 					items: this.getAvatarPopupItems(),
 					maxHeight: 250,
 					maxWidth: 300
-				}));
-				_classPrivateFieldGet$4(_avatarPopup, this).getPopupWindow().subscribe('onClose', () => {
+				});
+				this.#avatarPopup.getPopupWindow().subscribe('onClose', () => {
 					this.setPopupState(false);
 				});
-				const menuContainer = _classPrivateFieldGet$4(_avatarPopup, this).getMenuContainer();
+				const menuContainer = this.#avatarPopup.getMenuContainer();
 
 				// eslint-disable-next-line init-declarations
 				let timeout;
@@ -1346,75 +1416,95 @@ this.BX.Calendar = this.BX.Calendar || {};
 					clearTimeout(timeout);
 				});
 			}
-			_classPrivateFieldGet$4(_avatarPopup, this).show();
+			this.#avatarPopup.show();
 			this.setPopupState(true);
 		}
 		closeAvatarList() {
-			if (_classPrivateFieldGet$4(_avatarPopup, this)) {
-				_classPrivateFieldGet$4(_avatarPopup, this).close();
+			if (this.#avatarPopup) {
+				this.#avatarPopup.close();
 			}
 		}
 		getAvatarPopupItems() {
 			const result = [];
-			result.push(this.getAvatarPopupItem(_classPrivateFieldGet$4(_props$1, this).userInfo));
-			_classPrivateFieldGet$4(_props$1, this).members.forEach(member => {
+			result.push(this.getAvatarPopupItem(this.#props.userInfo));
+			this.#props.members.forEach(member => {
 				result.push(this.getAvatarPopupItem(member));
 			});
 			return result;
 		}
 		getAvatarPopupItem(user) {
-			var _user$lastName2;
 			const avatar = user.avatar;
-			const name = "".concat(user.name, " ").concat((_user$lastName2 = user.lastName) !== null && _user$lastName2 !== void 0 ? _user$lastName2 : '').trim();
-			const userPath = _classPrivateFieldGet$4(_props$1, this).pathToUser.replace('#USER_ID#', user.id);
+			const name = `${user.name} ${user.lastName ?? ''}`.trim();
+			const userPath = this.#props.pathToUser.replace('#USER_ID#', user.id);
 			return {
-				html: main_core.Tag.render(_templateObject6$2 || (_templateObject6$2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<a href=\"", "\" target=\"_blank\" class=\"calendar-sharing__dialog-link-list-user-popup-item\">\n\t\t\t\t\t<span class=\"ui-icon ui-icon-common-user calendar-sharing__dialog-link-list-user-popup-item-avatar\">\n\t\t\t\t\t\t<i style=\"", "\"></i>\n\t\t\t\t\t</span>\n\t\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-user-popup-item-text\">\n\t\t\t\t\t\t", "\n\t\t\t\t\t</div>\n\t\t\t\t</a>\n\t\t\t"])), userPath, this.hasAvatar(avatar) ? "background-image: url('".concat(avatar, "')") : '', main_core.Text.encode(name))
+				html: main_core.Tag.render`
+				<a href="${userPath}" target="_blank" class="calendar-sharing__dialog-link-list-user-popup-item">
+					<span class="ui-icon ui-icon-common-user calendar-sharing__dialog-link-list-user-popup-item-avatar">
+						<i style="${this.hasAvatar(avatar) ? `background-image: url('${avatar}')` : ''}"></i>
+					</span>
+					<div class="calendar-sharing__dialog-link-list-user-popup-item-text">
+						${main_core.Text.encode(name)}
+					</div>
+				</a>
+			`
 			};
 		}
 		renderDate() {
-			if (!_classPrivateFieldGet$4(_layout$4, this).date) {
-				const date = _classPrivateFieldGet$4(_props$1, this).dateCreate ? new Date(_classPrivateFieldGet$4(_props$1, this).dateCreate) : new Date();
+			if (!this.#layout.date) {
+				const date = this.#props.dateCreate ? new Date(this.#props.dateCreate) : new Date();
 				const formattedDate = calendar_util.Util.formatDate(date);
-				_classPrivateFieldGet$4(_layout$4, this).date = main_core.Tag.render(_templateObject7$2 || (_templateObject7$2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-item-date\" title=\"", "\">", "</div>\n\t\t\t"])), main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_DATE_CREATE'), formattedDate);
+				this.#layout.date = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-item-date" title="${main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_DATE_CREATE')}">${formattedDate}</div>
+			`;
 			}
-			return _classPrivateFieldGet$4(_layout$4, this).date;
+			return this.#layout.date;
 		}
 		renderCopyButton() {
-			if (!_classPrivateFieldGet$4(_layout$4, this).copyButton) {
+			if (!this.#layout.copyButton) {
 				const icon = new ui_iconSet_api_core.Icon({
 					icon: ui_iconSet_api_core.Main.LINK_3,
 					size: 14
 				});
-				_classPrivateFieldGet$4(_layout$4, this).copyButton = main_core.Tag.render(_templateObject8$2 || (_templateObject8$2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-item-copy-container\">\n\t\t\t\t\t", "\n\t\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-item-copy-text\">", "</div>\n\t\t\t\t</div>\n\t\t\t"])), icon.render(), main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_COPY'));
-				main_core.Event.bind(_classPrivateFieldGet$4(_layout$4, this).copyButton, 'click', this.onCopyButtonClick);
+				this.#layout.copyButton = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-item-copy-container">
+					${icon.render()}
+					<div class="calendar-sharing__dialog-link-list-item-copy-text">${main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_COPY')}</div>
+				</div>
+			`;
+				main_core.Event.bind(this.#layout.copyButton, 'click', this.onCopyButtonClick);
 			}
-			return _classPrivateFieldGet$4(_layout$4, this).copyButton;
+			return this.#layout.copyButton;
 		}
 		onCopyButtonClick() {
 			main_core_events.EventEmitter.emit('CalendarSharing:onJointLinkCopy', {
-				id: _classPrivateFieldGet$4(_props$1, this).id,
-				shortUrl: _classPrivateFieldGet$4(_props$1, this).shortUrl,
-				hash: _classPrivateFieldGet$4(_props$1, this).hash,
-				members: _classPrivateFieldGet$4(_props$1, this).members
+				id: this.#props.id,
+				shortUrl: this.#props.shortUrl,
+				hash: this.#props.hash,
+				members: this.#props.members
 			});
 		}
 		renderDeleteButton() {
-			if (_classPrivateFieldGet$4(_props$1, this).members.length === 0) {
-				return main_core.Tag.render(_templateObject9 || (_templateObject9 = babelHelpers.taggedTemplateLiteral(["<div class=\"calendar-sharing__dialog-link-list-item-delete\"></div>"])));
+			if (this.#props.members.length === 0) {
+				return main_core.Tag.render`<div class="calendar-sharing__dialog-link-list-item-delete"></div>`;
 			}
-			if (!_classPrivateFieldGet$4(_layout$4, this).deleteButton) {
+			if (!this.#layout.deleteButton) {
 				const icon = new ui_iconSet_api_core.Icon({
 					icon: ui_iconSet_api_core.Actions.CROSS_30,
 					size: 18
 				});
-				_classPrivateFieldGet$4(_layout$4, this).deleteButton = main_core.Tag.render(_templateObject0 || (_templateObject0 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-item-delete\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), icon.render());
-				main_core.Event.bind(_classPrivateFieldGet$4(_layout$4, this).deleteButton, 'click', this.onDeleteButtonClick);
+				this.#layout.deleteButton = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-item-delete">
+					${icon.render()}
+				</div>
+			`;
+				main_core.Event.bind(this.#layout.deleteButton, 'click', this.onDeleteButtonClick);
 			}
-			return _classPrivateFieldGet$4(_layout$4, this).deleteButton;
+			return this.#layout.deleteButton;
 		}
 		onDeleteButtonClick() {
-			if (!_classPrivateFieldGet$4(_deletePopup, this)) {
-				_classPrivateFieldSet$4(_deletePopup, this, new ui_dialogs_messagebox.MessageBox({
+			if (!this.#deletePopup) {
+				this.#deletePopup = new ui_dialogs_messagebox.MessageBox({
+					useAirDesign: true,
 					title: main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_DELETE_MESSAGE_TITLE_MSGVER_1'),
 					message: main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_DELETE_MESSAGE_DESC_MSGVER_1'),
 					buttons: this.getDeletePopupButtons(),
@@ -1427,9 +1517,9 @@ this.BX.Calendar = this.BX.Calendar || {};
 						maxWidth: 385,
 						minHeight: 180
 					}
-				}));
+				});
 			}
-			_classPrivateFieldGet$4(_deletePopup, this).show();
+			this.#deletePopup.show();
 			this.setPopupState(true);
 		}
 		getDeletePopupButtons() {
@@ -1440,7 +1530,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 				events: {
 					click: () => {
 						this.deleteLink();
-						_classPrivateFieldGet$4(_deletePopup, this).close();
+						this.#deletePopup.close();
 						this.setPopupState(false);
 					}
 				}
@@ -1450,65 +1540,52 @@ this.BX.Calendar = this.BX.Calendar || {};
 				text: main_core.Loc.getMessage('SHARING_WARNING_POPUP_CANCEL_BUTTON'),
 				events: {
 					click: () => {
-						_classPrivateFieldGet$4(_deletePopup, this).close();
+						this.#deletePopup.close();
 						this.setPopupState(false);
 					}
 				}
 			})];
 		}
 		deleteLink() {
-			if (_classPrivateFieldGet$4(_layout$4, this).wrapper) {
+			if (this.#layout.wrapper) {
 				BX.ajax.runAction('calendar.api.sharingajax.disableUserLink', {
 					data: {
-						hash: _classPrivateFieldGet$4(_props$1, this).hash
+						hash: this.#props.hash
 					}
 				});
-				main_core.Dom.addClass(_classPrivateFieldGet$4(_layout$4, this).wrapper, '--animate-delete');
+				main_core.Dom.addClass(this.#layout.wrapper, '--animate-delete');
 				setTimeout(() => {
-					main_core.Dom.remove(_classPrivateFieldGet$4(_layout$4, this).wrapper);
+					main_core.Dom.remove(this.#layout.wrapper);
 				}, 300);
 				main_core_events.EventEmitter.emit('CalendarSharing:onJointLinkDelete', {
-					id: _classPrivateFieldGet$4(_props$1, this).id
+					id: this.#props.id
 				});
 			}
 		}
 		setPopupState(state) {
-			var _classPrivateFieldGet2;
-			(_classPrivateFieldGet2 = _classPrivateFieldGet$4(_props$1, this)) === null || _classPrivateFieldGet2 === void 0 || _classPrivateFieldGet2.setListItemPopupState(state);
+			this.#props?.setListItemPopupState(state);
 		}
 	}
 
-	var _templateObject$2, _templateObject2$2, _templateObject3$1, _templateObject4$1, _templateObject5$1, _templateObject6$1, _templateObject7$1, _templateObject8$1;
-	function _classPrivateMethodInitSpec$2(e, a) { _checkPrivateRedeclaration$3(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$3(e, t, a) { _checkPrivateRedeclaration$3(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$3(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateGetter$1(s, r, a) { return a(_assertClassBrand$5(s, r)); }
-	function _classPrivateFieldGet$3(s, a) { return s.get(_assertClassBrand$5(s, a)); }
-	function _classPrivateFieldSet$3(s, a, r) { return s.set(_assertClassBrand$5(s, a), r), r; }
-	function _assertClassBrand$5(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
 	const DEFAULT_LIST_HEIGHT = 300;
 	const LIST_PADDING_SUM = 45;
-	var _props = /*#__PURE__*/new WeakMap();
-	var _layout$3 = /*#__PURE__*/new WeakMap();
-	var _linkList$1 = /*#__PURE__*/new WeakMap();
-	var _popupOpenState = /*#__PURE__*/new WeakMap();
-	var _pathToUser = /*#__PURE__*/new WeakMap();
-	var _List_brand = /*#__PURE__*/new WeakSet();
 	class List {
+		#props;
+		#layout;
+		#linkList;
+		#popupOpenState = false;
+		#pathToUser;
 		constructor(props) {
-			_classPrivateMethodInitSpec$2(this, _List_brand);
-			_classPrivateFieldInitSpec$3(this, _props, void 0);
-			_classPrivateFieldInitSpec$3(this, _layout$3, void 0);
-			_classPrivateFieldInitSpec$3(this, _linkList$1, void 0);
-			_classPrivateFieldInitSpec$3(this, _popupOpenState, false);
-			_classPrivateFieldInitSpec$3(this, _pathToUser, void 0);
-			_classPrivateFieldSet$3(_props, this, props);
-			_classPrivateFieldSet$3(_layout$3, this, {});
-			_classPrivateFieldSet$3(_linkList$1, this, null);
-			_classPrivateFieldSet$3(_pathToUser, this, null);
+			this.#props = props;
+			this.#layout = {};
+			this.#linkList = null;
+			this.#pathToUser = null;
 			this.getLinkListInfo();
 			this.setListItemPopupState = this.setListItemPopupState.bind(this);
 			this.eventSubscribe();
+		}
+		get #model() {
+			return this.#props.model;
 		}
 		eventSubscribe() {
 			main_core_events.EventEmitter.subscribe('CalendarSharing:onJointLinkCopy', event => {
@@ -1521,87 +1598,128 @@ this.BX.Calendar = this.BX.Calendar || {};
 		getLinkListInfo() {
 			BX.ajax.runAction('calendar.api.sharingajax.getAllUserLink').then(response => {
 				if (response && response.data) {
-					_classPrivateFieldSet$3(_linkList$1, this, response.data.userLinks);
-					_classPrivateFieldSet$3(_pathToUser, this, response.data.pathToUser);
+					this.#linkList = response.data.userLinks;
+					this.#pathToUser = response.data.pathToUser;
 					this.updateLinkList();
 					if (this.isListEmpty()) {
 						this.hideSortingButton();
 						return;
 					}
-					if (_classPrivateFieldGet$3(_linkList$1, this)) {
+					if (this.#linkList) {
 						this.showSortingButton();
 					}
 				}
 			});
 		}
 		render() {
-			if (!_classPrivateFieldGet$3(_layout$3, this).wrapper) {
-				_classPrivateFieldGet$3(_layout$3, this).wrapper = main_core.Tag.render(_templateObject$2 || (_templateObject$2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-wrapper\">\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), this.getTitleNode(), this.getListNode());
+			if (!this.#layout.wrapper) {
+				this.#layout.wrapper = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-wrapper">
+					${this.getTitleNode()}
+					${this.getListNode()}
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$3(_layout$3, this).wrapper;
+			return this.#layout.wrapper;
 		}
 		getTitleNode() {
-			if (!_classPrivateFieldGet$3(_layout$3, this).title) {
-				_classPrivateFieldGet$3(_layout$3, this).title = main_core.Tag.render(_templateObject2$2 || (_templateObject2$2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-title-wrapper\">\n\t\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-title\">\n\t\t\t\t\t\t", "\n\t\t\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-title-text\">\n\t\t\t\t\t\t\t", "\n\t\t\t\t\t\t</div>\n\t\t\t\t\t</div>\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), this.getChevronBackIcon(), main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_TITLE'), this.getSortingButton());
+			if (!this.#layout.title) {
+				this.#layout.title = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-title-wrapper">
+					<div class="calendar-sharing__dialog-link-list-title">
+						${this.getChevronBackIcon()}
+						<div class="calendar-sharing__dialog-link-list-title-text">
+							${main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_TITLE')}
+						</div>
+					</div>
+					${this.getSortingButton()}
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$3(_layout$3, this).title;
+			return this.#layout.title;
 		}
 		getChevronBackIcon() {
-			if (!_classPrivateFieldGet$3(_layout$3, this).backButton) {
+			if (!this.#layout.backButton) {
 				const icon = new ui_iconSet_api_core.Icon({
 					icon: ui_iconSet_api_core.Actions.CHEVRON_LEFT,
 					size: 24
 				});
-				_classPrivateFieldGet$3(_layout$3, this).backButton = main_core.Tag.render(_templateObject3$1 || (_templateObject3$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-back-button\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), icon.render());
-				main_core.Event.bind(_classPrivateFieldGet$3(_layout$3, this).backButton, 'click', this.close.bind(this));
+				this.#layout.backButton = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-back-button">
+					${icon.render()}
+				</div>
+			`;
+				main_core.Event.bind(this.#layout.backButton, 'click', this.close.bind(this));
 			}
-			return _classPrivateFieldGet$3(_layout$3, this).backButton;
+			return this.#layout.backButton;
 		}
 		getSortingButton() {
-			if (!_classPrivateFieldGet$3(_layout$3, this).sortingButton) {
+			if (!this.#layout.sortingButton) {
 				const icon = new ui_iconSet_api_core.Icon({
 					icon: ui_iconSet_api_core.Actions.SORT,
 					size: 14,
 					color: '#2066b0'
 				});
-				_classPrivateFieldGet$3(_layout$3, this).sortingButton = main_core.Tag.render(_templateObject4$1 || (_templateObject4$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-sorting-button\">\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), icon.render(), this.getSortingButtonText());
-				main_core.Event.bind(_classPrivateFieldGet$3(_layout$3, this).sortingButton, 'click', this.changeListSort.bind(this));
+				this.#layout.sortingButton = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-sorting-button">
+					${icon.render()}
+					${this.getSortingButtonText()}
+				</div>
+			`;
+				main_core.Event.bind(this.#layout.sortingButton, 'click', this.changeListSort.bind(this));
 			}
-			return _classPrivateFieldGet$3(_layout$3, this).sortingButton;
+			return this.#layout.sortingButton;
 		}
 		getSortingButtonText() {
-			if (!_classPrivateFieldGet$3(_layout$3, this).sortingButtonText) {
-				_classPrivateFieldGet$3(_layout$3, this).sortingButtonText = main_core.Tag.render(_templateObject5$1 || (_templateObject5$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-sorting-button-text\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), _assertClassBrand$5(_List_brand, this, _getSortingName).call(this));
+			if (!this.#layout.sortingButtonText) {
+				this.#layout.sortingButtonText = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-sorting-button-text">
+					${this.#getSortingName()}
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$3(_layout$3, this).sortingButtonText;
+			return this.#layout.sortingButtonText;
 		}
 		getListNode() {
-			if (!_classPrivateFieldGet$3(_layout$3, this).list) {
-				_classPrivateFieldGet$3(_layout$3, this).list = main_core.Tag.render(_templateObject6$1 || (_templateObject6$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-container\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t"])), this.getListItemsNode());
+			if (!this.#layout.list) {
+				this.#layout.list = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-container">
+					${this.getListItemsNode()}
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$3(_layout$3, this).list;
+			return this.#layout.list;
 		}
 		getListItemsNode() {
 			if (this.isListEmpty()) {
 				return this.getEmptyStateNode();
 			}
 			const linkListItems = this.getListItems();
-			return main_core.Tag.render(_templateObject7$1 || (_templateObject7$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__dialog-link-list\">\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), linkListItems.map(listItem => listItem.render()));
+			return main_core.Tag.render`
+			<div class="calendar-sharing__dialog-link-list">
+				${linkListItems.map(listItem => listItem.render())}
+			</div>
+		`;
 		}
 		getEmptyStateNode() {
-			if (!_classPrivateFieldGet$3(_layout$3, this).emptyState) {
-				_classPrivateFieldGet$3(_layout$3, this).emptyState = main_core.Tag.render(_templateObject8$1 || (_templateObject8$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-empty-state-wrapper\">\n\t\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-empty-state-icon\"></div>\n\t\t\t\t\t<div class=\"calendar-sharing__dialog-link-list-empty-state-text\">", "</div>\n\t\t\t\t</div>\n\t\t\t"])), main_core.Loc.getMessage('CALENDAR_SHARING_LIST_EMPTY_TITLE'));
+			if (!this.#layout.emptyState) {
+				this.#layout.emptyState = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-link-list-empty-state-wrapper">
+					<div class="calendar-sharing__dialog-link-list-empty-state-icon"></div>
+					<div class="calendar-sharing__dialog-link-list-empty-state-text">${main_core.Loc.getMessage('CALENDAR_SHARING_LIST_EMPTY_TITLE')}</div>
+				</div>
+			`;
 			}
-			return _classPrivateFieldGet$3(_layout$3, this).emptyState;
+			return this.#layout.emptyState;
 		}
 		getListItems() {
-			if (_classPrivateGetter$1(_List_brand, this, _get_model).sortJointLinksByFrequentUse()) {
+			if (this.#model.sortJointLinksByFrequentUse()) {
 				return this.getSortedByFrequentUseListItems();
 			}
 			return this.getSortedByDateListItems();
 		}
 		getSortedByFrequentUseListItems() {
-			return Object.values(_classPrivateFieldGet$3(_linkList$1, this)).sort((a, b) => {
+			return Object.values(this.#linkList).sort((a, b) => {
 				if (a.frequentUse > b.frequentUse) {
 					return -1;
 				}
@@ -1617,68 +1735,71 @@ this.BX.Calendar = this.BX.Calendar || {};
 				return 0;
 			}).map(item => new ListItem({
 				...item,
-				userInfo: _classPrivateGetter$1(_List_brand, this, _get_model).getUserInfo(),
-				pathToUser: _classPrivateFieldGet$3(_pathToUser, this),
+				userInfo: this.#model.getUserInfo(),
+				pathToUser: this.#pathToUser,
 				setListItemPopupState: this.setListItemPopupState
 			}));
 		}
 		getSortedByDateListItems() {
-			return Object.keys(_classPrivateFieldGet$3(_linkList$1, this)).sort((a, b) => b - a).map(index => {
+			return Object.keys(this.#linkList).sort((a, b) => b - a).map(index => {
 				return new ListItem({
-					..._classPrivateFieldGet$3(_linkList$1, this)[index],
-					userInfo: _classPrivateGetter$1(_List_brand, this, _get_model).getUserInfo(),
-					pathToUser: _classPrivateFieldGet$3(_pathToUser, this),
+					...this.#linkList[index],
+					userInfo: this.#model.getUserInfo(),
+					pathToUser: this.#pathToUser,
 					setListItemPopupState: this.setListItemPopupState
 				});
 			});
 		}
 		show(maxListHeight) {
-			if (_classPrivateFieldGet$3(_layout$3, this).list && maxListHeight) {
-				main_core.Dom.style(_classPrivateFieldGet$3(_layout$3, this).list, 'max-height', "".concat(maxListHeight - LIST_PADDING_SUM, "px"));
+			if (this.#layout.list && maxListHeight) {
+				main_core.Dom.style(this.#layout.list, 'max-height', `${maxListHeight - LIST_PADDING_SUM}px`);
 			}
-			if (_classPrivateFieldGet$3(_layout$3, this).wrapper) {
-				main_core.Dom.addClass(_classPrivateFieldGet$3(_layout$3, this).wrapper, '--show');
+			if (this.#layout.wrapper) {
+				main_core.Dom.addClass(this.#layout.wrapper, '--show');
 			}
 		}
 		close() {
-			if (_classPrivateFieldGet$3(_layout$3, this).list) {
-				main_core.Dom.style(_classPrivateFieldGet$3(_layout$3, this).list, 'max-height', "".concat(DEFAULT_LIST_HEIGHT, "px"));
+			if (this.#layout.list) {
+				main_core.Dom.style(this.#layout.list, 'max-height', `${DEFAULT_LIST_HEIGHT}px`);
 			}
-			if (_classPrivateFieldGet$3(_layout$3, this).wrapper) {
-				main_core.Dom.removeClass(_classPrivateFieldGet$3(_layout$3, this).wrapper, '--show');
+			if (this.#layout.wrapper) {
+				main_core.Dom.removeClass(this.#layout.wrapper, '--show');
 			}
-			if (_classPrivateFieldGet$3(_props, this).onLinkListClose) {
-				_classPrivateFieldGet$3(_props, this).onLinkListClose();
+			if (this.#props.onLinkListClose) {
+				this.#props.onLinkListClose();
 			}
 		}
 		updateLinkList() {
-			if (_classPrivateFieldGet$3(_layout$3, this).list) {
+			if (this.#layout.list) {
 				main_core.Dom.clean(this.getListNode());
 				const listItems = this.getListItemsNode();
-				main_core.Dom.append(listItems, _classPrivateFieldGet$3(_layout$3, this).list);
+				main_core.Dom.append(listItems, this.#layout.list);
 			}
 		}
 		changeListSort() {
-			_classPrivateGetter$1(_List_brand, this, _get_model).changeSortJointLinksByFrequentUse();
-			if (_classPrivateFieldGet$3(_layout$3, this).sortingButtonText) {
-				main_core.Dom.adjust(_classPrivateFieldGet$3(_layout$3, this).sortingButtonText, {
-					text: _assertClassBrand$5(_List_brand, this, _getSortingName).call(this)
+			this.#model.changeSortJointLinksByFrequentUse();
+			if (this.#layout.sortingButtonText) {
+				main_core.Dom.adjust(this.#layout.sortingButtonText, {
+					text: this.#getSortingName()
 				});
 			}
 			this.updateLinkList();
 		}
+		#getSortingName() {
+			return this.#model.sortJointLinksByFrequentUse() ? main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_SORT_RECENT') : main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_SORT_DATE');
+		}
 		setListItemPopupState(state) {
-			_classPrivateFieldSet$3(_popupOpenState, this, state);
+			this.#popupOpenState = state;
 		}
 		isOpenListItemPopup() {
-			return _classPrivateFieldGet$3(_popupOpenState, this);
+			return this.#popupOpenState;
 		}
 		onJointLinkCopy(event) {
 			const id = event.data.id;
 			const hash = event.data.hash;
 			setTimeout(() => {
-				if (_classPrivateFieldGet$3(_linkList$1, this)[id]) {
-					_classPrivateFieldGet$3(_linkList$1, this)[id].frequentUse = _classPrivateFieldGet$3(_linkList$1, this)[id].frequentUse + 1;
+				if (this.#linkList[id]) {
+					this.#linkList[id].frequentUse = this.#linkList[id].frequentUse + 1;
 					this.updateLinkList();
 				}
 			}, 1000);
@@ -1690,8 +1811,8 @@ this.BX.Calendar = this.BX.Calendar || {};
 		}
 		onJointLinkDelete(event) {
 			const id = event.data.id;
-			if (_classPrivateFieldGet$3(_linkList$1, this)[id]) {
-				delete _classPrivateFieldGet$3(_linkList$1, this)[id];
+			if (this.#linkList[id]) {
+				delete this.#linkList[id];
 			}
 			if (this.isListEmpty()) {
 				this.updateLinkList();
@@ -1699,97 +1820,293 @@ this.BX.Calendar = this.BX.Calendar || {};
 			}
 		}
 		isListEmpty() {
-			return main_core.Type.isNil(_classPrivateFieldGet$3(_linkList$1, this)) || main_core.Type.isArray(_classPrivateFieldGet$3(_linkList$1, this)) && !main_core.Type.isArrayFilled(_classPrivateFieldGet$3(_linkList$1, this)) || main_core.Type.isObject(_classPrivateFieldGet$3(_linkList$1, this)) && !Object.keys(_classPrivateFieldGet$3(_linkList$1, this)).length;
+			return main_core.Type.isNil(this.#linkList) || main_core.Type.isArray(this.#linkList) && !main_core.Type.isArrayFilled(this.#linkList) || main_core.Type.isObject(this.#linkList) && !Object.keys(this.#linkList).length;
 		}
 		hideSortingButton() {
-			if (_classPrivateFieldGet$3(_layout$3, this).sortingButton) {
-				main_core.Dom.addClass(_classPrivateFieldGet$3(_layout$3, this).sortingButton, '--hide');
+			if (this.#layout.sortingButton) {
+				main_core.Dom.addClass(this.#layout.sortingButton, '--hide');
 			}
 		}
 		showSortingButton() {
-			if (_classPrivateFieldGet$3(_layout$3, this).sortingButton) {
-				main_core.Dom.removeClass(_classPrivateFieldGet$3(_layout$3, this).sortingButton, '--hide');
+			if (this.#layout.sortingButton) {
+				main_core.Dom.removeClass(this.#layout.sortingButton, '--hide');
 			}
 		}
 	}
-	function _get_model(_this) {
-		return _classPrivateFieldGet$3(_props, _this).model;
-	}
-	function _getSortingName() {
-		return _classPrivateGetter$1(_List_brand, this, _get_model).sortJointLinksByFrequentUse() ? main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_SORT_RECENT') : main_core.Loc.getMessage('CALENDAR_SHARING_LINK_LIST_SORT_DATE');
-	}
 
-	var _templateObject$1, _templateObject2$1, _templateObject3, _templateObject4, _templateObject5, _templateObject6, _templateObject7, _templateObject8;
-	function _classPrivateMethodInitSpec$1(e, a) { _checkPrivateRedeclaration$2(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$2(e, t, a) { _checkPrivateRedeclaration$2(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$2(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateGetter(s, r, a) { return a(_assertClassBrand$4(s, r)); }
-	function _classPrivateFieldGet$2(s, a) { return s.get(_assertClassBrand$4(s, a)); }
-	function _classPrivateFieldSet$2(s, a, r) { return s.set(_assertClassBrand$4(s, a), r), r; }
-	function _assertClassBrand$4(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _params = /*#__PURE__*/new WeakMap();
-	var _layout$2 = /*#__PURE__*/new WeakMap();
-	var _settingsControl = /*#__PURE__*/new WeakMap();
-	var _userSelectorControl = /*#__PURE__*/new WeakMap();
-	var _linkList = /*#__PURE__*/new WeakMap();
-	var _Layout_brand = /*#__PURE__*/new WeakSet();
 	class Layout {
-		constructor(_params2) {
-			var _params2$settingsMode;
-			_classPrivateMethodInitSpec$1(this, _Layout_brand);
-			babelHelpers.defineProperty(this, "HELP_DESK_CODE_CALENDAR", 17198666);
-			babelHelpers.defineProperty(this, "HELP_DESK_CODE_CRM", 17502612);
-			babelHelpers.defineProperty(this, "CONTEXT", {
-				CRM: 'crm',
-				CALENDAR: 'calendar'
+		HELP_DESK_CODE_CALENDAR = 17198666;
+		HELP_DESK_CODE_CRM = 17502612;
+		CONTEXT = {
+			CRM: 'crm',
+			CALENDAR: 'calendar'
+		};
+		#params;
+		#layout;
+		#settingsControl;
+		#userSelectorControl;
+		#linkList;
+		constructor(params) {
+			this.#params = params;
+			this.#layout = {};
+			this.#bindEvents();
+			this.isGroupContext = params.settingsModel.getCalendarContext()?.sharingObjectType === 'group';
+		}
+		get #settingsModel() {
+			return this.#params.settingsModel;
+		}
+		#bindEvents() {
+			main_core.Event.bind(window, 'beforeunload', () => this.#settingsModel.save());
+			main_core_events.EventEmitter.subscribe('CalendarSharing:onJointLinkCopy', async event => {
+				const shortUrl = event.data.shortUrl;
+				const linkHash = event.data.hash;
+				await this.copyLink(shortUrl, linkHash);
+				calendar_sharing_analytics.Analytics.sendLinkCopiedList(this.#settingsModel.getContext(), {
+					peopleCount: event.data.members.length + 1,
+					ruleChanges: this.#settingsModel.getChanges()
+				});
 			});
-			_classPrivateFieldInitSpec$2(this, _params, void 0);
-			_classPrivateFieldInitSpec$2(this, _layout$2, void 0);
-			_classPrivateFieldInitSpec$2(this, _settingsControl, void 0);
-			_classPrivateFieldInitSpec$2(this, _userSelectorControl, void 0);
-			_classPrivateFieldInitSpec$2(this, _linkList, void 0);
-			_classPrivateFieldSet$2(_params, this, _params2);
-			_classPrivateFieldSet$2(_layout$2, this, {});
-			_assertClassBrand$4(_Layout_brand, this, _bindEvents).call(this);
-			this.isGroupContext = ((_params2$settingsMode = _params2.settingsModel.getCalendarContext()) === null || _params2$settingsMode === void 0 ? void 0 : _params2$settingsMode.sharingObjectType) === 'group';
 		}
 		reset() {
-			var _classPrivateFieldGet2;
-			void _classPrivateGetter(_Layout_brand, this, _get_settingsModel).save();
-			(_classPrivateFieldGet2 = _classPrivateFieldGet$2(_userSelectorControl, this)) === null || _classPrivateFieldGet2 === void 0 || _classPrivateFieldGet2.clearSelectedUsers();
-			setTimeout(() => {
-				var _classPrivateFieldGet3;
-				return (_classPrivateFieldGet3 = _classPrivateFieldGet$2(_linkList, this)) === null || _classPrivateFieldGet3 === void 0 ? void 0 : _classPrivateFieldGet3.close();
-			}, 200);
+			void this.#settingsModel.save();
+			this.#userSelectorControl?.clearSelectedUsers();
+			setTimeout(() => this.#linkList?.close(), 200);
 		}
 		hasShownPopups() {
-			var _classPrivateFieldGet4, _classPrivateFieldGet5;
-			const isSettingsPopupShown = _classPrivateFieldGet$2(_settingsControl, this).hasShownPopups();
-			const isUserSelectorDialogOpened = (_classPrivateFieldGet4 = _classPrivateFieldGet$2(_userSelectorControl, this)) === null || _classPrivateFieldGet4 === void 0 ? void 0 : _classPrivateFieldGet4.isUserSelectorDialogOpened();
-			const isListItemPopupOpened = (_classPrivateFieldGet5 = _classPrivateFieldGet$2(_linkList, this)) === null || _classPrivateFieldGet5 === void 0 ? void 0 : _classPrivateFieldGet5.isOpenListItemPopup();
+			const isSettingsPopupShown = this.#settingsControl.hasShownPopups();
+			const isUserSelectorDialogOpened = this.#userSelectorControl?.isUserSelectorDialogOpened();
+			const isListItemPopupOpened = this.#linkList?.isOpenListItemPopup();
 			return isSettingsPopupShown || isUserSelectorDialogOpened || isListItemPopupOpened;
 		}
 		render() {
-			_classPrivateFieldGet$2(_layout$2, this).wrap = main_core.Tag.render(_templateObject$1 || (_templateObject$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__dialog-wrapper\">\n\t\t\t\t", "\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), _assertClassBrand$4(_Layout_brand, this, _renderMain).call(this), this.isGroupContext ? null : _assertClassBrand$4(_Layout_brand, this, _renderLinkList).call(this));
-			return _classPrivateFieldGet$2(_layout$2, this).wrap;
+			this.#layout.wrap = main_core.Tag.render`
+			<div class="calendar-sharing__dialog-wrapper">
+				${this.#renderMain()}
+				${this.isGroupContext ? null : this.#renderLinkList()}
+			</div>
+		`;
+			return this.#layout.wrap;
+		}
+		#renderMain() {
+			this.#layout.main ??= main_core.Tag.render`
+			<div class="calendar-sharing__dialog-content-wrapper --show">
+				${this.#renderTop()}
+				<div class="calendar-sharing__dialog-body">
+					${this.#renderDialogMessage()}
+					${this.#renderSettings()}
+					${this.#renderMembers()}
+				</div>
+				${this.#renderMainBottom()}
+			</div>
+		`;
+			return this.#layout.main;
+		}
+		#renderDialogMessage() {
+			if (this.#settingsModel.getContext() === this.CONTEXT.CRM || this.isGroupContext) {
+				return '';
+			}
+			return main_core.Tag.render`
+			<div class="calendar-sharing__dialog-message">
+				<div class="calendar-sharing__dialog-info-icon-container">
+					<div class="calendar-sharing__dialog-info-icon"></div>
+				</div>
+				<div class="calendar-sharing__dialog-notify" onclick="${this.#onOpenLink.bind(this)}">
+					${main_core.Loc.getMessage('SHARING_INFO_POPUP_CONTENT_4_V3', {
+			'#LINK#': this.#settingsModel.getSharingUrl()
+		})}
+				</div>
+			</div>
+		`;
+		}
+		async #onOpenLink() {
+			await this.#settingsModel.save();
+			window.open(this.#settingsModel.getSharingUrl(), '_blank').focus();
+		}
+		#renderTop() {
+			if (!this.#layout.mainTop) {
+				this.#layout.mainTop = main_core.Tag.render`
+				<div class="calendar-sharing__dialog-top">
+					<div class="calendar-sharing__dialog-title">
+						<span>${main_core.Loc.getMessage('SHARING_BUTTON_TITLE')}</span>
+						${this.#renderHowDoesItWorkIcon()}
+						${this.#params.externalIcon ?? ''}
+					</div>
+					<div class="calendar-sharing__dialog-info">
+						${this.#getSharingInfoMessage()}
+					</div>
+				</div>
+			`;
+				const howDoesItWork = this.#layout.mainTop.querySelector('[data-role="calendar-sharing-how-does-it-work"]');
+				main_core.Event.bind(howDoesItWork, 'click', this.#openHelpDesk.bind(this));
+				const infoNotify = this.#layout.mainTop.querySelector('[data-role="calendar-sharing_popup-open-link"]');
+				if (infoNotify) {
+					let infoNotifyHint;
+					let timer;
+					main_core.Event.bind(infoNotify, 'mouseenter', () => {
+						timer = setTimeout(() => {
+							if (!infoNotifyHint) {
+								infoNotifyHint = new main_popup.Popup({
+									bindElement: infoNotify,
+									angle: {
+										offset: infoNotify.offsetWidth / 2 + 16
+									},
+									width: 410,
+									darkMode: true,
+									content: main_core.Loc.getMessage('SHARING_INFO_POPUP_SLOT_DESC'),
+									animation: 'fading-slide'
+								});
+							}
+							infoNotifyHint.show();
+						}, 1000);
+					});
+					main_core.Event.bind(infoNotify, 'mouseleave', () => {
+						clearTimeout(timer);
+						if (infoNotifyHint) {
+							infoNotifyHint.close();
+						}
+					});
+				}
+			}
+			return this.#layout.mainTop;
+		}
+		#renderHowDoesItWorkIcon() {
+			if (this.#settingsModel.getContext() === this.CONTEXT.CRM) {
+				return '';
+			}
+			const howDoesItWork = main_core.Tag.render`
+			<span
+				class="calendar-sharing__dialog-title-help"
+				title="${main_core.Loc.getMessage('SHARING_INFO_POPUP_HOW_IT_WORK')}"
+			></span>
+		`;
+			main_core.Event.bind(howDoesItWork, 'click', this.#openHelpDesk.bind(this));
+			return howDoesItWork;
+		}
+		#openHelpDesk() {
+			top.BX.Helper.show(`redirect=detail&code=${this.#getContextHelpDeskCode()}`);
+		}
+		#getSharingInfoMessage() {
+			switch (this.#settingsModel.getContext()) {
+				case this.CONTEXT.CALENDAR:
+					return main_core.Loc.getMessage('SHARING_INFO_POPUP_CONTENT_3_CALENDAR');
+				case this.CONTEXT.CRM:
+					return main_core.Loc.getMessage('SHARING_INFO_POPUP_CONTENT_3_CRM_MSGVER_2');
+				default:
+					return '';
+			}
+		}
+		#getContextHelpDeskCode() {
+			switch (this.#settingsModel.getContext()) {
+				case this.CONTEXT.CALENDAR:
+					return this.HELP_DESK_CODE_CALENDAR;
+				case this.CONTEXT.CRM:
+					return this.HELP_DESK_CODE_CRM;
+				default:
+					return 0;
+			}
+		}
+		#renderSettings() {
+			this.#settingsControl = new Settings({
+				readOnly: this.#params.readOnly,
+				model: this.#settingsModel
+			});
+			return this.#settingsControl.render();
+		}
+		#renderMembers() {
+			this.#userSelectorControl = new UserSelector({
+				model: this.#settingsModel,
+				onMembersAdded: () => calendar_sharing_analytics.Analytics.sendMembersAdded(this.#settingsModel.getContext(), this.#userSelectorControl.getPeopleCount())
+			});
+			return this.#userSelectorControl.render();
+		}
+		#renderMainBottom() {
+			if (this.#settingsModel.getContext() === this.CONTEXT.CRM) {
+				return '';
+			}
+			this.#layout.mainBottom ??= main_core.Tag.render`
+			<div class="calendar-sharing__dialog-bottom">
+				${this.#renderCopyLinkButton()}
+				${this.isGroupContext ? null : this.#renderLinkHistoryButton()}
+			</div>
+		`;
+			return this.#layout.mainBottom;
+		}
+		#renderCopyLinkButton() {
+			if (!this.#layout.buttonCopy) {
+				this.#layout.buttonCopy = main_core.Tag.render`
+				<span class="ui-btn ui-btn-success ui-btn-round ui-btn-no-caps calendar-sharing__dialog-copy">
+					${main_core.Loc.getMessage('SHARING_DIALOG_SHARING_BLOCK_COPY_LINK_BUTTON')}
+				</span>
+			`;
+				main_core.Event.bind(this.#layout.buttonCopy, 'click', this.#onButtonCopyClick.bind(this));
+			}
+			return this.#layout.buttonCopy;
+		}
+		async #onButtonCopyClick() {
+			const params = {
+				peopleCount: this.#userSelectorControl?.getPeopleCount() ?? 1,
+				ruleChanges: this.#settingsModel.getChanges()
+			};
+			if (this.#userSelectorControl && this.#userSelectorControl.hasChanges()) {
+				calendar_sharing_analytics.Analytics.sendLinkCopied(this.#settingsModel.getContext(), calendar_sharing_analytics.Analytics.linkTypes.multiple, params);
+				void this.saveJointLink();
+			} else if (await this.copyLink(this.#settingsModel.getSharingUrl())) {
+				calendar_sharing_analytics.Analytics.sendLinkCopied(this.#settingsModel.getContext(), calendar_sharing_analytics.Analytics.linkTypes.solo, params);
+				if (!this.isGroupContext) {
+					this.#settingsModel.increaseFrequentUse();
+				}
+			}
 		}
 		async saveJointLink() {
-			var _classPrivateFieldGet6;
-			if (_classPrivateFieldGet$2(_layout$2, this).buttonCopy && main_core.Dom.hasClass(_classPrivateFieldGet$2(_layout$2, this).buttonCopy, 'ui-btn-clock')) {
+			if (this.#layout.buttonCopy && main_core.Dom.hasClass(this.#layout.buttonCopy, 'ui-btn-clock')) {
 				return;
 			}
-			main_core.Dom.addClass(_classPrivateFieldGet$2(_layout$2, this).buttonCopy, 'ui-btn-clock');
-			const link = await _classPrivateGetter(_Layout_brand, this, _get_settingsModel).saveJointLink();
-			main_core.Dom.removeClass(_classPrivateFieldGet$2(_layout$2, this).buttonCopy, 'ui-btn-clock');
+			main_core.Dom.addClass(this.#layout.buttonCopy, 'ui-btn-clock');
+			const link = await this.#settingsModel.saveJointLink();
+			main_core.Dom.removeClass(this.#layout.buttonCopy, 'ui-btn-clock');
 			await this.copyLink(link.url, link.hash);
-			(_classPrivateFieldGet6 = _classPrivateFieldGet$2(_linkList, this)) === null || _classPrivateFieldGet6 === void 0 || _classPrivateFieldGet6.getLinkListInfo();
+			this.#linkList?.getLinkListInfo();
+		}
+		#renderLinkHistoryButton() {
+			if (!this.#layout.buttonHistory) {
+				this.#layout.buttonHistory = main_core.Tag.render`
+				<span
+					class="ui-btn ui-btn-round ui-btn-light ui-btn-no-caps calendar-sharing__dialog-people"
+					data-id="calendar-sharing-history-btn"
+				>
+					${main_core.Loc.getMessage('SHARING_DIALOG_SHARING_BLOCK_JOINT_SLOTS_BUTTON')}
+				</span>
+			`;
+				main_core.Event.bind(this.#layout.buttonHistory, 'click', this.#openLinkList.bind(this));
+			}
+			return this.#layout.buttonHistory;
+		}
+		#renderLinkList() {
+			if (this.#settingsModel.getContext() === this.CONTEXT.CRM) {
+				return null;
+			}
+			return this.#getLinkList().render();
+		}
+		#getLinkList() {
+			this.#linkList ??= new List({
+				model: this.#settingsModel,
+				onLinkListClose: this.#closeLinkList.bind(this)
+			});
+			return this.#linkList;
+		}
+		#openLinkList() {
+			main_core.Dom.removeClass(this.#layout.main, '--show');
+			this.#linkList.show(this.#layout.main.offsetHeight);
+		}
+		#closeLinkList() {
+			main_core.Dom.addClass(this.#layout.main, '--show');
 		}
 		async copyLink(url, hash) {
 			if (!url) {
 				return false;
 			}
 			try {
-				await _assertClassBrand$4(_Layout_brand, this, _copyToClipboard).call(this, url);
+				await this.#copyToClipboard(url);
 			} catch {
 				return false;
 			}
@@ -1800,219 +2117,33 @@ this.BX.Calendar = this.BX.Calendar || {};
 			});
 			return true;
 		}
-	}
-	function _get_settingsModel(_this) {
-		return _classPrivateFieldGet$2(_params, _this).settingsModel;
-	}
-	function _bindEvents() {
-		main_core.Event.bind(window, 'beforeunload', () => _classPrivateGetter(_Layout_brand, this, _get_settingsModel).save());
-		main_core_events.EventEmitter.subscribe('CalendarSharing:onJointLinkCopy', async event => {
-			const shortUrl = event.data.shortUrl;
-			const linkHash = event.data.hash;
-			await this.copyLink(shortUrl, linkHash);
-			calendar_sharing_analytics.Analytics.sendLinkCopiedList(_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext(), {
-				peopleCount: event.data.members.length + 1,
-				ruleChanges: _classPrivateGetter(_Layout_brand, this, _get_settingsModel).getChanges()
-			});
-		});
-	}
-	function _renderMain() {
-		var _classPrivateFieldGet7, _classPrivateFieldGet8;
-		(_classPrivateFieldGet8 = (_classPrivateFieldGet7 = _classPrivateFieldGet$2(_layout$2, this)).main) !== null && _classPrivateFieldGet8 !== void 0 ? _classPrivateFieldGet8 : _classPrivateFieldGet7.main = main_core.Tag.render(_templateObject2$1 || (_templateObject2$1 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__dialog-content-wrapper --show\">\n\t\t\t\t", "\n\t\t\t\t<div class=\"calendar-sharing__dialog-body\">\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), _assertClassBrand$4(_Layout_brand, this, _renderTop).call(this), _assertClassBrand$4(_Layout_brand, this, _renderDialogMessage).call(this), _assertClassBrand$4(_Layout_brand, this, _renderSettings).call(this), _assertClassBrand$4(_Layout_brand, this, _renderMembers).call(this), _assertClassBrand$4(_Layout_brand, this, _renderMainBottom).call(this));
-		return _classPrivateFieldGet$2(_layout$2, this).main;
-	}
-	function _renderDialogMessage() {
-		if (_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext() === this.CONTEXT.CRM || this.isGroupContext) {
-			return '';
-		}
-		return main_core.Tag.render(_templateObject3 || (_templateObject3 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__dialog-message\">\n\t\t\t\t<div class=\"calendar-sharing__dialog-info-icon-container\">\n\t\t\t\t\t<div class=\"calendar-sharing__dialog-info-icon\"></div>\n\t\t\t\t</div>\n\t\t\t\t<div class=\"calendar-sharing__dialog-notify\" onclick=\"", "\">\n\t\t\t\t\t", "\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t"])), _assertClassBrand$4(_Layout_brand, this, _onOpenLink).bind(this), main_core.Loc.getMessage('SHARING_INFO_POPUP_CONTENT_4_V3', {
-			'#LINK#': _classPrivateGetter(_Layout_brand, this, _get_settingsModel).getSharingUrl()
-		}));
-	}
-	async function _onOpenLink() {
-		await _classPrivateGetter(_Layout_brand, this, _get_settingsModel).save();
-		window.open(_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getSharingUrl(), '_blank').focus();
-	}
-	function _renderTop() {
-		if (!_classPrivateFieldGet$2(_layout$2, this).mainTop) {
-			var _classPrivateFieldGet9;
-			_classPrivateFieldGet$2(_layout$2, this).mainTop = main_core.Tag.render(_templateObject4 || (_templateObject4 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__dialog-top\">\n\t\t\t\t\t<div class=\"calendar-sharing__dialog-title\">\n\t\t\t\t\t\t<span>", "</span>\n\t\t\t\t\t\t", "\n\t\t\t\t\t\t", "\n\t\t\t\t\t</div>\n\t\t\t\t\t<div class=\"calendar-sharing__dialog-info\">\n\t\t\t\t\t\t", "\n\t\t\t\t\t</div>\n\t\t\t\t</div>\n\t\t\t"])), main_core.Loc.getMessage('SHARING_BUTTON_TITLE'), _assertClassBrand$4(_Layout_brand, this, _renderHowDoesItWorkIcon).call(this), (_classPrivateFieldGet9 = _classPrivateFieldGet$2(_params, this).externalIcon) !== null && _classPrivateFieldGet9 !== void 0 ? _classPrivateFieldGet9 : '', _assertClassBrand$4(_Layout_brand, this, _getSharingInfoMessage).call(this));
-			const howDoesItWork = _classPrivateFieldGet$2(_layout$2, this).mainTop.querySelector('[data-role="calendar-sharing-how-does-it-work"]');
-			main_core.Event.bind(howDoesItWork, 'click', _assertClassBrand$4(_Layout_brand, this, _openHelpDesk).bind(this));
-			const infoNotify = _classPrivateFieldGet$2(_layout$2, this).mainTop.querySelector('[data-role="calendar-sharing_popup-open-link"]');
-			if (infoNotify) {
-				let infoNotifyHint;
-				let timer;
-				main_core.Event.bind(infoNotify, 'mouseenter', () => {
-					timer = setTimeout(() => {
-						if (!infoNotifyHint) {
-							infoNotifyHint = new main_popup.Popup({
-								bindElement: infoNotify,
-								angle: {
-									offset: infoNotify.offsetWidth / 2 + 16
-								},
-								width: 410,
-								darkMode: true,
-								content: main_core.Loc.getMessage('SHARING_INFO_POPUP_SLOT_DESC'),
-								animation: 'fading-slide'
-							});
-						}
-						infoNotifyHint.show();
-					}, 1000);
-				});
-				main_core.Event.bind(infoNotify, 'mouseleave', () => {
-					clearTimeout(timer);
-					if (infoNotifyHint) {
-						infoNotifyHint.close();
-					}
+		async #copyToClipboard(textToCopy) {
+			if (!main_core.Type.isString(textToCopy)) {
+				return Promise.reject();
+			}
+
+			// navigator.clipboard defined only if window.isSecureContext === true
+			// so or https should be activated, or localhost address
+			if (navigator.clipboard) {
+				// safari not allowed clipboard manipulation as result of ajax request
+				// so timeout is hack for this, to prevent "not have permission"
+				return new Promise((resolve, reject) => {
+					setTimeout(() => navigator.clipboard.writeText(textToCopy).then(() => resolve()).catch(e => reject(e)), 0);
 				});
 			}
+			return BX.clipboard?.copy(textToCopy) ? Promise.resolve() : Promise.reject();
 		}
-		return _classPrivateFieldGet$2(_layout$2, this).mainTop;
-	}
-	function _renderHowDoesItWorkIcon() {
-		if (_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext() === this.CONTEXT.CRM) {
-			return '';
-		}
-		const howDoesItWork = main_core.Tag.render(_templateObject5 || (_templateObject5 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<span\n\t\t\t\tclass=\"calendar-sharing__dialog-title-help\"\n\t\t\t\ttitle=\"", "\"\n\t\t\t></span>\n\t\t"])), main_core.Loc.getMessage('SHARING_INFO_POPUP_HOW_IT_WORK'));
-		main_core.Event.bind(howDoesItWork, 'click', _assertClassBrand$4(_Layout_brand, this, _openHelpDesk).bind(this));
-		return howDoesItWork;
-	}
-	function _openHelpDesk() {
-		top.BX.Helper.show("redirect=detail&code=".concat(_assertClassBrand$4(_Layout_brand, this, _getContextHelpDeskCode).call(this)));
-	}
-	function _getSharingInfoMessage() {
-		switch (_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext()) {
-			case this.CONTEXT.CALENDAR:
-				return main_core.Loc.getMessage('SHARING_INFO_POPUP_CONTENT_3_CALENDAR');
-			case this.CONTEXT.CRM:
-				return main_core.Loc.getMessage('SHARING_INFO_POPUP_CONTENT_3_CRM_MSGVER_2');
-			default:
-				return '';
-		}
-	}
-	function _getContextHelpDeskCode() {
-		switch (_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext()) {
-			case this.CONTEXT.CALENDAR:
-				return this.HELP_DESK_CODE_CALENDAR;
-			case this.CONTEXT.CRM:
-				return this.HELP_DESK_CODE_CRM;
-			default:
-				return 0;
-		}
-	}
-	function _renderSettings() {
-		_classPrivateFieldSet$2(_settingsControl, this, new Settings({
-			readOnly: _classPrivateFieldGet$2(_params, this).readOnly,
-			model: _classPrivateGetter(_Layout_brand, this, _get_settingsModel)
-		}));
-		return _classPrivateFieldGet$2(_settingsControl, this).render();
-	}
-	function _renderMembers() {
-		_classPrivateFieldSet$2(_userSelectorControl, this, new UserSelector({
-			model: _classPrivateGetter(_Layout_brand, this, _get_settingsModel),
-			onMembersAdded: () => calendar_sharing_analytics.Analytics.sendMembersAdded(_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext(), _classPrivateFieldGet$2(_userSelectorControl, this).getPeopleCount())
-		}));
-		return _classPrivateFieldGet$2(_userSelectorControl, this).render();
-	}
-	function _renderMainBottom() {
-		var _classPrivateFieldGet0, _classPrivateFieldGet1;
-		if (_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext() === this.CONTEXT.CRM) {
-			return '';
-		}
-		(_classPrivateFieldGet1 = (_classPrivateFieldGet0 = _classPrivateFieldGet$2(_layout$2, this)).mainBottom) !== null && _classPrivateFieldGet1 !== void 0 ? _classPrivateFieldGet1 : _classPrivateFieldGet0.mainBottom = main_core.Tag.render(_templateObject6 || (_templateObject6 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__dialog-bottom\">\n\t\t\t\t", "\n\t\t\t\t", "\n\t\t\t</div>\n\t\t"])), _assertClassBrand$4(_Layout_brand, this, _renderCopyLinkButton).call(this), this.isGroupContext ? null : _assertClassBrand$4(_Layout_brand, this, _renderLinkHistoryButton).call(this));
-		return _classPrivateFieldGet$2(_layout$2, this).mainBottom;
-	}
-	function _renderCopyLinkButton() {
-		if (!_classPrivateFieldGet$2(_layout$2, this).buttonCopy) {
-			_classPrivateFieldGet$2(_layout$2, this).buttonCopy = main_core.Tag.render(_templateObject7 || (_templateObject7 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<span class=\"ui-btn ui-btn-success ui-btn-round ui-btn-no-caps calendar-sharing__dialog-copy\">\n\t\t\t\t\t", "\n\t\t\t\t</span>\n\t\t\t"])), main_core.Loc.getMessage('SHARING_DIALOG_SHARING_BLOCK_COPY_LINK_BUTTON'));
-			main_core.Event.bind(_classPrivateFieldGet$2(_layout$2, this).buttonCopy, 'click', _assertClassBrand$4(_Layout_brand, this, _onButtonCopyClick).bind(this));
-		}
-		return _classPrivateFieldGet$2(_layout$2, this).buttonCopy;
-	}
-	async function _onButtonCopyClick() {
-		var _classPrivateFieldGet10, _classPrivateFieldGet11;
-		const params = {
-			peopleCount: (_classPrivateFieldGet10 = (_classPrivateFieldGet11 = _classPrivateFieldGet$2(_userSelectorControl, this)) === null || _classPrivateFieldGet11 === void 0 ? void 0 : _classPrivateFieldGet11.getPeopleCount()) !== null && _classPrivateFieldGet10 !== void 0 ? _classPrivateFieldGet10 : 1,
-			ruleChanges: _classPrivateGetter(_Layout_brand, this, _get_settingsModel).getChanges()
-		};
-		if (_classPrivateFieldGet$2(_userSelectorControl, this) && _classPrivateFieldGet$2(_userSelectorControl, this).hasChanges()) {
-			calendar_sharing_analytics.Analytics.sendLinkCopied(_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext(), calendar_sharing_analytics.Analytics.linkTypes.multiple, params);
-			void this.saveJointLink();
-		} else if (await this.copyLink(_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getSharingUrl())) {
-			calendar_sharing_analytics.Analytics.sendLinkCopied(_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext(), calendar_sharing_analytics.Analytics.linkTypes.solo, params);
-			if (!this.isGroupContext) {
-				_classPrivateGetter(_Layout_brand, this, _get_settingsModel).increaseFrequentUse();
-			}
-		}
-	}
-	function _renderLinkHistoryButton() {
-		if (!_classPrivateFieldGet$2(_layout$2, this).buttonHistory) {
-			_classPrivateFieldGet$2(_layout$2, this).buttonHistory = main_core.Tag.render(_templateObject8 || (_templateObject8 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<span\n\t\t\t\t\tclass=\"ui-btn ui-btn-round ui-btn-light ui-btn-no-caps calendar-sharing__dialog-people\"\n\t\t\t\t\tdata-id=\"calendar-sharing-history-btn\"\n\t\t\t\t>\n\t\t\t\t\t", "\n\t\t\t\t</span>\n\t\t\t"])), main_core.Loc.getMessage('SHARING_DIALOG_SHARING_BLOCK_JOINT_SLOTS_BUTTON'));
-			main_core.Event.bind(_classPrivateFieldGet$2(_layout$2, this).buttonHistory, 'click', _assertClassBrand$4(_Layout_brand, this, _openLinkList).bind(this));
-		}
-		return _classPrivateFieldGet$2(_layout$2, this).buttonHistory;
-	}
-	function _renderLinkList() {
-		if (_classPrivateGetter(_Layout_brand, this, _get_settingsModel).getContext() === this.CONTEXT.CRM) {
-			return null;
-		}
-		return _assertClassBrand$4(_Layout_brand, this, _getLinkList).call(this).render();
-	}
-	function _getLinkList() {
-		var _classPrivateFieldGet12;
-		(_classPrivateFieldGet12 = _classPrivateFieldGet$2(_linkList, this)) !== null && _classPrivateFieldGet12 !== void 0 ? _classPrivateFieldGet12 : _classPrivateFieldSet$2(_linkList, this, new List({
-			model: _classPrivateGetter(_Layout_brand, this, _get_settingsModel),
-			onLinkListClose: _assertClassBrand$4(_Layout_brand, this, _closeLinkList).bind(this)
-		}));
-		return _classPrivateFieldGet$2(_linkList, this);
-	}
-	function _openLinkList() {
-		main_core.Dom.removeClass(_classPrivateFieldGet$2(_layout$2, this).main, '--show');
-		_classPrivateFieldGet$2(_linkList, this).show(_classPrivateFieldGet$2(_layout$2, this).main.offsetHeight);
-	}
-	function _closeLinkList() {
-		main_core.Dom.addClass(_classPrivateFieldGet$2(_layout$2, this).main, '--show');
-	}
-	async function _copyToClipboard(textToCopy) {
-		var _BX$clipboard;
-		if (!main_core.Type.isString(textToCopy)) {
-			return Promise.reject();
-		}
-
-		// navigator.clipboard defined only if window.isSecureContext === true
-		// so or https should be activated, or localhost address
-		if (navigator.clipboard) {
-			// safari not allowed clipboard manipulation as result of ajax request
-			// so timeout is hack for this, to prevent "not have permission"
-			return new Promise((resolve, reject) => {
-				setTimeout(() => navigator.clipboard.writeText(textToCopy).then(() => resolve()).catch(e => reject(e)), 0);
-			});
-		}
-		return (_BX$clipboard = BX.clipboard) !== null && _BX$clipboard !== void 0 && _BX$clipboard.copy(textToCopy) ? Promise.resolve() : Promise.reject();
 	}
 
-	function _classPrivateMethodInitSpec(e, a) { _checkPrivateRedeclaration$1(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec$1(e, t, a) { _checkPrivateRedeclaration$1(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration$1(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldGet$1(s, a) { return s.get(_assertClassBrand$3(s, a)); }
-	function _classPrivateFieldSet$1(s, a, r) { return s.set(_assertClassBrand$3(s, a), r), r; }
-	function _assertClassBrand$3(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _popup$1 = /*#__PURE__*/new WeakMap();
-	var _layout$1 = /*#__PURE__*/new WeakMap();
-	var _dialogLayout = /*#__PURE__*/new WeakMap();
-	var _settingsModel = /*#__PURE__*/new WeakMap();
-	var _DialogNew_brand = /*#__PURE__*/new WeakSet();
 	class DialogNew {
+		#popup;
+		#layout;
+		#dialogLayout;
+		#settingsModel;
 		constructor(options) {
-			_classPrivateMethodInitSpec(this, _DialogNew_brand);
-			_classPrivateFieldInitSpec$1(this, _popup$1, void 0);
-			_classPrivateFieldInitSpec$1(this, _layout$1, void 0);
-			_classPrivateFieldInitSpec$1(this, _dialogLayout, void 0);
-			_classPrivateFieldInitSpec$1(this, _settingsModel, void 0);
-			_classPrivateFieldSet$1(_layout$1, this, {});
-			_classPrivateFieldGet$1(_layout$1, this).bindElement = options.bindElement;
-			_classPrivateFieldSet$1(_settingsModel, this, new SettingsModel({
+			this.#layout = {};
+			this.#layout.bindElement = options.bindElement;
+			this.#settingsModel = new SettingsModel({
 				context: options.context,
 				linkHash: options.linkHash,
 				sharingUrl: options.sharingUrl,
@@ -2022,7 +2153,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 				collapsed: options.settingsCollapsed,
 				sortJointLinksByFrequentUse: options.sortJointLinksByFrequentUse,
 				calendarContext: options.calendarContext
-			}));
+			});
 			this.bindEvents();
 		}
 		bindEvents() {
@@ -2030,19 +2161,18 @@ this.BX.Calendar = this.BX.Calendar || {};
 			main_core_events.EventEmitter.subscribe('SidePanel.Slider:onClose', event => this.checkAndClosePopupOnSlider(event));
 		}
 		getPopup() {
-			var _classPrivateFieldGet2;
-			(_classPrivateFieldGet2 = _classPrivateFieldGet$1(_popup$1, this)) !== null && _classPrivateFieldGet2 !== void 0 ? _classPrivateFieldGet2 : _classPrivateFieldSet$1(_popup$1, this, new main_popup.Popup({
-				...(_classPrivateFieldGet$1(_layout$1, this).bindElement ? {
-					bindElement: _classPrivateFieldGet$1(_layout$1, this).bindElement
+			this.#popup ??= new main_popup.Popup({
+				...(this.#layout.bindElement ? {
+					bindElement: this.#layout.bindElement
 				} : {}),
 				targetContainer: document.body,
 				className: 'calendar-sharing__dialog',
 				closeByEsc: true,
-				closeIcon: _assertClassBrand$3(_DialogNew_brand, this, _isExternalSharing).call(this) || !_classPrivateFieldGet$1(_layout$1, this).bindElement,
+				closeIcon: this.#isExternalSharing() || !this.#layout.bindElement,
 				autoHide: true,
 				padding: 0,
 				width: 470,
-				angle: _assertClassBrand$3(_DialogNew_brand, this, _getAngleConfig).call(this),
+				angle: this.#getAngleConfig(),
 				autoHideHandler: event => this.canBeClosed(event),
 				content: this.getPopupWrapper(),
 				animation: 'fading-slide',
@@ -2050,39 +2180,38 @@ this.BX.Calendar = this.BX.Calendar || {};
 					onPopupShow: this.onPopupShow.bind(this),
 					onPopupClose: this.onPopupClose.bind(this)
 				}
-			}));
-			return _classPrivateFieldGet$1(_popup$1, this);
+			});
+			return this.#popup;
 		}
 		onPopupShow() {
-			if (_classPrivateFieldGet$1(_layout$1, this).bindElement) {
-				main_core.Dom.addClass(_classPrivateFieldGet$1(_layout$1, this).bindElement, 'ui-btn-hover');
+			if (this.#layout.bindElement) {
+				main_core.Dom.addClass(this.#layout.bindElement, 'ui-btn-hover');
 			}
-			calendar_sharing_analytics.Analytics.sendPopupOpened(_classPrivateFieldGet$1(_settingsModel, this).getContext());
+			calendar_sharing_analytics.Analytics.sendPopupOpened(this.#settingsModel.getContext());
 		}
 		onPopupClose() {
-			if (_classPrivateFieldGet$1(_layout$1, this).bindElement) {
-				main_core.Dom.removeClass(_classPrivateFieldGet$1(_layout$1, this).bindElement, 'ui-btn-hover');
+			if (this.#layout.bindElement) {
+				main_core.Dom.removeClass(this.#layout.bindElement, 'ui-btn-hover');
 			}
-			_classPrivateFieldGet$1(_dialogLayout, this).reset();
+			this.#dialogLayout.reset();
 		}
 		canBeClosed(event) {
-			const isClickInside = _classPrivateFieldGet$1(_layout$1, this).wrapper.contains(event.target);
-			const layoutHasShownPopups = _classPrivateFieldGet$1(_dialogLayout, this).hasShownPopups();
+			const isClickInside = this.#layout.wrapper.contains(event.target);
+			const layoutHasShownPopups = this.#dialogLayout.hasShownPopups();
 			const topSlider = this.getTopSlider();
 			const calendarOpenInTopSlider = topSlider && this.getCalendarSliderParams(topSlider);
-			return !isClickInside && !layoutHasShownPopups && (!topSlider || calendarOpenInTopSlider || _assertClassBrand$3(_DialogNew_brand, this, _isExternalSharing).call(this));
+			return !isClickInside && !layoutHasShownPopups && (!topSlider || calendarOpenInTopSlider || this.#isExternalSharing());
 		}
 		getPopupWrapper() {
-			if (!_classPrivateFieldGet$1(_layout$1, this).wrapper) {
-				var _classPrivateFieldGet3;
-				_classPrivateFieldSet$1(_dialogLayout, this, new Layout({
-					readOnly: ((_classPrivateFieldGet3 = _classPrivateFieldGet$1(_settingsModel, this).getCalendarContext()) === null || _classPrivateFieldGet3 === void 0 ? void 0 : _classPrivateFieldGet3.sharingObjectType) === 'group',
-					settingsModel: _classPrivateFieldGet$1(_settingsModel, this)
-				}));
-				_classPrivateFieldGet$1(_layout$1, this).wrapper = _classPrivateFieldGet$1(_dialogLayout, this).render();
+			if (!this.#layout.wrapper) {
+				this.#dialogLayout = new Layout({
+					readOnly: this.#settingsModel.getCalendarContext()?.sharingObjectType === 'group',
+					settingsModel: this.#settingsModel
+				});
+				this.#layout.wrapper = this.#dialogLayout.render();
 			}
-			_classPrivateFieldGet$1(_layout$1, this).wrapper = _classPrivateFieldGet$1(_dialogLayout, this).render();
-			return _classPrivateFieldGet$1(_layout$1, this).wrapper;
+			this.#layout.wrapper = this.#dialogLayout.render();
+			return this.#layout.wrapper;
 		}
 		onSuccessfulCopyingLink() {
 			this.closePopup();
@@ -2094,8 +2223,8 @@ this.BX.Calendar = this.BX.Calendar || {};
 			return this.getPopup().isShown();
 		}
 		show() {
-			_classPrivateFieldGet$1(_settingsModel, this).sortRanges();
-			if (_classPrivateFieldGet$1(_layout$1, this).bindElement) {
+			this.#settingsModel.sortRanges();
+			if (this.#layout.bindElement) {
 				this.getPopup().adjustPosition({
 					forceBindPosition: true
 				});
@@ -2106,18 +2235,16 @@ this.BX.Calendar = this.BX.Calendar || {};
 			this.getPopup().destroy();
 		}
 		getTopSlider() {
-			return _classPrivateFieldGet$1(_settingsModel, this).getContext() === 'calendar' ? BX.SidePanel.Instance.getTopSlider() : false;
+			return this.#settingsModel.getContext() === 'calendar' ? BX.SidePanel.Instance.getTopSlider() : false;
 		}
 		getCalendarSliderParams(slider) {
-			var _slider$iframeSrc;
-			return (_slider$iframeSrc = slider.iframeSrc) === null || _slider$iframeSrc === void 0 ? void 0 : _slider$iframeSrc.match(/\/workgroups\/group\/(\d+)\/calendar\//i);
+			return slider.iframeSrc?.match(/\/workgroups\/group\/(\d+)\/calendar\//i);
 		}
 		checkAndClosePopupOnSlider(event) {
-			var _event$getData$, _classPrivateFieldGet4;
 			if (!this.isShown()) {
 				return;
 			}
-			const slider = event.getData() && ((_event$getData$ = event.getData()[0]) === null || _event$getData$ === void 0 ? void 0 : _event$getData$.slider);
+			const slider = event.getData() && event.getData()[0]?.slider;
 			const sliderParams = slider && this.getCalendarSliderParams(slider);
 			if (!sliderParams) {
 				return;
@@ -2126,54 +2253,42 @@ this.BX.Calendar = this.BX.Calendar || {};
 			if (!groupId) {
 				return;
 			}
-			const currentGroupId = (_classPrivateFieldGet4 = _classPrivateFieldGet$1(_settingsModel, this).getCalendarContext()) === null || _classPrivateFieldGet4 === void 0 ? void 0 : _classPrivateFieldGet4.sharingObjectId;
+			const currentGroupId = this.#settingsModel.getCalendarContext()?.sharingObjectId;
 			if (currentGroupId && groupId !== currentGroupId) {
 				return;
 			}
 			this.closePopup();
 		}
-	}
-	function _isExternalSharing() {
-		var _classPrivateFieldGet5;
-		return Boolean((_classPrivateFieldGet5 = _classPrivateFieldGet$1(_settingsModel, this).getCalendarContext()) === null || _classPrivateFieldGet5 === void 0 ? void 0 : _classPrivateFieldGet5.externalSharing);
-	}
-	function _getAngleConfig() {
-		if (_assertClassBrand$3(_DialogNew_brand, this, _isExternalSharing).call(this) || !_classPrivateFieldGet$1(_layout$1, this).bindElement) {
-			return null;
+		#isExternalSharing() {
+			return Boolean(this.#settingsModel.getCalendarContext()?.externalSharing);
 		}
-		return {
-			offset: _classPrivateFieldGet$1(_layout$1, this).bindElement.offsetWidth / 2 + 16
-		};
+		#getAngleConfig() {
+			if (this.#isExternalSharing() || !this.#layout.bindElement) {
+				return null;
+			}
+			return {
+				offset: this.#layout.bindElement.offsetWidth / 2 + 16
+			};
+		}
 	}
 
-	var _templateObject, _templateObject2;
-	function _classPrivateFieldInitSpec(e, t, a) { _checkPrivateRedeclaration(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldGet(s, a) { return s.get(_assertClassBrand$2(s, a)); }
-	function _classPrivateFieldSet(s, a, r) { return s.set(_assertClassBrand$2(s, a), r), r; }
-	function _assertClassBrand$2(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _popup = /*#__PURE__*/new WeakMap();
-	var _loader = /*#__PURE__*/new WeakMap();
-	var _layout = /*#__PURE__*/new WeakMap();
-	var _qrCode = /*#__PURE__*/new WeakMap();
-	var _context = /*#__PURE__*/new WeakMap();
 	class DialogQr {
+		QRCODE_SIZE = 114;
+		QRCODE_COLOR_LIGHT = '#fff';
+		QRCODE_COLOR_DARK = '#000';
+		#popup;
+		#loader;
+		#layout;
+		#qrCode;
+		#context;
 		constructor(options) {
-			babelHelpers.defineProperty(this, "QRCODE_SIZE", 114);
-			babelHelpers.defineProperty(this, "QRCODE_COLOR_LIGHT", '#fff');
-			babelHelpers.defineProperty(this, "QRCODE_COLOR_DARK", '#000');
-			_classPrivateFieldInitSpec(this, _popup, void 0);
-			_classPrivateFieldInitSpec(this, _loader, void 0);
-			_classPrivateFieldInitSpec(this, _layout, void 0);
-			_classPrivateFieldInitSpec(this, _qrCode, void 0);
-			_classPrivateFieldInitSpec(this, _context, void 0);
-			_classPrivateFieldSet(_popup, this, null);
-			_classPrivateFieldSet(_loader, this, null);
-			_classPrivateFieldSet(_layout, this, {
+			this.#popup = null;
+			this.#loader = null;
+			this.#layout = {
 				qr: null
-			});
-			_classPrivateFieldSet(_qrCode, this, null);
-			_classPrivateFieldSet(_context, this, options.context);
+			};
+			this.#qrCode = null;
+			this.#context = options.context;
 			this.sharingUrl = options.sharingUrl;
 		}
 
@@ -2182,8 +2297,8 @@ this.BX.Calendar = this.BX.Calendar || {};
 		 * @returns {Popup}
 		 */
 		getPopup() {
-			if (!_classPrivateFieldGet(_popup, this)) {
-				_classPrivateFieldSet(_popup, this, new main_popup.Popup({
+			if (!this.#popup) {
+				this.#popup = new main_popup.Popup({
 					className: 'calendar-sharing__qr',
 					width: 315,
 					padding: 0,
@@ -2193,9 +2308,9 @@ this.BX.Calendar = this.BX.Calendar || {};
 					autoHide: true,
 					overlay: true,
 					animation: 'fading-slide'
-				}));
+				});
 			}
-			return _classPrivateFieldGet(_popup, this);
+			return this.#popup;
 		}
 
 		/**
@@ -2203,12 +2318,12 @@ this.BX.Calendar = this.BX.Calendar || {};
 		 * @returns {Loader}
 		 */
 		getLoader() {
-			if (!_classPrivateFieldGet(_loader, this)) {
-				_classPrivateFieldSet(_loader, this, new main_loader.Loader({
+			if (!this.#loader) {
+				this.#loader = new main_loader.Loader({
 					size: 95
-				}));
+				});
 			}
-			return _classPrivateFieldGet(_loader, this);
+			return this.#loader;
 		}
 
 		/**
@@ -2216,18 +2331,20 @@ this.BX.Calendar = this.BX.Calendar || {};
 		 * @returns {HTMLElement}
 		 */
 		getNodeQr() {
-			if (!_classPrivateFieldGet(_layout, this).qr) {
-				_classPrivateFieldGet(_layout, this).qr = main_core.Tag.render(_templateObject || (_templateObject = babelHelpers.taggedTemplateLiteral(["\n\t\t\t\t<div class=\"calendar-sharing__qr-block\"></div>\n\t\t\t"])));
+			if (!this.#layout.qr) {
+				this.#layout.qr = main_core.Tag.render`
+				<div class="calendar-sharing__qr-block"></div>
+			`;
 
 				// qr emulation
-				this.getLoader().show(_classPrivateFieldGet(_layout, this).qr);
+				this.getLoader().show(this.#layout.qr);
 				this.showQr();
 			}
-			return _classPrivateFieldGet(_layout, this).qr;
+			return this.#layout.qr;
 		}
 		async showQr() {
 			await this.initQrCode();
-			this.QRCode = new QRCode(_classPrivateFieldGet(_layout, this).qr, {
+			this.QRCode = new QRCode(this.#layout.qr, {
 				text: this.sharingUrl,
 				width: this.QRCODE_SIZE,
 				height: this.QRCODE_SIZE,
@@ -2246,7 +2363,14 @@ this.BX.Calendar = this.BX.Calendar || {};
 		 * @returns {HTMLElement}
 		 */
 		getContent() {
-			return main_core.Tag.render(_templateObject2 || (_templateObject2 = babelHelpers.taggedTemplateLiteral(["\n\t\t\t<div class=\"calendar-sharing__qr-content\">\n\t\t\t\t<div class=\"calendar-sharing__qr-title\">", "</div>\n\t\t\t\t", "\n\t\t\t\t<div class=\"calendar-sharing__qr-info\">", "</div>\n\t\t\t\t<a class=\"calendar-sharing__dialog-link\" href=\"", "\" target=\"_blank\">", "</a>\n\t\t\t</div>\n\t\t"])), this.getPhraseDependsOnContext('SHARING_INFO_POPUP_QR_TITLE'), this.getNodeQr(), main_core.Loc.getMessage('SHARING_INFO_POPUP_QR_INFO'), this.sharingUrl, main_core.Loc.getMessage('SHARING_INFO_POPUP_QR_OPEN_LINK'));
+			return main_core.Tag.render`
+			<div class="calendar-sharing__qr-content">
+				<div class="calendar-sharing__qr-title">${this.getPhraseDependsOnContext('SHARING_INFO_POPUP_QR_TITLE')}</div>
+				${this.getNodeQr()}
+				<div class="calendar-sharing__qr-info">${main_core.Loc.getMessage('SHARING_INFO_POPUP_QR_INFO')}</div>
+				<a class="calendar-sharing__dialog-link" href="${this.sharingUrl}" target="_blank">${main_core.Loc.getMessage('SHARING_INFO_POPUP_QR_OPEN_LINK')}</a>
+			</div>
+		`;
 		}
 		isShown() {
 			return this.getPopup().isShown();
@@ -2261,27 +2385,25 @@ this.BX.Calendar = this.BX.Calendar || {};
 			this.getPopup().destroy();
 		}
 		getPhraseDependsOnContext(code) {
-			return main_core.Loc.getMessage("".concat(code, "_").concat(_classPrivateFieldGet(_context, this).toUpperCase()));
+			return main_core.Loc.getMessage(`${code}_${this.#context.toUpperCase()}`);
 		}
 	}
 
 	class SharingButton {
-		constructor() {
-			var _this$sharingConfig, _this$sharingConfig2, _this$sharingConfig3;
-			let options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
-			babelHelpers.defineProperty(this, "PAY_ATTENTION_TO_NEW_FEATURE_DELAY", 1000);
-			babelHelpers.defineProperty(this, "PAY_ATTENTION_TO_NEW_FEATURE_FIRST", 'first-feature');
-			babelHelpers.defineProperty(this, "PAY_ATTENTION_TO_NEW_FEATURE_NEW", 'new-feature');
-			babelHelpers.defineProperty(this, "PAY_ATTENTION_TO_NEW_FEATURE_REMIND", 'remind-feature');
-			babelHelpers.defineProperty(this, "PAY_ATTENTION_TO_NEW_FEATURE_JOINT", 'joint-sharing');
-			babelHelpers.defineProperty(this, "PAY_ATTENTION_TO_NEW_FEATURE_WITHOUT_TEXT_MODS", [this.PAY_ATTENTION_TO_NEW_FEATURE_FIRST]);
-			babelHelpers.defineProperty(this, "PAY_ATTENTION_TO_NEW_FEATURE_WITH_TEXT_MODS", [this.PAY_ATTENTION_TO_NEW_FEATURE_NEW, this.PAY_ATTENTION_TO_NEW_FEATURE_REMIND]);
+		PAY_ATTENTION_TO_NEW_FEATURE_DELAY = 1000;
+		PAY_ATTENTION_TO_NEW_FEATURE_FIRST = 'first-feature';
+		PAY_ATTENTION_TO_NEW_FEATURE_NEW = 'new-feature';
+		PAY_ATTENTION_TO_NEW_FEATURE_REMIND = 'remind-feature';
+		PAY_ATTENTION_TO_NEW_FEATURE_JOINT = 'joint-sharing';
+		PAY_ATTENTION_TO_NEW_FEATURE_WITHOUT_TEXT_MODS = [this.PAY_ATTENTION_TO_NEW_FEATURE_FIRST];
+		PAY_ATTENTION_TO_NEW_FEATURE_WITH_TEXT_MODS = [this.PAY_ATTENTION_TO_NEW_FEATURE_NEW, this.PAY_ATTENTION_TO_NEW_FEATURE_REMIND];
+		constructor(options = {}) {
 			this.wrap = options.wrap;
 			this.userInfo = options.userInfo || null;
 			this.sharingConfig = calendar_util.Util.getSharingConfig();
-			this.sharingUrl = ((_this$sharingConfig = this.sharingConfig) === null || _this$sharingConfig === void 0 ? void 0 : _this$sharingConfig.url) || null;
-			this.linkHash = ((_this$sharingConfig2 = this.sharingConfig) === null || _this$sharingConfig2 === void 0 ? void 0 : _this$sharingConfig2.hash) || null;
-			this.sharingRule = ((_this$sharingConfig3 = this.sharingConfig) === null || _this$sharingConfig3 === void 0 ? void 0 : _this$sharingConfig3.rule) || null;
+			this.sharingUrl = this.sharingConfig?.url || null;
+			this.linkHash = this.sharingConfig?.hash || null;
+			this.sharingRule = this.sharingConfig?.rule || null;
 			this.payAttentionToNewFeatureMode = options.payAttentionToNewFeature;
 			this.sharingFeatureLimit = options.sharingFeatureLimit;
 			this.sharingSettingsCollapsed = options.sharingSettingsCollapsed;
@@ -2295,6 +2417,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 				size: ui_buttons.ButtonSize.EXTRA_SMALL,
 				color: ui_buttons.ButtonColor.LIGHT_BORDER,
 				icon: this.sharingFeatureLimit ? ui_buttons.ButtonIcon.LOCK : null,
+				collapsedIcon: ui_buttons.ButtonIcon.CALENDAR_WITH_SLOTS,
 				className: 'ui-btn-themes calendar-sharing__btn',
 				onclick: (button, event) => {
 					if (!button.getSwitcher().getNode().contains(event.target)) {
@@ -2385,10 +2508,9 @@ this.BX.Calendar = this.BX.Calendar || {};
 			});
 		}
 		openDialog() {
-			var _this$pulsar, _this$newDialog;
-			(_this$pulsar = this.pulsar) === null || _this$pulsar === void 0 || _this$pulsar.close();
+			this.pulsar?.close();
 			main_core.Dom.remove(this.counterNode);
-			(_this$newDialog = this.newDialog) !== null && _this$newDialog !== void 0 ? _this$newDialog : this.newDialog = new DialogNew({
+			this.newDialog ??= new DialogNew({
 				bindElement: this.button.getContainer(),
 				sharingUrl: this.sharingUrl,
 				linkHash: this.linkHash,
@@ -2428,6 +2550,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 		showWarningPopup() {
 			if (!this.warningPopup) {
 				this.warningPopup = new ui_dialogs_messagebox.MessageBox({
+					useAirDesign: true,
 					title: main_core.Loc.getMessage('SHARING_WARNING_POPUP_TITLE_1'),
 					message: main_core.Loc.getMessage('SHARING_WARNING_POPUP_CONTENT_2'),
 					buttons: this.getWarningPopupButtons(),
@@ -2530,8 +2653,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 			main_core.Dom.style(guidePopup.getContentContainer(), 'paddingRight', getComputedStyle(guidePopup.closeIcon).width);
 			return guide;
 		}
-		getPulsar(target) {
-			let hideOnHover = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : true;
+		getPulsar(target, hideOnHover = true) {
 			const pulsar = new BX.SpotLight({
 				targetElement: target,
 				targetVertex: 'middle-center',
@@ -2547,8 +2669,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 	}
 
 	class GroupSharingButton extends SharingButton {
-		constructor() {
-			let options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+		constructor(options = {}) {
 			super(options);
 			this.calendarContext = options.calendarContext;
 		}
@@ -2557,8 +2678,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 		 * @override
 		 */
 		openDialog() {
-			var _this$pulsar;
-			(_this$pulsar = this.pulsar) === null || _this$pulsar === void 0 || _this$pulsar.close();
+			this.pulsar?.close();
 			main_core.Dom.remove(this.counterNode);
 			if (!this.newDialog) {
 				this.newDialog = new DialogNew({
@@ -2633,18 +2753,16 @@ this.BX.Calendar = this.BX.Calendar || {};
 	}
 
 	class GroupSharing extends GroupSharingButton {
-		constructor() {
-			let options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+		constructor(options = {}) {
 			super(options);
 			this.bindElement = options.bindElement;
 			this.calendarSettings = options.calendarSettings;
 			this.context = options.context;
 			if (options.sharingConfig) {
-				var _this$sharingConfig, _this$sharingConfig2, _this$sharingConfig3;
 				this.sharingConfig = options.sharingConfig;
-				this.sharingUrl = ((_this$sharingConfig = this.sharingConfig) === null || _this$sharingConfig === void 0 ? void 0 : _this$sharingConfig.url) || null;
-				this.linkHash = ((_this$sharingConfig2 = this.sharingConfig) === null || _this$sharingConfig2 === void 0 ? void 0 : _this$sharingConfig2.hash) || null;
-				this.sharingRule = ((_this$sharingConfig3 = this.sharingConfig) === null || _this$sharingConfig3 === void 0 ? void 0 : _this$sharingConfig3.rule) || null;
+				this.sharingUrl = this.sharingConfig?.url || null;
+				this.linkHash = this.sharingConfig?.hash || null;
+				this.sharingRule = this.sharingConfig?.rule || null;
 			}
 		}
 
@@ -2652,8 +2770,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 		 * @override
 		 */
 		openDialog() {
-			var _this$newDialog;
-			(_this$newDialog = this.newDialog) !== null && _this$newDialog !== void 0 ? _this$newDialog : this.newDialog = new DialogNew({
+			this.newDialog ??= new DialogNew({
 				bindElement: this.bindElement,
 				sharingUrl: this.sharingUrl,
 				linkHash: this.linkHash,
@@ -2691,15 +2808,17 @@ this.BX.Calendar = this.BX.Calendar || {};
 		}
 	}
 
-	var _GroupSharingController;
-	function _assertClassBrand$1(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
 	class GroupSharingController {
+		static #groupSharing = null;
+		static #groupId = null;
+		static #bindElement = null;
+		static #config = null;
 		static async getGroupSharing(groupId, bindElement) {
-			if (_groupSharing._ && _groupId._ === groupId && (_bindElement$1._ === bindElement || !bindElement)) {
-				return _groupSharing._;
+			if (GroupSharingController.#groupSharing && GroupSharingController.#groupId === groupId && (GroupSharingController.#bindElement === bindElement || !bindElement)) {
+				return GroupSharingController.#groupSharing;
 			}
-			const config = await _assertClassBrand$1(GroupSharingController, this, _getSharingConfig$1).call(this, groupId);
-			_groupSharing._ = new GroupSharing({
+			const config = await this.#getSharingConfig(groupId);
+			GroupSharingController.#groupSharing = new GroupSharing({
 				bindElement,
 				context: 'calendar',
 				calendarContext: {
@@ -2716,53 +2835,38 @@ this.BX.Calendar = this.BX.Calendar || {};
 				sharingConfig: config.link,
 				calendarSettings: config.userCalendarSettings
 			});
-			_config$1._ = config;
-			_groupId._ = groupId;
-			_bindElement$1._ = bindElement;
-			return _assertClassBrand$1(GroupSharingController, this, _groupSharing)._;
+			GroupSharingController.#config = config;
+			GroupSharingController.#groupId = groupId;
+			GroupSharingController.#bindElement = bindElement;
+			return this.#groupSharing;
 		}
-	}
-	_GroupSharingController = GroupSharingController;
-	async function _getSharingConfig$1(groupId) {
-		if (_assertClassBrand$1(_GroupSharingController, this, _groupId)._ === groupId && _assertClassBrand$1(_GroupSharingController, this, _config$1)._) {
-			return Promise.resolve(_assertClassBrand$1(_GroupSharingController, this, _config$1)._);
-		}
-		return _assertClassBrand$1(_GroupSharingController, this, _requestSharingConfig$1).call(this, groupId);
-	}
-	async function _requestSharingConfig$1(groupId) {
-		const response = await main_core.ajax.runAction('calendar.api.sharinggroupajax.enableAndGetSharingConfig', {
-			data: {
-				groupId
+		static async #getSharingConfig(groupId) {
+			if (this.#groupId === groupId && this.#config) {
+				return Promise.resolve(this.#config);
 			}
-		});
-		return response.data;
+			return this.#requestSharingConfig(groupId);
+		}
+		static async #requestSharingConfig(groupId) {
+			const response = await main_core.ajax.runAction('calendar.api.sharinggroupajax.enableAndGetSharingConfig', {
+				data: {
+					groupId
+				}
+			});
+			return response.data;
+		}
 	}
-	var _groupSharing = {
-		_: null
-	};
-	var _groupId = {
-		_: null
-	};
-	var _bindElement$1 = {
-		_: null
-	};
-	var _config$1 = {
-		_: null
-	};
 
 	class UserSharing extends SharingButton {
-		constructor() {
-			let options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+		constructor(options = {}) {
 			super(options);
 			this.bindElement = options.bindElement;
 			this.calendarSettings = options.calendarSettings;
 			this.context = options.context;
 			if (options.sharingConfig) {
-				var _this$sharingConfig, _this$sharingConfig2, _this$sharingConfig3;
 				this.sharingConfig = options.sharingConfig;
-				this.sharingUrl = ((_this$sharingConfig = this.sharingConfig) === null || _this$sharingConfig === void 0 ? void 0 : _this$sharingConfig.url) || null;
-				this.linkHash = ((_this$sharingConfig2 = this.sharingConfig) === null || _this$sharingConfig2 === void 0 ? void 0 : _this$sharingConfig2.hash) || null;
-				this.sharingRule = ((_this$sharingConfig3 = this.sharingConfig) === null || _this$sharingConfig3 === void 0 ? void 0 : _this$sharingConfig3.rule) || null;
+				this.sharingUrl = this.sharingConfig?.url || null;
+				this.linkHash = this.sharingConfig?.hash || null;
+				this.sharingRule = this.sharingConfig?.rule || null;
 			}
 		}
 
@@ -2770,8 +2874,7 @@ this.BX.Calendar = this.BX.Calendar || {};
 		 * @override
 		 */
 		openDialog() {
-			var _this$newDialog;
-			(_this$newDialog = this.newDialog) !== null && _this$newDialog !== void 0 ? _this$newDialog : this.newDialog = new DialogNew({
+			this.newDialog ??= new DialogNew({
 				bindElement: this.bindElement,
 				sharingUrl: this.sharingUrl,
 				linkHash: this.linkHash,
@@ -2804,15 +2907,17 @@ this.BX.Calendar = this.BX.Calendar || {};
 		}
 	}
 
-	var _UserSharingController;
-	function _assertClassBrand(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
 	class UserSharingController {
+		static #userSharing = null;
+		static #userId = null;
+		static #bindElement = null;
+		static #config = null;
 		static async getUserSharing(userId, bindElement) {
-			if (_userSharing._ && _userId._ === userId && (_bindElement._ === bindElement || !bindElement)) {
-				return _userSharing._;
+			if (UserSharingController.#userSharing && UserSharingController.#userId === userId && (UserSharingController.#bindElement === bindElement || !bindElement)) {
+				return UserSharingController.#userSharing;
 			}
-			const config = await _assertClassBrand(UserSharingController, this, _getSharingConfig).call(this, userId);
-			_userSharing._ = new UserSharing({
+			const config = await this.#getSharingConfig(userId);
+			UserSharingController.#userSharing = new UserSharing({
 				bindElement,
 				context: 'calendar',
 				userInfo: {
@@ -2823,50 +2928,36 @@ this.BX.Calendar = this.BX.Calendar || {};
 				sharingConfig: config.link,
 				calendarSettings: config.userCalendarSettings
 			});
-			_config._ = config;
-			_userId._ = userId;
-			_bindElement._ = bindElement;
-			return _assertClassBrand(UserSharingController, this, _userSharing)._;
+			UserSharingController.#config = config;
+			UserSharingController.#userId = userId;
+			UserSharingController.#bindElement = bindElement;
+			return this.#userSharing;
 		}
-	}
-	_UserSharingController = UserSharingController;
-	async function _getSharingConfig(userId) {
-		if (_assertClassBrand(_UserSharingController, this, _userId)._ === userId && _assertClassBrand(_UserSharingController, this, _config)._) {
-			return Promise.resolve(_assertClassBrand(_UserSharingController, this, _config)._);
-		}
-		return _assertClassBrand(_UserSharingController, this, _requestSharingConfig).call(this, userId);
-	}
-	async function _requestSharingConfig(userId) {
-		const response = await main_core.ajax.runAction('calendar.api.sharingajax.enableAndGetSharingConfig', {
-			data: {
-				userId
+		static async #getSharingConfig(userId) {
+			if (this.#userId === userId && this.#config) {
+				return Promise.resolve(this.#config);
 			}
-		});
-		return response.data;
+			return this.#requestSharingConfig(userId);
+		}
+		static async #requestSharingConfig(userId) {
+			const response = await main_core.ajax.runAction('calendar.api.sharingajax.enableAndGetSharingConfig', {
+				data: {
+					userId
+				}
+			});
+			return response.data;
+		}
 	}
-	var _userSharing = {
-		_: null
-	};
-	var _userId = {
-		_: null
-	};
-	var _bindElement = {
-		_: null
-	};
-	var _config = {
-		_: null
-	};
 
 	class Interface {
 		constructor(options) {
-			var _options$payAttention, _options$sharingFeatu, _options$sharingSetti, _options$sortJointLin, _options$calendarCont;
 			this.buttonWrap = options.buttonWrap;
 			this.userInfo = options.userInfo || null;
-			this.payAttentionToNewFeature = (_options$payAttention = options.payAttentionToNewFeature) !== null && _options$payAttention !== void 0 ? _options$payAttention : false;
-			this.sharingFeatureLimit = (_options$sharingFeatu = options.sharingFeatureLimit) !== null && _options$sharingFeatu !== void 0 ? _options$sharingFeatu : false;
-			this.sharingSettingsCollapsed = (_options$sharingSetti = options.sharingSettingsCollapsed) !== null && _options$sharingSetti !== void 0 ? _options$sharingSetti : false;
-			this.sortJointLinksByFrequentUse = (_options$sortJointLin = options.sortJointLinksByFrequentUse) !== null && _options$sortJointLin !== void 0 ? _options$sortJointLin : false;
-			this.calendarContext = (_options$calendarCont = options.calendarContext) !== null && _options$calendarCont !== void 0 ? _options$calendarCont : null;
+			this.payAttentionToNewFeature = options.payAttentionToNewFeature ?? false;
+			this.sharingFeatureLimit = options.sharingFeatureLimit ?? false;
+			this.sharingSettingsCollapsed = options.sharingSettingsCollapsed ?? false;
+			this.sortJointLinksByFrequentUse = options.sortJointLinksByFrequentUse ?? false;
+			this.calendarContext = options.calendarContext ?? null;
 		}
 		showSharingButton() {
 			this.sharingButton = new SharingButton({
@@ -2906,5 +2997,5 @@ this.BX.Calendar = this.BX.Calendar || {};
 	exports.UserSharing = UserSharing;
 	exports.UserSharingController = UserSharingController;
 
-})(this.BX.Calendar.Sharing = this.BX.Calendar.Sharing || {}, BX, BX.Event, BX.Main, BX.Calendar.Sharing, BX.Calendar, BX.Main, BX.UI.EntitySelector, BX, BX.UI, BX.UI.IconSet, BX.UI.Dialogs, BX.UI, BX, BX, BX, BX.UI, BX, BX.UI.Tour, BX.UI, BX.UI);
+})(this.BX.Calendar.Sharing = this.BX.Calendar.Sharing || {}, BX, BX.Event, BX.Main, BX.Calendar.Sharing, BX.Calendar, BX.Main, BX.UI.EntitySelector, window, BX.UI, BX.UI.IconSet, BX.UI.Dialogs, BX.UI, BX, BX, BX, BX.UI, BX, BX.UI.Tour, BX.UI, BX.UI);
 //# sourceMappingURL=interface.bundle.js.map

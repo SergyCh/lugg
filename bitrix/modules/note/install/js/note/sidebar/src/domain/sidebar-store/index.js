@@ -1,5 +1,6 @@
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { NoteEvent } from '../../services/note-events';
+import { SidebarAccessibleTreeActions } from './actions/create-accessible-tree-actions';
 import { SidebarCollectionActions } from './actions/create-collections-actions';
 import { SidebarDocumentActions } from './actions/create-documents-actions';
 import { SidebarErrorActions } from './actions/create-error-actions';
@@ -9,7 +10,7 @@ import { PullCommand, SidebarPullActions } from './actions/create-pull-actions';
 import { SidebarSelectionActions } from './actions/create-selection-actions';
 import { SidebarStoreQueries } from './queries/create-sidebar-store-queries';
 import { SidebarBranchUtils } from './shared/branch-utils';
-import { keyOf, normalizeParentId } from './shared/keys';
+import { keyOf, normalizeParentId, sharedKey, sharedRootKey } from './shared/keys';
 import { SidebarStoreState } from './state/create-sidebar-store-state';
 
 class SidebarStore
@@ -53,6 +54,14 @@ class SidebarStore
 			keyOf,
 			normalizeParentId,
 		});
+		const accessibleTreeActions = new SidebarAccessibleTreeActions({
+			api,
+			state: internalState,
+			sharedKey,
+			sharedRootKey,
+			setError,
+		});
+		const applyDocumentAccessCascade = bind(accessibleTreeActions, 'applyDocumentAccessCascade');
 
 		// Late-bound: pullActions is constructed below after the dispatch table is built.
 		let pullActionsRef = null;
@@ -161,22 +170,34 @@ class SidebarStore
 			return result;
 		};
 
+		// Tree events reach a document-grant recipient on their personal channel, marked with
+		// sharedScope: the collection namespace is not theirs to touch (they have no collection
+		// access), so those payloads are applied to the accessible-tree namespace instead.
+		const sharedScoped = (params) => params?.sharedScope === true;
+		const applySharedUpsert = bind(accessibleTreeActions, 'applySharedDocumentUpsert');
+		const applySharedUpdate = bind(accessibleTreeActions, 'applySharedDocumentUpdate');
+		const applySharedRemoval = bind(accessibleTreeActions, 'applySharedDocumentRemoval');
+		const routeByScope = (sharedHandler, collectionHandler) => (params) => (
+			sharedScoped(params) ? sharedHandler(params) : collectionHandler(params)
+		);
+
 		const handlers = {
-			[PullCommand.DOCUMENT_CREATE]: pullDocumentCreate,
-			[PullCommand.DOCUMENT_UPDATE]: applyDocumentUpdate,
+			[PullCommand.DOCUMENT_CREATE]: routeByScope(applySharedUpsert, pullDocumentCreate),
+			[PullCommand.DOCUMENT_UPDATE]: routeByScope(applySharedUpdate, applyDocumentUpdate),
 			[PullCommand.DOCUMENT_MOVE]: pullDocumentMove,
-			[PullCommand.DOCUMENT_ARCHIVE]: pullDocumentRemoval,
-			[PullCommand.DOCUMENT_RESTORE]: pullDocumentActive,
-			[PullCommand.DOCUMENT_DELETE]: pullDocumentRemoval,
+			[PullCommand.DOCUMENT_ARCHIVE]: routeByScope(applySharedRemoval, pullDocumentRemoval),
+			[PullCommand.DOCUMENT_RESTORE]: routeByScope(applySharedUpsert, pullDocumentActive),
+			[PullCommand.DOCUMENT_DELETE]: routeByScope(applySharedRemoval, pullDocumentRemoval),
 			[PullCommand.DOCUMENT_HARD_DELETE]: noop,
 			[PullCommand.COLLECTION_CREATE]: applyCollectionCreate,
 			[PullCommand.COLLECTION_UPDATE]: applyCollectionUpdate,
 			[PullCommand.COLLECTION_MOVE]: applyCollectionMove,
-			[PullCommand.COLLECTION_ARCHIVE]: applyCollectionArchive,
+			[PullCommand.COLLECTION_ARCHIVE]: routeByScope(applySharedRemoval, applyCollectionArchive),
 			[PullCommand.COLLECTION_RESTORE]: applyCollectionRestore,
-			[PullCommand.COLLECTION_DELETE]: applyCollectionDelete,
+			[PullCommand.COLLECTION_DELETE]: routeByScope(applySharedRemoval, applyCollectionDelete),
 			[PullCommand.COLLECTION_CAPABILITIES]: applyCollectionCapabilities,
 			[PullCommand.COLLECTION_LIST_INVALIDATED]: applyCollectionListInvalidated,
+			[PullCommand.DOCUMENT_ACCESS_CASCADE]: applyDocumentAccessCascade,
 		};
 
 		const pullActions = new SidebarPullActions({
@@ -197,6 +218,12 @@ class SidebarStore
 			selectedRecycleBinView: internalState.selectedRecycleBinView,
 			expandedDocs: internalState.expandedDocs,
 			currentRootDocs: queryService.currentRootDocs,
+			sharedSectionExpanded: internalState.sharedSectionExpanded,
+			sharedLoading: internalState.sharedLoading,
+			sharedHydrated: internalState.sharedHydrated,
+			sharedHasNextPage: internalState.sharedHasNextPage,
+			sharedCursor: internalState.sharedCursor,
+			sharedContainers: internalState.sharedContainers,
 		};
 
 		this.actions = {
@@ -247,6 +274,14 @@ class SidebarStore
 			clearCollectionExpandedDocs: bind(expansionActions, 'clearCollectionExpandedDocs'),
 			subscribeToPullEvents: bind(pullActions, 'subscribeToPullEvents'),
 			unsubscribeFromPullEvents: bind(pullActions, 'unsubscribeFromPullEvents'),
+			toggleSharedSection: bind(accessibleTreeActions, 'toggleSharedSection'),
+			ensureSharedLoaded: bind(accessibleTreeActions, 'ensureSharedLoaded'),
+			loadMoreSharedTree: bind(accessibleTreeActions, 'loadMoreSharedTree'),
+			toggleSharedDocExpanded: bind(accessibleTreeActions, 'toggleSharedDocExpanded'),
+			toggleSharedContainer: bind(accessibleTreeActions, 'toggleSharedContainer'),
+			prefetchSharedChildren: bind(accessibleTreeActions, 'prefetchSharedChildren'),
+			loadMoreSharedChildren: bind(accessibleTreeActions, 'loadMoreSharedChildren'),
+			applyDocumentAccessCascade,
 		};
 
 		this.queries = {
@@ -260,6 +295,10 @@ class SidebarStore
 			hasNextChildren: bind(queryService, 'hasNextChildren'),
 			isChildrenHydrated: bind(queryService, 'isChildrenHydrated'),
 			isBranchLoaded: bind(queryService, 'isBranchLoaded'),
+			getSharedChildren: bind(accessibleTreeActions, 'getSharedChildren'),
+			isSharedChildrenLoading: bind(accessibleTreeActions, 'isSharedChildrenLoading'),
+			hasNextSharedChildren: bind(accessibleTreeActions, 'hasNextSharedChildren'),
+			isSharedContainerExpanded: bind(accessibleTreeActions, 'isSharedContainerExpanded'),
 		};
 	}
 }

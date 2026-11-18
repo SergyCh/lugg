@@ -109,6 +109,14 @@
 	background-size: 20px 20px;
 }
 
+/* "Shared with me" keeps its own forward glyph — not the collections icon. */
+.sidebar-section-header__icon--shared {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background-image: none;
+}
+
 .sidebar-section-header__title {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -1017,22 +1025,22 @@
 	padding: 8px 0;
 }
 
-.note-sidebar-pick-collection-popup-content {
+.note-sidebar-confirm-checkbox {
 	display: flex;
-	flex-direction: column;
-	gap: 16px;
-	padding: 8px 0;
-}
-
-.note-sidebar-pick-collection-popup-text {
-	font-weight: var(--ui-font-weight-normal);
-	font-size: var(--ui-font-size-lg, 15px);
+	align-items: center;
+	gap: 8px;
+	margin-top: 12px;
+	font-size: var(--ui-font-size-md, 14px);
 	color: var(--ui-color-base-1, #333333);
-	line-height: 1.4;
+	cursor: pointer;
 }
 
-.note-sidebar-pick-collection-popup-selector {
-	min-height: 40px;
+.note-sidebar-confirm-checkbox-input {
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	flex-shrink: 0;
+	cursor: pointer;
 }
 
 .sidebar-search-row__menu-icon-collection {

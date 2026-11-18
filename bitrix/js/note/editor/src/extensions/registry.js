@@ -13,7 +13,9 @@ import { MarkdownPasteExtension } from './markdown-paste-extension';
 import { FileNodeResolverExtension } from './file-node-resolver-extension';
 import { NoteMentionNode } from './mention/note-mention-node';
 import { NoteMentionResolverExtension } from './mention/note-mention-resolver-extension';
+import { DiffChangeMark } from './diff-change-mark';
 import { TabIndent } from './tab-indent-extension';
+import { NoteHotkeys } from './hotkeys-extension';
 
 import type { CurrentUser } from '../type';
 
@@ -40,6 +42,7 @@ export function createEditorExtensions({
 		...createTableExtensions(),
 		createFileHandlerExtension(uploadService),
 		TabIndent,
+		NoteHotkeys,
 		Markdown.configure({
 			marked: sharedMarked,
 			markedOptions: { gfm: true },
@@ -54,6 +57,8 @@ export function createEditorExtensions({
 			onMentionClick: typeof onMentionClick === 'function' ? onMentionClick : null,
 		}),
 		NoteMentionResolverExtension,
+		// Read-only version-preview diff mark; inert everywhere else (never applied on the live editor).
+		DiffChangeMark,
 	];
 
 	if (hasCollaborationProvider)

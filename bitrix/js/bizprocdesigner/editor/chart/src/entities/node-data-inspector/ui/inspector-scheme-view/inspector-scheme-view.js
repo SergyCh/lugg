@@ -42,9 +42,7 @@ export const InspectorSchemeView = {
 					<InspectorSchemeItemView
 						:key="group.text || groupIndex"
 						:item="group"
-					>
-						<template #loading><slot name="loading"/></template>
-					</InspectorSchemeItemView>
+					/>
 				</ul>
 				<div v-if="groupIndex + 1 < groupList.length"
 					 class="inspector-scheme-view__item-list-group-divider"

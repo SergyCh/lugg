@@ -1,50 +1,29 @@
-import { Event, Loc, Runtime, Type } from 'main.core';
+import { Loc, Type } from 'main.core';
 import { ZIndexManager } from 'main.core.z-index-manager';
 import { FocusTrap } from 'ui.a11y';
-// The Vue checkbox comes from the vanilla extension, which re-exports it and carries its styles:
-// ui.system.checkbox.vue has no bundle of its own and crashes on load.
-import { Vue as CheckboxVue, CheckboxSize } from 'ui.system.checkbox';
-import {
-	OPERATION,
-	SOURCE_ALIAS,
-	SOURCE_ALIASES,
-	splitSource,
-} from 'bizproc.dataview';
+import { OPERATION, SOURCE_ALIAS, SOURCE_ALIASES, splitSource } from 'bizproc.dataview';
 
 import { useDataViewDefinitionStore } from '../stores/definition-store';
-import { sourceKey, useDataViewMetaStore } from '../stores/meta-store';
+import { useDataViewMetaStore } from '../stores/meta-store';
 import { resolveSourceDescriptor, sourceDescriptorTitle, SourceSelector } from './source-selector';
 
 let dialogUidSeq = 0;
 
-/** Typing stays instant while the lists are rebuilt once the search settles. */
-const SEARCH_DEBOUNCE_MS = 200;
-
-/** A schema names every field it has, and an entity can have hundreds; a list renders them by the page. */
-const FIELD_ROWS_PAGE = 100;
-
 /**
  * Parameter kinds. Beyond saying what is being added, the kind is what the user says the whole table
- * does with its data: a merge joins two sources by a key, a grouping totals one source up. A plain
- * field and a constant fit either, so they are the kinds that leave the operation as it is.
+ * does with its data: a merge joins the two sources by a key, a grouping totals the one source up.
+ * A plain field fits either, so it is the only kind that leaves the operation as it is.
  */
 export const PARAMETER_TYPE = Object.freeze({
 	SIMPLE: 'simple',
 	MERGE: 'merge',
 	AGGREGATE: 'aggregate',
-	CONSTANT: 'constant',
 });
 
-/** The operation a parameter kind commits the definition to; the other kinds commit to none. */
+/** The operation a parameter kind commits the definition to; a plain field commits to none. */
 const TYPE_OPERATION = Object.freeze({
 	[PARAMETER_TYPE.MERGE]: OPERATION.JOIN,
 	[PARAMETER_TYPE.AGGREGATE]: OPERATION.AGGREGATE,
-});
-
-/** The kind a table already committed to its operation opens on. */
-const OPERATION_TYPE = Object.freeze({
-	[OPERATION.JOIN]: PARAMETER_TYPE.MERGE,
-	[OPERATION.AGGREGATE]: PARAMETER_TYPE.AGGREGATE,
 });
 
 function mapFields(schema: ?Object): Array<Object>
@@ -58,39 +37,26 @@ function mapFields(schema: ?Object): Array<Object>
 	}));
 }
 
-function matchesSearch(field: Object, search: string): boolean
-{
-	if (search === '')
-	{
-		return true;
-	}
-
-	return `${field.name} ${field.code}`.toLowerCase().includes(search);
-}
-
 /**
- * The parameter dialog: everything a column is picked from lives here. The sources it reads and the
- * operation it commits to are properties of the whole definition, so they are read from and written to
- * {@see useDataViewDefinitionStore} — the dialog is only where they are picked. The operation has no
+ * The "Add parameter" dialog: everything a column is picked from lives here. The sources it reads and
+ * the operation it commits to are properties of the whole definition, so they are read from and written
+ * to {@see useDataViewDefinitionStore} — the dialog is only where they are picked. The operation has no
  * field of its own: the parameter kind is what expresses it, because a merge and a grouping are the two
  * operations under the names the user knows them by.
  *
- * A column is named after the field it reads, so the dialog checks fields rather than filling in a
- * name: the checked set opens as the projection currently is, and `add` carries the difference — the
- * fields checked since, and the codes of the columns unchecked since. Only fields the lists actually
- * show take part in that difference, so a column of a source that is not on screen is never dropped.
+ * The two operations exclude each other, and each owns state the other has nowhere to keep — the second
+ * source and its columns; the grouping and its totals. So a kind that would silently discard the other's
+ * state is offered disabled, saying what to clear and where, rather than taking it upon itself.
  *
- * A kind that would silently discard state the dialog has nowhere to keep — the second source and its
- * columns, the totals of a grouping — is offered locked, saying what to clear and where.
- *
- * Teleported to `body` so the overlay dims the whole editor.
+ * There is one source picker: the field lists address the sources the picker holds, by alias.
+ * Teleported to `body` so the overlay dims the whole editor. Emits `add` with the columns to project;
+ * the form assigns deduplicated column codes.
  */
 // @vue/component
 export const AddParameterDialog = {
 	name: 'BizprocDataViewAddParameterDialog',
 	components: {
 		SourceSelector,
-		Checkbox: CheckboxVue.Checkbox,
 	},
 	emits: ['add', 'close'],
 	setup(): Object
@@ -98,7 +64,6 @@ export const AddParameterDialog = {
 		return {
 			definitionStore: useDataViewDefinitionStore(),
 			metaStore: useDataViewMetaStore(),
-			checkboxSize: CheckboxSize.Sm,
 		};
 	},
 	data(): Object
@@ -107,14 +72,18 @@ export const AddParameterDialog = {
 
 		return {
 			uid: `bizproc-dataview-add-${dialogUidSeq}`,
-			mode: OPERATION_TYPE[this.definitionStore.operation] ?? PARAMETER_TYPE.SIMPLE,
+			mode: this.definitionStore.operation === OPERATION.AGGREGATE
+				? PARAMETER_TYPE.AGGREGATE
+				: PARAMETER_TYPE.SIMPLE,
 			fieldsByAlias: {},
 			isLoadingFields: false,
-			search: '',
-			appliedSearch: '',
-			fieldsLimits: {},
+			// simple field
+			fieldRef: '',
+			title: '',
+			description: '',
+			titleTouched: false,
+			// merge builder
 			checked: {},
-			constantRef: '',
 		};
 	},
 	computed: {
@@ -126,23 +95,15 @@ export const AddParameterDialog = {
 		{
 			return this.operation === OPERATION.AGGREGATE;
 		},
+		/** A plain one-source table: the default kind a new view starts on. */
+		isProject(): boolean
+		{
+			return this.operation === OPERATION.PROJECT;
+		},
+		/** A grouping parameter is projected the same way a plain one is — only the operation differs. */
 		isMergeBuilder(): boolean
 		{
 			return this.mode === PARAMETER_TYPE.MERGE;
-		},
-		isConstant(): boolean
-		{
-			return this.mode === PARAMETER_TYPE.CONSTANT;
-		},
-		/** The kind the dialog is on, which the table becomes only once the dialog is saved. */
-		isAggregateBuilder(): boolean
-		{
-			return this.mode === PARAMETER_TYPE.AGGREGATE;
-		},
-		/** A plain field reads one source, so it is refused while the second one is still picked. */
-		canSimple(): boolean
-		{
-			return this.sourceByAlias(SOURCE_ALIAS.SECOND) === null;
 		},
 		/**
 		 * A merge is refused only while it would throw away a grouping the user has actually set up:
@@ -164,48 +125,6 @@ export const AddParameterDialog = {
 		{
 			return this.isAggregate || this.sourceByAlias(SOURCE_ALIAS.SECOND) === null;
 		},
-		typeCards(): Array<Object>
-		{
-			return [
-				{
-					type: PARAMETER_TYPE.SIMPLE,
-					title: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_SIMPLE_TITLE'),
-					text: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_SIMPLE_TEXT'),
-					locked: !this.canSimple,
-					note: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_SIMPLE_LOCKED'),
-				},
-				{
-					type: PARAMETER_TYPE.MERGE,
-					title: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_MERGE_TITLE'),
-					text: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_MERGE_TEXT'),
-					locked: !this.canMerge,
-					note: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_MERGE_LOCKED'),
-				},
-				{
-					type: PARAMETER_TYPE.AGGREGATE,
-					title: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_AGGREGATE_TITLE'),
-					text: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_AGGREGATE_TEXT'),
-					locked: !this.canAggregate,
-					note: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_AGGREGATE_LOCKED'),
-				},
-				{
-					type: PARAMETER_TYPE.CONSTANT,
-					title: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_CONSTANT_TITLE'),
-					text: Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_CONSTANT_TEXT'),
-					locked: false,
-					note: '',
-				},
-			];
-		},
-		lockedCards(): Array<Object>
-		{
-			return this.typeCards.filter((card) => card.locked);
-		},
-		/** Ids of the locked-kind notes currently rendered — links the cards to their explanation. */
-		typeDescribedBy(): string
-		{
-			return this.lockedCards.map((card) => `${this.uid}-type-${card.type}-locked`).join(' ');
-		},
 		leadingAlias(): string
 		{
 			return SOURCE_ALIAS.LEADING;
@@ -214,10 +133,13 @@ export const AddParameterDialog = {
 		{
 			return SOURCE_ALIAS.SECOND;
 		},
-		/** Aliases the picked kind asks for: a merge combines two sources, any other kind reads one. */
+		/**
+		 * Aliases the current operation asks for: a join combines two sources; a projection and an
+		 * aggregate each read one.
+		 */
 		aliases(): Array<string>
 		{
-			return this.isMergeBuilder ? [...SOURCE_ALIASES] : [SOURCE_ALIAS.LEADING];
+			return this.isProject || this.isAggregate ? [SOURCE_ALIAS.LEADING] : [...SOURCE_ALIASES];
 		},
 		/** The picked sources, in alias order — the field lists follow it. */
 		pickedSources(): Array<Object>
@@ -236,17 +158,7 @@ export const AddParameterDialog = {
 		{
 			return this.pickedSources.length > 0;
 		},
-		bothChosen(): boolean
-		{
-			return this.sourceByAlias(SOURCE_ALIAS.LEADING) !== null
-				&& this.sourceByAlias(SOURCE_ALIAS.SECOND) !== null;
-		},
-		/** A merge needs both sources before there is anything to check; any other kind needs one. */
-		showFields(): boolean
-		{
-			return this.isMergeBuilder ? this.bothChosen : this.hasSources;
-		},
-		/** One list per picked source: the merge shows two side by side, any other kind shows one. */
+		/** One group of options per picked source: the single source pick is the one above. */
 		fieldGroups(): Array<Object>
 		{
 			return this.pickedSources.map((source) => ({
@@ -255,90 +167,19 @@ export const AddParameterDialog = {
 				fields: this.fieldsByAlias[source.alias] ?? [],
 			}));
 		},
-		normalizedSearch(): string
+		selectedField(): ?Object
 		{
-			return this.appliedSearch.trim().toLowerCase();
+			const { alias, field } = splitSource(this.fieldRef);
+
+			return (this.fieldsByAlias[alias] ?? []).find((item) => item.code === field) ?? null;
 		},
-		/** Rows of every list as the user sees them: the key on top, the rest filtered by the search. */
-		visibleRowsByAlias(): Map<string, Array<Object>>
+		fieldPlaceholder(): string
 		{
-			return new Map(this.fieldGroups.map((group) => [
-				group.alias,
-				group.fields
-					.filter((field) => matchesSearch(field, this.normalizedSearch))
-					.map((field) => ({
-						field,
-						ref: this.fieldRefOf(group.alias, field.code),
-						isKey: this.isKeyField(group.alias, field.code),
-					})),
-			]));
-		},
-		/** Refs the group toggle owns: every row the search leaves but the join key, rendered or not. */
-		checkableRefsByAlias(): Map<string, Array<string>>
-		{
-			return new Map(
-				[...this.visibleRowsByAlias].map(([alias, rows]) => [
-					alias,
-					rows.filter((row) => !row.isKey).map((row) => row.ref),
-				]),
+			return Loc.getMessage(
+				this.hasSources
+					? 'BIZPROC_JS_DATAVIEW_ADD_FIELD_PLACEHOLDER'
+					: 'BIZPROC_JS_DATAVIEW_ADD_FIELD_PLACEHOLDER_EMPTY',
 			);
-		},
-		/** Every field the lists offer as a column, search aside: the model the difference is taken on. */
-		listedRows(): Array<Object>
-		{
-			const rows = [];
-			this.fieldGroups.forEach((group) => {
-				group.fields.forEach((field) => {
-					if (this.isKeyField(group.alias, field.code))
-					{
-						return;
-					}
-
-					rows.push({
-						alias: group.alias,
-						field,
-						ref: this.fieldRefOf(group.alias, field.code),
-					});
-				});
-			});
-
-			return rows;
-		},
-		/** Code of every projected column, by the field it reads. */
-		projectedCodes(): Map<string, string>
-		{
-			return new Map(
-				this.definitionStore.columns
-					.filter((column) => Type.isStringFilled(column.source))
-					.map((column) => [column.source, column.code]),
-			);
-		},
-		/** What saving would change: the fields checked since the dialog opened, and the ones unchecked. */
-		diff(): Object
-		{
-			const columns = [];
-			const removedCodes = [];
-
-			this.listedRows.forEach((row) => {
-				const code = this.projectedCodes.get(row.ref);
-				if (this.isChecked(row.ref))
-				{
-					if (code === undefined)
-					{
-						columns.push({ alias: row.alias, field: row.field, title: row.field.name });
-					}
-				}
-				else if (code !== undefined)
-				{
-					removedCodes.push(code);
-				}
-			});
-
-			return { columns, removedCodes };
-		},
-		changesCount(): number
-		{
-			return this.diff.columns.length + this.diff.removedCodes.length;
 		},
 		leftFields(): Array<Object>
 		{
@@ -351,7 +192,7 @@ export const AddParameterDialog = {
 		/**
 		 * Only fields the backend accepts as a join key are offered in the key selects: a non-joinable,
 		 * multiple or non-indexed field would be rejected by KeyNotJoinableException/KeyNotIndexedException.
-		 * The checkbox lists stay full — the restriction is on keys, not on projected columns.
+		 * The column checkbox lists stay full — the restriction is on keys, not on projected columns.
 		 */
 		leftKeyFields(): Array<Object>
 		{
@@ -386,73 +227,40 @@ export const AddParameterDialog = {
 				this.definitionStore.setJoin({ ...this.definitionStore.join, rightField });
 			},
 		},
-		hasJoinKeys(): boolean
+		bothChosen(): boolean
 		{
-			return Type.isStringFilled(this.leftKey) && Type.isStringFilled(this.rightKey);
+			return this.sourceByAlias(SOURCE_ALIAS.LEADING) !== null
+				&& this.sourceByAlias(SOURCE_ALIAS.SECOND) !== null;
 		},
-		selectedConstant(): ?Object
+		selectedCount(): number
 		{
-			return this.metaStore.stampConstants.find((constant) => sourceKey(constant) === this.constantRef) ?? null;
+			return Object.values(this.checked).filter(Boolean).length;
 		},
-		usedStampKeys(): Set<string>
+		canSubmitSimple(): boolean
 		{
-			return new Set(
-				this.definitionStore.columns
-					.filter((column) => column.kind === 'constant')
-					.map((column) => sourceKey(column.constant)),
-			);
+			return this.selectedField !== null && Type.isStringFilled(this.title.trim());
 		},
-		constantPlaceholder(): string
+		canSubmitMerge(): boolean
 		{
-			if (this.metaStore.isLoadingStampConstants)
-			{
-				return Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_CONSTANT_LOADING');
-			}
-
-			return Loc.getMessage(
-				this.metaStore.hasStampConstants
-					? 'BIZPROC_JS_DATAVIEW_ADD_CONSTANT_PLACEHOLDER'
-					: 'BIZPROC_JS_DATAVIEW_ADD_CONSTANT_EMPTY',
-			);
-		},
-		stubTitle(): string
-		{
-			return Loc.getMessage(
-				this.isMergeBuilder
-					? 'BIZPROC_JS_DATAVIEW_FIELDS_STUB_TITLE_MERGE'
-					: 'BIZPROC_JS_DATAVIEW_FIELDS_STUB_TITLE_SIMPLE',
-			);
+			return this.bothChosen
+				&& Type.isStringFilled(this.leftKey)
+				&& Type.isStringFilled(this.rightKey)
+				&& this.selectedCount > 0;
 		},
 		canSubmit(): boolean
 		{
-			if (this.isConstant)
-			{
-				return this.selectedConstant !== null && !this.usedStampKeys.has(this.constantRef);
-			}
-
-			return this.isMergeBuilder ? this.bothChosen && this.hasJoinKeys : this.hasSources;
+			return this.isMergeBuilder ? this.canSubmitMerge : this.canSubmitSimple;
 		},
-		/** Says what saving would do, or what is still missing before it can do anything. */
-		footerNote(): string
+		submitLabel(): string
 		{
-			if (this.isConstant)
+			if (this.isMergeBuilder && this.selectedCount > 0)
 			{
-				return '';
+				return Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_SUBMIT_COUNT', {
+					'#COUNT#': String(this.selectedCount),
+				});
 			}
 
-			if (this.isMergeBuilder && !this.bothChosen)
-			{
-				return Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_PICK_BOTH');
-			}
-
-			if (this.changesCount === 0)
-			{
-				return Loc.getMessage('BIZPROC_JS_DATAVIEW_CHANGES_NONE');
-			}
-
-			return Loc.getMessagePlural('BIZPROC_JS_DATAVIEW_CHANGES_COUNT', this.changesCount, {
-				'#COUNT#': String(this.changesCount),
-			});
+			return Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_SUBMIT');
 		},
 		sourcesError(): string
 		{
@@ -462,42 +270,65 @@ export const AddParameterDialog = {
 		{
 			return this.definitionStore.validationErrors.joinKeys?.message ?? '';
 		},
+		/** Ids of the locked-type notes currently rendered — links the kind select to its explanation. */
+		typeDescribedBy(): string
+		{
+			const ids = [];
+			if (!this.canMerge)
+			{
+				ids.push(`${this.uid}-type-merge-locked`);
+			}
+			if (!this.canAggregate)
+			{
+				ids.push(`${this.uid}-type-aggregate-locked`);
+			}
+
+			return ids.join(' ');
+		},
 	},
 	watch: {
 		operation(operation: string): void
 		{
 			if (operation !== OPERATION.JOIN && this.mode === PARAMETER_TYPE.MERGE)
 			{
-				this.mode = OPERATION_TYPE[operation] ?? PARAMETER_TYPE.SIMPLE;
+				this.mode = operation === OPERATION.AGGREGATE
+					? PARAMETER_TYPE.AGGREGATE
+					: PARAMETER_TYPE.SIMPLE;
 			}
 		},
 		sourcesKey(): void
 		{
-			this.search = '';
-			this.appliedSearch = '';
-			this.fieldsLimits = {};
-			this.syncChecked();
+			this.fieldRef = '';
+			this.title = '';
+			this.titleTouched = false;
+			this.checked = {};
 			this.reloadFields();
 		},
-		search(value: string): void
+		fieldRef(): void
 		{
-			this.applySearch(value);
+			if (!this.titleTouched)
+			{
+				this.title = this.selectedField?.name ?? '';
+			}
+		},
+		leftKey(code: string): void
+		{
+			this.dropCheckedColumn(SOURCE_ALIAS.LEADING, code);
+		},
+		rightKey(code: string): void
+		{
+			this.dropCheckedColumn(SOURCE_ALIAS.SECOND, code);
 		},
 	},
 	created(): void
 	{
 		this.fieldsFetchId = 0;
-		this.applySearch = Runtime.debounce((value: string) => {
-			this.appliedSearch = value;
-			this.fieldsLimits = {};
-		}, SEARCH_DEBOUNCE_MS, this);
 
-		this.syncChecked();
 		this.reloadFields();
 	},
 	mounted(): void
 	{
-		Event.bind(document, 'keydown', this.onKeydown);
+		document.addEventListener('keydown', this.onKeydown);
 
 		this.zIndexComponent = ZIndexManager.register(this.$refs.overlay);
 
@@ -509,7 +340,7 @@ export const AddParameterDialog = {
 	},
 	beforeUnmount(): void
 	{
-		Event.unbind(document, 'keydown', this.onKeydown);
+		document.removeEventListener('keydown', this.onKeydown);
 
 		if (this.zIndexComponent)
 		{
@@ -529,7 +360,7 @@ export const AddParameterDialog = {
 		{
 			if (event.key === 'Escape')
 			{
-				this.cancel();
+				this.$emit('close');
 			}
 		},
 		sourceByAlias(alias: string): ?Object
@@ -541,18 +372,12 @@ export const AddParameterDialog = {
 			return sourceDescriptorTitle(resolveSourceDescriptor(this.metaStore, this.sourceByAlias(alias)));
 		},
 		/**
-		 * Picking a kind says what the dialog is about to do — it is saving that commits the table to the
-		 * operation behind it, so a kind picked by mistake costs nothing but a Cancel. A locked card is
-		 * refused outright: it is offered as aria-disabled rather than disabled so its explanation stays
-		 * reachable, which leaves the guard as the rule of the dialog.
+		 * Picking a kind is what commits the table to an operation. A locked kind is refused outright:
+		 * `<option disabled>` already keeps it out of reach, and the guard is what makes that a rule of
+		 * the dialog rather than a property of the markup.
 		 */
 		setType(type: string): void
 		{
-			if (type === PARAMETER_TYPE.SIMPLE && !this.canSimple)
-			{
-				return;
-			}
-
 			if (type === PARAMETER_TYPE.MERGE && !this.canMerge)
 			{
 				return;
@@ -565,19 +390,7 @@ export const AddParameterDialog = {
 
 			this.mode = type;
 
-			if (
-				type === PARAMETER_TYPE.CONSTANT
-				&& !this.metaStore.isLoadingStampConstants
-				&& !this.metaStore.hasLoadedStampConstants
-			)
-			{
-				this.metaStore.loadStampConstants(this.definitionStore.templateId);
-			}
-		},
-		/** The operation the picked kind stands for; a plain field and a constant name none of their own. */
-		commitOperation(): void
-		{
-			const operation = TYPE_OPERATION[this.mode];
+			const operation = TYPE_OPERATION[type];
 			if (Type.isStringFilled(operation))
 			{
 				this.setOperation(operation);
@@ -598,47 +411,18 @@ export const AddParameterDialog = {
 
 			if (operation === OPERATION.AGGREGATE)
 			{
-				this.dropSecondSource();
+				this.definitionStore.setSources(
+					this.definitionStore.sources.filter((source) => source.alias === SOURCE_ALIAS.LEADING),
+				);
+				this.definitionStore.setColumns(
+					this.definitionStore.columns.filter(
+						(column) => splitSource(column.source).alias === SOURCE_ALIAS.LEADING,
+					),
+				);
+				this.definitionStore.setJoin({ leftField: '', rightField: '' });
 			}
 
 			this.definitionStore.setOperation(operation);
-		},
-		/**
-		 * Everything the second source backs: the columns that read it and the keys picked against its
-		 * fields. A stamp carries a constant rather than a source value, so it stays.
-		 */
-		dropSecondSource(): void
-		{
-			this.definitionStore.setSources(
-				this.definitionStore.sources.filter((source) => source.alias === SOURCE_ALIAS.LEADING),
-			);
-			this.definitionStore.setColumns(
-				this.definitionStore.columns.filter(
-					(column) => (
-						column.kind === 'constant'
-						|| splitSource(column.source).alias === SOURCE_ALIAS.LEADING
-					),
-				),
-			);
-			this.definitionStore.setJoin({ leftField: '', rightField: '' });
-		},
-		/**
-		 * Leaving the dialog takes back what only the dialog asked for. The second source is picked while
-		 * the merge is being built, and a definition that never committed to a join has nowhere to keep it.
-		 * It is left alone once the merge is saved, because by then the join owns it.
-		 */
-		releaseUncommittedSource(): void
-		{
-			if (this.operation !== OPERATION.JOIN && this.sourceByAlias(SOURCE_ALIAS.SECOND) !== null)
-			{
-				this.dropSecondSource();
-			}
-		},
-		cancel(): void
-		{
-			this.releaseUncommittedSource();
-
-			this.$emit('close');
 		},
 		/** Fields of every picked source, in the shape the lists render. */
 		async reloadFields(): Promise<void>
@@ -654,12 +438,7 @@ export const AddParameterDialog = {
 			}
 
 			this.isLoadingFields = true;
-			// A source of the edited template describes itself only under that template (API-07); the
-			// context is read from the definition rather than kept here, so it can never go stale.
-			const { templateId } = this.definitionStore;
-			const schemas = await Promise.all(
-				sources.map((source) => this.metaStore.loadSchema(source, templateId)),
-			);
+			const schemas = await Promise.all(sources.map((source) => this.metaStore.loadSchema(source)));
 			if (this.fieldsFetchId !== fetchId)
 			{
 				return;
@@ -670,102 +449,53 @@ export const AddParameterDialog = {
 			);
 			this.isLoadingFields = false;
 		},
-		/** The dialog opens on the projection as it is: what the table already shows is checked. */
-		syncChecked(): void
-		{
-			this.checked = Object.fromEntries(
-				this.definitionStore.columns
-					.filter((column) => Type.isStringFilled(column.source))
-					.map((column) => [column.source, true]),
-			);
-		},
 		fieldRefOf(alias: string, code: string): string
 		{
 			return `${alias}.${code}`;
 		},
-		fieldInputId(ref: string): string
+		isChecked(alias: string, code: string): boolean
 		{
-			return `${this.uid}-field-${ref}`;
+			return Boolean(this.checked[this.fieldRefOf(alias, code)]);
 		},
-		stampKey(constant: Object): string
+		toggleField(alias: string, code: string): void
 		{
-			return sourceKey(constant);
+			const key = this.fieldRefOf(alias, code);
+			this.checked = { ...this.checked, [key]: !this.checked[key] };
 		},
-		joinKeyOf(alias: string): string
+		dropCheckedColumn(alias: string, code: string): void
 		{
-			return alias === SOURCE_ALIAS.SECOND ? this.rightKey : this.leftKey;
-		},
-		/** The join key is what the sources are matched on, not a column: it is shown, never checked. */
-		isKeyField(alias: string, code: string): boolean
-		{
-			return this.isMergeBuilder && code === this.joinKeyOf(alias);
-		},
-		isChecked(ref: string): boolean
-		{
-			return Boolean(this.checked[ref]);
-		},
-		toggleField(ref: string): void
-		{
-			this.checked = { ...this.checked, [ref]: !this.checked[ref] };
-		},
-		visibleRows(group: Object): Array<Object>
-		{
-			return this.visibleRowsByAlias.get(group.alias) ?? [];
-		},
-		rowsLimit(alias: string): number
-		{
-			return this.fieldsLimits[alias] ?? FIELD_ROWS_PAGE;
-		},
-		/** The rows on screen: a page of them at a time, so a schema of hundreds costs a page of rows. */
-		renderedRows(group: Object): Array<Object>
-		{
-			return this.visibleRows(group).slice(0, this.rowsLimit(group.alias));
-		},
-		hiddenRowsCount(group: Object): number
-		{
-			return Math.max(this.visibleRows(group).length - this.rowsLimit(group.alias), 0);
-		},
-		moreRowsLabel(group: Object): string
-		{
-			const count = this.hiddenRowsCount(group);
+			if (!Type.isStringFilled(code))
+			{
+				return;
+			}
 
-			return Loc.getMessagePlural('BIZPROC_JS_DATAVIEW_FIELDS_MORE', count, {
-				'#COUNT#': String(count),
-			});
-		},
-		showMoreRows(group: Object): void
-		{
-			this.fieldsLimits = {
-				...this.fieldsLimits,
-				[group.alias]: this.rowsLimit(group.alias) + FIELD_ROWS_PAGE,
-			};
-		},
-		checkableRefs(group: Object): Array<string>
-		{
-			return this.checkableRefsByAlias.get(group.alias) ?? [];
-		},
-		isGroupChecked(group: Object): boolean
-		{
-			const refs = this.checkableRefs(group);
+			const key = this.fieldRefOf(alias, code);
+			if (this.checked[key] === undefined)
+			{
+				return;
+			}
 
-			return refs.length > 0 && refs.every((ref) => this.isChecked(ref));
-		},
-		groupToggleLabel(group: Object): string
-		{
-			return Loc.getMessage(
-				this.isGroupChecked(group)
-					? 'BIZPROC_JS_DATAVIEW_FIELDS_CLEAR_ALL'
-					: 'BIZPROC_JS_DATAVIEW_FIELDS_SELECT_ALL',
-			);
-		},
-		toggleGroup(group: Object): void
-		{
-			const value = !this.isGroupChecked(group);
 			const next = { ...this.checked };
-			this.checkableRefs(group).forEach((ref) => {
-				next[ref] = value;
-			});
+			delete next[key];
 			this.checked = next;
+		},
+		onTitleInput(): void
+		{
+			this.titleTouched = true;
+		},
+		collectColumns(): Array<Object>
+		{
+			const columns = [];
+			this.aliases.forEach((alias) => {
+				(this.fieldsByAlias[alias] ?? []).forEach((field) => {
+					if (this.isChecked(alias, field.code))
+					{
+						columns.push({ alias, field, title: field.name });
+					}
+				});
+			});
+
+			return columns;
 		},
 		onSubmit(): void
 		{
@@ -774,31 +504,26 @@ export const AddParameterDialog = {
 				return;
 			}
 
-			this.commitOperation();
-			this.releaseUncommittedSource();
-
-			if (this.isConstant)
+			if (this.isMergeBuilder)
 			{
-				const constant = this.selectedConstant;
-				if (constant === null)
-				{
-					return;
-				}
-
-				this.$emit('add', {
-					columns: [{ kind: 'constant', constant, title: constant.title }],
-					removedCodes: [],
-				});
+				this.$emit('add', { columns: this.collectColumns() });
 
 				return;
 			}
 
-			this.$emit('add', this.diff);
+			this.$emit('add', {
+				columns: [{
+					alias: splitSource(this.fieldRef).alias,
+					field: this.selectedField,
+					title: this.title.trim(),
+					description: this.description.trim(),
+				}],
+			});
 		},
 	},
 	template: `
 		<Teleport to="body">
-			<div ref="overlay" class="bizproc-dataview-modal" @click.self="cancel">
+			<div ref="overlay" class="bizproc-dataview-modal" @click.self="$emit('close')">
 				<div
 					ref="window"
 					class="bizproc-dataview-modal__window"
@@ -817,236 +542,238 @@ export const AddParameterDialog = {
 							class="bizproc-dataview-modal__close"
 							:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_CANCEL')"
 							data-test-id="bizproc-dataview__add-dialog-close"
-							@click="cancel"
+							@click="$emit('close')"
 						><span aria-hidden="true">&times;</span></button>
 					</div>
 					<div class="bizproc-dataview-modal__body">
-						<p
-							v-if="isAggregateBuilder"
-							class="bizproc-dataview__intro --tight"
-							data-test-id="bizproc-dataview__add-aggregate-hint"
-						>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_AGGREGATE_HINT') }}</p>
-						<div class="bizproc-dataview-modal__block">
-							<span class="bizproc-dataview__caption" :id="uid + '-type-caption'">
-								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_CAPTION') }}
-							</span>
-							<div
-								class="bizproc-dataview-types"
-								role="group"
-								:aria-labelledby="uid + '-type-caption'"
-								:aria-describedby="typeDescribedBy || null"
-								data-test-id="bizproc-dataview__add-type"
-							>
-								<button
-									v-for="card in typeCards"
-									:key="card.type"
-									type="button"
-									class="bizproc-dataview-type"
-									:class="{ '--selected': mode === card.type, '--locked': card.locked }"
-									:aria-pressed="mode === card.type ? 'true' : 'false'"
-									:aria-disabled="card.locked ? 'true' : 'false'"
-									:data-test-id="'bizproc-dataview__add-type-' + card.type"
-									@click="setType(card.type)"
-								>
-									<span class="bizproc-dataview-type__title">{{ card.title }}</span>
-									<span class="bizproc-dataview-type__text">{{ card.text }}</span>
-								</button>
-								<p
-									v-for="card in lockedCards"
-									:key="card.type"
-									:id="uid + '-type-' + card.type + '-locked'"
-									class="bizproc-dataview-type__locked-note"
-									:data-test-id="'bizproc-dataview__add-type-' + card.type + '-locked'"
-								>{{ card.note }}</p>
-							</div>
-						</div>
-
-						<div v-if="!isConstant" class="bizproc-dataview-modal__block">
-							<SourceSelector
-								:sources-error="sourcesError"
-								:join-error="joinError"
-								:merging="isMergeBuilder"
-							/>
-						</div>
-
-						<div v-if="isConstant" class="bizproc-dataview-modal__block">
-							<label class="bizproc-dataview__caption" :for="uid + '-constant'">
-								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_CONSTANT_LABEL') }}
+						<div class="bizproc-dataview__field">
+							<label class="bizproc-dataview__field-label" :for="uid + '-type'">
+								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_LABEL') }}
 							</label>
 							<select
-								:id="uid + '-constant'"
+								:id="uid + '-type'"
 								class="bizproc-dataview__select"
-								v-model="constantRef"
-								:disabled="metaStore.isLoadingStampConstants || !metaStore.hasStampConstants"
-								data-test-id="bizproc-dataview__add-constant"
+								:value="mode"
+								:aria-describedby="typeDescribedBy || null"
+								data-test-id="bizproc-dataview__add-type"
+								@change="setType($event.target.value)"
 							>
-								<option value="" disabled>{{ constantPlaceholder }}</option>
-								<option
-									v-for="constant in metaStore.stampConstants"
-									:key="stampKey(constant)"
-									:value="stampKey(constant)"
-									:disabled="usedStampKeys.has(stampKey(constant))"
-								>
-									{{ constant.title }} · {{ constant.type }}
+								<option value="simple">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_SIMPLE') }}
+								</option>
+								<option value="merge" :disabled="!canMerge">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_MERGE') }}
+								</option>
+								<option value="aggregate" :disabled="!canAggregate">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_AGGREGATE') }}
 								</option>
 							</select>
+							<p
+								v-if="!canMerge"
+								:id="uid + '-type-merge-locked'"
+								class="bizproc-dataview__intro --tight"
+								data-test-id="bizproc-dataview__add-type-merge-locked"
+							>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_MERGE_LOCKED') }}</p>
+							<p
+								v-if="!canAggregate"
+								:id="uid + '-type-aggregate-locked'"
+								class="bizproc-dataview__intro --tight"
+								data-test-id="bizproc-dataview__add-type-aggregate-locked"
+							>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_AGGREGATE_LOCKED') }}</p>
 						</div>
 
-						<template v-else>
-							<div class="bizproc-dataview-modal__block">
-								<div class="bizproc-dataview__caption-row">
-									<span class="bizproc-dataview__caption">
-										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_FIELDS_CAPTION') }}
-									</span>
-									<input
-										v-if="showFields"
-										type="search"
-										class="bizproc-dataview__input bizproc-dataview-search"
-										v-model="search"
-										:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_FIELDS_SEARCH')"
-										:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_FIELDS_SEARCH')"
-										data-test-id="bizproc-dataview__fields-search"
-									>
-								</div>
-								<div v-if="showFields" class="bizproc-dataview-builder">
-									<div
+						<SourceSelector :sources-error="sourcesError" :join-error="joinError" />
+
+						<template v-if="!isMergeBuilder">
+							<div class="bizproc-dataview__field">
+								<label class="bizproc-dataview__field-label" :for="uid + '-field'">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_FIELD_LABEL') }}
+								</label>
+								<select
+									:id="uid + '-field'"
+									class="bizproc-dataview__select"
+									v-model="fieldRef"
+									:disabled="!hasSources || isLoadingFields"
+									data-test-id="bizproc-dataview__add-field"
+								>
+									<option value="" disabled>{{ fieldPlaceholder }}</option>
+									<optgroup
 										v-for="group in fieldGroups"
 										:key="group.alias"
-										class="bizproc-dataview-builder__col"
+										:label="group.title"
 									>
-										<div class="bizproc-dataview-fields">
-											<div class="bizproc-dataview-fields__head">
-												<span
-													class="bizproc-dataview-fields__title"
-													:id="uid + '-fields-' + group.alias"
-													:data-test-id="'bizproc-dataview__fields-title-' + group.alias"
-												>{{ group.title }}</span>
-												<button
-													type="button"
-													class="bizproc-dataview-fields__all"
-													:data-test-id="'bizproc-dataview__fields-all-' + group.alias"
-													@click="toggleGroup(group)"
-												>{{ groupToggleLabel(group) }}</button>
-											</div>
-											<div
-												class="bizproc-dataview-fields__list"
-												role="group"
-												:aria-labelledby="uid + '-fields-' + group.alias"
-												:data-test-id="'bizproc-dataview__fields-' + group.alias"
-											>
-												<div
-													v-for="row in renderedRows(group)"
-													:key="row.field.code"
-													class="bizproc-dataview-fields__row"
-													:class="{ '--checked': isChecked(row.ref), '--key': row.isKey }"
+										<option
+											v-for="field in group.fields"
+											:key="field.code"
+											:value="fieldRefOf(group.alias, field.code)"
+										>{{ field.name }} · {{ field.type }}</option>
+									</optgroup>
+								</select>
+							</div>
+							<div class="bizproc-dataview__field">
+								<label class="bizproc-dataview__field-label" :for="uid + '-name'">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_NAME_LABEL') }}
+								</label>
+								<input
+									:id="uid + '-name'"
+									type="text"
+									class="bizproc-dataview__input"
+									v-model="title"
+									:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_NAME_PLACEHOLDER')"
+									data-test-id="bizproc-dataview__add-name"
+									@input="onTitleInput"
+								>
+							</div>
+							<div class="bizproc-dataview__field">
+								<label class="bizproc-dataview__field-label" :for="uid + '-description'">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_DESCRIPTION_LABEL') }}
+									<span class="bizproc-dataview__field-label-opt">
+										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_DESCRIPTION_OPTIONAL') }}
+									</span>
+								</label>
+								<textarea
+									:id="uid + '-description'"
+									class="bizproc-dataview__textarea"
+									v-model="description"
+									:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_DESCRIPTION_PLACEHOLDER')"
+									data-test-id="bizproc-dataview__add-description"
+								></textarea>
+							</div>
+						</template>
+
+						<template v-else>
+							<p class="bizproc-dataview__intro --tight">
+								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_HINT') }}
+							</p>
+							<div class="bizproc-dataview-builder">
+								<div
+									class="bizproc-dataview-builder__col"
+									role="group"
+									:aria-labelledby="uid + '-merge-left-title'"
+								>
+									<div class="bizproc-dataview-builder__colhead">
+										<span
+											:id="uid + '-merge-left-title'"
+											class="bizproc-dataview-builder__colname"
+											data-test-id="bizproc-dataview__merge-left-title"
+										>{{ sourceTitle(leadingAlias) }}</span>
+									</div>
+									<div class="bizproc-dataview-builder__list" data-test-id="bizproc-dataview__merge-left-list">
+										<div
+											v-for="field in leftFields"
+											:key="field.code"
+											class="bizproc-dataview-builder__row"
+											:class="{
+												'--key': field.code === leftKey,
+												'--checked': isChecked(leadingAlias, field.code),
+											}"
+										>
+											<template v-if="field.code === leftKey">
+												<span class="bizproc-dataview-builder__key-tag">
+													{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_TAG') }}
+												</span>
+												<span class="bizproc-dataview-builder__row-name">{{ field.name }}</span>
+											</template>
+											<label v-else class="bizproc-dataview-builder__row-control">
+												<input
+													type="checkbox"
+													:checked="isChecked(leadingAlias, field.code)"
+													@change="toggleField(leadingAlias, field.code)"
 												>
-													<template v-if="row.isKey">
-														<span class="bizproc-dataview-fields__key-tag">
-															{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_TAG') }}
-														</span>
-														<span class="bizproc-dataview-fields__row-name">{{ row.field.name }}</span>
-													</template>
-													<template v-else>
-														<Checkbox
-															:id="fieldInputId(row.ref)"
-															:model-value="isChecked(row.ref)"
-															:size="checkboxSize"
-															:data-test-id="'bizproc-dataview__field-' + row.ref"
-															@update:model-value="toggleField(row.ref)"
-														/>
-														<label
-															class="bizproc-dataview-fields__row-name"
-															:for="fieldInputId(row.ref)"
-														>{{ row.field.name }}</label>
-														<span class="bizproc-dataview-fields__row-type">{{ row.field.type }}</span>
-													</template>
-												</div>
-												<button
-													v-if="hiddenRowsCount(group) > 0"
-													type="button"
-													class="bizproc-dataview-fields__more"
-													:data-test-id="'bizproc-dataview__fields-more-' + group.alias"
-													@click="showMoreRows(group)"
-												>{{ moreRowsLabel(group) }}</button>
-												<div
-													v-if="visibleRows(group).length === 0"
-													class="bizproc-dataview-fields__empty"
-												>
-													{{ $Bitrix.Loc.getMessage(
-														isLoadingFields
-															? 'BIZPROC_JS_DATAVIEW_FIELDS_LOADING'
-															: 'BIZPROC_JS_DATAVIEW_FIELDS_EMPTY'
-													) }}
-												</div>
-											</div>
+												<span class="bizproc-dataview-builder__row-name">{{ field.name }}</span>
+												<span class="bizproc-dataview-builder__row-type">{{ field.type }}</span>
+											</label>
 										</div>
 									</div>
 								</div>
-								<div v-else class="bizproc-dataview-fields-stub" data-test-id="bizproc-dataview__fields-stub">
-									<span class="bizproc-dataview-fields-stub__title">{{ stubTitle }}</span>
-									<p class="bizproc-dataview-fields-stub__text">
-										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_FIELDS_STUB_TEXT') }}
-									</p>
+								<div class="bizproc-dataview-builder__mid"></div>
+								<div
+									class="bizproc-dataview-builder__col"
+									role="group"
+									:aria-labelledby="uid + '-merge-right-title'"
+								>
+									<div class="bizproc-dataview-builder__colhead">
+										<span
+											:id="uid + '-merge-right-title'"
+											class="bizproc-dataview-builder__colname"
+											data-test-id="bizproc-dataview__merge-right-title"
+										>{{ sourceTitle(secondAlias) }}</span>
+									</div>
+									<div class="bizproc-dataview-builder__list" data-test-id="bizproc-dataview__merge-right-list">
+										<div
+											v-for="field in rightFields"
+											:key="field.code"
+											class="bizproc-dataview-builder__row"
+											:class="{
+												'--key': field.code === rightKey,
+												'--checked': isChecked(secondAlias, field.code),
+											}"
+										>
+											<template v-if="field.code === rightKey">
+												<span class="bizproc-dataview-builder__key-tag">
+													{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_TAG') }}
+												</span>
+												<span class="bizproc-dataview-builder__row-name">{{ field.name }}</span>
+											</template>
+											<label v-else class="bizproc-dataview-builder__row-control">
+												<input
+													type="checkbox"
+													:checked="isChecked(secondAlias, field.code)"
+													@change="toggleField(secondAlias, field.code)"
+												>
+												<span class="bizproc-dataview-builder__row-name">{{ field.name }}</span>
+												<span class="bizproc-dataview-builder__row-type">{{ field.type }}</span>
+											</label>
+										</div>
+									</div>
 								</div>
 							</div>
-
-							<div v-if="isMergeBuilder" class="bizproc-dataview-modal__block">
-								<div class="bizproc-dataview-keycard">
-									<div class="bizproc-dataview-keycard__head">
-										<span class="bizproc-dataview-keycard__title">
-											{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_KEYCARD_TITLE') }}
-										</span>
-										<span v-if="!bothChosen" class="bizproc-dataview-keycard__badge">
-											{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_KEYCARD_BADGE') }}
-										</span>
-									</div>
-									<div class="bizproc-dataview-keycard__row">
-										<select
-											class="bizproc-dataview__select"
-											v-model="leftKey"
-											:disabled="!bothChosen"
-											:aria-label="sourceTitle(leadingAlias) || $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_LABEL_LEADING')"
-											data-test-id="bizproc-dataview__merge-key-left"
-										>
-											<option value="" disabled>
-												{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_PLACEHOLDER') }}
-											</option>
-											<option v-for="field in leftKeyFields" :key="field.code" :value="field.code">
-												{{ field.name }}
-											</option>
-										</select>
-										<span class="bizproc-dataview-keycard__eq" aria-hidden="true">=</span>
-										<select
-											class="bizproc-dataview__select"
-											v-model="rightKey"
-											:disabled="!bothChosen"
-											:aria-label="sourceTitle(secondAlias) || $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_LABEL_SECOND')"
-											data-test-id="bizproc-dataview__merge-key-right"
-										>
-											<option value="" disabled>
-												{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_PLACEHOLDER') }}
-											</option>
-											<option v-for="field in rightKeyFields" :key="field.code" :value="field.code">
-												{{ field.name }}
-											</option>
-										</select>
-									</div>
-									<p class="bizproc-dataview-keycard__hint">
-										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_KEYCARD_HINT') }}
-									</p>
-								</div>
+							<div v-if="bothChosen" class="bizproc-dataview-builder__keysel">
+								<span class="bizproc-dataview-builder__keysel-label">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_LABEL') }}
+								</span>
+								<select
+									class="bizproc-dataview__select"
+									v-model="leftKey"
+									:aria-label="sourceTitle(leadingAlias) || $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_LABEL')"
+									data-test-id="bizproc-dataview__merge-key-left"
+								>
+									<option value="" disabled>
+										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_PLACEHOLDER') }}
+									</option>
+									<option v-for="field in leftKeyFields" :key="field.code" :value="field.code">
+										{{ field.name }}
+									</option>
+								</select>
+								<span class="bizproc-dataview-builder__keysel-eq" aria-hidden="true">=</span>
+								<select
+									class="bizproc-dataview__select"
+									v-model="rightKey"
+									:aria-label="sourceTitle(secondAlias) || $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_LABEL')"
+									data-test-id="bizproc-dataview__merge-key-right"
+								>
+									<option value="" disabled>
+										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_PLACEHOLDER') }}
+									</option>
+									<option v-for="field in rightKeyFields" :key="field.code" :value="field.code">
+										{{ field.name }}
+									</option>
+								</select>
+							</div>
+							<div class="bizproc-dataview-builder__selected">
+								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_SELECTED_COUNT') }}
+								<span class="bizproc-dataview-builder__selected-count" data-test-id="bizproc-dataview__merge-selected-count">
+									{{ selectedCount }}
+								</span>
 							</div>
 						</template>
 					</div>
 					<div class="bizproc-dataview-modal__footer">
-						<span class="bizproc-dataview-modal__footer-note" data-test-id="bizproc-dataview__changes-note">
-							{{ footerNote }}
-						</span>
 						<button
 							type="button"
 							class="bizproc-dataview-btn --ghost"
 							data-test-id="bizproc-dataview__add-cancel"
-							@click="cancel"
+							@click="$emit('close')"
 						>
 							{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_CANCEL') }}
 						</button>
@@ -1056,7 +783,7 @@ export const AddParameterDialog = {
 							:disabled="!canSubmit"
 							data-test-id="bizproc-dataview__add-submit"
 							@click="onSubmit"
-						>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SAVE_BUTTON') }}</button>
+						>{{ submitLabel }}</button>
 					</div>
 				</div>
 			</div>

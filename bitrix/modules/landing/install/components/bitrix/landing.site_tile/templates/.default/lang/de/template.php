@@ -2,6 +2,7 @@
 $MESS["LANDING_SITE_TILE_AI_BUILDER_BUTTON"] = "Website-Builder";
 $MESS["LANDING_SITE_TILE_AI_FIRST_VISIT_POPUP_TEXT"] = "Erstellen Sie eine Website mit KI: fangen Sie einen Chat mit KI an und sagen Sie, was für eine Website Sie haben möchten.";
 $MESS["LANDING_SITE_TILE_AI_FIRST_VISIT_POPUP_TITLE"] = "Erstellen Sie noch heute Ihre neue Website";
+$MESS["LANDING_SITE_TILE_AI_INPUT_EMPTY_ANNOUNCE"] = "Beschreiben Sie Ihre Website";
 $MESS["LANDING_SITE_TILE_AI_INPUT_LABEL"] = "Website-Beschreibung für #COPILOT_NAME#";
 $MESS["LANDING_SITE_TILE_AI_INPUT_NOTICE"] = "Beschreiben Sie im Chat Ihre gewünschte Website";
 $MESS["LANDING_SITE_TILE_AI_INPUT_PLACEHOLDER"] = "Beschreiben Sie Ihre Website. #COPILOT_NAME# erstellt sie für Sie.";
@@ -79,4 +80,5 @@ $MESS["LANDING_SITE_TILE_SHOW_PAGES"] = "Seiten anzeigen";
 $MESS["LANDING_SITE_TILE_STATUS_NOT_PUBLISHED"] = "Nicht veröffentlicht";
 $MESS["LANDING_SITE_TILE_STATUS_PUBLISHED"] = "Veröffentlicht";
 $MESS["LANDING_SITE_TILE_TO_READ"] = "Lesen";
+$MESS["LANDING_SITE_TILE_TRASH_EMPTY_TITLE"] = "Der Papierkorb ist leer.";
 $MESS["LANDING_SITE_TILE_UNPUBLISH"] = "Veröffentlichung deaktivieren";

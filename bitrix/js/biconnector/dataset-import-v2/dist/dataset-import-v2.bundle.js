@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.BIConnector = this.BX.BIConnector || {};
-(function (exports, ui_vue3, main_core_events, ui_vue3_vuex, main_core, ui_sidepanel, ui_hint, main_popup, ui_system_dialog, ui_buttons, ui_iconSet_api_core, biconnector_errorMessage, main_sidepanel, biconnector_fileExport, ui_analytics) {
+(function (exports, ui_vue3, main_core_events, ui_vue3_vuex, main_core, ui_sidepanel, ui_hint, main_popup, ui_system_dialog, ui_buttons, ui_iconSet_api_core, main_sidepanel, biconnector_fileExport, ui_analytics) {
 	'use strict';
 
 	const CollapsibleCard = {
@@ -1996,14 +1996,14 @@ this.BX.BIConnector = this.BX.BIConnector || {};
 
 	function showErrorPopup(error, title) {
 		const safeTitle = title ?? main_core.Loc.getMessage('DATASET_IMPORT_V2_ERROR_POPUP_TITLE') ?? '';
-		const messageHtml = biconnector_errorMessage.resolveErrorHtml(error, main_core.Loc.getMessage('DATASET_IMPORT_V2_SAVE_ERROR'));
+		const message = error?.errors?.[0]?.message || error?.message || main_core.Loc.getMessage('DATASET_IMPORT_V2_SAVE_ERROR') || '';
 		const content = main_core.Tag.render`
 		<div class="biconnector-dataset-import-v2-error-popup" data-testid="dataset-import-error-popup">
 			<div class="biconnector-dataset-import-v2-error-popup__body">
 				<div class="biconnector-dataset-import-v2-error-popup__mascot"></div>
 				<div class="biconnector-dataset-import-v2-error-popup__text">
 					<h3 class="biconnector-dataset-import-v2-error-popup__title" id="biconnector-dataset-import-v2-error-popup-title">${main_core.Text.encode(safeTitle)}</h3>
-					<div class="biconnector-dataset-import-v2-error-popup__description">${messageHtml}</div>
+					<div class="biconnector-dataset-import-v2-error-popup__description">${main_core.Text.encode(message)}</div>
 				</div>
 			</div>
 			<div class="biconnector-dataset-import-v2-error-popup__actions"></div>
@@ -3867,5 +3867,5 @@ this.BX.BIConnector = this.BX.BIConnector || {};
 	exports.AppFactory = AppFactory;
 	exports.Slider = Slider;
 
-})(this.BX.BIConnector.DatasetImportV2 = this.BX.BIConnector.DatasetImportV2 || {}, BX.Vue3, BX.Event, BX.Vue3.Vuex, BX, BX, BX.UI, BX.Main, BX.UI.System, BX.UI, BX.UI.IconSet, BX.BIConnector, BX.SidePanel, BX.BIConnector.FileExport, BX.UI.Analytics);
+})(this.BX.BIConnector.DatasetImportV2 = this.BX.BIConnector.DatasetImportV2 || {}, BX.Vue3, BX.Event, BX.Vue3.Vuex, BX, BX, BX.UI, BX.Main, BX.UI.System, BX.UI, BX.UI.IconSet, BX.SidePanel, BX.BIConnector.FileExport, BX.UI.Analytics);
 //# sourceMappingURL=dataset-import-v2.bundle.js.map

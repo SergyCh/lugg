@@ -6,9 +6,9 @@ namespace Bitrix\Note\Internal\Access\Service;
 
 use Bitrix\Main\Access\AccessCode;
 use Bitrix\Main\Application;
-use Bitrix\Main\Config\Option;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Result;
+use Bitrix\Note\Internal\Configuration;
 use Bitrix\Note\Internal\Access\Model\CollectionAccessChange;
 use Bitrix\Note\Internal\Access\Permission\PermissionDictionary;
 use Bitrix\Note\Internal\Access\PortalAdmin;
@@ -510,7 +510,7 @@ final class CollectionAccessService
 
 	private static function dispatchAccessChange(int $collectionId, CollectionAccessChange $change, ?PushNotificationService $pushService): void
 	{
-		if (Option::get('note', 'phase4_broadcast_enabled', 'Y') !== 'Y')
+		if (!Configuration::isAccessCascadeBroadcastEnabled())
 		{
 			return;
 		}

@@ -9,7 +9,7 @@ export type InspectorViewItemBase = {
 	color?: $Keys<InspectorViewItemGroupColorDict>,
 	icon?: ?string,
 	items: ?Array<InspectorViewItemBase>,
-	documentType?: Array<DocumentType>,
+	documentType?: string | Array<string>,
 };
 
 export type InspectorViewItemData = {

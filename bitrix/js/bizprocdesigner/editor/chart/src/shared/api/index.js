@@ -3,18 +3,49 @@ import type { DiagramData, GetNodeSettingsControlsData, UpdateTemplateData, Enti
 
 const BIZPROC_DOCUMENT_ENTITY_ID = 'bizproc-document';
 
-const post = async (action: string, data: Object): Promise => {
-	const response = await ajax.runAction(`bizprocdesigner.v2.${action}`, {
-		method: 'POST',
-		json: data || {},
-	});
+// Typed transport error carrying the action-controller response payload so
+// callers can branch on errors[].code and still read data/status/errors.
+class ApiError extends Error
+{
+	errors: Array<{ code?: string, message?: string }>;
+	code: ?string;
+	status: ?string;
+	data: mixed;
 
-	if (response.status === 'success')
+	constructor(response: Object)
+	{
+		const errors = Array.isArray(response?.errors) ? response.errors : [];
+		super(errors[0]?.message ?? 'Request failed');
+		this.name = 'ApiError';
+		this.errors = errors;
+		this.code = errors[0]?.code ?? null;
+		this.status = response?.status ?? 'error';
+		this.data = response?.data ?? null;
+	}
+}
+
+const post = async (action: string, data: Object): Promise => {
+	let response;
+	try
+	{
+		response = await ajax.runAction(`bizprocdesigner.v2.${action}`, {
+			method: 'POST',
+			json: data || {},
+		});
+	}
+	catch (error)
+	{
+		// runAction rejects on any non-success response (including network
+		// errors) with a response-like object holding errors[].
+		throw new ApiError(error);
+	}
+
+	if (response?.status === 'success')
 	{
 		return response.data;
 	}
 
-	return null;
+	throw new ApiError(response);
 };
 
 const editorAPI: {...} = {
@@ -47,6 +78,7 @@ const editorAPI: {...} = {
 			activityType: string,
 			documentType: Array<string>,
 			onlyDynamicEntities: boolean,
+			includeRelatedEntityTypes: boolean,
 		},
 	): Promise<?Object> => {
 		return post('Activity.getNodeFilterMetadata', data);
@@ -85,4 +117,5 @@ const editorAPI: {...} = {
 export {
 	editorAPI,
 	post,
+	ApiError,
 };

@@ -75,6 +75,21 @@ export const SUPPORTED_LANGUAGES = [
 		.sort((a, b) => a.label.localeCompare(b.label)),
 ];
 
+// Broken markdown (e.g. a fence inside a GFM table cell) can put arbitrary text into the
+// info string, and that text reaches us as the `language` attribute. Everything downstream
+// treats it as a CSS class token, so only known ids may pass through.
+export function normalizeLanguage(id: ?string): string
+{
+	if (typeof id !== 'string')
+	{
+		return DEFAULT_LANGUAGE;
+	}
+
+	const normalized = id.trim().toLowerCase();
+
+	return LANGUAGES[normalized] ? normalized : DEFAULT_LANGUAGE;
+}
+
 export function getLanguageLabel(id: ?string): string
 {
 	if (typeof id === 'string' && LANGUAGES[id])

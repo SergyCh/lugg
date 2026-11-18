@@ -1,4 +1,26 @@
 <?php
+$MESS["IMCONNECTOR_COMPONENT_MAX_ACCESS_TOKEN"] = "Zugriffstoken:";
+$MESS["IMCONNECTOR_COMPONENT_MAX_ACCESS_TOKEN_HIDDEN"] = "Zugriffstoken";
+$MESS["IMCONNECTOR_COMPONENT_MAX_BOT_LINK"] = "Link zum Bot";
+$MESS["IMCONNECTOR_COMPONENT_MAX_BOT_NAME"] = "Link zum Bot";
+$MESS["IMCONNECTOR_COMPONENT_MAX_BOT_USERNAME"] = "Botname";
+$MESS["IMCONNECTOR_COMPONENT_MAX_CHANGE_ANY_TIME"] = "Botname";
+$MESS["IMCONNECTOR_COMPONENT_MAX_CHANGE_ANY_TIME_MSGVER_1"] = "Sie können es jederzeit ändern oder trennen.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_CONNECTED"] = "MAX ist verbunden.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_CONNECT_HELP"] = "<div class=\"imconnector-field-button-subtitle\">Ich will</div><div class=\"imconnector-field-button-name\"><span class=\"imconnector-field-box-text-bold\">MAX</span> verbinden</div>";
+$MESS["IMCONNECTOR_COMPONENT_MAX_CONNECT_STEP_NEW"] = "Für Verbindung müssen Sie #LINK_START#eine Reihe von Aktionen ausführen#LINK_END#.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_CONNECT_TITLE"] = "Verbinden Sie MAX mit Ihrem Kommunikationskanal.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_FINAL_FORM_DESCRIPTION"] = "MAX wurde mit Ihrem Kommunikationskanal erfolgreich verbunden. Alle Anfragen werden jetzt automatisch an Ihr Bitrix24 weitergeleitet.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_FINAL_FORM_DESCRIPTION_MSGVER_1"] = "MAX wurde mit Ihrem Kommunikationskanal erfolgreich verbunden. Alle Anfragen werden jetzt automatisch an Ihr Bitrix24 weitergeleitet.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_LIST_ITEM_1"] = "Kontakte und Korrespondenz werden im CRM gespeichert.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_LIST_ITEM_2"] = "Das CRM hilft Ihnen, die Kunden durch den Sales Funnel zu führen.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_LIST_ITEM_3"] = "Sie antworten Ihren Kunden schnell und zwar dort, wo sie es bevorzugen.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_LIST_ITEM_4"] = "Die Fragen von Kunden werden automatisch und entsprechend den Regeln der Warteschleife unter Mitarbeitern verteilt.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_SUBTITLE"] = "Antworten Sie Ihren Kunden, wo sie es bevorzugen. Möchten Ihre Kunden in MAX kommunizieren, geben Sie ihnen diese Option. Ihre Kunden werden es schätzen.";
 $MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_SUBTITLE_LINK"] = "#LINK_START#Nutzen Sie Ihren eigenen Chatbot#LINK_END# mit dem Messenger Max.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_SUBTITLE_MSGVER_1"] = "Antworten Sie Ihren Kunden, wo sie es bevorzugen. Möchten Ihre Kunden in MAX kommunizieren, geben Sie ihnen diese Option. Ihre Kunden werden es schätzen.";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_TITLE"] = "Chat mit Kunden in MAX";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INFO"] = "Informationen";
+$MESS["IMCONNECTOR_COMPONENT_MAX_INSTRUCTION_TITLE"] = "<span class=\"imconnector-field-box-text-bold\">Anleitungen</span> für Verbindung von MAX:";
 $MESS["IMCONNECTOR_COMPONENT_MAX_LEGAL_DOCS"] = "#LICENCE_LINK_START#Allgemeine Lizenz#LICENCE_LINK_END#, #TERMS_LINK_START#Nutzungsvereinbarung#TERMS_LINK_END#, #PRIVACY_LINK_START#datenschutzrichtlinien#PRIVACY_LINK_END#";
 $MESS["IMCONNECTOR_COMPONENT_MAX_LEGAL_DOCS_TITLE"] = "Lesen Sie die MAX Dokumentation:";

@@ -4,12 +4,15 @@ import { defineStore } from 'ui.vue3.pinia';
 import { UI } from 'ui.notification';
 
 import { editorAPI } from '../../../shared/api';
+import { useToastStore } from '../../../shared/stores';
+import { useCatalogStore } from '../../catalog/stores';
 import {
 	getBlockMap,
 	isBlockPropertiesDifferent,
 	parseItemsFromBlocksJson,
+	buildContentBlockScope,
 } from '../utils';
-import { handleResponseError } from '../../../shared/utils/response';
+import { handleResponseError, getErrorCode } from '../../../shared/utils/response';
 import { TEMPLATE_PUBLISH_STATUSES } from '../constants';
 
 import { type ActivityData, type Block, type BlockId, type DiagramData, type Connection, type PortId, type Port, type DiagramTemplate, type TimestampMap } from '../../../shared/types';
@@ -19,6 +22,9 @@ export type PortType = 'input' | 'output' | 'aux' | 'top_aux' | 'inputRelation' 
 const BLOCK_TYPES = {
 	SetupTemplateActivity: 'SetupTemplateActivity',
 };
+
+const TEMPLATE_NOT_FOUND_ERROR_CODE = 'TEMPLATE_NOT_FOUND';
+
 
 export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 	state: (): DiagramData => ({
@@ -37,6 +43,8 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 		connectionCurrentTimestamps: {},
 		connectionSavedTimestamps: {},
 		templatePublishStatus: TEMPLATE_PUBLISH_STATUSES.MAIN,
+		isTemplateNotFound: false,
+		isEditorReadonly: false,
 	}),
 	getters: {
 		diagramData: (state): DiagramData => ({
@@ -54,8 +62,13 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 			connectionCurrentTimestamps: state.connectionCurrentTimestamps,
 			connectionSavedTimestamps: state.connectionSavedTimestamps,
 		}),
+		contentBlockScope(state): { [string]: { [string]: string } }
+		{
+			return buildContentBlockScope(state.blocks, useCatalogStore().contentBlockProducers);
+		},
 	},
-	actions: {
+	actions:
+	{
 		initEventListeners(): void
 		{
 			EventEmitter.subscribe(
@@ -138,11 +151,30 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 				templateId: Number,
 				documentType: ?Array,
 				startTrigger: ?string,
-				editBlock: ?string,
 			},
 		): Promise<void>
 		{
-			const diagramData = await editorAPI.getDiagramData(params);
+			let diagramData;
+			try
+			{
+				diagramData = await editorAPI.getDiagramData(params);
+			}
+			catch (error)
+			{
+				// Only a confirmed TEMPLATE_NOT_FOUND code surfaces the "template
+				// deleted" state; any other failure (network, unknown code) stays a
+				// generic error handled by the caller.
+				if (getErrorCode(error) === TEMPLATE_NOT_FOUND_ERROR_CODE)
+				{
+					this.isTemplateNotFound = true;
+
+					return;
+				}
+
+				throw error;
+			}
+
+			this.isTemplateNotFound = false;
 			this.templateId = diagramData?.templateId ?? 0;
 			this.draftId = diagramData?.draftId ?? 0;
 			this.companyName = diagramData?.companyName ?? '';
@@ -158,7 +190,7 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 				this.blockCurrentTimestamps[block.id] = block.node.updated ?? now;
 			}
 
-			for (const block of diagramData.publishedBlocks)
+			for (const block of diagramData?.publishedBlocks ?? [])
 			{
 				this.blockSavedTimestamps[block.id] = block.node.published ?? now;
 			}
@@ -168,7 +200,7 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 				this.connectionCurrentTimestamps[connection.id] = connection.createdAt ?? now;
 			}
 
-			for (const connection of diagramData.publishedConnection)
+			for (const connection of diagramData?.publishedConnection ?? [])
 			{
 				this.connectionSavedTimestamps[connection.id] = connection.createdAt ?? now;
 			}
@@ -233,13 +265,10 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 			{
 				handler.call(this, blockToDelete);
 			}
-			Object.values(this.blocks[blockIndex].ports)
-				.filter((ports): boolean => Type.isArray(ports))
-				.forEach((ports: Array<Port>): void => {
-					ports.forEach(({ id }): void => {
-						this.deleteConnectionByBlockIdAndPortId(blockId, id);
-					});
-				});
+			const ports: Array<Port> = Type.isArray(blockToDelete.ports) ? blockToDelete.ports : [];
+			ports.forEach((port: Port): void => {
+				this.deleteConnectionByBlockIdAndPortId(blockId, port.id);
+			});
 
 			this.blocks.splice(blockIndex, 1);
 			delete this.blockCurrentTimestamps[blockId];
@@ -332,15 +361,54 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 
 			block.ports = ports;
 		},
+		// Locks the editor after a mutating action hit a deleted template. Idempotent:
+		// shows the toast and flips the flag only once, so repeated actions never stack
+		// notifications. The client lock is a UX cue; the real guarantee is the server.
+		handleTemplateDeleted(): void
+		{
+			if (this.isEditorReadonly)
+			{
+				return;
+			}
+
+			this.isEditorReadonly = true;
+			useToastStore().addWarning(
+				Loc.getMessage('BIZPROCDESIGNER_EDITOR_TEMPLATE_DELETED_TOAST') ?? '',
+			);
+		},
 		async updateTemplateData(data: DiagramTemplate)
 		{
-			await editorAPI.updateTemplateData({
-				templateId: this.templateId,
-				data,
-			});
+			if (this.isEditorReadonly)
+			{
+				return;
+			}
+
+			try
+			{
+				await editorAPI.updateTemplateData({
+					templateId: this.templateId,
+					data,
+				});
+			}
+			catch (e)
+			{
+				if (getErrorCode(e) === TEMPLATE_NOT_FOUND_ERROR_CODE)
+				{
+					this.handleTemplateDeleted();
+
+					return;
+				}
+
+				throw e;
+			}
 		},
 		async publicDraft()
 		{
+			if (this.isEditorReadonly)
+			{
+				return;
+			}
+
 			const requestData = {
 				...this.diagramData,
 				blocks: this.blocks.map((block) => ({
@@ -356,14 +424,33 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 				})),
 			};
 
-			const { templateDraftId } = await editorAPI.publicDiagramDataDraft(requestData);
-			if (Type.isNumber(templateDraftId))
+			try
 			{
-				this.draftId = templateDraftId;
+				const { templateDraftId } = await editorAPI.publicDiagramDataDraft(requestData);
+				if (Type.isNumber(templateDraftId))
+				{
+					this.draftId = templateDraftId;
+				}
+			}
+			catch (e)
+			{
+				if (getErrorCode(e) === TEMPLATE_NOT_FOUND_ERROR_CODE)
+				{
+					this.handleTemplateDeleted();
+
+					return;
+				}
+
+				throw e;
 			}
 		},
 		async publicTemplate()
 		{
+			if (this.isEditorReadonly)
+			{
+				return;
+			}
+
 			const now = Date.now();
 			const requestData = {
 				...this.diagramData,
@@ -395,6 +482,13 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 			}
 			catch (e)
 			{
+				if (getErrorCode(e) === TEMPLATE_NOT_FOUND_ERROR_CODE)
+				{
+					this.handleTemplateDeleted();
+
+					return;
+				}
+
 				if (Type.isArrayFilled(e.data?.activityErrors))
 				{
 					this.setBlocksErrorStatus(e.data.activityErrors);
@@ -429,6 +523,10 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 		{
 			this.blockCurrentTimestamps[block.id] = Date.now();
 		},
+		setDraftId(draftId: number): void
+		{
+			this.draftId = draftId;
+		},
 		setBlockCurrentTimestamps(blockCurrentTimestamps: ?TimestampMap): void
 		{
 			Object.keys(this.blockCurrentTimestamps).forEach((key) => delete this.blockCurrentTimestamps[key]);
@@ -448,24 +546,55 @@ export const diagramStore = defineStore('bizprocdesigner-editor-diagram', {
 			this.blocks = diagramData.blocks;
 			this.connections = diagramData.connections;
 		},
+		// Applies incoming agent-graph data to EXISTING blocks: besides
+		// Properties/title, position/dimensions are now applied too. The position can
+		// change even when Properties did not (the agent shifts a neighboring block
+		// when inserting a new one between two) — so coordinates are applied INDEPENDENTLY
+		// of the isBlockPropertiesDifferent check. Called only from the agent
+		// graph-apply callback (app.js); the agent coordinates must win.
 		updateExistedBlockProperties(newBlocks: Block[]): void
 		{
 			const currentBlockMap: Map<BlockId, Block> = getBlockMap(this.blocks);
 			for (const newBlock: Block of newBlocks)
 			{
 				const currentBlock: ?Block = currentBlockMap.get(newBlock.id);
+				if (!currentBlock)
+				{
+					continue;
+				}
+
+				// Assign a new position/dimensions object so the engine deep-watch
+				// (props.blocks → RBush reload) picks up the new coordinate and
+				// moves the block. Just in case: apply only when the data is present.
+				if (newBlock.position)
+				{
+					currentBlock.position = { ...newBlock.position };
+				}
+
+				if (newBlock.dimensions)
+				{
+					currentBlock.dimensions = { ...newBlock.dimensions };
+				}
+
 				if (
-					currentBlock
-					&& currentBlock.activity
+					currentBlock.activity
 					&& currentBlock.activity.Properties
 					&& isBlockPropertiesDifferent(currentBlock, newBlock)
 				)
 				{
 					for (const [key: string] of Object.entries(newBlock.activity.Properties))
 					{
+						// Data comes from the external agent via pull — skip dangerous
+						// keys to prevent prototype pollution.
+						if (key === '__proto__' || key === 'constructor' || key === 'prototype')
+						{
+							continue;
+						}
+
 						currentBlock.activity.Properties[key] = newBlock.activity.Properties[key];
 					}
 					currentBlock.node.title = newBlock.node.title;
+					currentBlock.activity.ContentBlock = newBlock.activity.ContentBlock;
 				}
 			}
 		},

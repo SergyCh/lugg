@@ -99,3 +99,4 @@ $MESS['LANDING_OPEN_FORM_PHONE_VERIFY_CUSTOM_TITLE'] = 'Получите про�
 $MESS['LANDING_OPEN_FORM_PHONE_VERIFY_CUSTOM_DESCRIPTION'] = 'В целях безопасности для публикации формы вам необходимо указать проверочный код из СМС. Это выполняется однократно для каждой формы.';
 $MESS['LANDING_VIEW_COPILOT_CHAT_TOGGLE_OPEN'] = 'Открыть чат';
 $MESS['LANDING_VIEW_COPILOT_CHAT_TOGGLE_CLOSE'] = 'Закрыть чат';
+$MESS['LANDING_TPL_EDITOR_FRAME_TITLE'] = 'Редактор';

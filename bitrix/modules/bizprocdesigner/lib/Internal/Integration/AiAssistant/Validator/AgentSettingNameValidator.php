@@ -7,7 +7,7 @@ use Bitrix\Main\Error;
 use Bitrix\Main\Result;
 use Bitrix\Bizproc\Internal\Entity\Activity\Setting;
 
-class AgentSettingNameValidator
+final class AgentSettingNameValidator
 {
 	private ?Setting $setting = null;
 
@@ -22,7 +22,7 @@ class AgentSettingNameValidator
 		if ($blockTypeDetail)
 		{
 			$this->setting = $blockTypeDetail->settings->findFirstByName($name);
-			if ($this->setting === null)
+			if ($this->setting === null && !in_array($name, $blockTypeDetail->skippedSettings, true))
 			{
 				return (new Result())->addError(new Error("{$path}.name is incorrect"));
 			}

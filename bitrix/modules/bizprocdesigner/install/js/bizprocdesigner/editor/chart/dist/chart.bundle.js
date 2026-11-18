@@ -1,8 +1,16 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
-(function (exports, ui_vue3, ui_vue3_pinia, ui_blockDiagram, ui_designTokens, ui_iconSet_outline, bizprocdesigner_feature, pull_client, main_core, main_core_events, ui_notification, ui_system_skeleton_vue, ui_system_typography_vue, ui_vue3_components_button, ui_iconSet_api_core, ui_iconSet_api_vue, ui_loader, ui_vue3_components_menu, ui_buttons, ui_vue3_directives_hint, ui_feedback_form, main_popup, ui_dialogs_messagebox, window$1, ui_entitySelector, ui_system_dialog, ui_system_chip_vue, ui_system_input, ui_system_menu_vue, ui_vue3_components_popup, bizproc_automation) {
+(function (exports, ui_vue3, ui_blockDiagram, ui_designTokens, ui_iconSet_outline, ui_vue3_pinia, bizprocdesigner_feature, bizprocdesigner_editor_aiAssistantWidgetSettings, pull_client, main_core, bizproc_dataview, ui_notification, main_core_events, main_date, ui_system_skeleton_vue, ui_system_typography_vue, ui_system_input, ui_iconSet_api_vue, ui_loader, ui_vue3_components_button, ui_vue3_components_menu, ui_buttons, ui_bbcode_formatter_htmlFormatter, ui_textEditor, disk_uploader_userFieldWidget, ui_uploader_vue, ui_system_dialog, ui_iconSet_api_core, ui_vue3_directives_hint, ui_feedback_form, main_popup, ui_a11y, ui_system_chip_vue, ui_dialogs_messagebox, main_core_zIndexManager, ui_entitySelector, ui_datePicker, ui_progressround, ui_infoHelper, ui_system_input_vue, ui_system_alert_vue, ui_system_alert, ui_vue3_components_popup, ui_tour, ui_bannerDispatcher, window$1, bizproc_router, ui_system_menu_vue, bizproc_automation) {
 	'use strict';
+
+	const AI_AGENT_TOAST_TYPES = Object.freeze({
+		NOTICE: 'ai-agent-notice'
+	});
+	const AI_AGENT_MESSAGE_KEYS = Object.freeze({
+		PROCESS_PROCESSING: 'BIZPROCDESIGNER_EDITOR_AI_AGENT_PROCESS_PROCESSING',
+		PROCESS_COMPLETED: 'BIZPROCDESIGNER_EDITOR_AI_AGENT_PROCESS_COMPLETED'
+	});
 
 	function initAiUpdatePull(callback) {
 		pull_client.PULL.subscribe({
@@ -58,6 +66,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		}
 
+		// Blocks already present on the canvas or added by this queue. A connection
+		// is animated only once both of its ends are added — otherwise it is drawn to
+		// a not-yet-mounted port (incorrect rendering), and its empty transition
+		// finishes instantly and disrupts the queue pacing. Deferred connections (the
+		// second end is added later) are picked up by the final loop below.
+		const appendedBlockIds = new Set(currentBlockMap.keys());
+
 		// Append new blocks
 		for (const [id, block] of newBlockMap.entries()) {
 			if (!currentBlockMap.has(id)) {
@@ -65,9 +80,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					type: ui_blockDiagram.ANIMATED_TYPES.BLOCK,
 					item: block
 				});
-				// append dependent block connections
+				appendedBlockIds.add(id);
+				// add the block connections whose both ends are already added
 				for (const [connectionId, conn] of newConnectionMap.entries()) {
-					if (!currentConnectionMap.has(connectionId) && !handledConnections.has(connectionId) && isBlockConnection(conn, block)) {
+					if (!currentConnectionMap.has(connectionId) && !handledConnections.has(connectionId) && isBlockConnection(conn, block) && appendedBlockIds.has(conn.sourceBlockId) && appendedBlockIds.has(conn.targetBlockId)) {
 						animatedItems.push({
 							type: ui_blockDiagram.ANIMATED_TYPES.CONNECTION,
 							item: conn
@@ -89,6 +105,153 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		}
 		return animatedItems;
+	}
+
+	/**
+	 * Arguments for deciding whether to apply an incoming AI-agent graph.
+	 * All values are numbers (store and incoming-event draftId/templateId).
+	 */
+
+	/**
+	 * Decision result:
+	 *  - shouldApply     — whether to apply the incoming graph to the diagram;
+	 *  - draftIdToAdopt  — draftId to adopt into the store (null — nothing to adopt).
+	 */
+
+	/**
+	 * Decides whether to apply an incoming AI-agent update and whether to adopt its draftId.
+	 *
+	 * Invariant: the first update for an open template establishes the local draft session.
+	 * On a fresh editor session storeDraftId === 0 (no draft session yet), while the agent sends its
+	 * own new draftId. This first update must be accepted and its draftId adopted, otherwise the
+	 * agent first update is lost. Subsequent updates are applied only if their draftId matches the
+	 * current draft session (a foreign/stale draft is discarded).
+	 */
+	function resolveAgentDraftApply(params) {
+		const {
+			storeDraftId,
+			storeTemplateId,
+			incomingDraftId,
+			incomingTemplateId
+		} = params;
+		if (storeTemplateId === 0 || incomingTemplateId !== storeTemplateId) {
+			return {
+				shouldApply: false,
+				draftIdToAdopt: null
+			};
+		}
+		if (storeDraftId === 0) {
+			return {
+				shouldApply: true,
+				draftIdToAdopt: incomingDraftId
+			};
+		}
+		if (incomingDraftId !== storeDraftId) {
+			return {
+				shouldApply: false,
+				draftIdToAdopt: null
+			};
+		}
+		return {
+			shouldApply: true,
+			draftIdToAdopt: null
+		};
+	}
+
+	/**
+	 * Highlights a collapsed browser tab while the graph from the external
+	 * AI agent is being applied: if the tab is inactive at the moment the
+	 * animation starts (document.hidden), a static marker prefix is prepended to document.title.
+	 * The marker is removed when the animation completes OR when the tab regains
+	 * focus — whichever comes first.
+	 *
+	 * Agent data is NOT put into the title — only a static marker on top of
+	 * the original document.title (security invariant).
+	 */
+
+	const MARKER = '● '; // '● ' is a layout detail, not agent data
+
+	let originalTitle = null;
+	let active = false;
+
+	/**
+	 * Prepends the marker to the current document.title. Idempotent — a repeated
+	 * call does not stack markers.
+	 */
+	function activate() {
+		if (active) {
+			return;
+		}
+		originalTitle = document.title;
+		document.title = `${MARKER}${originalTitle}`;
+		active = true;
+	}
+
+	/**
+	 * Removes the highlight. Idempotent — a call with no active highlight does
+	 * nothing.
+	 *
+	 * It strips the marker prefix off the CURRENT document.title rather than
+	 * restoring a saved title: if document.title was replaced entirely (without
+	 * the marker) while the highlight was active, that is a newer value —
+	 * we leave it as is. This way more recent title changes are not overwritten,
+	 * and the security invariant holds (the marker is only removed).
+	 */
+	function deactivate() {
+		if (!active) {
+			return;
+		}
+		if (document.title.startsWith(MARKER)) {
+			document.title = document.title.slice(MARKER.length);
+		}
+		originalTitle = null;
+		active = false;
+	}
+	function onVisibility() {
+		if (!document.hidden) {
+			deactivate();
+		}
+	}
+
+	/**
+	 * Hook from the graph-apply callback (after the animation starts). The
+	 * highlight is set ONLY if the tab is inactive at the moment of the start.
+	 */
+	function onAgentAnimationStart() {
+		if (!document.hidden) {
+			return;
+		}
+		activate();
+	}
+
+	/**
+	 * Initialization at app startup: subscribes to the tab regaining focus and
+	 * to the animation completing (isStopAnimation from useBlockDiagram()).
+	 * Must be called synchronously in the app setup().
+	 *
+	 * Resilient to the editor being remounted: the animation-completion watch is
+	 * bound to the calling setup scope (on remount it is recreated together with
+	 * the new instance, and the previous instance watch is disposed automatically),
+	 * while the visibilitychange listener is removed when the owning scope is
+	 * disposed so it does not dangle. A repeated addEventListener with the same
+	 * handler reference does not create duplicates.
+	 */
+	function init() {
+		document.addEventListener('visibilitychange', onVisibility);
+		const scope = ui_vue3.getCurrentScope();
+		if (scope) {
+			ui_vue3.onScopeDispose(() => {
+				document.removeEventListener('visibilitychange', onVisibility);
+			});
+		}
+		const {
+			isStopAnimation
+		} = ui_blockDiagram.useBlockDiagram();
+		ui_vue3.watch(isStopAnimation, isStopped => {
+			if (isStopped) {
+				deactivate();
+			}
+		});
 	}
 
 	const useNodeDataInspectorStore = ui_vue3_pinia.defineStore('bizprocdesigner-node-data-inspector-store', {
@@ -133,6 +296,599 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 	});
 
+	const dataViewEditorApi = new bizproc_dataview.DataViewApiClient();
+
+	const EDITOR_MODE = Object.freeze({
+		CREATE: 'create',
+		EDIT: 'edit'
+	});
+
+	/** Key holding a validation message the backend did not attach to a specific definition field. */
+	const GENERAL_VALIDATION_FIELD = 'general';
+	function emptyPeriod() {
+		return {
+			mode: bizproc_dataview.PERIOD_MODE.CURRENT,
+			month: '',
+			sourceAlias: bizproc_dataview.SOURCE_ALIAS.LEADING
+		};
+	}
+	function emptyAggregate() {
+		return {
+			groupBy: [],
+			functions: []
+		};
+	}
+
+	/**
+	 * Normalizes an operation to one the editor knows. A definition written before an operation was
+	 * persisted, or one whose operation the current code no longer recognizes, is read as a join — the
+	 * shape the first release could always produce (backward compatibility).
+	 */
+	function normalizeOperation(operation) {
+		if (operation === bizproc_dataview.OPERATION.AGGREGATE) {
+			return bizproc_dataview.OPERATION.AGGREGATE;
+		}
+		if (operation === bizproc_dataview.OPERATION.PROJECT) {
+			return bizproc_dataview.OPERATION.PROJECT;
+		}
+		return bizproc_dataview.OPERATION.JOIN;
+	}
+
+	/**
+	 * The slice of state {@see buildDefinition} reads. Keeping it in one place is what makes the
+	 * `definition` getter and `save()` serialize the very same thing.
+	 */
+	function definitionState(state) {
+		return {
+			sources: state.sources,
+			columns: state.columns,
+			join: state.join,
+			period: state.period,
+			operation: state.operation,
+			aggregate: state.aggregate
+		};
+	}
+
+	/**
+	 * Restores one `sources[]` entry of a stored definition. A bizproc storage source additionally
+	 * carries its storage id lifted out of params — the picker addresses storages by id.
+	 */
+	function hydrateSource(source) {
+		if (!main_core.Type.isStringFilled(source?.alias)) {
+			return null;
+		}
+		const params = main_core.Type.isPlainObject(source.params) ? {
+			...source.params
+		} : {};
+		const restored = {
+			alias: source.alias,
+			module: String(source.module ?? ''),
+			entity: String(source.entity ?? ''),
+			params
+		};
+		const storageId = Number(params.storageTypeId);
+		if (Number.isInteger(storageId) && storageId > 0) {
+			restored.storageId = storageId;
+		}
+		return restored;
+	}
+	function hydrateColumn(column) {
+		const mapped = {
+			code: String(column?.code ?? ''),
+			title: String(column?.title ?? ''),
+			source: String(column?.source ?? '')
+		};
+		if (main_core.Type.isStringFilled(column?.description)) {
+			mapped.description = column.description;
+		}
+		return mapped;
+	}
+
+	/**
+	 * Restores the aggregate block. A saved definition carries groupBy and functions[].column as the
+	 * backend `alias.FIELD` references ({@see buildDefinition}), while the panel works in projection
+	 * column codes (its checkboxes and function pickers compare against `column.code`). Given the
+	 * projected columns, each reference is mapped back to its column code so a reopened grouping restores
+	 * its checks; a reference no column claims is kept verbatim, which tolerates both the panel's own
+	 * code-form input (it passes no columns) and legacy data.
+	 */
+	function hydrateAggregate(aggregate, columns = null) {
+		if (!main_core.Type.isPlainObject(aggregate)) {
+			return emptyAggregate();
+		}
+		const codeBySource = new Map();
+		(main_core.Type.isArray(columns) ? columns : []).forEach(column => {
+			if (main_core.Type.isStringFilled(column?.source) && main_core.Type.isStringFilled(column?.code)) {
+				codeBySource.set(column.source, column.code);
+			}
+		});
+		const toCode = ref => codeBySource.get(ref) ?? ref;
+		return {
+			groupBy: (main_core.Type.isArray(aggregate.groupBy) ? aggregate.groupBy : []).map(ref => toCode(String(ref))),
+			functions: (main_core.Type.isArray(aggregate.functions) ? aggregate.functions : []).map(fn => ({
+				column: toCode(String(fn?.column ?? '')),
+				fn: String(fn?.fn ?? ''),
+				code: String(fn?.code ?? ''),
+				title: String(fn?.title ?? '')
+			}))
+		};
+	}
+
+	/**
+	 * Sole owner of the data view definition being edited: the window and its panels read it from here
+	 * and mutate it field by field, never keeping a second copy of their own.
+	 */
+	const useDataViewDefinitionStore = ui_vue3_pinia.defineStore('bizprocdesigner-editor-data-view-definition', {
+		state: () => ({
+			templateId: null,
+			activityName: '',
+			storageTypeId: null,
+			instanceKey: '',
+			title: '',
+			description: '',
+			sources: [],
+			join: {
+				leftField: '',
+				rightField: ''
+			},
+			columns: [],
+			period: emptyPeriod(),
+			// A new view opens as a plain one-source table: a single source and simple fields already
+			// preview. Merge and grouping are reached from the "add parameter" dialog.
+			operation: bizproc_dataview.OPERATION.PROJECT,
+			aggregate: emptyAggregate(),
+			isOpen: false,
+			isDirty: false,
+			isSaving: false,
+			isHydrating: false,
+			validationErrors: {},
+			onSaved: null,
+			lastFetchId: 0
+		}),
+		getters: {
+			mode: state => main_core.Type.isNumber(state.storageTypeId) && state.storageTypeId > 0 ? EDITOR_MODE.EDIT : EDITOR_MODE.CREATE,
+			definition: state => bizproc_dataview.buildDefinition(definitionState(state)),
+			isComplete: state => bizproc_dataview.isDefinitionComplete(definitionState(state)),
+			canSave(state) {
+				return this.isComplete && main_core.Type.isStringFilled(state.title.trim()) && !state.isSaving && !state.isHydrating;
+			}
+		},
+		actions: {
+			open(context = {}) {
+				this.reset();
+				this.templateId = main_core.Type.isNumber(context.templateId) ? context.templateId : null;
+				this.activityName = main_core.Type.isStringFilled(context.activityName) ? context.activityName : '';
+				this.storageTypeId = main_core.Type.isNumber(context.storageTypeId) && context.storageTypeId > 0 ? context.storageTypeId : null;
+				this.instanceKey = main_core.Type.isStringFilled(context.instanceKey) ? context.instanceKey : '';
+				this.onSaved = main_core.Type.isFunction(context.onSaved) ? context.onSaved : null;
+				this.isOpen = true;
+			},
+			close() {
+				this.reset();
+			},
+			/** Loads the edited view and hands the API-02 payload to {@see hydrate}. */
+			async load() {
+				if (this.mode !== EDITOR_MODE.EDIT) {
+					return;
+				}
+				const fetchId = ++this.lastFetchId;
+				this.isHydrating = true;
+				try {
+					const item = await dataViewEditorApi.get(this.storageTypeId);
+					if (this.lastFetchId !== fetchId) {
+						return;
+					}
+					this.hydrate(item);
+				} finally {
+					if (this.lastFetchId === fetchId) {
+						this.isHydrating = false;
+					}
+				}
+			},
+			/** Restores state from a `get()` response (API-02). A hydrated state is not dirty. */
+			hydrate(item) {
+				this.title = String(item?.title ?? '');
+				this.description = String(item?.description ?? '');
+				const definition = main_core.Type.isPlainObject(item?.definition) ? item.definition : {};
+				this.operation = normalizeOperation(definition.operation);
+				this.sources = (main_core.Type.isArray(definition.sources) ? definition.sources : []).map(hydrateSource).filter(source => source !== null);
+				const joinKey = main_core.Type.isArrayFilled(definition.joinKeys) ? definition.joinKeys[0] : null;
+				this.join = joinKey ? {
+					leftField: bizproc_dataview.splitSource(joinKey.left).field,
+					rightField: bizproc_dataview.splitSource(joinKey.right).field
+				} : {
+					leftField: '',
+					rightField: ''
+				};
+				this.columns = (main_core.Type.isArray(definition.columns) ? definition.columns : []).map(hydrateColumn);
+				// The columns are restored first: mapping the aggregate's `alias.FIELD` refs back to their
+				// projection codes needs them (the panel compares grouping/functions against `column.code`).
+				this.aggregate = hydrateAggregate(definition.aggregate, this.columns);
+				const period = main_core.Type.isPlainObject(definition.period) ? definition.period : {};
+				this.period = {
+					mode: main_core.Type.isStringFilled(period.mode) ? period.mode : bizproc_dataview.PERIOD_MODE.CURRENT,
+					month: main_core.Type.isStringFilled(period.month) ? period.month : '',
+					sourceAlias: main_core.Type.isStringFilled(period.sourceAlias) ? period.sourceAlias : bizproc_dataview.SOURCE_ALIAS.LEADING
+				};
+				this.validationErrors = {};
+				this.isDirty = false;
+			},
+			setTitle(title) {
+				this.title = String(title ?? '');
+				this.touch('title');
+			},
+			setDescription(description) {
+				this.description = String(description ?? '');
+				this.touch('description');
+			},
+			setOperation(operation) {
+				this.operation = normalizeOperation(operation);
+				this.touch('operation');
+			},
+			setSources(sources) {
+				this.sources = main_core.Type.isArray(sources) ? [...sources] : [];
+				this.touch('sources');
+			},
+			setJoin(join) {
+				this.join = {
+					leftField: String(join?.leftField ?? ''),
+					rightField: String(join?.rightField ?? '')
+				};
+				this.touch('joinKeys');
+			},
+			setColumns(columns) {
+				this.columns = main_core.Type.isArray(columns) ? [...columns] : [];
+				this.touch('columns');
+			},
+			setPeriod(period) {
+				this.period = {
+					mode: main_core.Type.isStringFilled(period?.mode) ? period.mode : bizproc_dataview.PERIOD_MODE.CURRENT,
+					month: main_core.Type.isStringFilled(period?.month) ? period.month : '',
+					sourceAlias: main_core.Type.isStringFilled(period?.sourceAlias) ? period.sourceAlias : bizproc_dataview.SOURCE_ALIAS.LEADING
+				};
+				this.touch('period');
+			},
+			setAggregate(aggregate) {
+				this.aggregate = hydrateAggregate(aggregate);
+				this.touch('aggregate');
+			},
+			/** Marks the definition edited and drops the stale verdict on the field just changed. */
+			touch(field = null) {
+				this.isDirty = true;
+				if (main_core.Type.isStringFilled(field) && field in this.validationErrors) {
+					const {
+						[field]: dropped,
+						...rest
+					} = this.validationErrors;
+					this.validationErrors = rest;
+				}
+			},
+			/**
+			 * Persists the definition (API-01). A rejected validation lands in `validationErrors` and is
+			 * not thrown — the user fixes it in place; every other failure is the caller's to present.
+			 *
+			 * @return {Promise<?Object>} the saved item, or null when the definition was rejected
+			 */
+			async save() {
+				const definition = this.definition;
+				if (definition === null) {
+					return null;
+				}
+				this.isSaving = true;
+				this.validationErrors = {};
+				try {
+					const params = {
+						title: this.title.trim(),
+						description: this.description.trim(),
+						definition
+					};
+					if (this.mode === EDITOR_MODE.EDIT) {
+						params.storageTypeId = this.storageTypeId;
+					}
+					if (main_core.Type.isNumber(this.templateId) && this.templateId > 0) {
+						params.ownerTemplateId = this.templateId;
+					}
+					if (main_core.Type.isStringFilled(this.activityName)) {
+						params.ownerActivityName = this.activityName;
+					}
+					const result = await dataViewEditorApi.save(params);
+					this.isDirty = false;
+
+					// A just-created view is an existing one from here on: adopting the id the server issued is
+					// what makes the next save in this same session update it instead of storing a duplicate.
+					const savedStorageTypeId = Number(result?.storageTypeId);
+					if (Number.isInteger(savedStorageTypeId) && savedStorageTypeId > 0) {
+						this.storageTypeId = savedStorageTypeId;
+					}
+
+					// The save response (API-01) carries no title/description, but the list item needs them.
+					return {
+						...result,
+						title: params.title,
+						description: params.description
+					};
+				} catch (error) {
+					this.adoptSavedStorageTypeId(error);
+					if (this.applyServerValidation(error)) {
+						return null;
+					}
+					throw error;
+				} finally {
+					this.isSaving = false;
+				}
+			},
+			/**
+			 * Routes the field errors of a rejected request (DTO-01) under their controls and reports whether
+			 * the backend addressed any field. Shared by save and the live preview; a failure the backend did
+			 * not address to a field is left for the caller to present. Only the verdict changes here — never
+			 * the values the user entered.
+			 *
+			 * @return {boolean} true when at least one field error was shown
+			 */
+			applyServerValidation(error) {
+				const errors = bizproc_dataview.mapErrors(error?.errors);
+				if (Object.keys(errors).length === 0) {
+					return false;
+				}
+				this.validationErrors = {
+					...errors
+				};
+				return true;
+			},
+			/** Drops every field verdict — a definition that previews validates as a whole. */
+			clearValidationErrors() {
+				if (Object.keys(this.validationErrors).length > 0) {
+					this.validationErrors = {};
+				}
+			},
+			/**
+			 * A failed materialize may still have persisted the definition: the server reports the id of the
+			 * created view in the error customData. Adopting it turns the next save into an update of that
+			 * view instead of storing a duplicate.
+			 */
+			adoptSavedStorageTypeId(error) {
+				const savedId = Number(error?.customData?.storageTypeId);
+				if (this.mode === EDITOR_MODE.CREATE && Number.isInteger(savedId) && savedId > 0) {
+					this.storageTypeId = savedId;
+				}
+			},
+			/** Reports a saved item to the opener and closes the editor. */
+			handleSaved(item) {
+				const onSaved = this.onSaved;
+				if (main_core.Type.isFunction(onSaved)) {
+					onSaved(item);
+				}
+				this.close();
+			},
+			reset() {
+				// Dropping the state invalidates every load still in flight: advancing the counter past
+				// their fetch id is what stops a late response from hydrating the next session.
+				const {
+					lastFetchId
+				} = this;
+				this.$reset();
+				this.lastFetchId = lastFetchId + 1;
+			}
+		}
+	});
+
+	/**
+	 * Cache key of a source: two sources of the same entity differ only by their params, and a source
+	 * without params describes itself once. Params are serialized by sorted key, so an equal set of
+	 * params always yields an equal key.
+	 */
+	function sourceKey(source) {
+		const module = String(source?.module ?? '');
+		const entity = String(source?.entity ?? '');
+		const params = main_core.Type.isPlainObject(source?.params) ? source.params : {};
+		const keys = Object.keys(params).sort();
+		if (keys.length === 0) {
+			return `${module}:${entity}`;
+		}
+		const serialized = keys.map(key => `${key}=${String(params[key])}`).join(',');
+		return `${module}:${entity}:${serialized}`;
+	}
+	function notifyError$1(error) {
+		ui_notification.UI.Notification.Center.notify({
+			content: main_core.Text.encode(error?.message ?? ''),
+			autoHideDelay: 4000
+		});
+	}
+	function pairKey(pair) {
+		return `${pair.left}:${pair.right}`;
+	}
+
+	/**
+	 * Join-key pairs a relation offers between two entities, oriented left-to-right: a relation
+	 * pointing from `b` to `a` describes the same link and is flipped rather than dropped.
+	 */
+	function pairsFromRelations(relations, leftEntity, rightEntity) {
+		return (main_core.Type.isArray(relations) ? relations : []).reduce((pairs, relation) => {
+			if (relation?.fromEntity === leftEntity && relation?.toEntity === rightEntity) {
+				pairs.push({
+					left: relation.fromField,
+					right: relation.toField,
+					title: relation.title ?? ''
+				});
+			} else if (relation?.fromEntity === rightEntity && relation?.toEntity === leftEntity) {
+				pairs.push({
+					left: relation.toField,
+					right: relation.fromField,
+					title: relation.title ?? ''
+				});
+			}
+			return pairs;
+		}, []);
+	}
+
+	/**
+	 * Metadata behind the editor: the catalog of sources the user may pick (API-04) and the schema of
+	 * each picked one (API-05). Schemas are fetched lazily and kept for the lifetime of the editor
+	 * session — reopening the editor starts from a clean cache.
+	 */
+	const useDataViewMetaStore = ui_vue3_pinia.defineStore('bizprocdesigner-editor-data-view-meta', {
+		state: () => ({
+			sources: [],
+			schemas: {},
+			isLoadingSources: false,
+			lastFetchId: 0
+		}),
+		getters: {
+			hasSources: state => state.sources.length > 0
+		},
+		actions: {
+			async loadSources() {
+				const fetchId = ++this.lastFetchId;
+				this.isLoadingSources = true;
+				try {
+					const data = await dataViewEditorApi.getSources();
+					if (this.lastFetchId !== fetchId) {
+						return;
+					}
+					this.sources = main_core.Type.isArray(data?.sources) ? data.sources : [];
+				} catch (error) {
+					if (this.lastFetchId !== fetchId) {
+						return;
+					}
+					this.sources = [];
+					notifyError$1(error);
+				} finally {
+					if (this.lastFetchId === fetchId) {
+						this.isLoadingSources = false;
+					}
+				}
+			},
+			/**
+			 * Schema of a source, from the session cache or from the server. Concurrent callers asking for
+			 * the same source share one request; a resolved schema is never fetched twice.
+			 *
+			 * @return {Promise<?SourceSchema>} null when the source has no schema to offer
+			 */
+			async loadSchema(source) {
+				if (!main_core.Type.isStringFilled(source?.module) || !main_core.Type.isStringFilled(source?.entity)) {
+					return null;
+				}
+				const key = sourceKey(source);
+				const cached = this.schemas[key];
+				if (cached) {
+					return cached.request ?? cached.schema;
+				}
+				const request = (async () => {
+					try {
+						const data = await dataViewEditorApi.getSourceSchema({
+							module: source.module,
+							entity: source.entity,
+							params: main_core.Type.isPlainObject(source.params) ? source.params : null
+						});
+
+						// markRaw: the schema is a read-only cache of up to hundreds of CRM fields and relations.
+						// Deep Pinia reactivity would proxy the whole DTO for no benefit.
+						const schema = ui_vue3.markRaw({
+							fields: main_core.Type.isArray(data?.fields) ? data.fields : [],
+							relations: main_core.Type.isArray(data?.relations) ? data.relations : []
+						});
+						// No lastFetchId guard here (unlike loadSources): the schema is a pure function of its
+						// cache key, so a response landing after reset() writes an identical entry under the same
+						// key — harmless. The shared counter guard would also wrongly cancel concurrent schema
+						// loads and any in-flight loadSources, so it must not be copied onto this path.
+						this.schemas = {
+							...this.schemas,
+							[key]: {
+								schema,
+								request: null
+							}
+						};
+						return schema;
+					} catch (error) {
+						// A failed schema leaves no cache entry: the next pick retries instead of
+						// showing a source that silently has no fields.
+						const {
+							[key]: dropped,
+							...rest
+						} = this.schemas;
+						this.schemas = rest;
+						notifyError$1(error);
+						return null;
+					}
+				})();
+				this.schemas = {
+					...this.schemas,
+					[key]: {
+						schema: null,
+						request
+					}
+				};
+				return request;
+			},
+			/** Cached schema of a source, or null while it has not been loaded. */
+			getSchema(source) {
+				return this.schemas[sourceKey(source)]?.schema ?? null;
+			},
+			/**
+			 * Describes a source for the UI. The catalog lists every bizproc storage as its own entry of the
+			 * same module and entity, so the entry is matched by the full source key — params included —
+			 * rather than by entity alone. A source held by a definition but missing from the catalog — a
+			 * deleted storage, revoked access, an uninstalled module — is described as unavailable rather
+			 * than dropped, so the editor can show what the view refers to.
+			 */
+			describeSource(source) {
+				const key = sourceKey(source);
+				const known = this.sources.find(item => sourceKey(item) === key);
+				if (known) {
+					return known;
+				}
+				return {
+					module: String(source?.module ?? ''),
+					entity: String(source?.entity ?? ''),
+					title: '',
+					bounded: false,
+					requiresParams: false,
+					params: main_core.Type.isPlainObject(source?.params) ? {
+						...source.params
+					} : {},
+					unavailable: true
+				};
+			},
+			isSourceAvailable(source) {
+				return !this.describeSource(source).unavailable;
+			},
+			/**
+			 * Join-key pairs linking two sources, collected from the relations of both schemas. Returns an
+			 * empty list while either schema is missing — the caller then picks the keys by hand.
+			 *
+			 * @return {Array<{ left: string, right: string, title: string }>} `left` belongs to `a`
+			 */
+			suggestJoinKeys(a, b) {
+				const schemaA = this.getSchema(a);
+				const schemaB = this.getSchema(b);
+				if (!schemaA || !schemaB) {
+					return [];
+				}
+				const leftEntity = String(a?.entity ?? '');
+				const rightEntity = String(b?.entity ?? '');
+				const pairs = [...pairsFromRelations(schemaA.relations, leftEntity, rightEntity), ...pairsFromRelations(schemaB.relations, leftEntity, rightEntity)].filter(pair => main_core.Type.isStringFilled(pair.left) && main_core.Type.isStringFilled(pair.right));
+				const seen = new Set();
+				return pairs.filter(pair => {
+					const key = pairKey(pair);
+					if (seen.has(key)) {
+						return false;
+					}
+					seen.add(key);
+					return true;
+				});
+			},
+			reset() {
+				// Advancing the counter past every in-flight fetch id keeps a late catalog response from
+				// landing in the session that follows the reset.
+				const {
+					lastFetchId
+				} = this;
+				this.$reset();
+				this.lastFetchId = lastFetchId + 1;
+			}
+		}
+	});
+
 	const useAppStore = ui_vue3_pinia.defineStore('bizprocdesigner-app-store', {
 		state: () => ({
 			isShownRightPanel: false,
@@ -149,6 +905,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.isShownRightPanel = false;
 				this.isShownPreviewPanel = false;
 				useNodeDataInspectorStore().resetDataInspector();
+				useDataViewDefinitionStore().close();
 			},
 			setShowPreviewPanel(isShow) {
 				this.isShownPreviewPanel = isShow;
@@ -178,6 +935,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		return {
 			isFeatureAvailable: featureCode => {
 				return bizprocdesigner_feature.Feature.instance().isAvailable(featureCode);
+			},
+			isFeatureLocked: featureCode => {
+				return bizprocdesigner_feature.Feature.instance().isLocked(featureCode);
 			}
 		};
 	}
@@ -264,15 +1024,36 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	}
 
 	const BIZPROC_DOCUMENT_ENTITY_ID = 'bizproc-document';
+
+	// Typed transport error carrying the action-controller response payload so
+	// callers can branch on errors[].code and still read data/status/errors.
+	class ApiError extends Error {
+		constructor(response) {
+			const errors = Array.isArray(response?.errors) ? response.errors : [];
+			super(errors[0]?.message ?? 'Request failed');
+			this.name = 'ApiError';
+			this.errors = errors;
+			this.code = errors[0]?.code ?? null;
+			this.status = response?.status ?? 'error';
+			this.data = response?.data ?? null;
+		}
+	}
 	const post$2 = async (action, data) => {
-		const response = await main_core.ajax.runAction(`bizprocdesigner.v2.${action}`, {
-			method: 'POST',
-			json: data || {}
-		});
-		if (response.status === 'success') {
+		let response;
+		try {
+			response = await main_core.ajax.runAction(`bizprocdesigner.v2.${action}`, {
+				method: 'POST',
+				json: data || {}
+			});
+		} catch (error) {
+			// runAction rejects on any non-success response (including network
+			// errors) with a response-like object holding errors[].
+			throw new ApiError(error);
+		}
+		if (response?.status === 'success') {
 			return response.data;
 		}
-		return null;
+		throw new ApiError(response);
 	};
 	const editorAPI = {
 		getCatalogData: () => {
@@ -324,6 +1105,275 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 	};
 
+	const BLOCK_TYPES$2 = Object.freeze({
+		SIMPLE: 'simple',
+		TRIGGER: 'trigger',
+		COMPLEX: 'complex',
+		TOOL: 'tool',
+		FRAME: 'frame',
+		SERVICES: 'services',
+		OPERATORS: 'operators'
+	});
+	const BLOCK_TYPES_WITHOUT_SETTINGS = [BLOCK_TYPES$2.FRAME];
+	const DATA_VIEWS_ALLOWED_BLOCK_TYPES = Object.freeze([BLOCK_TYPES$2.COMPLEX]);
+	function isDataViewsAllowedBlockType(type) {
+		return DATA_VIEWS_ALLOWED_BLOCK_TYPES.includes(type);
+	}
+	const PORT_TYPES = Object.freeze({
+		input: 'input',
+		output: 'output',
+		aux: 'aux',
+		topAux: 'topAux',
+		inputRelation: 'inputRelation',
+		outputRelation: 'outputRelation'
+	});
+	const ACTIVATION_STATUS = Object.freeze({
+		ACTIVE: 'Y',
+		INACTIVE: 'N'
+	});
+	const PROPERTY_TYPES = Object.freeze({
+		DOCUMENT: 'document'
+	});
+	const SHARED_TOAST_TYPES = Object.freeze({
+		WARNING: 'warning'
+	});
+	const COMPLEX_NODE_PORT_LABELS = Object.freeze({
+		inputRule: 'G',
+		outputRule: 'E',
+		relation: 'NG',
+		aux: 'T'
+	});
+	const BX_FLAG_NO = 'N';
+	const TITLE_FIELD_NAME = 'title';
+	const TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE = Object.freeze({
+		CONSTANT: 'template_constant',
+		VARIABLE: 'template_variable'
+	});
+	const TEMPLATE_DEFAULT_DATA_TYPE = 'string';
+	const COMPUTE_VALUE_PREFIXES = Object.freeze({
+		CONSTANT: 'Constant',
+		VARIABLE: 'Variable'
+	});
+	const NODE_SETTINGS_TABS = Object.freeze({
+		basic: 'basic',
+		rules: 'rules'
+	});
+
+	const useToastStore = ui_vue3_pinia.defineStore('bizprocdesigner-toast-store', {
+		state: () => ({
+			toastQueue: []
+		}),
+		getters: {
+			isEmpty: state => {
+				return state.toastQueue.length === 0;
+			},
+			current: state => {
+				return state.toastQueue.length > 0 ? state.toastQueue[0] : null;
+			}
+		},
+		actions: {
+			addToQueue(message) {
+				this.toastQueue.push(message);
+			},
+			dequeue() {
+				this.toastQueue.shift();
+			},
+			clearAllOfType(type) {
+				this.toastQueue = this.toastQueue.filter(toast => toast.type !== type);
+			},
+			addWarning(message) {
+				this.addToQueue({
+					message,
+					type: SHARED_TOAST_TYPES.WARNING
+				});
+			},
+			addCustom(message, type, extra = {}) {
+				this.addToQueue({
+					...extra,
+					message,
+					type
+				});
+			}
+		}
+	});
+
+	let chartPinia = null;
+
+	/**
+	 * The Pinia instance of the chart application: one editor, one instance. Created on the first call
+	 * (the mount of the editor) and returned as is afterwards — a second mount on the same page would
+	 * share the stores of the first one.
+	 */
+	function ensureChartPinia() {
+		if (!chartPinia) {
+			chartPinia = ui_vue3_pinia.createPinia();
+		}
+		return chartPinia;
+	}
+
+	/**
+	 * Run the mount of a Vue application living next to the chart one (a window in `document.body`)
+	 * with the stores of the editor as the ones it reads: such an application gets no Pinia of its own,
+	 * so it resolves stores through the active instance. Naming the instance here is what keeps the
+	 * window off whichever application of the page installed its Pinia last.
+	 *
+	 * Deliberately not `app.use(pinia)` on the window: `install()` repoints `pinia._a` at the given
+	 * application and registers a devtools plugin, and the window is a new application on every
+	 * opening — so `_a` would end up on an unmounted application and `window.__VUE_DEVTOOLS_PLUGINS__`
+	 * would grow by an entry per opening, each holding on to its application.
+	 *
+	 * The instance of the editor is active for the mount only, and the previous one comes back right
+	 * after it — a thrown mount included: the window reads its stores while mounting and never later, so
+	 * holding the substitution any longer would just take the active instance away from another
+	 * application of the page. It keeps the rule checkable as well: a store of the window resolved after
+	 * the mount lands in the wrong instance at once.
+	 *
+	 * Plain mount while the chart application has not been mounted: the active instance is then the one
+	 * the caller set up, which is the case of the unit tests seeding the stores of their own instance.
+	 */
+	function mountWithChartPinia(mount) {
+		if (!chartPinia) {
+			mount();
+			return;
+		}
+		const previousPinia = ui_vue3_pinia.getActivePinia();
+		ui_vue3_pinia.setActivePinia(chartPinia);
+		try {
+			mount();
+		} finally {
+			ui_vue3_pinia.setActivePinia(previousPinia);
+		}
+	}
+
+	const useCatalogStore = ui_vue3_pinia.defineStore('bizprocdesigner-editor-catalog', {
+		state: () => ({
+			groups: [],
+			searchText: '',
+			currentGroup: null,
+			currentItem: null,
+			highlightedItems: new Set(),
+			isShowFoundedGroupItems: false,
+			isShowSearch: false,
+			isExpandedCatalog: true,
+			isFixedCatalog: true,
+			initPromise: null
+		}),
+		getters: {
+			contentBlockProducers: state => {
+				const producers = new Map();
+				for (const group of state.groups) {
+					for (const item of group.items) {
+						if (item.contentBlockProducer) {
+							producers.set(item.id, item.contentBlockProducer);
+						}
+					}
+				}
+				return producers;
+			},
+			contentBlockConsumers: state => {
+				const consumers = new Map();
+				for (const group of state.groups) {
+					for (const item of group.items) {
+						if (item.contentBlockConsumer) {
+							consumers.set(item.id, item.contentBlockConsumer);
+						}
+					}
+				}
+				return consumers;
+			},
+			canSearch: state => {
+				return state.searchText.length > 2;
+			},
+			isShowSearchResults: state => {
+				return state.canSearch && !state.isShowFoundedGroupItems;
+			},
+			searchResults: state => {
+				const preSearchText = state.searchText.toLowerCase();
+				const foundedGroups = state.groups.filter(group => {
+					return group.title.toLowerCase().includes(preSearchText);
+				});
+				const foundedItems = [...new Map(state.groups.flatMap(group => group.items.filter(item => item.title.toLowerCase().includes(preSearchText)).map(item => {
+					const key = item.presetId ? `${item.id}_${item.presetId}` : item.id;
+					return [key, {
+						...item,
+						parentGroup: group
+					}];
+				}))).values()];
+				return {
+					groups: foundedGroups,
+					items: foundedItems
+				};
+			},
+			searchResultsCount: state => {
+				const {
+					groups,
+					items
+				} = state.searchResults;
+				return groups.length + items.length;
+			},
+			getDefaultTitle: state => activity => {
+				if (!activity?.Type) {
+					return '';
+				}
+				return state.groups.flatMap(group => group.items ?? []).find(item => item.id === activity.Type && (item.presetId ?? null) === (activity.PresetId ?? null))?.title ?? '';
+			}
+		},
+		actions: {
+			init() {
+				if (!this.initPromise) {
+					this.initPromise = this.fetchCatalogData();
+				}
+				return this.initPromise;
+			},
+			async fetchCatalogData() {
+				const {
+					groups = []
+				} = await editorAPI.getCatalogData();
+				this.groups = groups;
+			},
+			toggleFixedCatalog() {
+				this.isFixedCatalog = !this.isFixedCatalog;
+			},
+			expandCatalog() {
+				if (!this.isFixedCatalog) {
+					this.isExpandedCatalog = true;
+				}
+			},
+			collapseCatalog() {
+				if (!this.isFixedCatalog) {
+					this.isExpandedCatalog = false;
+				}
+			},
+			clearSearchText() {
+				this.searchText = '';
+			},
+			changeCurrentGroup(group) {
+				this.currentGroup = group;
+			},
+			resetCurrentGroup() {
+				this.currentGroup = null;
+			},
+			changeCurrentItem(item) {
+				this.currentItem = item;
+			},
+			resetCurrentItem() {
+				this.currentItem = null;
+			},
+			setHighlightedItem(ids) {
+				this.highlightedItems = new Set(Array.isArray(ids) ? ids : [ids]);
+			},
+			resetHighlightedItem() {
+				this.highlightedItems = new Set();
+			},
+			showFoundedGroupItems() {
+				this.isShowFoundedGroupItems = true;
+			},
+			hideFoundedGroupItems() {
+				this.isShowFoundedGroupItems = false;
+			}
+		}
+	});
+
 	function deepEqual(a, b) {
 		if (a === b) {
 			return true;
@@ -351,7 +1401,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		return true;
 	}
 
-	const BLOCK_TYPES$2 = {
+	const BLOCK_TYPES$1 = {
 		SIMPLE: 'simple',
 		TRIGGER: 'trigger',
 		COMPLEX: 'complex',
@@ -361,13 +1411,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		OPERATORS: 'operators'
 	};
 	const BLOCK_SLOT_NAMES = {
-		SIMPLE: `block:${BLOCK_TYPES$2.SIMPLE}`,
-		TRIGGER: `block:${BLOCK_TYPES$2.TRIGGER}`,
-		COMPLEX: `block:${BLOCK_TYPES$2.COMPLEX}`,
-		FRAME: `block:${BLOCK_TYPES$2.FRAME}`,
-		TOOL: `block:${BLOCK_TYPES$2.TOOL}`,
-		SERVICES: `block:${BLOCK_TYPES$2.SERVICES}`,
-		OPERATORS: `block:${BLOCK_TYPES$2.OPERATORS}`
+		SIMPLE: `block:${BLOCK_TYPES$1.SIMPLE}`,
+		TRIGGER: `block:${BLOCK_TYPES$1.TRIGGER}`,
+		COMPLEX: `block:${BLOCK_TYPES$1.COMPLEX}`,
+		FRAME: `block:${BLOCK_TYPES$1.FRAME}`,
+		TOOL: `block:${BLOCK_TYPES$1.TOOL}`,
+		SERVICES: `block:${BLOCK_TYPES$1.SERVICES}`,
+		OPERATORS: `block:${BLOCK_TYPES$1.OPERATORS}`
 	};
 	const CONNECTION_SLOT_NAMES = {
 		AUX: 'connection:aux'
@@ -445,6 +1495,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	function getBlockMap(blocks) {
 		return new Map(blocks.map(block => [block.id, block]));
 	}
+	function isBlockActivated(block) {
+		if (!block?.activity?.Activated) {
+			return true;
+		}
+		return block.activity.Activated !== 'N';
+	}
 	function getBlockUserTitle(block) {
 		const activityTitle = block.activity?.Properties?.Title;
 		const defaultNodeTitle = block.node?.title;
@@ -472,55 +1528,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 		return [];
 	}
-
-	const BLOCK_TYPES$1 = Object.freeze({
-		SIMPLE: 'simple',
-		TRIGGER: 'trigger',
-		COMPLEX: 'complex',
-		TOOL: 'tool',
-		FRAME: 'frame',
-		SERVICES: 'services',
-		OPERATORS: 'operators'
-	});
-	const BLOCK_TYPES_WITHOUT_SETTINGS = [BLOCK_TYPES$1.FRAME];
-	const PORT_TYPES = Object.freeze({
-		input: 'input',
-		output: 'output',
-		aux: 'aux',
-		topAux: 'topAux',
-		inputRelation: 'inputRelation',
-		outputRelation: 'outputRelation'
-	});
-	const ACTIVATION_STATUS = Object.freeze({
-		ACTIVE: 'Y',
-		INACTIVE: 'N'
-	});
-	const PROPERTY_TYPES = Object.freeze({
-		DOCUMENT: 'document'
-	});
-	const SHARED_TOAST_TYPES = Object.freeze({
-		WARNING: 'warning'
-	});
-	const COMPLEX_NODE_PORT_LABELS = Object.freeze({
-		inputRule: 'G',
-		outputRule: 'E',
-		relation: 'NG',
-		aux: 'T'
-	});
-	const BX_FLAG_NO = 'N';
-	const TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE = Object.freeze({
-		CONSTANT: 'template_constant',
-		VARIABLE: 'template_variable'
-	});
-	const TEMPLATE_DEFAULT_DATA_TYPE = 'string';
-	const COMPUTE_VALUE_PREFIXES = Object.freeze({
-		CONSTANT: 'Constant',
-		VARIABLE: 'Variable'
-	});
-	const NODE_SETTINGS_TABS = Object.freeze({
-		basic: 'basic',
-		rules: 'rules'
-	});
 
 	const validationInputOutputRule = newConnection => {
 		const {
@@ -624,6 +1631,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			console.error(response);
 		}
 	}
+	function getErrorCode(responseOrError) {
+		return responseOrError?.errors?.[0]?.code ?? null;
+	}
 
 	const parsePortTitle = title => {
 		if (!title) {
@@ -638,7 +1648,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 
 	const cache = new main_core.Cache.MemoryCache();
 	const pendingRequests = new main_core.Cache.MemoryCache();
-	function getKey(documentType) {
+	function getDocumentTypeKey(documentType) {
 		if (main_core.Type.isArray(documentType)) {
 			return documentType.join(':');
 		}
@@ -668,29 +1678,28 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 			return acc;
 		}, []);
-		if (fields.length > 0) {
-			cache.set(key, fields);
-		}
+		cache.set(key, fields);
 		pendingRequests.delete(key);
 		return fields;
 	}
 	function handleFetchError(key, error) {
 		console.error('documentFieldsCache: failed to fetch document fields', error);
+		cache.set(key, []);
 		pendingRequests.delete(key);
 		return [];
 	}
 	const documentFieldsCache = {
 		has(documentType) {
-			return cache.has(getKey(documentType));
+			return cache.has(getDocumentTypeKey(documentType));
 		},
 		get(documentType) {
-			return cache.get(getKey(documentType), null);
+			return cache.get(getDocumentTypeKey(documentType), null);
 		},
 		set(documentType, fields) {
-			cache.set(getKey(documentType), fields);
+			cache.set(getDocumentTypeKey(documentType), fields);
 		},
 		async fetchFields(documentType) {
-			const key = getKey(documentType);
+			const key = getDocumentTypeKey(documentType);
 			if (cache.has(key)) {
 				return cache.get(key);
 			}
@@ -725,6 +1734,52 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		return {
 			'background-image': `url('${safeUrl}')`
 		};
+	}
+
+	const STATUS_NOT_CONNECTED = 'BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_STATUS_NOT_CONNECTED';
+	const STATUS_CONNECTED_UNTIL = 'BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_STATUS_CONNECTED_UNTIL';
+
+	/**
+	 * Formats a point in time (in milliseconds) into a localized date and time.
+	 *
+	 * Uses the standard Bitrix DateTimeFormat from main.date (respects the locale
+	 * and product settings); if it is unavailable in the bundle, falls back to
+	 * Intl.DateTimeFormat for the environment locale.
+	 *
+	 * @param {number} timestampMs - point in time in milliseconds.
+	 * @returns {string} localized date and time.
+	 */
+	function formatClientDate(timestampMs) {
+		if (main_core.Type.isFunction(main_date.DateTimeFormat?.format) && main_core.Type.isFunction(main_date.DateTimeFormat?.getFormat)) {
+			return main_date.DateTimeFormat.format(main_date.DateTimeFormat.getFormat('FORMAT_DATETIME'), new Date(timestampMs));
+		}
+		return new Intl.DateTimeFormat(undefined, {
+			dateStyle: 'medium',
+			timeStyle: 'short'
+		}).format(new Date(timestampMs));
+	}
+
+	/**
+	 * Turns the token expiration (unix ts in seconds from the backend) into a
+	 * localized agent connection status label.
+	 *
+	 * expiresAt == null means "Not connected"; otherwise "Connected until
+	 * <date and time>". An expiration in the past is not checked: the connection
+	 * state is driven by the connected field from the response, here the
+	 * expiration is only displayed.
+	 *
+	 * @param {?number} expiresAt - unix timestamp in seconds or null.
+	 * @param {GetMessage} getMessage - localization phrase resolver.
+	 * @returns {string} localized status label.
+	 */
+	function formatExpiration(expiresAt, getMessage) {
+		if (main_core.Type.isNil(expiresAt)) {
+			return getMessage(STATUS_NOT_CONNECTED);
+		}
+		const dateStr = formatClientDate(expiresAt * 1000);
+		return getMessage(STATUS_CONNECTED_UNTIL, {
+			'#DATE#': dateStr
+		});
 	}
 
 	function addActivityIdsToSet(activity, activityIds) {
@@ -777,9 +1832,48 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		return main_core.Type.isString(activityType) && ANIMATED_ACTIVITY_TYPES.has(activityType);
 	}
 
+	function buildContentBlockScope(blocks, producers) {
+		const scope = {};
+		for (const block of blocks) {
+			const descriptor = producers.get(block.activity?.Type);
+			if (!descriptor) {
+				continue;
+			}
+			const key = String(block.activity?.Properties?.[descriptor.keyProperty] ?? '');
+			if (key === '') {
+				continue;
+			}
+			const label = String(block.activity?.Properties?.[descriptor.labelProperty] ?? '');
+			if (!scope[descriptor.namespace]) {
+				scope[descriptor.namespace] = {};
+			}
+			scope[descriptor.namespace][key] = label;
+		}
+		return scope;
+	}
+	function resolveConsumerContentBlock(block, scope, consumers) {
+		const descriptor = consumers.get(block.activity?.Type);
+		if (!descriptor) {
+			return null;
+		}
+		const key = String(block.activity?.Properties?.[descriptor.keyProperty] ?? '');
+		if (key === '') {
+			return null;
+		}
+		const namespaceLabels = scope[descriptor.namespace];
+		if (!namespaceLabels || !(key in namespaceLabels)) {
+			return null;
+		}
+		const label = String(namespaceLabels[key] ?? '').trim();
+		return {
+			text: label === '' ? descriptor.emptyLabel : label
+		};
+	}
+
 	const BLOCK_TYPES = {
 		SetupTemplateActivity: 'SetupTemplateActivity'
 	};
+	const TEMPLATE_NOT_FOUND_ERROR_CODE = 'TEMPLATE_NOT_FOUND';
 	const diagramStore = ui_vue3_pinia.defineStore('bizprocdesigner-editor-diagram', {
 		state: () => ({
 			templateId: 0,
@@ -796,7 +1890,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			blockCurrentPublishErrors: {},
 			connectionCurrentTimestamps: {},
 			connectionSavedTimestamps: {},
-			templatePublishStatus: TEMPLATE_PUBLISH_STATUSES.MAIN
+			templatePublishStatus: TEMPLATE_PUBLISH_STATUSES.MAIN,
+			isTemplateNotFound: false,
+			isEditorReadonly: false
 		}),
 		getters: {
 			diagramData: state => ({
@@ -813,7 +1909,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				blockSavedTimestamps: state.blockSavedTimestamps,
 				connectionCurrentTimestamps: state.connectionCurrentTimestamps,
 				connectionSavedTimestamps: state.connectionSavedTimestamps
-			})
+			}),
+			contentBlockScope(state) {
+				return buildContentBlockScope(state.blocks, useCatalogStore().contentBlockProducers);
+			}
 		},
 		actions: {
 			initEventListeners() {
@@ -867,7 +1966,20 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return [...ancestors.values()];
 			},
 			async refreshDiagramData(params) {
-				const diagramData = await editorAPI.getDiagramData(params);
+				let diagramData;
+				try {
+					diagramData = await editorAPI.getDiagramData(params);
+				} catch (error) {
+					// Only a confirmed TEMPLATE_NOT_FOUND code surfaces the "template
+					// deleted" state; any other failure (network, unknown code) stays a
+					// generic error handled by the caller.
+					if (getErrorCode(error) === TEMPLATE_NOT_FOUND_ERROR_CODE) {
+						this.isTemplateNotFound = true;
+						return;
+					}
+					throw error;
+				}
+				this.isTemplateNotFound = false;
 				this.templateId = diagramData?.templateId ?? 0;
 				this.draftId = diagramData?.draftId ?? 0;
 				this.companyName = diagramData?.companyName ?? '';
@@ -880,13 +1992,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				for (const block of this.blocks) {
 					this.blockCurrentTimestamps[block.id] = block.node.updated ?? now;
 				}
-				for (const block of diagramData.publishedBlocks) {
+				for (const block of diagramData?.publishedBlocks ?? []) {
 					this.blockSavedTimestamps[block.id] = block.node.published ?? now;
 				}
 				for (const connection of this.connections) {
 					this.connectionCurrentTimestamps[connection.id] = connection.createdAt ?? now;
 				}
-				for (const connection of diagramData.publishedConnection) {
+				for (const connection of diagramData?.publishedConnection ?? []) {
 					this.connectionSavedTimestamps[connection.id] = connection.createdAt ?? now;
 				}
 			},
@@ -931,12 +2043,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				if (handler) {
 					handler.call(this, blockToDelete);
 				}
-				Object.values(this.blocks[blockIndex].ports).filter(ports => main_core.Type.isArray(ports)).forEach(ports => {
-					ports.forEach(({
-						id
-					}) => {
-						this.deleteConnectionByBlockIdAndPortId(blockId, id);
-					});
+				const ports = main_core.Type.isArray(blockToDelete.ports) ? blockToDelete.ports : [];
+				ports.forEach(port => {
+					this.deleteConnectionByBlockIdAndPortId(blockId, port.id);
 				});
 				this.blocks.splice(blockIndex, 1);
 				delete this.blockCurrentTimestamps[blockId];
@@ -1002,13 +2111,37 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 				block.ports = ports;
 			},
+			// Locks the editor after a mutating action hit a deleted template. Idempotent:
+			// shows the toast and flips the flag only once, so repeated actions never stack
+			// notifications. The client lock is a UX cue; the real guarantee is the server.
+			handleTemplateDeleted() {
+				if (this.isEditorReadonly) {
+					return;
+				}
+				this.isEditorReadonly = true;
+				useToastStore().addWarning(main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_TEMPLATE_DELETED_TOAST') ?? '');
+			},
 			async updateTemplateData(data) {
-				await editorAPI.updateTemplateData({
-					templateId: this.templateId,
-					data
-				});
+				if (this.isEditorReadonly) {
+					return;
+				}
+				try {
+					await editorAPI.updateTemplateData({
+						templateId: this.templateId,
+						data
+					});
+				} catch (e) {
+					if (getErrorCode(e) === TEMPLATE_NOT_FOUND_ERROR_CODE) {
+						this.handleTemplateDeleted();
+						return;
+					}
+					throw e;
+				}
 			},
 			async publicDraft() {
+				if (this.isEditorReadonly) {
+					return;
+				}
 				const requestData = {
 					...this.diagramData,
 					blocks: this.blocks.map(block => ({
@@ -1023,14 +2156,25 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						createdAt: this.connectionCurrentTimestamps[connection.id]
 					}))
 				};
-				const {
-					templateDraftId
-				} = await editorAPI.publicDiagramDataDraft(requestData);
-				if (main_core.Type.isNumber(templateDraftId)) {
-					this.draftId = templateDraftId;
+				try {
+					const {
+						templateDraftId
+					} = await editorAPI.publicDiagramDataDraft(requestData);
+					if (main_core.Type.isNumber(templateDraftId)) {
+						this.draftId = templateDraftId;
+					}
+				} catch (e) {
+					if (getErrorCode(e) === TEMPLATE_NOT_FOUND_ERROR_CODE) {
+						this.handleTemplateDeleted();
+						return;
+					}
+					throw e;
 				}
 			},
 			async publicTemplate() {
+				if (this.isEditorReadonly) {
+					return;
+				}
 				const now = Date.now();
 				const requestData = {
 					...this.diagramData,
@@ -1063,6 +2207,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						this.draftId = 0;
 					}
 				} catch (e) {
+					if (getErrorCode(e) === TEMPLATE_NOT_FOUND_ERROR_CODE) {
+						this.handleTemplateDeleted();
+						return;
+					}
 					if (main_core.Type.isArrayFilled(e.data?.activityErrors)) {
 						this.setBlocksErrorStatus(e.data.activityErrors);
 					}
@@ -1093,6 +2241,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			updateBlockTimestamp(block) {
 				this.blockCurrentTimestamps[block.id] = Date.now();
 			},
+			setDraftId(draftId) {
+				this.draftId = draftId;
+			},
 			setBlockCurrentTimestamps(blockCurrentTimestamps) {
 				Object.keys(this.blockCurrentTimestamps).forEach(key => delete this.blockCurrentTimestamps[key]);
 				Object.assign(this.blockCurrentTimestamps, blockCurrentTimestamps ?? {});
@@ -1109,15 +2260,44 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.blocks = diagramData.blocks;
 				this.connections = diagramData.connections;
 			},
+			// Applies incoming agent-graph data to EXISTING blocks: besides
+			// Properties/title, position/dimensions are now applied too. The position can
+			// change even when Properties did not (the agent shifts a neighboring block
+			// when inserting a new one between two) — so coordinates are applied INDEPENDENTLY
+			// of the isBlockPropertiesDifferent check. Called only from the agent
+			// graph-apply callback (app.js); the agent coordinates must win.
 			updateExistedBlockProperties(newBlocks) {
 				const currentBlockMap = getBlockMap(this.blocks);
 				for (const newBlock of newBlocks) {
 					const currentBlock = currentBlockMap.get(newBlock.id);
-					if (currentBlock && currentBlock.activity && currentBlock.activity.Properties && isBlockPropertiesDifferent(currentBlock, newBlock)) {
+					if (!currentBlock) {
+						continue;
+					}
+
+					// Assign a new position/dimensions object so the engine deep-watch
+					// (props.blocks → RBush reload) picks up the new coordinate and
+					// moves the block. Just in case: apply only when the data is present.
+					if (newBlock.position) {
+						currentBlock.position = {
+							...newBlock.position
+						};
+					}
+					if (newBlock.dimensions) {
+						currentBlock.dimensions = {
+							...newBlock.dimensions
+						};
+					}
+					if (currentBlock.activity && currentBlock.activity.Properties && isBlockPropertiesDifferent(currentBlock, newBlock)) {
 						for (const [key] of Object.entries(newBlock.activity.Properties)) {
+							// Data comes from the external agent via pull — skip dangerous
+							// keys to prevent prototype pollution.
+							if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+								continue;
+							}
 							currentBlock.activity.Properties[key] = newBlock.activity.Properties[key];
 						}
 						currentBlock.node.title = newBlock.node.title;
+						currentBlock.activity.ContentBlock = newBlock.activity.ContentBlock;
 					}
 				}
 			},
@@ -1314,43 +2494,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		LOAD_MORE_TRACES: 'BIZPROCDESIGNER_DEBUG_BAR_LOAD_MORE_TRACES'
 	});
 
-	const useToastStore = ui_vue3_pinia.defineStore('bizprocdesigner-toast-store', {
-		state: () => ({
-			toastQueue: []
-		}),
-		getters: {
-			isEmpty: state => {
-				return state.toastQueue.length === 0;
-			},
-			current: state => {
-				return state.toastQueue.length > 0 ? state.toastQueue[0] : null;
-			}
-		},
-		actions: {
-			addToQueue(message) {
-				this.toastQueue.push(message);
-			},
-			dequeue() {
-				this.toastQueue.shift();
-			},
-			clearAllOfType(type) {
-				this.toastQueue = this.toastQueue.filter(toast => toast.type !== type);
-			},
-			addWarning(message) {
-				this.addToQueue({
-					message,
-					type: SHARED_TOAST_TYPES.WARNING
-				});
-			},
-			addCustom(message, type) {
-				this.addToQueue({
-					message,
-					type
-				});
-			}
-		}
-	});
-
 	function formatTraceIndex(index) {
 		return String(index + 1).padStart(3, '0');
 	}
@@ -1472,6 +2615,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				type: Boolean,
 				default: false
 			},
+			isTableSettingsPanelShown: {
+				type: Boolean,
+				default: false
+			},
 			showPreviewPanel: {
 				type: Boolean,
 				default: false
@@ -1582,7 +2729,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				</transition>
 
 				<transition-group name="fade-inspector-panel">
-					<template v-if="showSettings && isDataInspectorPanelShown">
+					<template v-if="showSettings && isDataInspectorPanelShown && !isTableSettingsPanelShown">
 						<section
 							:class="settingsDataInspectorClassNames"
 							key="data-inspector-section"
@@ -1592,6 +2739,21 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						<div
 							class="editor-chart-app-layout__settings-data-inspector-overlay"
 							key="data-inspector-overlay"
+						></div>
+					</template>
+				</transition-group>
+
+				<transition-group name="fade-inspector-panel">
+					<template v-if="showSettings && isTableSettingsPanelShown">
+						<section
+							:class="settingsDataInspectorClassNames"
+							key="table-settings-section"
+						>
+							<slot name="settings-table-settings"/>
+						</section>
+						<div
+							class="editor-chart-app-layout__settings-data-inspector-overlay"
+							key="table-settings-overlay"
 						></div>
 					</template>
 				</transition-group>
@@ -1630,509 +2792,153 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
-	const CATALOG_ITEMS_COUNT = 8;
+	const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20];
+	let pageSizeControlUid = 0;
+
 	// @vue/component
-	const AppSkeleton = {
-		name: 'AppSkeleton',
-		components: {
-			BLine: ui_system_skeleton_vue.BLine,
-			BCircle: ui_system_skeleton_vue.BCircle,
-			HeadlineMd: ui_system_typography_vue.HeadlineMd,
-			TextLg: ui_system_typography_vue.TextLg
+	const GridViewPagination = {
+		name: 'GridViewPagination',
+		props: {
+			page: {
+				type: Number,
+				required: true
+			},
+			pageSize: {
+				type: Number,
+				required: true
+			},
+			totalRowsCount: {
+				type: Number,
+				required: true
+			},
+			pageSizeOptions: {
+				type: Array,
+				default: () => DEFAULT_PAGE_SIZE_OPTIONS
+			},
+			testId: {
+				type: String,
+				default: null
+			}
 		},
+		emits: ['change-page', 'change-page-size'],
 		setup() {
 			const {
 				getMessage
 			} = useLoc();
 			return {
-				getMessage,
-				catalogItems: Array.from({
-					length: CATALOG_ITEMS_COUNT
-				}, (_, index) => index)
+				getMessage
+			};
+		},
+		data() {
+			return {
+				pageSizeInputId: `bp-grid-view-page-size-${pageSizeControlUid += 1}`
 			};
 		},
 		computed: {
-			heroTitle() {
-				return this.getMessage('BIZPROCDESIGNER_EDITOR_SKELETON_HERO_TITLE');
+			lastPageNumber() {
+				return Math.ceil(this.totalRowsCount / this.pageSize) || 1;
 			},
-			heroDescription() {
-				return this.getMessage('BIZPROCDESIGNER_EDITOR_SKELETON_HERO_DESCRIPTION');
+			isFirstPage() {
+				return this.page === 1;
+			},
+			isLastPage() {
+				return this.page >= this.lastPageNumber;
+			}
+		},
+		methods: {
+			subTestId(suffix) {
+				return this.testId === null ? null : `${this.testId}-${suffix}`;
+			},
+			onMovePrevPage() {
+				if (!this.isFirstPage) {
+					this.$emit('change-page', this.page - 1);
+				}
+			},
+			onMoveNextPage() {
+				if (!this.isLastPage) {
+					this.$emit('change-page', this.page + 1);
+				}
+			},
+			onMoveLastPage() {
+				if (!this.isLastPage) {
+					this.$emit('change-page', this.lastPageNumber);
+				}
+			},
+			onChangePageSize(event) {
+				this.$emit('change-page-size', Number(event.target.value));
 			}
 		},
 		template: `
-		<div class="editor-chart-app-skeleton">
-			<div class="editor-chart-app-skeleton__header">
-				<div class="editor-chart-app-skeleton__header-company">
-					<BLine
-						:width="24"
-						:height="24"
-						:radius="4"
-					/>
-					<div class="editor-chart-app-skeleton__header-company-name">
-						<BLine
-							:width="117"
-							:height="16"
-						/>
-						<BLine
-							class="editor-chart-app-skeleton__placeholder-secondary"
-							:width="154"
-							:height="16"
-						/>
-					</div>
-				</div>
-
-				<div class="editor-chart-app-skeleton__header-title">
-					<BLine
-						:width="176"
-						:height="16"
-					/>
-					<BLine
-						:width="121"
-						:height="16"
-					/>
-				</div>
-
-				<div class="editor-chart-app-skeleton__header-actions">
-					<span class="editor-chart-app-skeleton__divider"></span>
-					<div class="editor-chart-app-skeleton__header-status">
-						<BCircle
-							class="editor-chart-app-skeleton__placeholder-secondary"
-							:size="16"
-						/>
-						<BLine
-							class="editor-chart-app-skeleton__placeholder-secondary"
-							:width="80"
-							:height="10"
-						/>
-					</div>
-					<span class="editor-chart-app-skeleton__divider"></span>
-					<BLine
-						class="editor-chart-app-skeleton__placeholder-secondary"
-						:width="63"
-						:height="28"
-						:radius="8"
-					/>
-					<BLine
-						:width="160"
-						:height="28"
-						:radius="8"
-					/>
-				</div>
+		<div class="editor-chart-inspector-grid-view-pagination" :data-test-id="testId">
+			<div class="editor-chart-inspector-grid-view-pagination__navigation">
+				<span
+					class="editor-chart-inspector-grid-view-pagination__navigation_current-page"
+					:data-test-id="subTestId('current')"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_CURRENT_PAGE') }}
+					<span class="editor-chart-inspector-grid-view-pagination__navigation_page-num">
+						{{ page }}
+					</span>
+				</span>
+				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
+				<button
+					type="button"
+					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					:disabled="isFirstPage"
+					:data-test-id="subTestId('prev')"
+					@click="onMovePrevPage"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_PREV_PAGE') }}
+				</button>
+				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
+				<button
+					type="button"
+					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					:disabled="isLastPage"
+					:data-test-id="subTestId('next')"
+					@click="onMoveNextPage"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_NEXT_PAGE') }}
+				</button>
+				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
+				<button
+					type="button"
+					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
+					:disabled="isLastPage"
+					:data-test-id="subTestId('last')"
+					@click="onMoveLastPage"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_LAST_PAGE') }}
+				</button>
 			</div>
-
-			<div class="editor-chart-app-skeleton__content">
-				<div class="editor-chart-app-skeleton__catalog">
-					<div class="editor-chart-app-skeleton__catalog-header">
-						<BLine
-							:width="24"
-							:height="24"
-							:radius="4"
-						/>
-						<BLine
-							:width="117"
-							:height="16"
-						/>
-					</div>
-
-					<div class="editor-chart-app-skeleton__catalog-search">
-						<BLine
-							class="editor-chart-app-skeleton__placeholder-secondary"
-							:width="24"
-							:height="24"
-							:radius="8"
-						/>
-						<div class="editor-chart-app-skeleton__catalog-search-input"></div>
-					</div>
-
-					<div class="editor-chart-app-skeleton__catalog-group">
-						<BLine
-							:width="24"
-							:height="24"
-							:radius="8"
-						/>
-						<BLine
-							class="editor-chart-app-skeleton__placeholder-secondary"
-							:width="28"
-							:height="28"
-							:radius="8"
-						/>
-						<div class="editor-chart-app-skeleton__flex-fill">
-							<BLine
-								class="editor-chart-app-skeleton__placeholder-secondary"
-								:height="16"
-							/>
-						</div>
-					</div>
-
-					<div class="editor-chart-app-skeleton__catalog-list">
-						<div
-							v-for="item in catalogItems"
-							:key="item"
-							class="editor-chart-app-skeleton__catalog-item"
+			<div class="editor-chart-inspector-grid-view-pagination__rows-count">
+				<label
+					class="editor-chart-inspector-grid-view-pagination__rows-count_label"
+					:for="pageSizeInputId"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_ROWS_COUNT') }}
+				</label>
+				<div
+					class="editor-chart-inspector-grid-view-pagination__rows-count_dropdown ui-system-input-container"
+				>
+					<select
+						:id="pageSizeInputId"
+						class="editor-chart-inspector-grid-view-pagination__rows-count_select ui-system-input-value"
+						:value="pageSize"
+						:data-test-id="subTestId('size')"
+						@change="onChangePageSize"
+					>
+						<option
+							v-for="count in pageSizeOptions"
+							:key="count"
+							:value="count"
 						>
-							<BLine
-								:width="38"
-								:height="38"
-								:radius="8"
-							/>
-							<div class="editor-chart-app-skeleton__catalog-item-lines">
-								<BLine
-									:height="16"
-								/>
-								<BLine
-									class="editor-chart-app-skeleton__placeholder-secondary"
-									:height="8"
-								/>
-								<BLine
-									class="editor-chart-app-skeleton__placeholder-secondary"
-									:width="161"
-									:height="8"
-								/>
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<div class="editor-chart-app-skeleton__top-right">
-					<div class="editor-chart-app-skeleton__control">
-						<BLine
-							:width="18"
-							:height="18"
-							:radius="4"
-						/>
-						<BLine
-							:width="18"
-							:height="18"
-							:radius="4"
-						/>
-					</div>
-					<div class="editor-chart-app-skeleton__control --square">
-						<BLine
-							:width="18"
-							:height="18"
-							:radius="4"
-						/>
-					</div>
-				</div>
-
-				<div class="editor-chart-app-skeleton__bottom-right">
-					<div class="editor-chart-app-skeleton__control">
-						<BLine
-							:width="18"
-							:height="18"
-							:radius="4"
-						/>
-						<span class="editor-chart-app-skeleton__divider"></span>
-						<BLine
-							:width="18"
-							:height="18"
-							:radius="4"
-						/>
-						<span class="editor-chart-app-skeleton__divider"></span>
-						<BLine
-							:width="127"
-							:height="18"
-							:radius="4"
-						/>
-					</div>
-				</div>
-
-				<div class="editor-chart-app-skeleton__hero">
-					<div class="editor-chart-app-skeleton__hero-inner">
-						<div class="editor-chart-app-skeleton__hero-illustration"></div>
-						<div class="editor-chart-app-skeleton__hero-text">
-							<HeadlineMd
-								align="center"
-								:className="'editor-chart-app-skeleton__hero-title'"
-							>
-								{{ heroTitle }}
-							</HeadlineMd>
-							<TextLg
-								align="center"
-								:className="'editor-chart-app-skeleton__hero-description'"
-							>
-								{{ heroDescription }}
-							</TextLg>
-						</div>
-					</div>
+							{{ count }}
+						</option>
+					</select>
+					<div class="ui-icon-set --chevron-down-l ui-system-input-dropdown" aria-hidden="true"></div>
 				</div>
 			</div>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const LogoLayout = {
-		name: 'LogoLayout',
-		template: `
-		<div class="editor-chart-logo-layout">
-			<div class="editor-chart-logo-layout__back-btn">
-				<slot name="back-btn"/>
-			</div>
-			<div class="editor-chart-logo-layout__logo-title">
-				<slot name="title"/>
-			</div>
-		</div>
-	`
-	};
-
-	const DEFAULT_BACK_URL = '/bizproc/templateprocesses/';
-
-	// @vue/component
-	const LogoBackBtn = {
-		name: 'LogoBackBtn',
-		components: {
-			UiButton: ui_vue3_components_button.Button
-		},
-		props: {
-			backUrl: {
-				type: String,
-				default: DEFAULT_BACK_URL
-			}
-		},
-		setup() {
-			return {
-				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
-				Outline: ui_iconSet_api_core.Outline
-			};
-		},
-		template: `
-		<UiButton
-			:leftIcon="Outline.HOME"
-			:style="AirButtonStyle.PLAIN"
-			:link="backUrl"
-		/>
-	`
-	};
-
-	// @vue/component
-	const LogoTitle = {
-		name: 'LogoTitle',
-		props: {
-			companyName: {
-				type: String,
-				default: ''
-			}
-		},
-		template: `
-		<div class="editor-chart-logo-title">
-			<span class="editor-chart-logo-title__company-name">
-				{{ companyName }}
-			</span>
-			<span class="editor-chart-logo-title__tool-name">
-				{{ $Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_TOP_PANEL_TOOLNAME') }}
-			</span>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const AppHeaderDivider = {
-		name: 'AppHeaderDivider',
-		template: `
-		<div class="editor-chart-app-header-divider"/>
-	`
-	};
-
-	// @vue/component
-	const BlockDiagram$1 = {
-		name: 'BlockDiagram',
-		components: {
-			UiBlockDiagram: ui_blockDiagram.BlockDiagram
-		},
-		props: {
-			/** @type Array<Block> */
-			blocks: {
-				type: Array,
-				default: () => []
-			},
-			/** @type Array<Connection> */
-			connections: {
-				type: Array,
-				default: () => []
-			},
-			disabled: {
-				type: Boolean,
-				default: false
-			},
-			enableGrouping: {
-				type: Boolean,
-				default: false
-			},
-			/** @type Array<MenuItemOptions> */
-			contextMenuItems: {
-				type: Array,
-				default: () => []
-			}
-		},
-		emits: ['update:blocks', 'update:connections', 'blockTransitionEnd'],
-		setup(props) {
-			return {
-				blockSlotNamesMap: BLOCK_SLOT_NAMES,
-				connectionSlotNamesMap: CONNECTION_SLOT_NAMES
-			};
-		},
-		computed: {
-			blockSlotNames() {
-				return Object.values(this.blockSlotNamesMap);
-			},
-			connectionSlotNames() {
-				return Object.values(this.connectionSlotNamesMap);
-			}
-		},
-		template: `
-		<UiBlockDiagram
-			:blocks="blocks"
-			:connections="connections"
-			:disabled="disabled"
-			:enableGrouping="enableGrouping"
-			:contextMenuItems="contextMenuItems"
-			@update:blocks="$emit('update:blocks', $event)"
-			@update:connections="$emit('update:connections', $event)"
-			@blockTransitionEnd="$emit('blockTransitionEnd', $event)"
-		>
-			<template
-				v-for="slotName in blockSlotNames"
-				#[slotName]="{ block }"
-			>
-				<slot
-					:name="slotName"
-					:block="block"
-				/>
-			</template>
-
-			<template
-				v-for="slotName in connectionSlotNames"
-				#[slotName]="{ connection }"
-			>
-				<slot
-					:name="slotName"
-					:connection="connection"
-				/>
-			</template>
-
-			<template #group-selection-box>
-				<slot name="group-selection-box"/>
-			</template>
-		</UiBlockDiagram>
-	`
-	};
-
-	const BLOCK_CONTAINER_CLASS_NAMES = {
-		base: 'editor-chart-block-container',
-		highlighted: '--highlighted',
-		deactivated: '--deactivated',
-		hoverable: '--hoverable'};
-
-	// @vue/component
-	const BlockContainer = {
-		name: 'BlockContainer',
-		props: {
-			/** @type Block */
-			block: {
-				type: Object,
-				default: null
-			},
-			/** @type Array<MenuItemOptions> */
-			contextMenuItems: {
-				type: Array,
-				default: () => []
-			},
-			width: {
-				type: Number,
-				default: null
-			},
-			height: {
-				type: Number,
-				default: null
-			},
-			highlighted: {
-				type: Boolean,
-				default: false
-			},
-			disabled: {
-				type: Boolean,
-				default: false
-			},
-			hoverable: {
-				type: Boolean,
-				default: true
-			},
-			backgroundColor: {
-				type: String,
-				default: null
-			},
-			borderColor: {
-				type: String,
-				default: null
-			}
-		},
-		setup(props) {
-			const {
-				isOpen: isOpenContextMenu,
-				showMenu,
-				closeContextMenu
-			} = ui_blockDiagram.useContextMenu();
-			const isBlockActivated = ui_vue3.computed(() => {
-				if (!props.block?.activity?.Activated) {
-					return true;
-				}
-				return props.block.activity.Activated !== BX_FLAG_NO;
-			});
-			const blockContainerClassNames = ui_vue3.computed(() => ({
-				[BLOCK_CONTAINER_CLASS_NAMES.base]: true,
-				[BLOCK_CONTAINER_CLASS_NAMES.highlighted]: props.highlighted,
-				[BLOCK_CONTAINER_CLASS_NAMES.deactivated]: !ui_vue3.toValue(isBlockActivated),
-				[BLOCK_CONTAINER_CLASS_NAMES.hoverable]: props.hoverable
-			}));
-			const blockContainerStyle = ui_vue3.computed(() => {
-				const style = {};
-				if (props.width !== null) {
-					style.width = `${props.width}px`;
-				}
-				if (props.height !== null) {
-					style.height = `${props.height}px`;
-				}
-				if (props.backgroundColor !== null) {
-					style.backgroundColor = props.backgroundColor;
-				}
-				if (props.borderColor !== null && !props.highlighted) {
-					style.borderColor = props.borderColor;
-				}
-				return style;
-			});
-			function onShowContextMenu(event) {
-				event.preventDefault();
-				if (props.disabled) {
-					return;
-				}
-				showMenu({
-					clientX: event.clientX,
-					clientY: event.clientY
-				}, {
-					items: props.contextMenuItems
-				});
-			}
-			return {
-				isOpenContextMenu,
-				isBlockActivated,
-				blockContainerClassNames,
-				blockContainerStyle,
-				onShowContextMenu,
-				closeContextMenu
-			};
-		},
-		template: `
-		<div
-			:class="blockContainerClassNames"
-			:style="blockContainerStyle"
-			@mousedown="closeContextMenu"
-			@contextmenu.stop="onShowContextMenu"
-		>
-			<slot
-				:isOpenContextMenu="isOpenContextMenu"
-				:isBlockActivated="isBlockActivated"
-			/>
 		</div>
 	`
 	};
@@ -2477,6 +3283,23 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
+	/**
+	 * CircuitBackdrop — decorative circuit-pattern background: two mirrored,
+	 * radially masked copies of the pattern on the left and right sides.
+	 *
+	 * Extracted from AppSkeleton; also used by the empty state of the
+	 * rules tab (mockup 935:83190). The host container must be positioned
+	 * (position: relative) and clip overflow if needed — the backdrop centers
+	 * itself absolutely within the host.
+	 */
+	// @vue/component
+	const CircuitBackdrop = {
+		name: 'CircuitBackdrop',
+		template: `
+		<div class="editor-chart-circuit-backdrop" aria-hidden="true"></div>
+	`
+	};
+
 	// @vue/component
 	const EditorChartTabs = {
 		name: 'EditorChartTabs',
@@ -2514,6 +3337,1250 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				{{ tab.title }}
 			</li>
 		</ul>
+	`
+	};
+
+	class FileService extends main_core_events.EventEmitter {
+		#adapter = null;
+		constructor(id) {
+			super();
+			this.setEventNamespace('Bizporcdesigner.TextEditor.Files');
+			this.#initAdapter(id);
+		}
+		static get EVENT_NAMES() {
+			return {
+				ON_FILE_ADD: 'onFileAdd',
+				ON_FILE_COMPLETE: 'onFileComplete',
+				ON_FILE_REMOVE: 'onFileRemove'
+			};
+		}
+		#initAdapter(id) {
+			this.#adapter = new ui_uploader_vue.VueUploaderAdapter({
+				id,
+				controller: 'disk.uf.integration.diskUploaderController',
+				imagePreviewHeight: 1200,
+				imagePreviewWidth: 1200,
+				imagePreviewQuality: 0.85,
+				ignoreUnknownImageTypes: true,
+				treatOversizeImageAsFile: true,
+				multiple: true,
+				maxFileSize: null
+			});
+			this.#adapter.subscribeFromOptions({
+				'Item:onAdd': event => {
+					const {
+						item: file
+					} = event.getData();
+					this.emit(FileService.EVENT_NAMES.ON_FILE_ADD, file);
+				},
+				'Item:onComplete': event => {
+					const {
+						item: file
+					} = event.getData();
+					this.emit(FileService.EVENT_NAMES.ON_FILE_COMPLETE, file);
+				},
+				'Item:onRemove': event => {
+					const {
+						item: file
+					} = event.getData();
+					this.emit(FileService.EVENT_NAMES.ON_FILE_REMOVE, {
+						file
+					});
+				}
+			});
+		}
+		browse(params) {
+			main_core.Runtime.loadExtension('disk.uploader.user-field-widget').then(({
+				UserFieldMenu
+			}) => {
+				const menu = new UserFieldMenu({
+					dialogId: 'bizprocdesigner-text-editor',
+					uploader: this.#adapter.getUploader(),
+					compact: params.compact || false,
+					menuOptions: {
+						minWidth: 220,
+						animation: 'fading',
+						closeByEsc: true,
+						bindOptions: {
+							forceBindPosition: true
+						},
+						events: {
+							onPopupClose: () => {
+								params.onHideCallback?.();
+							},
+							onPopupShow: () => {
+								params.onShowCallback?.();
+							}
+						}
+					}
+				});
+				menu.show(params.bindElement);
+			}).catch(error => console.error(error));
+		}
+		getAdapter() {
+			return this.#adapter;
+		}
+		getFileItems() {
+			return this.#adapter.getItems();
+		}
+		loadInitialFiles(files) {
+			if (!main_core.Type.isArrayFilled(files)) {
+				return;
+			}
+			const uploader = this.#adapter.getUploader();
+			if (uploader.getFiles().length > 0) {
+				return;
+			}
+			uploader.addFiles(files);
+		}
+		destroy() {
+			this.#adapter.unsubscribeAll('Item:onAdd');
+			this.#adapter.unsubscribeAll('Item:onComplete');
+			this.#adapter.unsubscribeAll('Item:onRemove');
+			this.#adapter.getUploader().destroy();
+		}
+	}
+	const fileServicesMap = {};
+	const fileServices = {
+		get(blockId) {
+			fileServicesMap[blockId] ??= new FileService(blockId);
+			return fileServicesMap[blockId];
+		},
+		delete(blockId) {
+			fileServicesMap[blockId]?.destroy();
+			delete fileServicesMap[blockId];
+		}
+	};
+
+	class TextEditorService extends main_core_events.EventEmitter {
+		#id;
+		#editor = null;
+		#isEdit = ui_vue3.ref(false);
+		#isShowSaveConfirm = ui_vue3.ref(false);
+		#saveConfirmResolvers = null;
+		#isPendingSaveConfirm = true;
+		#fileService = null;
+		#uploaderAdapter;
+		constructor(id) {
+			super();
+			this.setEventNamespace('Bizprocdesigner.TextEditor');
+			this.#id = id;
+			this.initFileService(id);
+			this.#initEditor();
+			this.#subscribeToEvents();
+		}
+		static get EVENT_NAMES() {
+			return {
+				ON_SAVE: 'onSave',
+				ON_ABORT: 'onAbort',
+				ON_EDIT: 'onEdit',
+				ON_CHANGE_EDITOR: 'onChangeEditor',
+				ON_BLUR_EDITOR: 'onBlurEditor'
+			};
+		}
+		get isEdit() {
+			return this.#isEdit;
+		}
+		get isShowSaveConfirm() {
+			return this.#isShowSaveConfirm;
+		}
+		initFileService(id) {
+			this.#fileService = fileServices.get(id);
+			this.#uploaderAdapter = this.#fileService.getAdapter();
+		}
+		#subscribeToEvents() {
+			this.#fileService.subscribe(FileService.EVENT_NAMES.ON_FILE_COMPLETE, event => this.onFileComplete(event));
+			this.#fileService.subscribe(FileService.EVENT_NAMES.ON_FILE_REMOVE, event => this.onFileRemove(event));
+		}
+		#unsubscribeToEvents() {
+			this.#fileService.unsubscribeAll(FileService.EVENT_NAMES.ON_FILE_COMPLETE);
+			this.#fileService.unsubscribeAll(FileService.EVENT_NAMES.ON_FILE_REMOVE);
+		}
+		#initEditor() {
+			this.#editor = new ui_textEditor.TextEditor({
+				...ui_textEditor.BasicEditor.getDefaultOptions(),
+				visualOptions: {
+					borderRadius: '0px',
+					borderWidth: 0
+				},
+				newLineMode: 'paragraph',
+				file: {
+					mode: 'disk',
+					files: this.getFiles()
+				},
+				events: {
+					onChange: () => this.#handleEditorChange(),
+					onBlur: () => this.#handleEditorBlur()
+				},
+				plugins: [...new Set([...ui_textEditor.BasicEditor.getDefaultOptions().plugins, 'Quote', 'Code', 'Image'])],
+				removePlugins: [],
+				toolbar: ['bold', 'italic', 'underline', 'strikethrough', '|', 'numbered-list', 'bulleted-list', '|', 'link', '|', 'quote', 'code', 'image']
+			});
+		}
+		#handleEditorChange() {
+			this.emit(TextEditorService.EVENT_NAMES.ON_CHANGE_EDITOR, this.#editor.getText());
+		}
+		#handleEditorBlur() {
+			this.emit(TextEditorService.EVENT_NAMES.ON_BLUR_EDITOR);
+		}
+		getEditor() {
+			return this.#editor;
+		}
+		setText(text) {
+			this.#editor.setText(text);
+		}
+		onFocus() {
+			this.#editor.focus(null, {
+				defaultSelection: 'rootEnd'
+			});
+		}
+		onEdit(text) {
+			setTimeout(() => this.onFocus(), 100);
+			if (main_core.Type.isString(text)) {
+				this.setText(text);
+			}
+			this.#isEdit.value = true;
+			this.emit(TextEditorService.EVENT_NAMES.ON_EDIT);
+		}
+		onSave() {
+			this.#isEdit.value = false;
+			this.emit(TextEditorService.EVENT_NAMES.ON_SAVE, this.#editor.getText());
+		}
+		onAbort() {
+			this.#isEdit.value = false;
+			this.emit(TextEditorService.EVENT_NAMES.ON_ABORT);
+		}
+		insertFile(fileInfo) {
+			this.#editor.dispatchCommand(ui_textEditor.Plugins.File.INSERT_FILE_COMMAND, {
+				serverFileId: fileInfo.serverFileId,
+				width: 600,
+				height: 600,
+				info: ui_vue3.toRaw(fileInfo)
+			});
+		}
+		getFiles() {
+			return this.#uploaderAdapter.getItems();
+		}
+		onFileComplete(event) {
+			const file = event.getData();
+			this.#editor.dispatchCommand(ui_textEditor.Plugins.File.ADD_FILE_COMMAND, file);
+		}
+		onFileRemove(event) {
+			const {
+				file
+			} = event.getData();
+			this.#editor.dispatchCommand(ui_textEditor.Plugins.File.REMOVE_FILE_COMMAND, {
+				serverFileId: file.serverFileId,
+				skipHistoryStack: true
+			});
+		}
+		#createSaveConfirmResolvers() {
+			this.#isPendingSaveConfirm = true;
+			let resolve = null;
+			let reject = null;
+			let promise = new Promise((res, rej) => {
+				resolve = res;
+				reject = rej;
+			});
+			this.#saveConfirmResolvers = {
+				promise,
+				resolve,
+				reject
+			};
+			this.#saveConfirmResolvers.promise.finally(() => {
+				this.#isPendingSaveConfirm = false;
+			});
+		}
+		onShowConfirmSave() {
+			this.#createSaveConfirmResolvers();
+			this.#isShowSaveConfirm.value = true;
+			return this.#saveConfirmResolvers.promise;
+		}
+		onHideConfirmSave() {
+			this.#isShowSaveConfirm.value = false;
+		}
+		onCloseConfirm() {
+			if (this.#isPendingSaveConfirm) {
+				this.#saveConfirmResolvers.reject();
+			}
+			this.#isShowSaveConfirm.value = false;
+			this.#saveConfirmResolvers = null;
+		}
+		onSaveConfirm() {
+			this.onSave();
+			this.#saveConfirmResolvers.resolve();
+		}
+		onAbortConfirm() {
+			this.onAbort();
+			this.#saveConfirmResolvers.resolve();
+		}
+		destroy() {
+			this.#unsubscribeToEvents();
+			this.unsubscribeAll(TextEditorService.EVENT_NAMES.ON_SAVE);
+			this.unsubscribeAll(TextEditorService.EVENT_NAMES.ON_ABORT);
+			this.unsubscribeAll(TextEditorService.EVENT_NAMES.ON_EDIT);
+			this.unsubscribeAll(TextEditorService.EVENT_NAMES.ON_CHANGE_EDITOR);
+			this.unsubscribeAll(TextEditorService.EVENT_NAMES.ON_BLUR_EDITOR);
+			this.#editor?.destroy();
+		}
+	}
+	const textEitorServicesMap = {};
+	const textEditorServices = {
+		get(id) {
+			textEitorServicesMap[id] ??= new TextEditorService(id);
+			return textEitorServicesMap[id];
+		},
+		delete(id) {
+			textEitorServicesMap[id]?.destroy();
+			delete textEitorServicesMap[id];
+		}
+	};
+
+	// @vue/component
+	const AbortButton = {
+		name: 'AbortButton',
+		components: {
+			Button: ui_vue3_components_button.Button
+		},
+		props: {
+			editor: {
+				type: Object,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				buttonStyle: ui_buttons.AirButtonStyle,
+				buttonSize: ui_buttons.ButtonSize
+			};
+		},
+		computed: {
+			buttonText() {
+				return this.$bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_BUTTON_ABORT');
+			}
+		},
+		methods: {
+			onAbort() {
+				this.editor.onAbort();
+			}
+		},
+		template: `
+		<Button
+			:text="buttonText"
+			:style="buttonStyle.OUTLINE"
+			:size="buttonSize.SMALL"
+			@click="onAbort"
+		/>
+	`
+	};
+
+	// @vue/component
+	const AttachButton = {
+		name: 'AttachButton',
+		components: {
+			Button: ui_vue3_components_button.Button
+		},
+		props: {
+			fileService: {
+				type: Object,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				outlineIcons: ui_iconSet_api_vue.Outline,
+				buttonStyle: ui_buttons.AirButtonStyle,
+				buttonSize: ui_buttons.ButtonSize
+			};
+		},
+		methods: {
+			onClick() {
+				this.fileService.browse({
+					bindElement: this.$refs.attachButton
+				});
+			}
+		},
+		template: `
+		<Button
+			:leftIcon="outlineIcons.ATTACH"
+			:style="buttonStyle.PLAIN"
+			:size="buttonSize.SMALL"
+			ref="attachButton"
+			@click="onClick"
+		/>
+	`
+	};
+
+	// @vue/component
+	const SaveButton = {
+		name: 'SaveButton',
+		components: {
+			Button: ui_vue3_components_button.Button
+		},
+		props: {
+			editor: {
+				type: Object,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				buttonStyle: ui_buttons.AirButtonStyle,
+				buttonSize: ui_buttons.ButtonSize
+			};
+		},
+		computed: {
+			buttonText() {
+				return this.$bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_BUTTON_SAVE');
+			}
+		},
+		methods: {
+			onSave() {
+				this.editor.onSave();
+			}
+		},
+		template: `
+		<Button
+			:text="buttonText"
+			:style="buttonStyle.OUTLINE_ACCENT_2"
+			:size="buttonSize.SMALL"
+			@click="onSave"
+		/>
+	`
+	};
+
+	// @vue/component
+	const SaveConfirmDialog = {
+		name: 'SaveConfirmDialog',
+		emits: ['save', 'abort', 'close'],
+		mounted() {
+			this.getDialog().setContent(this.$refs.content);
+			this.getDialog().show();
+		},
+		unmounted() {
+			this.instance?.hide();
+		},
+		methods: {
+			getDialog() {
+				if (!this.instance) {
+					this.instance = this.createDialog();
+				}
+				return this.instance;
+			},
+			loc(locString) {
+				return this.$bitrix.Loc.getMessage(locString);
+			},
+			createDialog() {
+				const confirm = new ui_buttons.Button({
+					text: this.loc('BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_CONFIRM_SAVE'),
+					useAirDesign: true,
+					style: ui_buttons.AirButtonStyle.FILLED
+				});
+				const cancel = new ui_buttons.Button({
+					text: this.loc('BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_CONFIRM_ABORT'),
+					useAirDesign: true,
+					style: ui_buttons.AirButtonStyle.OUTLINE
+				});
+				const options = {
+					title: this.loc('BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_CONFIRM_TITLE'),
+					subtitle: this.loc('BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_CONFIRM_DESCRIPTION'),
+					centerButtons: [cancel, confirm],
+					events: {
+						onHide: this.closePopup
+					},
+					width: 395
+				};
+				const dialog = new ui_system_dialog.Dialog(options);
+				cancel.bindEvent('click', () => {
+					this.$emit('abort');
+					dialog.hide();
+				});
+				confirm.bindEvent('click', () => {
+					this.$emit('save');
+					dialog.hide();
+				});
+				return dialog;
+			},
+			closePopup() {
+				this.$emit('close');
+			}
+		},
+		template: `
+		<div ref="content">
+		</div>
+	`
+	};
+
+	const EDITOR_CONTENT_CLASS_NAMES = {
+		base: 'editor-chart-text-editor__editor-content',
+		hasFiles: '--has-files'
+	};
+	const PREVIEW_CONTENT_CLASS_NAMES = {
+		base: 'editor-chart-text-editor__preview-content',
+		hasFiles: '--has-files'
+	};
+
+	// @vue/component
+	const TextEditor = {
+		name: 'TextEditor',
+		components: {
+			TextEditorComponent: ui_textEditor.TextEditorComponent,
+			UserFieldWidgetComponent: disk_uploader_userFieldWidget.UserFieldWidgetComponent,
+			HtmlFormatterComponent: ui_bbcode_formatter_htmlFormatter.HtmlFormatterComponent,
+			AttachButton,
+			AbortButton,
+			SaveButton,
+			SaveConfirmDialog
+		},
+		props: {
+			id: {
+				type: String,
+				required: true
+			},
+			text: {
+				type: String,
+				default: ''
+			},
+			files: {
+				type: Array,
+				default: () => []
+			},
+			height: {
+				type: Number,
+				default: 0
+			},
+			readonly: {
+				type: Boolean,
+				default: false
+			},
+			removeFromServer: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:text', 'update:files'],
+		setup(props) {
+			const fileService = fileServices.get(props.id);
+			fileService.loadInitialFiles(props.files);
+			const editorService = textEditorServices.get(props.id);
+			return {
+				/** @type TextEditor */
+				textEditorServices,
+				fileServices,
+				fileService,
+				editorService
+			};
+		},
+		computed: {
+			isEdit() {
+				return this.editorService?.isEdit.value ?? false;
+			},
+			widgetOptions() {
+				return {
+					isEmbedded: true,
+					withControlPanel: false,
+					canCreateDocuments: false,
+					insertIntoText: this.isEdit,
+					tileWidgetOptions: {
+						compact: true,
+						enableDropzone: false,
+						hideDropArea: true,
+						readonly: !this.isEdit,
+						autoCollapse: false,
+						removeFromServer: this.removeFromServer,
+						events: {
+							onInsertIntoText: this.handleInsertFile
+						}
+					}
+				};
+			},
+			formatData() {
+				return {
+					files: this.files
+				};
+			},
+			hasFiles() {
+				return this.files.length > 0;
+			},
+			isShowSaveConfirm() {
+				return this.editorService?.isShowSaveConfirm.value ?? false;
+			},
+			editorContentClassNames() {
+				return {
+					[EDITOR_CONTENT_CLASS_NAMES.base]: true,
+					[EDITOR_CONTENT_CLASS_NAMES.hasFiles]: this.hasFiles
+				};
+			},
+			previewContentClassNames() {
+				return {
+					[PREVIEW_CONTENT_CLASS_NAMES.base]: true,
+					[PREVIEW_CONTENT_CLASS_NAMES.hasFiles]: this.hasFiles
+				};
+			}
+		},
+		watch: {
+			height(newHeight) {
+				this.getEditor()?.setMinHeight(newHeight * 2);
+			},
+			isEdit(value) {
+				if (value) {
+					this.editorService.setText(this.text);
+				}
+			}
+		},
+		mounted() {
+			this.subscribeListeners();
+		},
+		unmounted() {
+			this.unsubscribeListeners();
+		},
+		methods: {
+			getEditor() {
+				return this.editorService.getEditor();
+			},
+			getUploaderAdapter() {
+				return this.fileService.getAdapter();
+			},
+			subscribeListeners() {
+				this.editorService.subscribe(TextEditorService.EVENT_NAMES.ON_SAVE, this.handleSave).subscribe(TextEditorService.EVENT_NAMES.ON_ABORT, this.handleAbort);
+				this.fileService.subscribe(FileService.EVENT_NAMES.ON_FILE_ADD, this.handleAddFile).subscribe(FileService.EVENT_NAMES.ON_FILE_REMOVE, this.handleRemoveFile);
+			},
+			unsubscribeListeners() {
+				this.editorService.unsubscribe(TextEditorService.EVENT_NAMES.ON_SAVE, this.handleSave).unsubscribe(TextEditorService.EVENT_NAMES.ON_ABORT, this.handleAbort);
+				this.fileService.unsubscribe(FileService.EVENT_NAMES.ON_FILE_ADD, this.handleAddFile).unsubscribe(FileService.EVENT_NAMES.ON_FILE_REMOVE, this.handleRemoveFile);
+			},
+			handleSave(event) {
+				this.$emit('update:text', event.data);
+			},
+			handleAbort() {
+				this.editorService.setText(this.text);
+			},
+			handleInsertFile(event) {
+				const fileInfo = {
+					...event.getData().item
+				};
+				this.editorService.insertFile(fileInfo);
+			},
+			handleAddFile() {
+				this.$emit('update:files', this.fileService.getFileItems());
+			},
+			handleRemoveFile() {
+				this.$emit('update:files', this.fileService.getFileItems());
+			},
+			onEditorFocus() {
+				this.editorService.onFocus();
+			},
+			onSaveConfirm() {
+				this.editorService.onSaveConfirm();
+			},
+			onAbortConfirm() {
+				this.editorService.onAbortConfirm();
+			},
+			onCloseConfirm() {
+				this.editorService.onCloseConfirm();
+			},
+			getFiles() {
+				return {
+					files: this.fileService.getFileItems()
+				};
+			}
+		},
+		template: `
+		<div class="editor-chart-text-editor">
+			<div
+				v-if="isEdit"
+				class="editor-chart-text-editor__editor"
+			>
+				<div
+					class="editor-chart-text-editor__editor-container"
+					@click="onEditorFocus"
+				>
+					<div :class="editorContentClassNames">
+						<TextEditorComponent :editorInstance="getEditor()"/>
+					</div>
+
+					<div
+						v-if="hasFiles"
+						class="editor-chart-text-editor__editor-files-container"
+					>
+						<div class="editor-chart-text-editor__editor-files">
+							<UserFieldWidgetComponent
+								:uploaderAdapter="getUploaderAdapter()"
+								:widgetOptions="widgetOptions"
+							/>
+						</div>
+					</div>
+				</div>
+
+				<div class="editor-chart-text-editor__footer">
+					<div class="editor-chart-text-editor__footer-container">
+						<div class="editor-chart-text-editor__footer-left">
+							<slot
+								name="footer-left"
+								:fileService="fileService"
+							>
+								<AttachButton :fileService="fileService"/>
+							</slot>
+						</div>
+						<div class="editor-chart-text-editor__footer-right">
+							<slot
+								name="footer-right"
+								:fileService="fileService"
+							>
+								<SaveButton :editor="editorService"/>
+								<AbortButton :editor="editorService"/>
+							</slot>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div
+				v-if="!isEdit"
+				class="editor-chart-text-editor__preview"
+			>
+				<div :class="previewContentClassNames">
+					<HtmlFormatterComponent
+						:bbcode="text"
+						:options="{ fileMode: 'disk' }"
+						:formatData="formatData"
+						ref="htmlFormatter"
+					/>
+				</div>
+
+				<div
+					v-if="hasFiles"
+					class="editor-chart-text-editor__preview-files"
+				>
+					<UserFieldWidgetComponent
+						:uploaderAdapter="getUploaderAdapter()"
+						:widgetOptions="widgetOptions"
+					/>
+				</div>
+			</div>
+		</div>
+
+		<slot
+			v-if="isShowSaveConfirm"
+			name="saveConfirm"
+		>
+			<SaveConfirmDialog
+				@save="onSaveConfirm"
+				@abort="onAbortConfirm"
+				@close="onCloseConfirm"
+			/>
+		</slot>
+	`
+	};
+
+	const CATALOG_ITEMS_COUNT = 8;
+	// @vue/component
+	const AppSkeleton = {
+		name: 'AppSkeleton',
+		components: {
+			BLine: ui_system_skeleton_vue.BLine,
+			BCircle: ui_system_skeleton_vue.BCircle,
+			CircuitBackdrop,
+			HeadlineMd: ui_system_typography_vue.HeadlineMd,
+			TextLg: ui_system_typography_vue.TextLg
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage,
+				catalogItems: Array.from({
+					length: CATALOG_ITEMS_COUNT
+				}, (_, index) => index)
+			};
+		},
+		computed: {
+			heroTitle() {
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_SKELETON_HERO_TITLE');
+			},
+			heroDescription() {
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_SKELETON_HERO_DESCRIPTION');
+			}
+		},
+		template: `
+		<div
+			class="editor-chart-app-skeleton"
+			:data-test-id="$testId('appSkeleton')"
+		>
+			<div class="editor-chart-app-skeleton__header">
+				<div class="editor-chart-app-skeleton__header-company">
+					<BLine
+						:width="24"
+						:height="24"
+						:radius="4"
+					/>
+					<div class="editor-chart-app-skeleton__header-company-name">
+						<BLine
+							:width="117"
+							:height="16"
+						/>
+						<BLine
+							class="editor-chart-app-skeleton__placeholder-secondary"
+							:width="154"
+							:height="16"
+						/>
+					</div>
+				</div>
+
+				<div class="editor-chart-app-skeleton__header-title">
+					<BLine
+						:width="176"
+						:height="16"
+					/>
+					<BLine
+						:width="121"
+						:height="16"
+					/>
+				</div>
+
+				<div class="editor-chart-app-skeleton__header-actions">
+					<span class="editor-chart-app-skeleton__divider"></span>
+					<div class="editor-chart-app-skeleton__header-status">
+						<BCircle
+							class="editor-chart-app-skeleton__placeholder-secondary"
+							:size="16"
+						/>
+						<BLine
+							class="editor-chart-app-skeleton__placeholder-secondary"
+							:width="80"
+							:height="10"
+						/>
+					</div>
+					<span class="editor-chart-app-skeleton__divider"></span>
+					<BLine
+						class="editor-chart-app-skeleton__placeholder-secondary"
+						:width="63"
+						:height="28"
+						:radius="8"
+					/>
+					<BLine
+						:width="160"
+						:height="28"
+						:radius="8"
+					/>
+				</div>
+			</div>
+
+			<div class="editor-chart-app-skeleton__content">
+				<div class="editor-chart-app-skeleton__catalog">
+					<div class="editor-chart-app-skeleton__catalog-header">
+						<BLine
+							:width="24"
+							:height="24"
+							:radius="4"
+						/>
+						<BLine
+							:width="117"
+							:height="16"
+						/>
+					</div>
+
+					<div class="editor-chart-app-skeleton__catalog-search">
+						<BLine
+							class="editor-chart-app-skeleton__placeholder-secondary"
+							:width="24"
+							:height="24"
+							:radius="8"
+						/>
+						<div class="editor-chart-app-skeleton__catalog-search-input"></div>
+					</div>
+
+					<div class="editor-chart-app-skeleton__catalog-group">
+						<BLine
+							:width="24"
+							:height="24"
+							:radius="8"
+						/>
+						<BLine
+							class="editor-chart-app-skeleton__placeholder-secondary"
+							:width="28"
+							:height="28"
+							:radius="8"
+						/>
+						<div class="editor-chart-app-skeleton__flex-fill">
+							<BLine
+								class="editor-chart-app-skeleton__placeholder-secondary"
+								:height="16"
+							/>
+						</div>
+					</div>
+
+					<div class="editor-chart-app-skeleton__catalog-list">
+						<div
+							v-for="item in catalogItems"
+							:key="item"
+							class="editor-chart-app-skeleton__catalog-item"
+						>
+							<BLine
+								:width="38"
+								:height="38"
+								:radius="8"
+							/>
+							<div class="editor-chart-app-skeleton__catalog-item-lines">
+								<BLine
+									:height="16"
+								/>
+								<BLine
+									class="editor-chart-app-skeleton__placeholder-secondary"
+									:height="8"
+								/>
+								<BLine
+									class="editor-chart-app-skeleton__placeholder-secondary"
+									:width="161"
+									:height="8"
+								/>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="editor-chart-app-skeleton__top-right">
+					<div class="editor-chart-app-skeleton__control">
+						<BLine
+							:width="18"
+							:height="18"
+							:radius="4"
+						/>
+						<BLine
+							:width="18"
+							:height="18"
+							:radius="4"
+						/>
+					</div>
+					<div class="editor-chart-app-skeleton__control --square">
+						<BLine
+							:width="18"
+							:height="18"
+							:radius="4"
+						/>
+					</div>
+				</div>
+
+				<div class="editor-chart-app-skeleton__bottom-right">
+					<div class="editor-chart-app-skeleton__control">
+						<BLine
+							:width="18"
+							:height="18"
+							:radius="4"
+						/>
+						<span class="editor-chart-app-skeleton__divider"></span>
+						<BLine
+							:width="18"
+							:height="18"
+							:radius="4"
+						/>
+						<span class="editor-chart-app-skeleton__divider"></span>
+						<BLine
+							:width="127"
+							:height="18"
+							:radius="4"
+						/>
+					</div>
+				</div>
+
+				<div class="editor-chart-app-skeleton__hero">
+					<div class="editor-chart-app-skeleton__hero-inner">
+						<CircuitBackdrop />
+						<div class="editor-chart-app-skeleton__hero-text">
+							<HeadlineMd
+								align="center"
+								:className="'editor-chart-app-skeleton__hero-title'"
+							>
+								{{ heroTitle }}
+							</HeadlineMd>
+							<TextLg
+								align="center"
+								:className="'editor-chart-app-skeleton__hero-description'"
+							>
+								{{ heroDescription }}
+							</TextLg>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const LogoLayout = {
+		name: 'LogoLayout',
+		template: `
+		<div class="editor-chart-logo-layout">
+			<div class="editor-chart-logo-layout__back-btn">
+				<slot name="back-btn"/>
+			</div>
+			<div class="editor-chart-logo-layout__logo-title">
+				<slot name="title"/>
+			</div>
+		</div>
+	`
+	};
+
+	const DEFAULT_BACK_URL = '/bizproc/templateprocesses/';
+
+	// @vue/component
+	const LogoBackBtn = {
+		name: 'LogoBackBtn',
+		components: {
+			UiButton: ui_vue3_components_button.Button
+		},
+		props: {
+			backUrl: {
+				type: String,
+				default: DEFAULT_BACK_URL
+			}
+		},
+		setup() {
+			return {
+				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+				Outline: ui_iconSet_api_core.Outline
+			};
+		},
+		template: `
+		<UiButton
+			:leftIcon="Outline.HOME"
+			:style="AirButtonStyle.PLAIN"
+			:link="backUrl"
+		/>
+	`
+	};
+
+	// @vue/component
+	const LogoTitle = {
+		name: 'LogoTitle',
+		props: {
+			companyName: {
+				type: String,
+				default: ''
+			}
+		},
+		template: `
+		<div class="editor-chart-logo-title">
+			<span class="editor-chart-logo-title__company-name">
+				{{ companyName }}
+			</span>
+			<span class="editor-chart-logo-title__tool-name">
+				{{ $Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_TOP_PANEL_TOOLNAME') }}
+			</span>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const AppHeaderDivider = {
+		name: 'AppHeaderDivider',
+		template: `
+		<div class="editor-chart-app-header-divider"/>
+	`
+	};
+
+	// @vue/component
+	const BlockDiagram$1 = {
+		name: 'BlockDiagram',
+		components: {
+			UiBlockDiagram: ui_blockDiagram.BlockDiagram
+		},
+		props: {
+			/** @type Array<Block> */
+			blocks: {
+				type: Array,
+				default: () => []
+			},
+			/** @type Array<Connection> */
+			connections: {
+				type: Array,
+				default: () => []
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			enableGrouping: {
+				type: Boolean,
+				default: false
+			},
+			/** @type Array<MenuItemOptions> */
+			contextMenuItems: {
+				type: Array,
+				default: () => []
+			}
+		},
+		emits: ['update:blocks', 'update:connections', 'blockTransitionEnd'],
+		setup(props) {
+			return {
+				blockSlotNamesMap: BLOCK_SLOT_NAMES,
+				connectionSlotNamesMap: CONNECTION_SLOT_NAMES
+			};
+		},
+		computed: {
+			blockSlotNames() {
+				return Object.values(this.blockSlotNamesMap);
+			},
+			connectionSlotNames() {
+				return Object.values(this.connectionSlotNamesMap);
+			}
+		},
+		template: `
+		<UiBlockDiagram
+			:blocks="blocks"
+			:connections="connections"
+			:disabled="disabled"
+			:enableGrouping="enableGrouping"
+			:contextMenuItems="contextMenuItems"
+			@update:blocks="$emit('update:blocks', $event)"
+			@update:connections="$emit('update:connections', $event)"
+			@blockTransitionEnd="$emit('blockTransitionEnd', $event)"
+		>
+			<template
+				v-for="slotName in blockSlotNames"
+				#[slotName]="{ block }"
+			>
+				<slot
+					:name="slotName"
+					:block="block"
+				/>
+			</template>
+
+			<template
+				v-for="slotName in connectionSlotNames"
+				#[slotName]="{ connection }"
+			>
+				<slot
+					:name="slotName"
+					:connection="connection"
+				/>
+			</template>
+
+			<template #group-selection-box>
+				<slot name="group-selection-box"/>
+			</template>
+		</UiBlockDiagram>
+	`
+	};
+
+	const BLOCK_CONTAINER_CLASS_NAMES = {
+		base: 'editor-chart-block-container',
+		highlighted: '--highlighted',
+		deactivated: '--deactivated',
+		hoverable: '--hoverable'};
+
+	// @vue/component
+	const BlockContainer = {
+		name: 'BlockContainer',
+		props: {
+			/** @type Block */
+			block: {
+				type: Object,
+				default: null
+			},
+			/** @type Array<MenuItemOptions> */
+			contextMenuItems: {
+				type: Array,
+				default: () => []
+			},
+			width: {
+				type: Number,
+				default: null
+			},
+			height: {
+				type: Number,
+				default: null
+			},
+			highlighted: {
+				type: Boolean,
+				default: false
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			hoverable: {
+				type: Boolean,
+				default: true
+			},
+			backgroundColor: {
+				type: String,
+				default: null
+			},
+			borderColor: {
+				type: String,
+				default: null
+			}
+		},
+		setup(props) {
+			const {
+				isOpen: isOpenContextMenu,
+				showMenu,
+				closeContextMenu
+			} = ui_blockDiagram.useContextMenu();
+			const isBlockActivated = ui_vue3.computed(() => {
+				if (!props.block?.activity?.Activated) {
+					return true;
+				}
+				return props.block.activity.Activated !== BX_FLAG_NO;
+			});
+			const blockContainerClassNames = ui_vue3.computed(() => ({
+				[BLOCK_CONTAINER_CLASS_NAMES.base]: true,
+				[BLOCK_CONTAINER_CLASS_NAMES.highlighted]: props.highlighted,
+				[BLOCK_CONTAINER_CLASS_NAMES.deactivated]: !ui_vue3.toValue(isBlockActivated),
+				[BLOCK_CONTAINER_CLASS_NAMES.hoverable]: props.hoverable
+			}));
+			const blockContainerStyle = ui_vue3.computed(() => {
+				const style = {};
+				if (props.width !== null) {
+					style.width = `${props.width}px`;
+				}
+				if (props.height !== null) {
+					style.height = `${props.height}px`;
+				}
+				if (props.backgroundColor !== null) {
+					style.backgroundColor = props.backgroundColor;
+				}
+				if (props.borderColor !== null && !props.highlighted) {
+					style.borderColor = props.borderColor;
+				}
+				return style;
+			});
+			function onShowContextMenu(event) {
+				event.preventDefault();
+				if (props.disabled) {
+					return;
+				}
+				showMenu({
+					clientX: event.clientX,
+					clientY: event.clientY
+				}, {
+					items: props.contextMenuItems
+				});
+			}
+			return {
+				isOpenContextMenu,
+				isBlockActivated,
+				blockContainerClassNames,
+				blockContainerStyle,
+				onShowContextMenu,
+				closeContextMenu
+			};
+		},
+		template: `
+		<div
+			:class="blockContainerClassNames"
+			:style="blockContainerStyle"
+			@mousedown="closeContextMenu"
+			@contextmenu.stop="onShowContextMenu"
+		>
+			<slot
+				:isOpenContextMenu="isOpenContextMenu"
+				:isBlockActivated="isBlockActivated"
+			/>
+		</div>
 	`
 	};
 
@@ -23009,7 +25076,1427 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
-	const NOT_REALLY_COMPLEX_BLOCK = new Set(['ForEachActivity', 'IfElseBranchActivity', 'IfElseActivity', 'WhileActivity', 'ApproveActivity', 'RequestInformationOptionalActivity', 'ListenActivity']);
+	const post = async (action, data) => {
+		const response = await main_core.ajax.runAction(`bizprocdesigner.v2.${action}`, {
+			method: 'POST',
+			json: data
+		});
+		if (response.status === 'success') {
+			return response.data;
+		}
+		return null;
+	};
+	const complexNodeApi = Object.freeze({
+		loadSettings: async activity => {
+			const data = await post('Activity.Complex.loadSettings', {
+				activity
+			});
+			if (!data) {
+				return null;
+			}
+			return data;
+		},
+		saveSettings: async (settings, activity, documentType) => {
+			const nodeSettingsPayload = {
+				...settings,
+				rules: Object.fromEntries(settings.rules),
+				actions: Object.fromEntries(settings.actions)
+			};
+			const data = await post('Activity.Complex.saveSettings', {
+				saveSettingsRequest: nodeSettingsPayload,
+				activity,
+				documentType
+			});
+			if (!data?.activity) {
+				return null;
+			}
+			return data.activity;
+		},
+		saveRuleSettings: async (rule, documentType) => {
+			const data = await post('Activity.Complex.saveRule', {
+				portRule: rule,
+				documentType
+			});
+			if (!data) {
+				return null;
+			}
+			return data;
+		}
+	});
+
+	const CONSTRUCTION_TYPES = Object.freeze({
+		CONDITION: {
+			IF_CONDITION: 'condition:if',
+			AND_CONDITION: 'condition:and',
+			OR_CONDITION: 'condition:or'
+		},
+		ACTION: 'action',
+		FILTER: 'filter',
+		OUTPUT: 'output',
+		// 1:1 mirror of server-side ConstructionType::BASE_SETTINGS (Variant A)
+		BASE_SETTINGS: 'base-settings'
+	});
+	const CRM_FILTER_BACKING_ACTIVITY_TYPE = 'CrmGetDynamicInfoActivity';
+	const TASKS_FILTER_BACKING_ACTIVITY_TYPE = 'TasksComplexActivity';
+	const NODE_FILTER_BACKING_ACTIVITY_TYPES = Object.freeze({
+		crm: CRM_FILTER_BACKING_ACTIVITY_TYPE,
+		tasks: TASKS_FILTER_BACKING_ACTIVITY_TYPE
+	});
+	const CONSTRUCTION_LABELS = Object.freeze({
+		[CONSTRUCTION_TYPES.CONDITION.IF_CONDITION]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_IF_CONDITION',
+		[CONSTRUCTION_TYPES.CONDITION.AND_CONDITION]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_AND_CONDITION',
+		[CONSTRUCTION_TYPES.CONDITION.OR_CONDITION]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OR_CONDITION',
+		[CONSTRUCTION_TYPES.ACTION]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION',
+		[CONSTRUCTION_TYPES.FILTER]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER',
+		[CONSTRUCTION_TYPES.OUTPUT]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OUTPUT',
+		[CONSTRUCTION_TYPES.BASE_SETTINGS]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BASE_SETTINGS_TOOLBAR_ITEM'
+	});
+	const CONSTRUCTION_OPERATORS = Object.freeze({
+		equal: '=',
+		notEqual: '!=',
+		empty: 'empty',
+		notEmpty: '!empty',
+		contain: 'contain',
+		notContain: '!contain',
+		in: 'in',
+		notIn: '!in',
+		greaterThan: '>',
+		greaterThanOrEqual: '>=',
+		lessThan: '<',
+		lessThanOrEqual: '<='
+	});
+	const FIELD_OBJECT_TYPES = Object.freeze({
+		DOCUMENT: 'Document',
+		CONSTANT: 'Constant',
+		PARAMETER: 'Template',
+		VARIABLE: 'Variable'
+	});
+	const EVENT_NAMES = Object.freeze({
+		BEFORE_SUBMIT_EVENT: 'BizprocDesigner.NodeSettings.BeforeSubmit'
+	});
+	const CONSTRUCTION_GROUPS = Object.freeze({
+		conditions: 'conditions',
+		actions: 'actions',
+		filters: 'filters',
+		outputs: 'outputs'
+	});
+
+	/**
+	 * NODE_BLOCK_TYPES — frontend mirror of the server-side NodeBlockType enum, values are 1:1.
+	 */
+	const NODE_BLOCK_TYPES = Object.freeze({
+		BASE_SETTINGS: 'base-settings',
+		CONDITION: 'condition',
+		ACTION: 'action',
+		FILTER: 'filter',
+		OUTPUT: 'output',
+		GROUP: 'group',
+		RELATIONS: 'relations',
+		STORAGES: 'storages'
+	});
+
+	/**
+	 * BlockDescriptor — the registration shape of a block in the registry.
+	 */
+
+	/** Internal registry: type → BlockDescriptor */
+	const _registry = new Map();
+
+	/**
+	 * registerBlock — additive block registration in the registry.
+	 */
+	const registerBlock = descriptor => {
+		_registry.set(descriptor.type, descriptor);
+	};
+
+	/**
+	 * getAvailableBlockDescriptors — intersection of:
+	 *   registered ∩ available:true ∩ surface ∩ applies(ctx)
+	 * Result is sorted by sort.
+	 * An unregistered but available:true type is silently ignored — the frontend does not crash.
+	 */
+	const getAvailableBlockDescriptors = (availableBlocks, ctx) => {
+		const {
+			surface,
+			currentRuleType = ''
+		} = ctx;
+		const result = [];
+		_registry.forEach(descriptor => {
+			// Check availability against the server descriptor
+			const blockEntry = availableBlocks[descriptor.type];
+			if (!blockEntry?.available) {
+				return;
+			}
+
+			// Check surface
+			if (!descriptor.surfaces.includes(surface)) {
+				return;
+			}
+
+			// Check the applies predicate
+			if (descriptor.applies && !descriptor.applies({
+				currentRuleType
+			})) {
+				return;
+			}
+			result.push(descriptor);
+		});
+		result.sort((a, b) => a.sort - b.sort);
+		return result;
+	};
+
+	/**
+	 * normalizeAvailableBlocks — builds AvailableBlocks from the loaded descriptor, or falls back to
+	 * the legacy default when the server did not send availableBlocks (transition period).
+	 *
+	 * Legacy default:
+	 *   condition + action + output = true
+	 *   filter = filterSupported
+	 *   relations = complexNodeConnections (gated via fallbackCtx)
+	 *   everything else = false
+	 */
+	const normalizeAvailableBlocks = (loaded, fallbackCtx = {}) => {
+		if (loaded && typeof loaded === 'object' && Object.keys(loaded).length > 0) {
+			return loaded;
+		}
+
+		// Legacy default: preserve the prior node behaviour until the server descriptor arrives
+		const {
+			filterSupported = false,
+			complexNodeConnections = false
+		} = fallbackCtx;
+		return {
+			[NODE_BLOCK_TYPES.BASE_SETTINGS]: {
+				available: false,
+				constraints: null
+			},
+			[NODE_BLOCK_TYPES.CONDITION]: {
+				available: true,
+				constraints: null
+			},
+			[NODE_BLOCK_TYPES.ACTION]: {
+				available: true,
+				constraints: null
+			},
+			[NODE_BLOCK_TYPES.FILTER]: {
+				available: filterSupported,
+				constraints: null
+			},
+			[NODE_BLOCK_TYPES.OUTPUT]: {
+				available: true,
+				constraints: null
+			},
+			[NODE_BLOCK_TYPES.GROUP]: {
+				available: false,
+				constraints: null
+			},
+			[NODE_BLOCK_TYPES.RELATIONS]: {
+				available: complexNodeConnections,
+				constraints: null
+			},
+			[NODE_BLOCK_TYPES.STORAGES]: {
+				available: false,
+				constraints: null
+			}
+		};
+	};
+
+	/**
+	 * Registration of existing blocks: condition, action, filter, output.
+	 * Sort order: base-settings=5, condition=10, action=20, filter=30, output=40 —
+	 * base-settings sorts first but has no toolbar button (re-add is via dedicated UI).
+	 */
+
+	// Base Settings — host-merged block (Variant A), input ports only.
+	// No primary toolbar button; re-add is handled by add-construction.js re-add pane.
+	registerBlock({
+		type: NODE_BLOCK_TYPES.BASE_SETTINGS,
+		surfaces: ['rules'],
+		sort: 5,
+		applies: ({
+			currentRuleType
+		}) => currentRuleType === PORT_TYPES.input
+	});
+
+	// Condition — business type 'condition', the toolbar adds condition:if
+	registerBlock({
+		type: NODE_BLOCK_TYPES.CONDITION,
+		surfaces: ['rules'],
+		sort: 10,
+		toolbar: {
+			constructionType: CONSTRUCTION_TYPES.CONDITION.IF_CONDITION,
+			labelMessageCode: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_TOOLBAR_ITEM',
+			className: 'condition',
+			testId: 'complexNodeRuleSettingsToolbarItemConstructionIf',
+			placement: 'button'
+		}
+	});
+
+	// Action
+	registerBlock({
+		type: NODE_BLOCK_TYPES.ACTION,
+		surfaces: ['rules'],
+		sort: 20,
+		toolbar: {
+			constructionType: CONSTRUCTION_TYPES.ACTION,
+			labelMessageCode: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_TOOLBAR_ITEM',
+			className: 'action',
+			testId: 'complexNodeRuleSettingsToolbarItemConstructionAction',
+			placement: 'button'
+		}
+	});
+
+	// Filter — input ports only (applies predicate)
+	registerBlock({
+		type: NODE_BLOCK_TYPES.FILTER,
+		surfaces: ['rules'],
+		sort: 30,
+		toolbar: {
+			constructionType: CONSTRUCTION_TYPES.FILTER,
+			labelMessageCode: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_TOOLBAR_ITEM',
+			className: 'filter',
+			testId: 'complexNodeRuleSettingsToolbarItemConstructionFilter',
+			placement: 'button'
+		},
+		applies: ({
+			currentRuleType
+		}) => currentRuleType === PORT_TYPES.input
+	});
+
+	// Output
+	registerBlock({
+		type: NODE_BLOCK_TYPES.OUTPUT,
+		surfaces: ['rules'],
+		sort: 40,
+		toolbar: {
+			constructionType: CONSTRUCTION_TYPES.OUTPUT,
+			labelMessageCode: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OUTPUT_TOOLBAR_ITEM',
+			className: 'output',
+			testId: 'complexNodeRuleSettingsToolbarItemConstructionOutput',
+			placement: 'button'
+		}
+	});
+
+	// Group — RuleCard container, appears in the three-dot 'more' menu, not as a primary button.
+	// Clicking '+ Group' calls addRuleCard() directly (no constructionType — group is not a construction).
+	registerBlock({
+		type: NODE_BLOCK_TYPES.GROUP,
+		surfaces: ['rules'],
+		sort: 50,
+		toolbar: {
+			constructionType: '',
+			labelMessageCode: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TOOLBAR_ITEM',
+			className: 'group',
+			testId: 'complexNodeRuleSettingsToolbarItemGroup',
+			placement: 'more'
+		}
+	});
+
+	// Relations — surface 'basic', no toolbar
+	registerBlock({
+		type: NODE_BLOCK_TYPES.RELATIONS,
+		surfaces: ['basic'],
+		sort: 100
+	});
+
+	const isTextChanged = (value, prevValue) => {
+		return (value ?? '').trim() !== (prevValue ?? '').trim();
+	};
+
+	/**
+	 * Tells whether the complex node form holds unsaved changes.
+	 *
+	 * The base is prevSavedNodeSettings: the snapshot fetchNodeSettings() takes after every
+	 * auto-initialization and the one discardFormSettings() reverts to, so "dirty" means
+	 * "discarding would change something".
+	 *
+	 * The block itself is not a valid base for the title: node.title keeps the catalog default
+	 * of the node type and is not rewritten on rename, while nodeSettings.title stays empty
+	 * while the saved title equals that default.
+	 */
+	const areNodeSettingsDirty = ({
+		nodeSettings,
+		prevSavedNodeSettings,
+		ports,
+		blockPorts
+	}) => {
+		if (!nodeSettings || !prevSavedNodeSettings) {
+			return false;
+		}
+		return (ports ?? []).length !== (blockPorts ?? []).length || isTextChanged(nodeSettings.title, prevSavedNodeSettings.title) || isTextChanged(nodeSettings.description, prevSavedNodeSettings.description);
+	};
+
+	const getPortsSignature = ports => {
+		return (ports ?? []).map(port => `${port.id}:${port.isActive === false ? '0' : '1'}`).sort().join('|');
+	};
+	const generateNextInputPortId = ports => {
+		const nextPortNumber = ports.reduce((acc, currentValue) => Math.max(acc, parseInt(currentValue.id.slice(1), 10)), 0) + 1;
+		return `i${nextPortNumber}`;
+	};
+	function evaluateDocumentConditionFieldTitle(documentType, fieldIdParts) {
+		const documentLabel = main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_DOCUMENT');
+		const fieldId = fieldIdParts.join('.');
+		const cachedFields = documentFieldsCache.get(documentType ?? []);
+		const documentField = main_core.Type.isArrayFilled(cachedFields) ? cachedFields.find(cached => {
+			return cached.fieldKey === fieldId || cached.fieldKey === fieldIdParts[0];
+		}) : null;
+		const parts = documentField ? [documentLabel, documentField.name, ...fieldIdParts.slice(1)] : [documentLabel, fieldId];
+		return parts.filter(Boolean).join(' / ');
+	}
+	const evaluateConditionExpressionFieldTitle = (connectedBlocks, field, documentType = null) => {
+		const store = diagramStore();
+		const {
+			object,
+			fieldId
+		} = field;
+		const fieldIdParts = fieldId.split('.');
+		const fieldIdProperty = fieldIdParts[0] ?? null;
+		const makeTitle = parts => parts.filter(Boolean).join(' / ');
+		const failoverTitle = makeTitle([object, fieldId]);
+		if (object === FIELD_OBJECT_TYPES.DOCUMENT) {
+			return evaluateDocumentConditionFieldTitle(documentType ?? store.documentType, fieldIdParts);
+		}
+
+		/** @todo optimize this logic later */
+		if (!Object.values(FIELD_OBJECT_TYPES).includes(object)) {
+			const {
+				block: foundBlock,
+				activity: foundActivity
+			} = findBlockAndActivityByName(connectedBlocks, object);
+			if (!foundBlock || !foundActivity) {
+				return failoverTitle;
+			}
+			const foundProperty = (foundActivity.ReturnProperties ?? []).find(prop => prop.Id === fieldIdProperty);
+			if (!foundProperty) {
+				return failoverTitle;
+			}
+			return makeTitle([foundActivity.Properties?.Title ?? foundBlock.node.title, foundProperty.Name, ...fieldIdParts.slice(1)]);
+		}
+		const map = [{
+			key: 'PARAMETERS',
+			idKey: 'Template',
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_EXPRESSION_FIELD_PARAMETER_OBJECT')
+		}, {
+			key: 'VARIABLES',
+			idKey: 'Variable',
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_EXPRESSION_FIELD_VARIABLE_OBJECT')
+		}, {
+			key: 'CONSTANTS',
+			idKey: 'Constant',
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_EXPRESSION_FIELD_CONSTANT_OBJECT')
+		}];
+		const foundObject = map.find(elem => elem.idKey === object);
+		if (!foundObject) {
+			return failoverTitle;
+		}
+		const fieldName = (store.template[foundObject.key] ?? {})[fieldId]?.Name;
+		if (fieldName) {
+			return makeTitle([foundObject.title, fieldName]);
+		}
+		return failoverTitle;
+	};
+	const isActionExpressionDocumentCorrect = (connectedBlocks, document) => {
+		if (!document) {
+			return false;
+		}
+		const {
+			block,
+			activity,
+			field
+		} = extractFieldFromDocumentExpression(connectedBlocks, document);
+		return block && activity && field;
+	};
+	const evaluateActionExpressionDocumentTitle = (connectedBlocks, document) => {
+		if (!document) {
+			return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_EXPRESSION_ITEM_NOT_SELECTED');
+		}
+		const {
+			block: foundBlock,
+			activity: foundActivity,
+			field: property
+		} = extractFieldFromDocumentExpression(connectedBlocks, document);
+		if (!property) {
+			return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_UNKNOWN_DOCUMENT');
+		}
+		const objectTitle = foundActivity.Properties?.Title ?? foundBlock.node.title;
+		return `${property.Name} (${objectTitle})`;
+	};
+	function findBlockAndActivityByName(connectedBlocks, name) {
+		for (const block of connectedBlocks) {
+			const {
+				activity
+			} = block;
+			if (activity?.Name === name) {
+				return {
+					block,
+					activity
+				};
+			}
+			if (!main_core.Type.isArrayFilled(activity?.Children)) {
+				continue;
+			}
+			const childrenActivity = activity.Children.find(child => {
+				return child.Name === name;
+			});
+			if (childrenActivity) {
+				return {
+					block,
+					activity: childrenActivity
+				};
+			}
+		}
+		return {
+			block: null,
+			activity: null
+		};
+	}
+	function getActivityNameAndFieldIdFromDocumentExpression(documentExpression) {
+		if (!main_core.Type.isStringFilled(documentExpression)) {
+			return [];
+		}
+		return documentExpression.replaceAll(/^{=|}$/g, '').split(':', 2);
+	}
+	function extractFieldFromDocumentExpression(connectedBlocks, documentExpression) {
+		const [activityName, fieldId] = getActivityNameAndFieldIdFromDocumentExpression(documentExpression);
+		if (!main_core.Type.isStringFilled(activityName) || !main_core.Type.isStringFilled(fieldId)) {
+			return {
+				block: null,
+				activity: null,
+				field: null
+			};
+		}
+		const {
+			block,
+			activity
+		} = findBlockAndActivityByName(connectedBlocks, activityName);
+		if (!activity || !block) {
+			return {
+				block: null,
+				activity: null,
+				field: null
+			};
+		}
+		const field = (activity.ReturnProperties ?? []).find(prop => prop.Id === fieldId);
+		if (!field) {
+			return {
+				block: null,
+				activity: null,
+				field: null
+			};
+		}
+		return {
+			block,
+			activity,
+			field
+		};
+	}
+	const evaluateActionExpressionDocumentType = (connectedBlocks, documentExpression) => {
+		const {
+			field
+		} = extractFieldFromDocumentExpression(connectedBlocks, documentExpression);
+		return field?.Type === PROPERTY_TYPES.DOCUMENT && main_core.Type.isArrayFilled(field.Default) ? field.Default : [];
+	};
+	const ACTIVITY_CONSTRUCTION_TYPES = new Set([CONSTRUCTION_TYPES.ACTION, CONSTRUCTION_TYPES.FILTER]);
+	const FILTER_DOCUMENT_PROPERTY_ID$1 = 'Document';
+	const FILTER_RESULT_ALL_SUFFIX = '_all';
+	const filterReturnPropertiesCache = new WeakMap();
+	const siblingBlocksCache = new WeakMap();
+	function createRuleConstructionBlock(activity) {
+		return {
+			id: activity.Name,
+			node: {
+				title: activity.Properties?.Title ?? activity.Name
+			},
+			activity
+		};
+	}
+	function createSyntheticSourceBlock(currentBlock, filterReturnProperties) {
+		const existingReturnProperties = main_core.Type.isArray(currentBlock.activity?.ReturnProperties) ? [...currentBlock.activity.ReturnProperties] : [];
+		const syntheticIds = new Set(filterReturnProperties.map(property => property.Id));
+		const existingWithoutSynthetic = existingReturnProperties.filter(property => !syntheticIds.has(property.Id));
+		return {
+			...currentBlock,
+			activity: {
+				...currentBlock.activity,
+				Name: currentBlock.id,
+				ReturnProperties: [...existingWithoutSynthetic, ...filterReturnProperties]
+			}
+		};
+	}
+	function createSyntheticFilterReturnProperties(activity, propertyId, documentProperty) {
+		const filterTitle = main_core.Type.isStringFilled(activity.Properties?.Title) ? activity.Properties.Title : main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_EXPRESSION_NAME');
+		const composeName = messageId => main_core.Loc.getMessage(messageId, {
+			'#DOCUMENT#': main_core.Type.isStringFilled(documentProperty.Name) ? documentProperty.Name : propertyId,
+			'#FILTER#': filterTitle
+		});
+		return [{
+			...documentProperty,
+			Id: propertyId,
+			Name: composeName('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_RESULT_FIRST'),
+			Multiple: false
+		}, {
+			...documentProperty,
+			Id: `${propertyId}${FILTER_RESULT_ALL_SUFFIX}`,
+			Name: composeName('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_RESULT_ALL'),
+			Multiple: true
+		}];
+	}
+	function extractDocumentReturnProperty(activity) {
+		return main_core.Type.isArray(activity.ReturnProperties) ? activity.ReturnProperties.find(property => {
+			return property?.Id === FILTER_DOCUMENT_PROPERTY_ID$1 && main_core.Type.isArrayFilled(property?.Default);
+		}) : null;
+	}
+	function getActivitySignature(activity) {
+		if (!main_core.Type.isPlainObject(activity)) {
+			return '';
+		}
+		const documentProperty = extractDocumentReturnProperty(activity);
+		const documentDefault = main_core.Type.isArrayFilled(documentProperty?.Default) ? documentProperty.Default.join(',') : '';
+		return [activity.Name ?? '', activity.Properties?.Title ?? '', documentProperty?.Name ?? '', documentDefault].join('|');
+	}
+	function collectAllRuleCards(rules) {
+		const result = [];
+		for (const rule of rules.values()) {
+			for (const ruleCard of rule?.ruleCards ?? []) {
+				result.push({
+					rule,
+					ruleCard
+				});
+			}
+		}
+		return result;
+	}
+	function collectAllConstructions(rules) {
+		const result = [];
+		for (const {
+			rule,
+			ruleCard
+		} of collectAllRuleCards(rules)) {
+			for (const construction of ruleCard?.constructions ?? []) {
+				result.push({
+					rule,
+					ruleCard,
+					construction
+				});
+			}
+		}
+		return result;
+	}
+	function collectFilterConstructions(currentSettingsItems, excludedRuleCardId) {
+		return collectAllConstructions(currentSettingsItems).filter(item => item.ruleCard?.id !== excludedRuleCardId && item.construction?.type === CONSTRUCTION_TYPES.FILTER);
+	}
+	function getFilterReturnPropertiesSignature(currentSettingsItems, excludedRuleCardId) {
+		if (!(currentSettingsItems instanceof Map)) {
+			return '';
+		}
+		const signature = [];
+		for (const {
+			ruleCard,
+			construction
+		} of collectFilterConstructions(currentSettingsItems, excludedRuleCardId)) {
+			signature.push(`${ruleCard.id}:${construction.id}:${getActivitySignature(construction.expression?.activityData)}`);
+		}
+		return signature.join(';');
+	}
+	function collectSyntheticFilterReturnProperties(currentSettingsItems, excludedRuleCardId) {
+		if (!(currentSettingsItems instanceof Map)) {
+			return [];
+		}
+		let cache = filterReturnPropertiesCache.get(currentSettingsItems);
+		if (!cache) {
+			cache = new Map();
+			filterReturnPropertiesCache.set(currentSettingsItems, cache);
+		}
+		const cacheKey = excludedRuleCardId ?? '';
+		const signature = getFilterReturnPropertiesSignature(currentSettingsItems, excludedRuleCardId);
+		const cachedValue = cache.get(cacheKey);
+		if (cachedValue?.signature === signature) {
+			return cachedValue.value;
+		}
+		const filterReturnProperties = [];
+		const seenPropertyIds = new Set();
+		for (const {
+			construction
+		} of collectFilterConstructions(currentSettingsItems, excludedRuleCardId)) {
+			const activity = construction.expression?.activityData;
+			if (!main_core.Type.isPlainObject(activity)) {
+				continue;
+			}
+			const propertyId = main_core.Type.isStringFilled(activity.Name) ? activity.Name : construction.id;
+			if (!main_core.Type.isStringFilled(propertyId) || seenPropertyIds.has(propertyId)) {
+				continue;
+			}
+			const documentProperty = extractDocumentReturnProperty(activity);
+			if (!documentProperty) {
+				continue;
+			}
+			filterReturnProperties.push(...createSyntheticFilterReturnProperties(activity, propertyId, documentProperty));
+			seenPropertyIds.add(propertyId);
+		}
+		cache.set(cacheKey, {
+			signature,
+			value: filterReturnProperties
+		});
+		return filterReturnProperties;
+	}
+	function getSyntheticSourceBlock(currentBlock, currentSettingsItems, currentRuleCardId) {
+		if (!currentBlock) {
+			return null;
+		}
+		const filterReturnProperties = collectSyntheticFilterReturnProperties(currentSettingsItems, currentRuleCardId);
+		return main_core.Type.isArrayFilled(filterReturnProperties) ? createSyntheticSourceBlock(currentBlock, filterReturnProperties) : null;
+	}
+	function getSiblingBlocksSignature(ruleCard, currentConstruction) {
+		if (!ruleCard || !currentConstruction) {
+			return '';
+		}
+		const currentPosition = ruleCard.constructions.findIndex(construction => construction.id === currentConstruction.id);
+		if (currentPosition <= 0) {
+			return '';
+		}
+		return ruleCard.constructions.slice(0, currentPosition).map(construction => {
+			return `${construction.id}:${construction.type}:${getActivitySignature(construction.expression?.activityData)}`;
+		}).join(';');
+	}
+	function collectSiblingBlocks(ruleCard, currentConstruction) {
+		if (!ruleCard || !currentConstruction) {
+			return [];
+		}
+		let cache = siblingBlocksCache.get(ruleCard);
+		if (!cache) {
+			cache = new Map();
+			siblingBlocksCache.set(ruleCard, cache);
+		}
+		const cacheKey = currentConstruction.id;
+		const signature = getSiblingBlocksSignature(ruleCard, currentConstruction);
+		const cachedValue = cache.get(cacheKey);
+		if (cachedValue?.signature === signature) {
+			return cachedValue.value;
+		}
+		const currentPosition = ruleCard.constructions.findIndex(construction => construction.id === currentConstruction.id);
+		if (currentPosition <= 0) {
+			cache.set(cacheKey, {
+				signature,
+				value: []
+			});
+			return [];
+		}
+		const siblingBlocks = ruleCard.constructions.slice(0, currentPosition).reduce((acc, construction) => {
+			if (!ACTIVITY_CONSTRUCTION_TYPES.has(construction.type)) {
+				return acc;
+			}
+			const activity = construction.expression?.activityData;
+			if (!main_core.Type.isPlainObject(activity) || !main_core.Type.isStringFilled(activity.Name)) {
+				return acc;
+			}
+			acc.push(createRuleConstructionBlock(activity));
+			return acc;
+		}, []);
+		cache.set(cacheKey, {
+			signature,
+			value: siblingBlocks
+		});
+		return siblingBlocks;
+	}
+	const getConnectedBlocksContextForConstruction = (currentBlock, currentPortId, ruleCard, currentConstruction, currentSettingsItems = null) => {
+		const store = diagramStore();
+		const ancestorBlocks = store.getAllBlockAncestors(currentBlock, currentPortId).reduce((acc, ancestor) => {
+			const block = main_core.Type.isPlainObject(ancestor?.block) ? ancestor.block : ancestor;
+			if (main_core.Type.isPlainObject(block)) {
+				acc.push(block);
+			}
+			return acc;
+		}, []);
+		const syntheticSourceBlock = getSyntheticSourceBlock(currentBlock, currentSettingsItems, ruleCard?.id ?? null);
+		const siblingBlocks = collectSiblingBlocks(ruleCard, currentConstruction);
+		const allBlocks = syntheticSourceBlock ? [syntheticSourceBlock, ...siblingBlocks, ...ancestorBlocks] : [...siblingBlocks, ...ancestorBlocks];
+		return {
+			syntheticSourceBlock,
+			siblingBlocks,
+			ancestorBlocks,
+			allBlocks
+		};
+	};
+
+	const GROUP_INDEX_MARKER = '#N#';
+
+	/**
+	 * Next default group index: max(N parsed from titles matching the
+	 * default-title template, e.g. 'Group #N#') + 1 — so deleted/renamed cards
+	 * cannot cause duplicate default names like two 'Group 3'.
+	 *
+	 * @param ruleCards cards of the current rule
+	 * @param titleTemplate raw localized template containing the #N# marker
+	 */
+	const getNextGroupIndex = (ruleCards, titleTemplate) => {
+		const escapedTemplate = titleTemplate.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`).replace(GROUP_INDEX_MARKER, String.raw`(\d+)`);
+		const titleRegExp = new RegExp(`^${escapedTemplate}$`);
+		const maxIndex = ruleCards.reduce((max, ruleCard) => {
+			const match = (ruleCard.groupTitle ?? '').match(titleRegExp);
+			return match ? Math.max(max, parseInt(match[1], 10)) : max;
+		}, 0);
+		return maxIndex + 1;
+	};
+
+	const PORT_POSITIONS = Object.freeze({
+		left: 'left',
+		right: 'right'
+	});
+	const useNodeSettingsStore = ui_vue3_pinia.defineStore('bizprocdesigner-editor-node-settings', {
+		state: () => ({
+			isLoading: false,
+			isSaving: false,
+			isShown: false,
+			currentRule: null,
+			prevSavedNodeSettings: null,
+			ports: null,
+			nodeSettings: null,
+			block: null,
+			lastFetchId: 0,
+			selectedTabId: NODE_SETTINGS_TABS.basic
+		}),
+		getters: {
+			currentSettingsItems: state => {
+				return state.currentRule.type === PORT_TYPES.input ? state.nodeSettings.rules : state.nodeSettings.relations;
+			},
+			inputPorts: state => {
+				return state.ports.filter(port => port.type === PORT_TYPES.input || port.type === PORT_TYPES.inputRelation);
+			},
+			/**
+			 * Returns the map of available blocks from the node descriptor.
+			 * Returns an empty object when nodeSettings is absent.
+			 */
+			availableBlockTypes: state => {
+				return state.nodeSettings?.availableBlocks ?? {};
+			},
+			/**
+			 * Checks block availability by type.
+			 * Read-only: the getter does not call the store.
+			 */
+			isBlockAvailable() {
+				return type => {
+					const blocks = this.availableBlockTypes;
+					return blocks[type]?.available === true;
+				};
+			},
+			/**
+			 * Returns true when a base-settings construction exists anywhere in the node —
+			 * scanning both input-port rules and relation rules.
+			 * Covers the full state regardless of which port is currently active,
+			 * so the uniqueness guard works even when currentRule is an inputRelation port.
+			 * Used by add-construction to hide/show the re-add pane.
+			 */
+			hasBaseSettings() {
+				if (!this.nodeSettings) {
+					return false;
+				}
+				const collections = [this.nodeSettings.rules, this.nodeSettings.relations];
+				for (const collection of collections) {
+					if (!collection) {
+						continue;
+					}
+					for (const rule of collection.values()) {
+						for (const ruleCard of rule.ruleCards) {
+							if (ruleCard.constructions.some(c => c.type === CONSTRUCTION_TYPES.BASE_SETTINGS)) {
+								return true;
+							}
+						}
+					}
+				}
+				return false;
+			}
+		},
+		actions: {
+			async fetchNodeSettings(block, defaultTitlePromise = Promise.resolve('')) {
+				const fetchId = ++this.lastFetchId;
+				this.nodeSettings = {
+					title: '',
+					description: '',
+					rules: new Map(),
+					relations: new Map(),
+					blockId: block.id,
+					filterSupported: false,
+					availableBlocks: {}
+				};
+				// The snapshot left from the previously opened node does not describe this form:
+				// drop it so "snapshot exists" always means "the form relates to it".
+				this.prevSavedNodeSettings = null;
+				this.isLoading = true;
+				const workflowDocumentType = diagramStore().documentType;
+				const [loaded, defaultTitle] = await Promise.all([complexNodeApi.loadSettings(block.activity), defaultTitlePromise,
+				// warm document fields cache so condition previews resolve field names synchronously
+				main_core.Type.isArrayFilled(workflowDocumentType) ? documentFieldsCache.fetchFields(workflowDocumentType) : Promise.resolve([])]);
+				const {
+					actions,
+					rules,
+					fixedDocumentType,
+					filterSupported,
+					title: loadedTitle,
+					description,
+					availableBlocks: loadedAvailableBlocks
+				} = loaded;
+				if (this.lastFetchId !== fetchId || !this.nodeSettings) {
+					return;
+				}
+				if (main_core.Type.isStringFilled(loadedTitle) && loadedTitle !== defaultTitle) {
+					this.nodeSettings.title = loadedTitle;
+				}
+				const complexNodeConnectionsAvailable = bizprocdesigner_feature.Feature.instance().isAvailable(bizprocdesigner_feature.FeatureCode.complexNodeConnections);
+				this.nodeSettings = {
+					...this.nodeSettings,
+					actions: new Map(Object.entries(actions)),
+					rules: new Map(Object.entries(rules).map(([id, rule]) => {
+						return [id, {
+							...rule,
+							isFilled: rule.ruleCards.some(ruleCard => {
+								return ruleCard.constructions?.length > 0;
+							})
+						}];
+					})),
+					fixedDocumentType,
+					description,
+					filterSupported,
+					availableBlocks: normalizeAvailableBlocks(loadedAvailableBlocks, {
+						filterSupported,
+						complexNodeConnections: complexNodeConnectionsAvailable
+					})
+				};
+				this.ports = block.ports.map(port => ({
+					...port
+				})).sort((a, b) => {
+					const {
+						id: aId
+					} = parsePortTitle(a.title) ?? {
+						id: 0
+					};
+					const {
+						id: bId
+					} = parsePortTitle(b.title) ?? {
+						id: 0
+					};
+					return aId - bId;
+				});
+				const rulesIds = new Set(this.nodeSettings.rules.keys());
+				let firstRulePort = null;
+				this.ports.forEach(port => {
+					if (port.type === PORT_TYPES.input) {
+						if (!rulesIds.has(port.id)) {
+							this.addRule(port.id);
+						}
+						if (!firstRulePort) {
+							firstRulePort = port;
+						}
+						return;
+					}
+					if (port.type === PORT_TYPES.inputRelation) {
+						this.addRelation(port.id);
+					}
+				});
+				this.setCurrentRule(firstRulePort);
+
+				// Auto-initialize an empty base-settings construction on first open
+				// if the node declares base-settings as available and none exists yet.
+				// block.activity is the node's initial payload — the source of a preset-provided
+				// node-action binding (Properties.BaseSettingsAction).
+				this.initBaseSettingsIfNeeded(block);
+
+				// Snapshot only after every auto-created structure (port rules, base-settings) is in place:
+				// otherwise discarding changes drops them and a just-opened node looks modified.
+				this.prevSavedNodeSettings = main_core.Runtime.clone(this.nodeSettings);
+				this.block = block;
+				this.isLoading = false;
+			},
+			isCurrentBlock(blockId) {
+				return this.nodeSettings?.blockId === blockId;
+			},
+			reset() {
+				this.currentRule = null;
+				this.nodeSettings = null;
+				this.prevSavedNodeSettings = null;
+				this.block = null;
+				this.ports = null;
+				this.selectedTabId = NODE_SETTINGS_TABS.basic;
+			},
+			toggleVisibility(isShown) {
+				this.isShown = isShown;
+			},
+			setCurrentRule(port) {
+				this.currentRule = port;
+			},
+			/**
+			 * On first open, auto-initialize an empty base-settings construction if:
+			 *   - base-settings block is declared available by the node descriptor
+			 *   - no base-settings construction exists yet
+			 *   - the node has no saved constructions at all (a configured node without
+			 *     base-settings means the user removed the block deliberately)
+			 * Inserts the construction at position 0 of the first rule card of the first input rule.
+			 * If no rule card exists yet, adds one.
+			 * The expression seeding rules are described in buildBaseSettingsExpression().
+			 */
+			initBaseSettingsIfNeeded(block) {
+				if (!this.nodeSettings?.availableBlocks?.[NODE_BLOCK_TYPES.BASE_SETTINGS]?.available) {
+					return;
+				}
+				if (this.hasBaseSettings) {
+					return;
+				}
+
+				// Empty cards are never persisted, so any saved construction marks the node
+				// as configured: auto-init would resurrect a deliberately removed block.
+				const isConfigured = [this.nodeSettings.rules, this.nodeSettings.relations].some(collection => [...collection.values()].some(rule => rule.ruleCards.some(ruleCard => ruleCard.constructions.length > 0)));
+				if (isConfigured) {
+					return;
+				}
+
+				// Find the first input rule to host the base-settings construction.
+				const firstRule = this.nodeSettings.rules.values().next().value;
+				if (!firstRule) {
+					return;
+				}
+				let ruleCard = firstRule.ruleCards[0] ?? null;
+				if (!ruleCard) {
+					ruleCard = this.addRuleCardToRule(firstRule);
+				}
+
+				// Insert base-settings at position 0 so it always appears first.
+				ruleCard.constructions.splice(0, 0, {
+					id: createUniqueId(),
+					type: CONSTRUCTION_TYPES.BASE_SETTINGS,
+					expression: this.buildBaseSettingsExpression(block)
+				});
+			},
+			/**
+			 * Builds the expression for a base-settings construction.
+			 * When the node declares a target node-action (Properties.BaseSettingsAction), the expression
+			 * is seeded with that action as its backing type (activityData.Type) and binding (actionId).
+			 * Without BaseSettingsAction the construction stays host-merged (activityData: null).
+			 */
+			buildBaseSettingsExpression(block) {
+				const baseSettingsAction = block?.activity?.Properties?.BaseSettingsAction ?? null;
+				return main_core.Type.isStringFilled(baseSettingsAction) ? {
+					rawActivityData: null,
+					activityData: {
+						Name: createUniqueId(),
+						Type: baseSettingsAction,
+						Activated: 'Y',
+						Properties: {}
+					},
+					actionId: baseSettingsAction
+				} : {
+					rawActivityData: null,
+					activityData: null
+				};
+			},
+			/**
+			 * Adds a RuleCard to a specific rule (not necessarily currentRule).
+			 * Shared implementation for addRuleCard() and initBaseSettingsIfNeeded(),
+			 * which runs before currentRule is set.
+			 */
+			addRuleCardToRule(rule) {
+				// Default group title 'Group N': max(existing N) + 1, duplicate-free
+				const groupIndex = getNextGroupIndex(rule.ruleCards, main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE'));
+				const defaultTitle = main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE', {
+					'#N#': groupIndex
+				});
+				rule.ruleCards.push({
+					id: createUniqueId(),
+					constructions: [],
+					groupTitle: defaultTitle
+				});
+
+				// Return the reactive proxy from the array (not the raw literal) so that
+				// subsequent mutations on .constructions trigger Vue3 reactive effects.
+				return rule.ruleCards[rule.ruleCards.length - 1];
+			},
+			addRule(portId) {
+				const nextPortId = portId ?? generateNextInputPortId(this.inputPorts);
+				this.nodeSettings.rules.set(nextPortId, {
+					isFilled: false,
+					portId: nextPortId,
+					ruleCards: []
+				});
+				return nextPortId;
+			},
+			addRelation(portId) {
+				const nextPortId = portId ?? generateNextInputPortId(this.inputPorts);
+				this.nodeSettings.relations.set(nextPortId, {
+					isFilled: false,
+					portId: nextPortId,
+					ruleCards: []
+				});
+				return nextPortId;
+			},
+			addConstruction(ruleCard, constructionType) {
+				// Frontend uniqueness guard for base-settings:
+				// a second base-settings construction must not be added.
+				if (constructionType === CONSTRUCTION_TYPES.BASE_SETTINGS && this.hasBaseSettings) {
+					return null;
+				}
+				const newConstruction = {
+					id: createUniqueId(),
+					type: constructionType,
+					expression: {
+						title: '',
+						valueId: '',
+						value: ''
+					}
+				};
+				if (constructionType === CONSTRUCTION_TYPES.ACTION || constructionType === CONSTRUCTION_TYPES.FILTER) {
+					newConstruction.expression.value = {};
+					newConstruction.expression.actionId = constructionType === CONSTRUCTION_TYPES.FILTER ? CRM_FILTER_BACKING_ACTIVITY_TYPE : '';
+					newConstruction.expression.rawActivityData = null;
+					newConstruction.expression.activityData = null;
+					newConstruction.expression.document = null;
+				} else if (constructionType === CONSTRUCTION_TYPES.BASE_SETTINGS) {
+					newConstruction.expression = this.buildBaseSettingsExpression(this.block);
+				} else {
+					newConstruction.expression.operator = '';
+					newConstruction.expression.field = null;
+				}
+				if (constructionType === CONSTRUCTION_TYPES.OUTPUT) {
+					newConstruction.expression = {
+						portId: null,
+						title: null
+					};
+				}
+
+				// base-settings always renders first in the card (mockup 935:82879) —
+				// same position the auto-init path (initBaseSettingsIfNeeded) uses.
+				const pos = constructionType === CONSTRUCTION_TYPES.BASE_SETTINGS ? 0 : ruleCard.constructions.length;
+				ruleCard.constructions.splice(pos, 0, newConstruction);
+				return newConstruction;
+			},
+			deleteConstruction(ruleCard, construction) {
+				ruleCard.constructions.splice(ruleCard.constructions.indexOf(construction), 1);
+				if (ruleCard.constructions.length === 0) {
+					this.deleteRuleCard(ruleCard);
+				}
+			},
+			deleteRuleSettings(ruleId) {
+				const isRule = this.nodeSettings.rules.has(ruleId);
+				const settingsItems = isRule ? this.nodeSettings.rules : this.nodeSettings.relations;
+				settingsItems.delete(ruleId);
+				const portType = isRule ? PORT_TYPES.input : PORT_TYPES.inputRelation;
+				return this.syncOutputPortsWithRules(portType);
+			},
+			selectBooleanType(construction, type) {
+				Object.assign(construction, {
+					type
+				});
+			},
+			changeRuleExpression(construction, props) {
+				Object.assign(construction.expression, props);
+			},
+			deleteRuleCard(ruleCard) {
+				const rule = this.currentSettingsItems.get(this.currentRule.id);
+				rule.ruleCards.splice(rule.ruleCards.indexOf(ruleCard), 1);
+			},
+			addRuleCard() {
+				return this.addRuleCardToRule(this.currentSettingsItems.get(this.currentRule.id));
+			},
+			/**
+			 * Renames a RuleCard group. Falls back to the default title when the new title is empty.
+			 */
+			renameRuleCard(ruleCard, title) {
+				const rule = this.currentSettingsItems.get(this.currentRule.id);
+				// Empty rename falls back to the next free default index among the OTHER
+				// cards — the renamed card's own current title must not occupy its number.
+				const otherCards = rule.ruleCards.filter(card => card !== ruleCard);
+				const groupIndex = getNextGroupIndex(otherCards, main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE'));
+				const defaultTitle = main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE', {
+					'#N#': groupIndex
+				});
+				ruleCard.groupTitle = title.trim() !== '' ? title.trim() : defaultTitle;
+			},
+			reorder(payload) {
+				const {
+					draggedId,
+					targetId,
+					insertion,
+					ruleCardId
+				} = payload;
+				const rule = this.currentSettingsItems.get(this.currentRule.id);
+				let collection = rule.ruleCards;
+				if (ruleCardId) {
+					const ruleCard = rule.ruleCards.find(currentRuleCard => currentRuleCard.id === ruleCardId);
+					collection = ruleCard.constructions;
+				}
+				const draggedItem = collection.find(item => item.id === draggedId);
+				const targetItem = collection.find(item => item.id === targetId);
+				const draggedIndex = collection.indexOf(draggedItem);
+				collection.splice(draggedIndex, 1);
+				const targetIndex = collection.indexOf(targetItem);
+				const newDraggedIndex = insertion === 'over' ? targetIndex : targetIndex + 1;
+				collection.splice(newDraggedIndex, 0, draggedItem);
+			},
+			async savePortRule(ruleId, documentType) {
+				const rule = this.nodeSettings.rules.get(ruleId);
+				if (!rule) {
+					return null;
+				}
+
+				// Empty groups are not persisted — cards without constructions are dropped
+				// from the save payload (a base-settings construction counts as content,
+				// so its card is kept). They are merged back below so they do not vanish
+				// from the panel right after save; a reopen shows only persisted cards.
+				const rulePayload = {
+					...rule,
+					ruleCards: rule.ruleCards.filter(ruleCard => ruleCard.constructions.length > 0)
+				};
+				const transformedPortRule = await complexNodeApi.saveRuleSettings(rulePayload, documentType);
+
+				// The response contains only the persisted cards in the order they were sent:
+				// restore local empty cards at their original positions.
+				const savedRuleCards = [...transformedPortRule.ruleCards];
+				const mergedRuleCards = rule.ruleCards.map(ruleCard => ruleCard.constructions.length > 0 ? savedRuleCards.shift() ?? ruleCard : ruleCard);
+				mergedRuleCards.push(...savedRuleCards);
+				const mergedPortRule = {
+					...transformedPortRule,
+					ruleCards: mergedRuleCards,
+					isFilled: mergedRuleCards.some(ruleCard => {
+						return ruleCard.constructions?.length > 0;
+					})
+				};
+				this.nodeSettings.rules.set(ruleId, mergedPortRule);
+				// The snapshot is absent while another node is still loading: nothing to mark as saved.
+				this.prevSavedNodeSettings?.rules.set(ruleId, main_core.Runtime.clone(mergedPortRule));
+				return this.syncOutputPortsWithRules(PORT_TYPES.input);
+			},
+			syncOutputPortsWithRules(portType) {
+				if (!this.block) {
+					return null;
+				}
+				const type = portType ?? this.currentRule?.type;
+				const settingsItems = type === PORT_TYPES.input ? this.nodeSettings.rules : this.nodeSettings.relations;
+				const outputConstructions = [...settingsItems.values()].flatMap(r => {
+					return r.ruleCards.flatMap(ruleCard => {
+						return ruleCard.constructions.filter(construction => construction.type === CONSTRUCTION_TYPES.OUTPUT);
+					});
+				});
+				const outputType = type === PORT_TYPES.input ? PORT_TYPES.output : PORT_TYPES.outputRelation;
+				const allExistingOutputPortIds = new Set(this.ports.filter(port => port.type === outputType).map(port => port.id));
+				const toDeletePortIds = new Set(allExistingOutputPortIds);
+				const toAddPortsMap = new Map();
+				outputConstructions.forEach(construction => {
+					const {
+						portId,
+						title
+					} = construction.expression;
+					if (!portId || !title) {
+						return;
+					}
+					const isPortExist = allExistingOutputPortIds.has(portId);
+					if (!isPortExist) {
+						toAddPortsMap.set(portId, {
+							portId,
+							title
+						});
+					}
+					toDeletePortIds.delete(portId);
+				});
+				return {
+					outputPortsToAdd: toAddPortsMap,
+					outputPortsToDelete: toDeletePortIds
+				};
+			},
+			async saveRule(ruleId, documentType) {
+				const {
+					outputPortsToAdd
+				} = await this.savePortRule(ruleId, documentType);
+				outputPortsToAdd.forEach(({
+					portId,
+					title
+				}) => {
+					this.addRulePort(portId, PORT_TYPES.output, title);
+				});
+				const auxSync = this.syncAuxPortsWithActions();
+				auxSync?.auxPortsToAdd.forEach(({
+					portId,
+					title
+				}) => {
+					this.addAuxPort(portId, title);
+				});
+				auxSync?.auxPortsToActivate?.forEach(portId => {
+					this.activatePort(portId);
+				});
+			},
+			async saveRelation(relationId) {
+				await new Promise(resolve => {
+					setTimeout(resolve, 2000);
+				});
+				const rule = this.nodeSettings.relations.get(relationId);
+				rule.isFilled = true;
+				const {
+					outputPortsToAdd
+				} = this.syncOutputPortsWithRules(PORT_TYPES.inputRelation);
+				outputPortsToAdd.forEach(({
+					portId,
+					title
+				}) => {
+					this.addRelationPort(portId, PORT_TYPES.outputRelation, title);
+				});
+			},
+			async saveForm(documentType, defaultTitle = '') {
+				try {
+					const nodeSettingsToSave = {
+						...this.nodeSettings,
+						title: main_core.Type.isStringFilled(this.nodeSettings.title) ? this.nodeSettings.title : defaultTitle
+					};
+					return await complexNodeApi.saveSettings(nodeSettingsToSave, this.block.activity, documentType);
+				} catch (e) {
+					console.error(e);
+					throw e;
+				}
+			},
+			discardFormSettings() {
+				// Without a snapshot there is nothing to revert to; keep the form instead of wiping it.
+				if (!this.prevSavedNodeSettings) {
+					return;
+				}
+				this.nodeSettings = main_core.Runtime.clone(this.prevSavedNodeSettings);
+			},
+			createPort(ports, {
+				portId,
+				type,
+				label,
+				portTitle
+			}) {
+				const lastPort = ports[ports.length - 1] ?? null;
+				const [, count] = lastPort?.title?.split(label) ?? [];
+				const title = portTitle ?? `${label}${Number(count ?? 0) + 1}`;
+				const leftInputPortTypes = new Set([PORT_TYPES.input, PORT_TYPES.inputRelation]);
+				return {
+					id: portId,
+					title,
+					type,
+					position: leftInputPortTypes.has(type) ? PORT_POSITIONS.left : PORT_POSITIONS.right
+				};
+			},
+			addRulePort(portId, type, portTitle) {
+				if (![PORT_TYPES.input, PORT_TYPES.output].includes(type)) {
+					return;
+				}
+				const currentPorts = this.ports.filter(port => port.type === type);
+				const label = type === PORT_TYPES.input ? COMPLEX_NODE_PORT_LABELS.inputRule : COMPLEX_NODE_PORT_LABELS.outputRule;
+				const port = this.createPort(currentPorts, {
+					portId,
+					type,
+					label,
+					portTitle
+				});
+				const addedPortId = parsePortTitle(port.title).id;
+				for (let i = currentPorts.length - 1; i >= 0; i--) {
+					const currentPortId = parsePortTitle(currentPorts[i].title).id;
+					if (currentPortId < addedPortId) {
+						this.ports.splice(this.ports.indexOf(currentPorts[i]) + 1, 0, port);
+						return;
+					}
+				}
+				this.ports.unshift(port);
+			},
+			addRelationPort(portId, type) {
+				if (![PORT_TYPES.inputRelation, PORT_TYPES.outputRelation].includes(type)) {
+					return;
+				}
+				const relationPorts = type === PORT_TYPES.inputRelation ? this.ports.filter(port => port.type === PORT_TYPES.inputRelation) : this.ports.filter(port => port.type === PORT_TYPES.outputRelation);
+				const port = this.createPort(relationPorts, {
+					portId,
+					type,
+					label: COMPLEX_NODE_PORT_LABELS.relation
+				});
+				this.ports.push({
+					...port
+				});
+			},
+			deletePort(portId) {
+				const deletedPort = this.ports.find(port => port.id === portId);
+				if (!deletedPort) {
+					return;
+				}
+				if (deletedPort.type === PORT_TYPES.aux) {
+					deletedPort.isActive = false;
+					this.resetAuxPortReferencesInRules(portId);
+					return;
+				}
+				this.ports.splice(this.ports.indexOf(deletedPort), 1);
+				if (portId === this.currentRule.id) {
+					this.setCurrentRule(null);
+				}
+			},
+			activatePort(portId) {
+				const port = this.ports.find(p => p.id === portId);
+				if (port) {
+					port.isActive = true;
+				}
+			},
+			resetAuxPortReferencesInRules(portId) {
+				if (!this.nodeSettings?.rules) {
+					return;
+				}
+				this.nodeSettings.rules.forEach(rule => {
+					rule.ruleCards.forEach(ruleCard => {
+						ruleCard.constructions.forEach(construction => {
+							if (construction.type === CONSTRUCTION_TYPES.ACTION && construction.expression?.auxPortId === portId) {
+								Object.assign(construction.expression, {
+									auxPortId: null,
+									auxPortTitle: null
+								});
+							}
+						});
+					});
+				});
+			},
+			syncAuxPortsWithActions() {
+				if (!this.block) {
+					return null;
+				}
+				const actionConstructions = [...this.nodeSettings.rules.values()].flatMap(r => {
+					return r.ruleCards.flatMap(ruleCard => {
+						return ruleCard.constructions.filter(construction => construction.type === CONSTRUCTION_TYPES.ACTION && construction.expression.auxPortId);
+					});
+				});
+				const existingAuxPorts = new Map(this.ports.filter(port => port.type === PORT_TYPES.aux).map(port => [port.id, port]));
+				const toAddPortsMap = new Map();
+				const toActivatePortIds = new Set();
+				actionConstructions.forEach(construction => {
+					const {
+						auxPortId,
+						auxPortTitle
+					} = construction.expression;
+					if (!auxPortId || !auxPortTitle) {
+						return;
+					}
+					const existingPort = existingAuxPorts.get(auxPortId);
+					if (!existingPort) {
+						toAddPortsMap.set(auxPortId, {
+							portId: auxPortId,
+							title: auxPortTitle
+						});
+						return;
+					}
+					if (existingPort.isActive === false) {
+						toActivatePortIds.add(auxPortId);
+					}
+				});
+				return {
+					auxPortsToAdd: toAddPortsMap,
+					auxPortsToActivate: toActivatePortIds
+				};
+			},
+			addAuxPort(portId, portTitle) {
+				const auxPorts = this.ports.filter(port => port.type === PORT_TYPES.aux);
+				const label = COMPLEX_NODE_PORT_LABELS.aux;
+				const port = this.createPort(auxPorts, {
+					portId,
+					type: PORT_TYPES.aux,
+					label,
+					portTitle
+				});
+				this.ports.push(port);
+			}
+		}
+	});
+
 	const MAX_AUX_COUNT$1 = 5;
 	const MIN_RULE_ITEMS_COUNT = 5;
 	const RESERVED_INPUT_RULES_TITLES = Array.from({
@@ -23073,12 +26560,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			const {
 				isFeatureAvailable
 			} = useFeature();
+			const nodeSettingsStore = useNodeSettingsStore();
 			return {
 				updatePort,
 				newConnection,
 				addConnection,
 				getMessage,
-				isFeatureAvailable
+				isFeatureAvailable,
+				nodeSettingsStore
 			};
 		},
 		computed: {
@@ -23134,11 +26623,25 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			showAuxSection() {
 				return this.block.node?.shouldShowAuxPorts === true;
 			},
+			/**
+			 * Gate for the canvas relation section.
+			 * If the node data already carries an explicit availableBlocks descriptor
+			 * (relationsAvailable is set), use it — this keeps the gate consistent whether
+			 * or not the node settings are open (no flicker for unified nodes).
+			 * Otherwise fall back to the store when this block is selected, then to the
+			 * legacy feature-flag gate for non-descriptor (legacy) nodes.
+			 */
 			isRelationFeatureAvailable() {
-				return this.isFeatureAvailable(bizprocdesigner_feature.FeatureCode.complexNodeConnections) && this.isReallyComplexBlock;
-			},
-			isReallyComplexBlock() {
-				return !NOT_REALLY_COMPLEX_BLOCK.has(this.block.activity.Type);
+				const nodeRelationsAvailable = this.block.node?.relationsAvailable;
+				if (nodeRelationsAvailable !== null && nodeRelationsAvailable !== undefined) {
+					return nodeRelationsAvailable;
+				}
+				if (this.nodeSettingsStore.block?.id === this.block.id && this.nodeSettingsStore.isCurrentBlock(this.block.id)) {
+					return this.nodeSettingsStore.isBlockAvailable('relations');
+				}
+
+				// Legacy fallback for non-selected blocks (transition period)
+				return this.isFeatureAvailable(bizprocdesigner_feature.FeatureCode.complexNodeConnections);
 			},
 			reservedInputRules() {
 				return RESERVED_INPUT_RULES_TITLES.slice(0, this.minRuleItemsCount).map(title => {
@@ -23171,7 +26674,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				const {
 					label,
 					id
-				} = parsePortTitle(lastRule.title);
+				} = parsePortTitle(lastRule.title) ?? {
+					label: COMPLEX_NODE_PORT_LABELS.inputRule,
+					id: 0
+				};
 				const title = `${label}${id + 1}`;
 				return {
 					id: createUniqueId(),
@@ -23179,10 +26685,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				};
 			},
 			allInputRules() {
-				if (!this.isReallyComplexBlock) {
-					return this.rulePorts;
-				}
 				return this.lastInputRulePlaceholder ? [...this.reservedInputRules, ...this.restInputRules, this.lastInputRulePlaceholder] : [...this.reservedInputRules, ...this.restInputRules];
+			},
+			firstInputPlaceholderIndex() {
+				return this.allInputRules.findIndex(item => !item.type);
 			},
 			relationPlaceholder() {
 				const lastRelationPort = this.relationPorts[this.relationPorts.length - 1];
@@ -23230,7 +26736,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				const {
 					label,
 					id
-				} = parsePortTitle(lastRule.title);
+				} = parsePortTitle(lastRule.title) ?? {
+					label: COMPLEX_NODE_PORT_LABELS.outputRule,
+					id: 0
+				};
 				const title = `${label}${id + 1}`;
 				return {
 					id: createUniqueId(),
@@ -23238,9 +26747,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				};
 			},
 			allOutputRules() {
-				if (!this.isReallyComplexBlock) {
-					return this.outputPorts;
-				}
 				return this.lastOutputRulePlaceholder ? [...this.reservedOutputRules, ...this.restOutputRules, this.lastOutputRulePlaceholder] : [...this.reservedOutputRules, ...this.restOutputRules];
 			},
 			ruleTypes() {
@@ -23273,22 +26779,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					});
 				});
 			},
-			inputPorts(newInputPorts, oldInputPorts) {
-				if (!this.newConnection) {
-					return;
-				}
-				const oldPortsIds = new Set(oldInputPorts.map(port => port.id));
-				const addedPort = newInputPorts.find(port => !oldPortsIds.has(port.id));
-				if (!addedPort) {
-					return;
-				}
-				this.addConnection({
-					...this.newConnection,
-					targetBlockId: this.block.id,
-					targetPort: addedPort,
-					targetPortId: addedPort.id
-				});
-			},
 			auxPortsLength() {
 				this.$nextTick(() => {
 					this.auxPorts.forEach((port, index) => {
@@ -23312,7 +26802,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		},
 		template: `
-		<div :class="blockComplexClassNames">
+		<div
+			:class="blockComplexClassNames"
+			:data-test-id="$testId('blockComplex', block.id)"
+		>
 			<slot
 				name="header"
 				:title="title"
@@ -23340,6 +26833,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 								:disabled="disabled"
 								:position="ruleType.position"
 								:isOutput="ruleType.id === 'output-rules'"
+								:isInputDroppable="ruleType.id === 'input-rules' && index === firstInputPlaceholderIndex"
 							/>
 						</div>
 					</div>
@@ -23373,6 +26867,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 								<slot
 									name="portPlaceholder"
 									:item="relationPlaceholder"
+									:isNextDroppable="true"
 								/>
 							</div>
 						</div>
@@ -24484,6 +27979,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			isOutput: {
 				type: Boolean,
 				default: false
+			},
+			isNextDroppable: {
+				type: Boolean,
+				default: false
 			}
 		},
 		emits: ['addPort'],
@@ -24497,15 +27996,25 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		methods: {
 			onMouseUp() {
-				if (!this.newConnection || this.isOutput) {
+				if (!this.isNextDroppable || !this.newConnection || this.isOutput) {
 					return;
 				}
-				this.$emit('addPort', this.title);
+
+				// Snapshot the connection synchronously: the document-level mouseup
+				// handler nullifies newConnection before the input-ports watcher runs.
+				const connection = {
+					...this.newConnection
+				};
+				this.$emit('addPort', {
+					title: this.title,
+					connection
+				});
 			}
 		},
 		template: `
 		<div
 			class="ui-block-diagram-port"
+			:data-test-id="$testId('complexNodePortPlaceholder', title)"
 			@mouseup="onMouseUp"
 		></div>
 		<span
@@ -24848,15 +28357,37 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	};
 	const CONTENT_WRAPPER_CLASS_NAMES = {
 		base: 'chart-editor-content-separator__wrapper',
-		column: '--column'
+		column: '--column',
+		resizing: '--resizing'
 	};
 	const SEPARATOR_CLASS_NAMES = {
 		base: 'chart-editor-content-separator__separator',
-		column: '--column'
+		column: '--column',
+		resizing: '--resizing'
 	};
 	const SLOT_NAMES = {
 		CONTENT: 'content',
 		VIEW: 'view'
+	};
+	const FIRST_PART_CLASS_NAMES = {
+		base: 'chart-editor-content-separator__first-part',
+		resizing: '--resizing',
+		column: '--column'
+	};
+	const SECOND_PART_CLASS_NAMES = {
+		base: 'chart-editor-content-separator__second-part',
+		resizing: '--resizing',
+		column: '--column'
+	};
+	const FIRST_PART_SEPARATOR_TMP_CLASS_NAMES = {
+		base: 'chart-editor-content-separator__first-part-separator-tmp',
+		show: '--show',
+		column: '--column'
+	};
+	const SECOND_PART_SEPARATOR_TMP_CLASS_NAMES = {
+		base: 'chart-editor-content-separator__second-part-separator-tmp',
+		show: '--show',
+		column: '--column'
 	};
 	const SEPARATOR_SIZE = 13;
 
@@ -24876,14 +28407,34 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				type: Number,
 				default: 100
 			},
+			minContentWidth: {
+				type: Number,
+				default: 380
+			},
+			minContentHeight: {
+				type: Number,
+				default: 380
+			},
 			contentPosition: {
 				type: String,
-				default: FRAME_TEXT_ALIGN_OPTIONS.RIGHT,
+				default: FRAME_TEXT_ALIGN_OPTIONS.LEFT,
 				required: true
 			},
 			separatorPosition: {
 				type: Number,
 				default: 0
+			},
+			contentScrollable: {
+				type: Boolean,
+				default: false
+			},
+			zoom: {
+				type: Number,
+				default: 1
+			},
+			resizing: {
+				type: Boolean,
+				default: false
 			}
 		},
 		emits: ['update:separatorPosition'],
@@ -24896,8 +28447,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		data() {
 			return {
 				isResizing: false,
-				containerWidth: 0,
-				containerHeight: 0,
+				resizeContainerWidth: 0,
+				resizeContainerHeight: 0,
+				resizeSeparatorPosition: 0,
+				resizeFirstPartSize: 0,
+				resizeSecondPartSize: 0,
 				containerX: 0,
 				containerY: 0,
 				firstPartSize: 0,
@@ -24907,6 +28461,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		computed: {
 			isColumn() {
 				return [FRAME_TEXT_ALIGN_OPTIONS.TOP, FRAME_TEXT_ALIGN_OPTIONS.BOTTOM].includes(this.contentPosition);
+			},
+			isFirstContainerActive() {
+				return [FRAME_TEXT_ALIGN_OPTIONS.TOP, FRAME_TEXT_ALIGN_OPTIONS.LEFT].includes(this.contentPosition);
+			},
+			isSecondContainerActive() {
+				return [FRAME_TEXT_ALIGN_OPTIONS.BOTTOM, FRAME_TEXT_ALIGN_OPTIONS.RIGHT].includes(this.contentPosition);
 			},
 			isNone() {
 				return this.contentPosition === FRAME_TEXT_ALIGN_OPTIONS.NONE;
@@ -24920,7 +28480,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			contentWrapperClassNames() {
 				return {
 					[CONTENT_WRAPPER_CLASS_NAMES.base]: true,
-					[CONTENT_WRAPPER_CLASS_NAMES.column]: this.isColumn
+					[CONTENT_WRAPPER_CLASS_NAMES.column]: this.isColumn,
+					[CONTENT_WRAPPER_CLASS_NAMES.resizing]: this.resizing
 				};
 			},
 			contentSeparatorStyle() {
@@ -24932,7 +28493,22 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			separatorClassNames() {
 				return {
 					[SEPARATOR_CLASS_NAMES.base]: true,
-					[SEPARATOR_CLASS_NAMES.column]: this.isColumn
+					[SEPARATOR_CLASS_NAMES.column]: this.isColumn,
+					[SEPARATOR_CLASS_NAMES.resizing]: this.resizing
+				};
+			},
+			firstPartClassNames() {
+				return {
+					[FIRST_PART_CLASS_NAMES.base]: true,
+					[FIRST_PART_CLASS_NAMES.resizing]: this.resizing && this.isTopOrLeftContentPosition(this.contentPosition),
+					[FIRST_PART_CLASS_NAMES.column]: this.isColumn
+				};
+			},
+			secondPartClassNames() {
+				return {
+					[SECOND_PART_CLASS_NAMES.base]: true,
+					[SECOND_PART_CLASS_NAMES.resizing]: this.resizing && this.isBottomOrRightContentPosition(this.contentPosition),
+					[SECOND_PART_CLASS_NAMES.column]: this.isColumn
 				};
 			},
 			firstPartSlotName() {
@@ -24942,38 +28518,62 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return [FRAME_TEXT_ALIGN_OPTIONS.BOTTOM, FRAME_TEXT_ALIGN_OPTIONS.RIGHT].includes(this.contentPosition) ? SLOT_NAMES.CONTENT : SLOT_NAMES.VIEW;
 			},
 			firstPartStyle() {
+				if (this.resizing) {
+					if (this.isColumn) {
+						return {
+							height: `${this.resizeFirstPartSize}px`,
+							width: '100%'
+						};
+					}
+					return {
+						width: `${this.resizeFirstPartSize}px`,
+						height: '100%'
+					};
+				}
 				if (this.isColumn) {
 					return {
-						height: `${this.firstPartSize}%`,
+						height: `${this.firstPartSize}px`,
 						width: '100%'
 					};
 				}
 				return {
-					width: `${this.firstPartSize}%`,
+					width: `${this.firstPartSize}px`,
 					height: '100%'
 				};
 			},
 			secondPartStyle() {
+				if (this.resizing) {
+					if (this.isColumn) {
+						return {
+							height: `${this.resizeSecondPartSize}px`,
+							width: '100%'
+						};
+					}
+					return {
+						width: `${this.resizeSecondPartSize}px`,
+						height: '100%'
+					};
+				}
 				if (this.isColumn) {
 					return {
-						height: `${this.secondPartSize}%`,
+						height: `${this.secondPartSize}px`,
 						width: '100%'
 					};
 				}
 				return {
-					width: `${this.secondPartSize}%`,
+					width: `${this.secondPartSize}px`,
 					height: '100%'
 				};
 			},
 			contentNoneStyle() {
 				return {
-					width: `${this.containerWidth}px`,
-					height: `${this.containerHeight}px`
+					width: `${this.width}px`,
+					height: `${this.height}px`
 				};
 			},
 			firstPartSlotWidthProp() {
 				if (this.isColumn) {
-					return this.containerWidth;
+					return this.width;
 				}
 				return this.firstPartSize;
 			},
@@ -24981,11 +28581,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				if (this.isColumn) {
 					return this.firstPartSize;
 				}
-				return this.containerHeight;
+				return this.height;
 			},
 			secondPartSlotWidthProp() {
 				if (this.isColumn) {
-					return this.containerWidth;
+					return this.width;
 				}
 				return this.secondPartSize;
 			},
@@ -24993,33 +28593,34 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				if (this.isColumn) {
 					return this.secondPartSize;
 				}
-				return this.containerHeight;
+				return this.height;
+			},
+			firstPartSeparatorTmpClassNames() {
+				return {
+					[FIRST_PART_SEPARATOR_TMP_CLASS_NAMES.base]: true,
+					[FIRST_PART_SEPARATOR_TMP_CLASS_NAMES.show]: this.resizing && this.isFirstContainerActive,
+					[FIRST_PART_SEPARATOR_TMP_CLASS_NAMES.column]: this.isColumn
+				};
+			},
+			secondPartSeparatorTmpClassNames() {
+				return {
+					[SECOND_PART_SEPARATOR_TMP_CLASS_NAMES.base]: true,
+					[SECOND_PART_SEPARATOR_TMP_CLASS_NAMES.show]: this.resizing && this.isSecondContainerActive,
+					[SECOND_PART_SEPARATOR_TMP_CLASS_NAMES.column]: this.isColumn
+				};
 			}
 		},
 		watch: {
-			width(newWidth, oldWidth) {
-				this.containerWidth = newWidth;
-				if (this.isColumn) {
-					return;
-				}
-				const newPercent = newWidth / 100;
-				const oldPercent = oldWidth / 100;
-				const oldSeparatorPositionPercent = this.separatorPosition / oldPercent;
-				this.$emit('update:separatorPosition', oldSeparatorPositionPercent * newPercent);
+			width() {
+				this.recomputeParts();
 			},
-			height(newHeight, oldHeight) {
-				this.containerHeight = newHeight;
-				if (!this.isColumn) {
-					return;
-				}
-				const newPercent = newHeight / 100;
-				const oldPercent = oldHeight / 100;
-				const oldSeparatorPositionPercent = this.separatorPosition / oldPercent;
-				this.$emit('update:separatorPosition', oldSeparatorPositionPercent * newPercent);
+			height() {
+				this.recomputeParts();
 			},
 			contentPosition(newContentPosition) {
+				this.recomputeParts();
 				this.$nextTick(() => {
-					this.setPartWheelHandlers(newContentPosition);
+					this.setPartWheelHandlers(newContentPosition, this.contentScrollable);
 				});
 			},
 			isResizing(value) {
@@ -25027,12 +28628,43 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					this.highlightedBlocks.clear();
 					this.highlightedBlocks.add(this.blockId);
 				}
+			},
+			contentScrollable(isScrollable) {
+				this.$nextTick(() => {
+					this.setPartWheelHandlers(this.contentPosition, isScrollable);
+				});
+			},
+			resizing(newValue, oldValue) {
+				if (newValue) {
+					this.resizeContainerWidth = this.width;
+					this.resizeContainerHeight = this.height;
+					this.resizeSeparatorPosition = this.separatorPosition;
+					this.resizeFirstPartSize = this.firstPartSize;
+					this.resizeSecondPartSize = this.secondPartSize;
+					console.table({
+						resizeContainerWidth: this.resizeContainerWidth,
+						resizeContainerHeight: this.resizeContainerHeight,
+						resizeSeparatorPosition: this.resizeSeparatorPosition,
+						firstPartSize: this.firstPartSize,
+						secondPartSize: this.secondPartSize,
+						bottomContent: this.resizeContainerHeight - this.resizeSeparatorPosition,
+						preSecondPathColumn: this.resizeContainerHeight - this.resizeSeparatorPosition - SEPARATOR_SIZE,
+						preSecondPath: this.resizeContainerWidth - this.resizeSeparatorPosition - SEPARATOR_SIZE
+					});
+				}
 			}
 		},
 		mounted() {
 			this.updateContainerRect();
-			this.resize(this.isColumn ? this.containerHeight : this.containerWidth, this.separatorPosition);
-			this.setPartWheelHandlers(this.contentPosition);
+			this.recomputeParts();
+			this.setPartWheelHandlers(this.contentPosition, this.contentScrollable);
+			console.table({
+				width: this.width,
+				height: this.height,
+				firstPartSize: this.firstPartSize,
+				secondPartSize: this.secondPartSize,
+				separatorPosition: this.separatorPosition
+			});
 		},
 		unmounted() {
 			main_core.Event.unbind(this.$refs.firstPartContainer, 'wheel', this.onWheelContent);
@@ -25040,7 +28672,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			main_core.Event.unbind(this.$refs.noneAlignPartContainer, 'wheel', this.onWheelContent);
 		},
 		methods: {
-			setPartWheelHandlers(contentPosition) {
+			isTopOrLeftContentPosition(position) {
+				return [FRAME_TEXT_ALIGN_OPTIONS.TOP, FRAME_TEXT_ALIGN_OPTIONS.LEFT].includes(position);
+			},
+			isBottomOrRightContentPosition(position) {
+				return [FRAME_TEXT_ALIGN_OPTIONS.BOTTOM, FRAME_TEXT_ALIGN_OPTIONS.RIGHT].includes(position);
+			},
+			setPartWheelHandlers(contentPosition, isScrollable = true) {
 				const {
 					firstPartContainer = null,
 					secondPartContainer = null,
@@ -25051,57 +28689,69 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				main_core.Event.unbind(firstPartContainer, 'wheel', this.onWheelContent);
 				main_core.Event.unbind(secondPartContainer, 'wheel', this.onWheelContent);
 				main_core.Event.unbind(noneAlignPartContainer, 'wheel', this.onWheelContent);
-				if (isFirstPartContainer) {
+				if (isScrollable && isFirstPartContainer) {
 					main_core.Event.bind(firstPartContainer, 'wheel', this.onWheelContent);
-				} else if (isSecondPartContainer) {
+				} else if (isScrollable && isSecondPartContainer) {
 					main_core.Event.bind(secondPartContainer, 'wheel', this.onWheelContent);
-				} else {
-					main_core.Event.bind(noneAlignPartContainer, 'wheel', this.onWheelContent);
 				}
 			},
 			onWheelContent(event) {
 				event.stopPropagation();
 			},
-			resize(containerSize, cursorPosition) {
-				const percent = containerSize / 100;
-				const separatorSizeAsPercent = SEPARATOR_SIZE / percent;
-				let preparedCursorPosition = cursorPosition < SEPARATOR_SIZE ? SEPARATOR_SIZE : cursorPosition;
-				preparedCursorPosition = cursorPosition > containerSize ? containerSize : preparedCursorPosition;
-				this.firstPartSize = preparedCursorPosition / percent - separatorSizeAsPercent / 2;
-				this.secondPartSize = 100 - this.firstPartSize - separatorSizeAsPercent / 2;
+			getAxisSize() {
+				return this.isColumn ? this.height : this.width;
+			},
+			getMinContentSize() {
+				return this.isColumn ? this.minContentHeight : this.minContentWidth;
+			},
+			recomputeParts(rawTextSize = this.separatorPosition) {
+				const axisSize = this.getAxisSize();
+				const minContentSize = this.getMinContentSize();
+				let textSize = Math.max(minContentSize, rawTextSize);
+				textSize = Math.min(textSize, axisSize - SEPARATOR_SIZE);
+				const emptySize = axisSize - SEPARATOR_SIZE - textSize;
+				if (this.isFirstContainerActive) {
+					this.firstPartSize = textSize;
+					this.secondPartSize = emptySize;
+				} else {
+					this.firstPartSize = emptySize;
+					this.secondPartSize = textSize;
+				}
+				this.resizeFirstPartSize = this.firstPartSize;
+				this.resizeSecondPartSize = this.secondPartSize;
+			},
+			getTextSizeFromEvent(event) {
+				const axisSize = this.getAxisSize();
+				const minContentSize = this.getMinContentSize();
+				const cursorPosition = (this.isColumn ? event.clientY - this.containerY : event.clientX - this.containerX) / this.zoom;
+				const textSize = this.isFirstContainerActive ? cursorPosition : axisSize - SEPARATOR_SIZE - cursorPosition;
+				return Math.min(Math.max(textSize, minContentSize), axisSize - SEPARATOR_SIZE);
 			},
 			updateContainerRect() {
 				const {
 					x = 0,
-					y = 0,
-					width = 0,
-					height = 0
+					y = 0
 				} = this.$refs.containerSeparator?.getBoundingClientRect() ?? {};
 				this.containerX = x;
 				this.containerY = y;
-				this.containerWidth = width;
-				this.containerHeight = height;
 			},
-			emitSeparatorPosition(event) {
-				const containerSize = this.isColumn ? this.containerHeight : this.containerWidth;
-				let separatorPosition = this.isColumn ? event.clientY - this.containerY : event.clientX - this.containerX;
-				separatorPosition = separatorPosition < SEPARATOR_SIZE ? SEPARATOR_SIZE : separatorPosition;
-				separatorPosition = separatorPosition > containerSize ? containerSize : separatorPosition;
-				this.$emit('update:separatorPosition', separatorPosition);
+			applySeparatorDrag(event) {
+				const textSize = this.getTextSizeFromEvent(event);
+				this.recomputeParts(textSize);
+				this.$emit('update:separatorPosition', textSize);
 			},
 			onMouseDownSeparator(event) {
 				this.isResizing = true;
 				main_core.Event.bind(document, 'mousemove', this.onMouseMoveSeparator);
 				main_core.Event.bind(document, 'mouseup', this.onMouseUpSeparator);
 				this.updateContainerRect();
-				this.emitSeparatorPosition(event);
+				this.applySeparatorDrag(event);
 			},
 			onMouseMoveSeparator(event) {
 				if (!this.isResizing) {
 					return;
 				}
-				this.resize(this.isColumn ? this.containerHeight : this.containerWidth, this.isColumn ? event.clientY - this.containerY : event.clientX - this.containerX);
-				this.emitSeparatorPosition(event);
+				this.applySeparatorDrag(event);
 			},
 			onMouseUpSeparator(event) {
 				event.stopImmediatePropagation();
@@ -25122,8 +28772,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				<div
 					:style="firstPartStyle"
 					ref="firstPartContainer"
-					class="chart-editor-content-separator__first-part"
+					:class="firstPartClassNames"
 				>
+					<div :class="firstPartSeparatorTmpClassNames"/>
 					<slot
 						:name="firstPartSlotName"
 						:width="firstPartSlotWidthProp"
@@ -25139,8 +28790,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				<div
 					:style="secondPartStyle"
 					ref="secondPartContainer"
-					class="chart-editor-content-separator__second-part"
+					:class="secondPartClassNames"
 				>
+					<div :class="secondPartSeparatorTmpClassNames"/>
 					<slot
 						:name="secondPartSlotName"
 						:width="secondPartSlotWidthProp"
@@ -25155,9 +28807,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				class="chart-editor-content-separator__content"
 			>
 				<slot
-					name="content"
-					:width="containerWidth"
-					:height="containerHeight"
+					name="noneContent"
+					:width="width"
+					:height="height"
 				/>
 			</div>
 		</div>
@@ -25381,177 +29033,15 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
-	const REPLACE_TYPES_MAP = {
-		CreateStorageNode: 'services',
-		WriteDataStorageActivity: 'services',
-		ReadDataStorageActivity: 'services',
-		DeleteDataStorageActivity: 'services',
-		SetupTemplateActivity: 'services',
-		AiProcessingActivity: 'services',
-		IfElseBranchActivity: 'operators',
-		ForEachActivity: 'operators',
-		WhileActivity: 'operators'
-	};
-	const useCatalogStore = ui_vue3_pinia.defineStore('bizprocdesigner-editor-catalog', {
-		state: () => ({
-			groups: [],
-			searchText: '',
-			currentGroup: null,
-			currentItem: null,
-			highlightedItems: new Set(),
-			isShowFoundedGroupItems: false,
-			isShowSearch: false,
-			isExpandedCatalog: true,
-			isFixedCatalog: true,
-			initPromise: null
-		}),
-		getters: {
-			canSearch: state => {
-				return state.searchText.length > 2;
-			},
-			isShowSearchResults: state => {
-				return state.canSearch && !state.isShowFoundedGroupItems;
-			},
-			searchResults: state => {
-				const preSearchText = state.searchText.toLowerCase();
-				const foundedGroups = state.groups.filter(group => {
-					return group.title.toLowerCase().includes(preSearchText);
-				});
-				const foundedItems = [...new Map(state.groups.flatMap(group => group.items.filter(item => item.title.toLowerCase().includes(preSearchText)).map(item => {
-					const key = item.presetId ? `${item.id}_${item.presetId}` : item.id;
-					return [key, {
-						...item,
-						parentGroup: group
-					}];
-				}))).values()];
-				return {
-					groups: foundedGroups,
-					items: foundedItems
-				};
-			},
-			searchResultsCount: state => {
-				const {
-					groups,
-					items
-				} = state.searchResults;
-				return groups.length + items.length;
-			},
-			getDefaultTitle: state => activity => {
-				if (!activity?.Type) {
-					return '';
-				}
-				return state.groups.flatMap(group => group.items ?? []).find(item => item.id === activity.Type && (item.presetId ?? null) === (activity.PresetId ?? null))?.title ?? '';
-			}
-		},
-		actions: {
-			init() {
-				if (!this.initPromise) {
-					this.initPromise = this.fetchCatalogData();
-				}
-				return this.initPromise;
-			},
-			async fetchCatalogData() {
-				const {
-					groups = []
-				} = await editorAPI.getCatalogData();
-				this.groups = this.replaceTypes(groups);
-			},
-			toggleFixedCatalog() {
-				this.isFixedCatalog = !this.isFixedCatalog;
-			},
-			expandCatalog() {
-				if (!this.isFixedCatalog) {
-					this.isExpandedCatalog = true;
-				}
-			},
-			collapseCatalog() {
-				if (!this.isFixedCatalog) {
-					this.isExpandedCatalog = false;
-				}
-			},
-			clearSearchText() {
-				this.searchText = '';
-			},
-			changeCurrentGroup(group) {
-				this.currentGroup = group;
-			},
-			resetCurrentGroup() {
-				this.currentGroup = null;
-			},
-			changeCurrentItem(item) {
-				this.currentItem = item;
-			},
-			resetCurrentItem() {
-				this.currentItem = null;
-			},
-			setHighlightedItem(ids) {
-				this.highlightedItems = new Set(Array.isArray(ids) ? ids : [ids]);
-			},
-			resetHighlightedItem() {
-				this.highlightedItems = new Set();
-			},
-			showFoundedGroupItems() {
-				this.isShowFoundedGroupItems = true;
-			},
-			hideFoundedGroupItems() {
-				this.isShowFoundedGroupItems = false;
-			},
-			addDevGroup() {
-				this.groups.push({
-					id: 'dev',
-					icon: '',
-					title: 'В разработке',
-					items: [this.getFrameNode()]
-				});
-			},
-			getFrameNode() {
-				return {
-					id: 'frame',
-					type: 'frame',
-					title: 'Подложка',
-					subtitle: 'Нода подложка',
-					iconPath: 'BOTTLENECK',
-					colorIndex: 1,
-					defaultSettings: {
-						width: 200,
-						height: 200,
-						ports: [],
-						frameColorName: 'grey',
-						frameTextAlign: 'right',
-						frameSeparatorPosition: 100
-					}
-				};
-			},
-			replaceTypes(groups) {
-				return groups.map(group => {
-					const newGroup = {
-						...group
-					};
-					newGroup.items = group.items.map(item => {
-						if (REPLACE_TYPES_MAP[item.id]) {
-							const newItem = {
-								...item
-							};
-							newItem.type = REPLACE_TYPES_MAP[item.id];
-							return newItem;
-						}
-						return item;
-					});
-					return newGroup;
-				});
-			}
-		}
-	});
-
 	const DRAG_ITEM_SLOT_NAMES = {
 		default: 'drag-item',
-		[BLOCK_TYPES$1.SIMPLE]: `drag-item:${BLOCK_TYPES$1.SIMPLE}`,
-		[BLOCK_TYPES$1.TRIGGER]: `drag-item:${BLOCK_TYPES$1.TRIGGER}`,
-		[BLOCK_TYPES$1.COMPLEX]: `drag-item:${BLOCK_TYPES$1.COMPLEX}`,
-		[BLOCK_TYPES$1.FRAME]: `drag-item:${BLOCK_TYPES$1.FRAME}`,
-		[BLOCK_TYPES$1.TOOL]: `drag-item:${BLOCK_TYPES$1.TOOL}`,
-		[BLOCK_TYPES$1.OPERATORS]: `drag-item:${BLOCK_TYPES$1.OPERATORS}`,
-		[BLOCK_TYPES$1.SERVICES]: `drag-item:${BLOCK_TYPES$1.SERVICES}`
+		[BLOCK_TYPES$2.SIMPLE]: `drag-item:${BLOCK_TYPES$2.SIMPLE}`,
+		[BLOCK_TYPES$2.TRIGGER]: `drag-item:${BLOCK_TYPES$2.TRIGGER}`,
+		[BLOCK_TYPES$2.COMPLEX]: `drag-item:${BLOCK_TYPES$2.COMPLEX}`,
+		[BLOCK_TYPES$2.FRAME]: `drag-item:${BLOCK_TYPES$2.FRAME}`,
+		[BLOCK_TYPES$2.TOOL]: `drag-item:${BLOCK_TYPES$2.TOOL}`,
+		[BLOCK_TYPES$2.OPERATORS]: `drag-item:${BLOCK_TYPES$2.OPERATORS}`,
+		[BLOCK_TYPES$2.SERVICES]: `drag-item:${BLOCK_TYPES$2.SERVICES}`
 	};
 
 	function getDragItemSlotName(itemType) {
@@ -25954,7 +29444,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					[ICON_WRAPPER_CLASS_NAMES.bg_7]: props.item.colorIndex === 7,
 					[ICON_WRAPPER_CLASS_NAMES.bg_8]: props.item.colorIndex === 8
 				};
-				if (props.item.type === BLOCK_TYPES$2.TOOL) {
+				if (props.item.type === BLOCK_TYPES$1.TOOL) {
 					baseStyles['--rounded'] = true;
 				}
 				return baseStyles;
@@ -25991,13 +29481,17 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					contentBlockColor = null,
 					icon = DEFAULT_ICON_NAME,
 					hasAuxPorts = false,
+					relationsAvailable = null,
+					contentBlock = null,
 					defaultSettings: {
 						width,
 						height,
 						ports = [],
 						frameColorName = null,
 						frameTextAlign = null,
-						frameSeparatorPosition = null
+						frameSeparatorPosition = null,
+						frameContent = null,
+						frameContentFiles = null
 					}
 				} = ui_vue3.toValue(item);
 				return {
@@ -26012,11 +29506,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 							...properties
 						},
 						ReturnProperties: returnProperties || [],
-						Activated: 'Y'
+						Activated: 'Y',
+						...(contentBlock ? {
+							ContentBlock: contentBlock
+						} : {})
 					},
 					dimensions: {
-						width,
-						height
+						width: type === 'frame' ? 417 : width,
+						height: type === 'frame' ? 417 : height
 					},
 					position: {
 						x: 0,
@@ -26029,6 +29526,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						title,
 						type,
 						shouldShowAuxPorts: hasAuxPorts === true,
+						...(relationsAvailable !== null ? {
+							relationsAvailable
+						} : {}),
 						...(contentBlockColor !== null ? {
 							contentBlockColor
 						} : {}),
@@ -26039,7 +29539,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 							frameTextAlign
 						} : {}),
 						...(frameSeparatorPosition !== null ? {
-							frameSeparatorPosition
+							frameSeparatorPosition: 380
+						} : {}),
+						...(frameContent !== null ? {
+							frameContent: ''
+						} : {}),
+						...(frameContentFiles !== null ? {
+							frameContentFiles: []
 						} : {})
 					}
 				};
@@ -26589,7 +30095,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	};
 
 	const ToastColorScheme = {
-		Warning: 'warning'
+		Warning: 'warning',
+		Processing: 'processing',
+		Completed: 'completed'
 	};
 
 	// @vue/component
@@ -26638,11 +30146,15 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			<div class="editor-chart-toast-layout__left">
 				<template v-if="icon">
 					<div class="editor-chart-toast-layout__icon">
-						<BIcon :name="icon" :size="28"/>
+						<BIcon
+							:name="icon"
+							:size="28"
+							color="var(--bizprocdesigner-editor-toast-content-color, var(--ui-color-base-8))"
+						/>
 					</div>
 					<div class="editor-chart-toast-layout__divider">
 						<svg xmlns="http://www.w3.org/2000/svg" width="9" height="20" viewBox="0 0 9 20" fill="none">
-							<rect x="4" width="1" height="20" fill="#DFE0E3"/>
+							<rect x="4" width="1" height="20" fill="currentColor"/>
 						</svg>
 					</div>
 				</template>
@@ -26683,7 +30195,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		<button class="editor-chart-toast-close-button"
 			 @click="onClick"
 		>
-			<BIcon :name="Outline.CROSS_L" :size="20"></BIcon>
+			<BIcon
+				:name="Outline.CROSS_L"
+				:size="20"
+				color="var(--bizprocdesigner-editor-toast-content-color, var(--ui-color-base-8))"
+			></BIcon>
 		</button>
 	`
 	};
@@ -26729,6 +30245,3894 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		</Toast>
 	`
 	};
+
+	// @vue/component
+	const ToastAgentNotice = {
+		name: 'ToastAgentNotice',
+		components: {
+			Toast,
+			ToastLayout,
+			ToastCloseButton
+		},
+		props: {
+			message: {
+				type: String,
+				required: true
+			},
+			colorScheme: {
+				type: String,
+				default: ToastColorScheme.Processing,
+				validator: value => Object.values(ToastColorScheme).includes(value)
+			},
+			closeable: {
+				type: Boolean,
+				default: true
+			}
+		},
+		computed: {
+			icon() {
+				return this.colorScheme === ToastColorScheme.Completed ? ui_iconSet_api_core.Outline.CIRCLE_CHECK : ui_iconSet_api_core.Outline.REFRESH;
+			}
+		},
+		template: `
+		<Toast
+			role="status"
+			aria-live="polite"
+			:color-scheme="colorScheme"
+			:data-test-id="$testId('aiAgentToast')"
+		>
+			<ToastLayout
+				:icon="icon"
+				:message="message"
+			>
+				<template v-if="closeable" #right>
+					<ToastCloseButton/>
+				</template>
+			</ToastLayout>
+		</Toast>
+	`
+	};
+
+	const dataViewApi = new bizproc_dataview.DataViewApiClient();
+
+	function buildNodeKey(templateId, activityName) {
+		return `${templateId}:${activityName}`;
+	}
+	function notifyError(error) {
+		ui_notification.UI.Notification.Center.notify({
+			content: main_core.Text.encode(error?.message ?? ''),
+			autoHideDelay: 4000
+		});
+	}
+	const useNodeDataViewsStore = ui_vue3_pinia.defineStore('bizprocdesigner-editor-node-data-views', {
+		state: () => ({
+			items: [],
+			isLoading: false,
+			loadedKey: null,
+			lastFetchId: 0
+		}),
+		getters: {
+			hasItems: state => state.items.length > 0
+		},
+		actions: {
+			async load(templateId, activityName) {
+				if (!main_core.Type.isNumber(templateId) || templateId <= 0 || !main_core.Type.isStringFilled(activityName)) {
+					return;
+				}
+				if (this.loadedKey === buildNodeKey(templateId, activityName)) {
+					return;
+				}
+				const fetchId = ++this.lastFetchId;
+				this.isLoading = true;
+				try {
+					const data = await dataViewApi.list(templateId, activityName);
+					if (this.lastFetchId !== fetchId) {
+						return;
+					}
+					this.items = main_core.Type.isArray(data?.items) ? data.items : [];
+					this.loadedKey = buildNodeKey(templateId, activityName);
+				} catch (error) {
+					if (this.lastFetchId !== fetchId) {
+						return;
+					}
+					this.items = [];
+					this.loadedKey = null;
+					notifyError(error);
+				} finally {
+					if (this.lastFetchId === fetchId) {
+						this.isLoading = false;
+					}
+				}
+			},
+			async remove(storageTypeId) {
+				try {
+					await dataViewApi.remove(storageTypeId);
+					this.items = this.items.filter(item => item.storageTypeId !== storageTypeId);
+					return true;
+				} catch (error) {
+					notifyError(error);
+					return false;
+				}
+			},
+			/**
+			 * Adds or updates a view of the current node. Passing the node key marks the list as loaded for
+			 * that node, so a view saved after the initial list load failed (loadedKey still null) becomes
+			 * visible at once instead of hiding behind the load gate until the node is reopened.
+			 */
+			upsert(item, nodeKey) {
+				if (!item || !main_core.Type.isNumber(item.storageTypeId)) {
+					return;
+				}
+				if (main_core.Type.isStringFilled(nodeKey)) {
+					this.loadedKey = nodeKey;
+				}
+				const index = this.items.findIndex(current => current.storageTypeId === item.storageTypeId);
+				if (index === -1) {
+					this.items.push(item);
+					return;
+				}
+				this.items.splice(index, 1, {
+					...this.items[index],
+					...item
+				});
+			},
+			reset() {
+				this.items = [];
+				this.isLoading = false;
+				this.loadedKey = null;
+				this.lastFetchId = 0;
+			}
+		}
+	});
+
+	const DATA_VIEWS_EVENTS = Object.freeze({
+		OPEN_TABLE_SETTINGS: 'BizprocDesigner.DataViews.OpenTableSettings'
+	});
+
+	let isInstalled = false;
+	let instanceSeq = 0;
+
+	/**
+	 * Bridges the node settings "data views" section to the data view editor: on the section's
+	 * {@code OpenTableSettings} event it opens the editor via the definition store, forwarding the node
+	 * owner context and the section's {@code onSaved} callback (which upserts the returned item). The
+	 * source catalog cached by the previous session is dropped with it — a new session re-reads what the
+	 * user may pick now. The stores are resolved here (setup context) and captured for the event handler.
+	 *
+	 * Installed once for the editor lifetime; repeated calls are ignored.
+	 */
+	function initDataViewEditorConnector() {
+		if (isInstalled) {
+			return;
+		}
+		isInstalled = true;
+		const definitionStore = useDataViewDefinitionStore();
+		const metaStore = useDataViewMetaStore();
+		main_core_events.EventEmitter.subscribe(DATA_VIEWS_EVENTS.OPEN_TABLE_SETTINGS, event => {
+			const data = event.getData() ?? {};
+			instanceSeq += 1;
+			metaStore.reset();
+			definitionStore.open({
+				templateId: main_core.Type.isNumber(data.templateId) ? data.templateId : null,
+				activityName: main_core.Type.isStringFilled(data.activityName) ? data.activityName : '',
+				storageTypeId: main_core.Type.isNumber(data.storageTypeId) ? data.storageTypeId : null,
+				instanceKey: String(instanceSeq),
+				onSaved: main_core.Type.isFunction(data.onSaved) ? data.onSaved : null
+			});
+		});
+	}
+
+	// @vue/component
+	const NodeDataInspectorLayout = {
+		name: 'NodeDataInspectorLayout',
+		template: `
+		<div class="node-data-inspector-layout">
+			<div class="node-data-inspector-layout__header">
+				<div class="node-data-inspector-layout__header-title">
+					<slot name="title"/>
+				</div>
+				<div class="node-data-inspector-layout__header-controls">
+					<slot name="header-controls"/>
+				</div>
+			</div>
+			<div class="node-data-inspector-layout__content">
+				<div class="node-data-inspector-layout__content-controls">
+					<slot name="filter"/>
+					<div class="node-data-inspector-layout__content-controls-search">
+						<slot name="search"/>
+					</div>
+					<div class="node-data-inspector-layout__content-controls-view-mode">
+						<slot name="view-mode"/>
+					</div>
+				</div>
+				<div class="node-data-inspector-layout__divider"></div>
+			</div>
+			<div class="node-data-inspector-layout__content__data-viewer">
+				<slot name="data-viewer"/>
+			</div>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorSearch = {
+		name: 'InspectorSearch',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			modelValue: {
+				type: String,
+				required: true
+			}
+		},
+		emits: ['update:modelValue'],
+		data() {
+			return {
+				isFocused: false
+			};
+		},
+		computed: {
+			iconColor() {
+				return this.isActive ? 'var(--ui-color-accent-main-primary)' : 'var(--ui-color-gray-50)';
+			},
+			isActive() {
+				return this.isFocused || this.modelValue.length > 0;
+			},
+			placeholderText() {
+				return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_SEARCH');
+			},
+			Outline: () => ui_iconSet_api_vue.Outline
+		},
+		methods: {
+			onFocus() {
+				this.isFocused = true;
+			},
+			onBlur() {
+				this.isFocused = false;
+			},
+			onClear() {
+				this.$emit('update:modelValue', '');
+			}
+		},
+		template: `
+		<div class='inspector-search-container' :class="{ '--active': isActive }">
+			<input
+				class="inspector-search__input"
+				:placeholder="placeholderText"
+				:value="modelValue"
+				@focus="onFocus"
+				@blur="onBlur"
+				@input="$emit('update:modelValue', $event.target.value)"
+			/>
+			<button
+				v-if="modelValue.length > 0"
+				type="button"
+				class="inspector-search__clear-btn"
+				@mousedown.prevent
+				@click="onClear"
+			>
+				<BIcon
+					:name="Outline.CROSS_L"
+					:size="20"
+					color="var(--ui-color-gray-50)"
+				/>
+			</button>
+			<div v-else class="inspector-search__icon">
+				<BIcon
+					:name="Outline.SEARCH"
+					:size="20"
+					:color='iconColor'
+				/>
+			</div>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorViewModeButton = {
+		name: 'InspectorViewModeButton',
+		components: {
+			Chip: ui_system_chip_vue.Chip
+		},
+		props: {
+			isActive: {
+				type: Boolean,
+				default: false
+			},
+			title: {
+				type: String,
+				required: true
+			}
+		},
+		computed: {
+			design() {
+				return this.isActive ? ui_system_chip_vue.ChipDesign.OutlineAccent2 : ui_system_chip_vue.ChipDesign.Outline;
+			},
+			ChipSize: () => ui_system_chip_vue.ChipSize
+		},
+		template: `
+		<Chip
+			:text="title"
+			:size="ChipSize.Md"
+			:design="design"
+		/>
+	`
+	};
+
+	// @vue/component
+	const InspectorGridView = {
+		name: 'InspectorGridView',
+		props: {
+			countRowsOnPage: {
+				type: Number,
+				required: true
+			},
+			currentPageNumber: {
+				type: Number,
+				required: true
+			},
+			/** @type SelectedGridViewGroup */
+			selectedGridViewGroup: {
+				type: [null, Object],
+				required: true
+			}
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage
+			};
+		},
+		computed: {
+			heads() {
+				const headData = [['name', this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_NAME_COLUMN')], ['type', this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_TYPE_COLUMN')]];
+				return new Map(headData);
+			},
+			rows() {
+				if (!this.selectedGridViewGroup) {
+					return new Map();
+				}
+				const {
+					values
+				} = this.selectedGridViewGroup;
+				return new Map(values.map(({
+					text,
+					dataType
+				}, i) => {
+					return [`rowId_${i}`, {
+						id: `rowId_${i}`,
+						name: text,
+						type: dataType
+					}];
+				}));
+			},
+			renderedRowsIds() {
+				const rowsIds = [...this.rows.keys()];
+				const startIdx = (this.currentPageNumber - 1) * this.countRowsOnPage;
+				return rowsIds.slice(startIdx, startIdx + this.countRowsOnPage);
+			}
+		},
+		methods: {
+			getRowCellClass(headId) {
+				if (headId === 'name') {
+					return '--name';
+				}
+				if (headId === 'type') {
+					return '--type';
+				}
+				return '';
+			}
+		},
+		template: `
+		<div class="editor-chart-inspector-grid-view">
+			<div class="editor-chart-inspector-grid-view__table">
+				<div class="editor-chart-inspector-grid-view__heads">
+					<span
+						v-for="[id, label] in heads"
+						:key="id"
+						class="editor-chart-inspector-grid-view__cell"
+					>
+						{{ label }}
+					</span>
+				</div>
+				<div class="editor-chart-inspector-grid-view__rows">
+					<div
+						v-for="rowId in renderedRowsIds"
+						class="editor-chart-inspector-grid-view__row"
+					>
+						<span
+							v-for="[headId] in heads"
+							class="editor-chart-inspector-grid-view__cell"
+							:key="rowId + '-' + headId"
+							:class="getRowCellClass(headId)"
+						>
+							{{ rows.get(rowId)[headId] }}
+						</span>
+					</div>
+				</div>
+			</div>
+			<slot
+				name="navigate-grid-view"
+				:totalRowsCount="rows.size"
+			/>
+		</div>
+	`
+	};
+
+	const InspectorViewItemTypeDict = Object.freeze({
+		GROUP: 'group',
+		SECTION: 'section',
+		NODE: 'node',
+		DATA_GROUP: 'data-group',
+		DATA: 'data'
+	});
+	const DataTypeBaseType = Object.freeze({
+		BOOL: 'bool',
+		DATE: 'date',
+		DATETIME: 'datetime',
+		DOUBLE: 'double',
+		DOCUMENT: 'document',
+		FILE: 'file',
+		INT: 'int',
+		SELECT: 'select',
+		INTERNALSELECT: 'internalselect',
+		STRING: 'string',
+		TEXT: 'text',
+		USER: 'user',
+		TIME: 'time'
+	});
+	const DataTypeLabelMap = Object.freeze({
+		[DataTypeBaseType.BOOL]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_BOOL'),
+		[DataTypeBaseType.DATE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DATE'),
+		[DataTypeBaseType.DATETIME]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DATETIME'),
+		[DataTypeBaseType.DOUBLE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DOUBLE'),
+		[DataTypeBaseType.FILE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_FILE'),
+		[DataTypeBaseType.INT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_INT'),
+		[DataTypeBaseType.SELECT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_SELECT'),
+		[DataTypeBaseType.INTERNALSELECT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_INTERNALSELECT'),
+		[DataTypeBaseType.STRING]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_STRING'),
+		[DataTypeBaseType.TEXT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_TEXT'),
+		[DataTypeBaseType.USER]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_USER'),
+		[DataTypeBaseType.TIME]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_TIME'),
+		[DataTypeBaseType.DOCUMENT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DOCUMENT')
+	});
+	const InspectorViewItemGroupColorDict = Object.freeze({
+		GREEN: 'green',
+		BLUE: 'blue',
+		ORANGE: 'orange',
+		GRAY: 'gray'
+	});
+
+	const InspectorSchemeCollapsibleItemView = {
+		name: 'InspectorSchemeCollapsibleItemView',
+		emits: ['toggle'],
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			item: {
+				/** @type InspectorViewItemBase */
+				type: Object,
+				required: true
+			},
+			itemType: {
+				/** @type InspectorViewItemType */
+				type: String,
+				default: ''
+			},
+			collapsed: {
+				type: Boolean,
+				default: false
+			},
+			hasChildren: {
+				type: Boolean,
+				default: false
+			}
+		},
+		computed: {
+			itemTitle() {
+				return this.item.text;
+			},
+			isGroup() {
+				return this.itemType === InspectorViewItemTypeDict.GROUP;
+			},
+			isSection() {
+				return this.itemType === InspectorViewItemTypeDict.SECTION;
+			},
+			isNode() {
+				return this.itemType === InspectorViewItemTypeDict.NODE;
+			},
+			hasNodeIcon() {
+				if (!main_core.Type.isStringFilled(this.item?.icon)) {
+					return false;
+				}
+				return ui_iconSet_api_vue.Outline[this.item.icon] ?? false;
+			},
+			hasGroupIcon() {
+				return main_core.Type.isStringFilled(this.item?.icon);
+			},
+			nodeIconName() {
+				if (main_core.Type.isStringFilled(this.item?.icon)) {
+					return ui_iconSet_api_vue.Outline[this.item.icon];
+				}
+				return ui_iconSet_api_vue.Outline.FILE;
+			},
+			collapseIconName() {
+				return this.collapsed ? ui_iconSet_api_vue.Outline.CHEVRON_RIGHT_L : ui_iconSet_api_vue.Outline.CHEVRON_DOWN_L;
+			},
+			typeClass() {
+				return `--${this.itemType}`;
+			}
+		},
+		template: `
+		<div class="inspector-scheme-view__collapsible-header" :class="typeClass">
+			<div
+				v-if="hasChildren"
+				class="inspector-scheme-view__collapsible-header__toggle-button"
+				@click="$emit('toggle')"
+			>
+				<BIcon :name="collapseIconName" :size="16" />
+			</div>
+			<template v-if="isGroup">
+				<div class="inspector-scheme-view__collapsible-item-group-title">
+					<BIcon v-if="hasGroupIcon" :name="item.icon" :size="24"/>
+					<span class="inspector-scheme-view__collapsible-group-item-title">{{ item.text }}</span>
+				</div>
+			</template>
+			<template v-else>
+				<div v-if="isNode" class="inspector-scheme-view__collapsible-header__icon">
+					<BIcon :name="nodeIconName" :size="20"/>
+				</div>
+				<span class="inspector-scheme-view__collapsible-item-title" :class="typeClass">{{ item.text }}</span>
+			</template>
+		</div>
+	`
+	};
+
+	const SupportedTags = new Set(['INPUT', 'TEXTAREA']);
+	const DragGhostClass = '--ghost';
+	const handlerState = new WeakMap();
+	function resolveDragText(binding) {
+		return main_core.Type.isStringFilled(binding?.value) ? binding.value : '';
+	}
+	function getInputTarget(target) {
+		if (SupportedTags.has(target.tagName)) {
+			return target;
+		}
+		return target.closest('input, textarea, [contenteditable="true"]');
+	}
+	function insertDraggedText(target, text) {
+		if (!SupportedTags.has(target.tagName)) {
+			return;
+		}
+		const input = target;
+		const start = input.selectionStart ?? input.value.length;
+		const end = input.selectionEnd ?? input.value.length;
+		input.focus();
+		input.setRangeText(text, start, end, 'end');
+	}
+	function createDragGhost(target) {
+		const ghost = target.cloneNode(true);
+		main_core.Dom.addClass(ghost, DragGhostClass);
+		main_core.Dom.style(ghost, {
+			position: 'fixed',
+			top: '-1000px',
+			left: '-1000px',
+			opacity: '0.85',
+			pointerEvents: 'none'
+		});
+		return ghost;
+	}
+	function cleanupDrag(el) {
+		const state = handlerState.get(el);
+		if (!state) {
+			return;
+		}
+		main_core.Event.unbind(document, 'dragover', state.onDocumentDragOver);
+		main_core.Event.unbind(document, 'drop', state.onDocumentDrop);
+		main_core.Event.unbind(document, 'dragend', state.onDocumentDragEnd);
+		if (state.dragGhost) {
+			main_core.Dom.remove(state.dragGhost);
+		}
+		handlerState.set(el, {
+			...state,
+			dragGhost: null
+		});
+	}
+	function attachHandlers(el, binding) {
+		const state = {
+			dragGhost: null,
+			getDragText: () => resolveDragText(binding),
+			onDragStart: null,
+			onDragEnd: null,
+			onDocumentDragOver: null,
+			onDocumentDrop: null,
+			onDocumentDragEnd: null
+		};
+		state.onDragStart = event => {
+			const dataTransfer = event?.dataTransfer;
+			if (!dataTransfer) {
+				return;
+			}
+			dataTransfer.effectAllowed = 'copyMove';
+			dataTransfer.setData('text/plain', state.getDragText());
+			state.dragGhost = createDragGhost(el);
+			if (state.dragGhost) {
+				main_core.Dom.append(state.dragGhost, document.body);
+				dataTransfer.setDragImage(state.dragGhost, 0, 0);
+			}
+			main_core.Event.bind(document, 'dragover', state.onDocumentDragOver);
+			main_core.Event.bind(document, 'drop', state.onDocumentDrop);
+			main_core.Event.bind(document, 'dragend', state.onDocumentDragEnd);
+		};
+		state.onDragEnd = () => cleanupDrag(el);
+		state.onDocumentDragEnd = () => cleanupDrag(el);
+		state.onDocumentDragOver = event => {
+			event.preventDefault();
+			const target = event?.target;
+			const inputTarget = main_core.Type.isElementNode(target) ? getInputTarget(target) : null;
+			event.dataTransfer.dropEffect = inputTarget ? 'copy' : 'move';
+		};
+		state.onDocumentDrop = event => {
+			const target = event?.target;
+			if (!main_core.Type.isElementNode(target)) {
+				return;
+			}
+			const inputTarget = getInputTarget(target);
+			if (!inputTarget) {
+				return;
+			}
+			event.preventDefault();
+			insertDraggedText(inputTarget, state.getDragText());
+			cleanupDrag(el);
+		};
+		main_core.Dom.attr(el, 'draggable', 'true');
+		main_core.Event.bind(el, 'dragstart', state.onDragStart);
+		main_core.Event.bind(el, 'dragend', state.onDragEnd);
+		handlerState.set(el, state);
+	}
+	function detachHandlers(el) {
+		const state = handlerState.get(el);
+		if (!state) {
+			return;
+		}
+		cleanupDrag(el);
+		main_core.Event.unbind(el, 'dragstart', state.onDragStart);
+		main_core.Event.unbind(el, 'dragend', state.onDragEnd);
+		handlerState.delete(el);
+	}
+	const dragInspectorSchemeDataItem = {
+		mounted(el, binding) {
+			attachHandlers(el, binding);
+		},
+		updated(el, binding) {
+			const state = handlerState.get(el);
+			if (state) {
+				state.getDragText = () => resolveDragText(binding);
+			}
+		},
+		beforeUnmount(el) {
+			detachHandlers(el);
+		}
+	};
+
+	// @vue/component
+	const InspectorSchemeDataItemView = {
+		name: 'InspectorSchemeDataItemView',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		directives: {
+			dragInspectorSchemeDataItem
+		},
+		props: {
+			item: {
+				/** @type InspectorViewItemData */
+				type: Object,
+				required: true
+			}
+		},
+		computed: {
+			itemTitle() {
+				return this.item.text;
+			},
+			exampleValue() {
+				return this.item.exampleValue ?? '';
+			},
+			hasExampleValue() {
+				return this.exampleValue !== undefined && this.exampleValue !== null && this.exampleValue !== '';
+			},
+			dataType() {
+				return this.item.dataType ?? '';
+			},
+			isClipboardCopyAvailable() {
+				return BX.clipboard?.isCopySupported() ?? false;
+			},
+			Outline: () => ui_iconSet_api_vue.Outline
+		},
+		methods: {
+			onCopyClick() {
+				BX.clipboard?.copy(this.item.value ?? '');
+				ui_notification.UI.Notification.Center.notify({
+					content: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_COPY_NOTIFICATION'),
+					autoHideDelay: 2000
+				});
+			}
+		},
+		template: `
+		<div class="inspector-scheme-view__data-item-row">
+			<div class="inspector-scheme-view__data-item-title-container">
+				<div
+					class="inspector-scheme-view__data-item-hoverable"
+					v-drag-inspector-scheme-data-item="item.value"
+				>
+					<div class="inspector-scheme-view__data-item-title"
+						 :title="itemTitle"
+					>
+						<BIcon
+							:name="Outline.DRAG_L"
+							:size="16"
+						/>
+						<span class="inspector-scheme-view__data-item-title-text">{{ itemTitle }}</span>
+					</div>
+				</div>
+				<div v-if="isClipboardCopyAvailable"
+					 class="inspector-scheme-view__data-item-copy-button"
+					 @click="onCopyClick"
+				>
+					<BIcon :name="Outline.COPY" :size="16"/>
+				</div>
+			</div>
+			<span class="inspector-scheme-view__data-item-example-value"
+					:title="exampleValue"
+			>
+				{{ exampleValue }}
+			</span>
+			<span 
+				class="inspector-scheme-view__data-item-type"
+				:title="dataType"
+			>
+				{{ dataType }}
+			</span>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorSchemeItemView = {
+		name: 'InspectorSchemeItemView',
+		components: {
+			InspectorSchemeCollapsibleItemView,
+			InspectorSchemeDataItemView
+		},
+		props: {
+			item: {
+				/** @type InspectorViewItemBase */
+				type: Object,
+				required: true
+			}
+		},
+		data() {
+			return {
+				isCollapsed: this.item.type === 'document'
+			};
+		},
+		computed: {
+			itemType() {
+				return this.item.type;
+			},
+			isData() {
+				return this.itemType === InspectorViewItemTypeDict.DATA;
+			},
+			isGroup() {
+				return this.itemType === InspectorViewItemTypeDict.GROUP;
+			},
+			isDocumentType() {
+				return this.itemType === 'document';
+			},
+			hasChildren() {
+				if (this.isDocumentType) {
+					return true;
+				}
+				return main_core.Type.isArray(this.item.items) && this.item.items.length > 0;
+			},
+			childItems() {
+				return this.item?.items ?? [];
+			},
+			rootClasses() {
+				const baseClass = this.isGroup ? 'inspector-scheme-view__group' : 'inspector-scheme-view__item';
+				return [baseClass, {
+					'--expanded': this.hasChildren && !this.isCollapsed
+				}];
+			}
+		},
+		methods: {
+			toggle() {
+				if (!this.hasChildren) {
+					return;
+				}
+				this.isCollapsed = !this.isCollapsed;
+			}
+		},
+		template: `
+		<li :class="rootClasses">
+			<InspectorSchemeDataItemView v-if="isData" :item="item"/>
+			<template v-else>
+				<InspectorSchemeCollapsibleItemView
+					:item="item"
+					:item-type="itemType"
+					:collapsed="isCollapsed"
+					:has-children="hasChildren"
+					@toggle="toggle"
+				/>
+				<ul class="inspector-scheme-view__item-list" v-if="!isCollapsed">
+					<InspectorSchemeItemView
+						v-for="(item, itemIndex) in childItems"
+						:key="item.text || itemIndex"
+						:item="item"
+					/>
+				</ul>
+			</template>
+		</li>
+	`
+	};
+
+	// @vue/component
+	const InspectorSchemeView = {
+		name: 'InspectorSchemeView',
+		components: {
+			InspectorSchemeItemView
+		},
+		props: {
+			data: {
+				/** @type { groups: Array<InspectorViewItemBase> } */
+				type: Object,
+				required: true
+			}
+		},
+		computed: {
+			groupList() {
+				return this.data.groups;
+			}
+		},
+		methods: {
+			makeGroupColorName(color) {
+				if (!color) {
+					return '';
+				}
+				return `--${color}`;
+			}
+		},
+		template: `
+		<div class="inspector-scheme-view">
+			<template v-for="(group, groupIndex) in groupList">
+				<ul class="inspector-scheme-view__item-list" :class="makeGroupColorName(group.color)">
+					<InspectorSchemeItemView
+						:key="group.text || groupIndex"
+						:item="group"
+					/>
+				</ul>
+				<div v-if="groupIndex + 1 < groupList.length"
+					 class="inspector-scheme-view__item-list-group-divider"
+				>
+				</div>
+			</template>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const InspectorCloseButton = {
+		name: 'InspectorCloseButton',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		computed: {
+			iconName: () => ui_iconSet_api_vue.Outline.CROSS_L
+		},
+		template: `
+		<button
+			type="button"
+			class="node-data-inspector-close-button"
+			:data-test-id="$testId('nodeDataInspectorClose')"
+			:aria-label="$Bitrix.Loc.getMessage('BIZPROCDESIGNER_DEBUG_BAR_LAYOUT_CLOSE_TITLE')"
+		>
+			<BIcon :name="iconName" :size="20" aria-hidden="true"/>
+		</button>
+	`
+	};
+
+	// @vue/component
+	const InspectorEmptyState = {
+		name: 'InspectorEmptyState',
+		components: {
+			HeadlineMd: ui_system_typography_vue.HeadlineMd,
+			TextLg: ui_system_typography_vue.TextLg
+		},
+		computed: {
+			title() {
+				return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_EMPTY_STATE_TITLE');
+			}
+		},
+		template: `
+		<div class="bizprocdesigner-inspector-empty-state">
+			<div class="bizprocdesigner-inspector-empty-state__image"></div>
+			<div class="bizprocdesigner-inspector-empty-state__text">
+				<HeadlineMd
+					align="center"
+					:className="'bizprocdesigner-inspector-empty-state__title'"
+				>
+					{{ title }}
+				</HeadlineMd>
+			</div>
+		</div>
+	`
+	};
+
+	const SOURCE_ENTITY_ID = 'bizproc-dataview-source';
+
+	/** Catalog tab per module, in the order the catalog (API-04) lists them. */
+	const MODULE_TAB_TITLE = Object.freeze({
+		bizproc: 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_BIZPROC',
+		crm: 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_CRM'
+	});
+	function tabTitle(module) {
+		const code = MODULE_TAB_TITLE[module];
+		return main_core.Type.isStringFilled(code) ? main_core.Loc.getMessage(code) : module;
+	}
+
+	/**
+	 * The catalog entry behind a source. Two bizproc storages are the same module and entity and differ
+	 * only by their params, so the entry is matched by the full source key; a source with no entry — an
+	 * uninstalled module, a storage the user lost access to — is reported as unavailable under whatever
+	 * title the catalog has for its entity.
+	 */
+	function resolveSourceDescriptor(metaStore, source) {
+		if (!source) {
+			return null;
+		}
+		return metaStore.describeSource(source);
+	}
+
+	/** Human label of a source: its catalog title, or the bare entity reference when it has none. */
+	function sourceDescriptorTitle(descriptor) {
+		if (descriptor === null) {
+			return '';
+		}
+		return main_core.Type.isStringFilled(descriptor.title) ? descriptor.title : `${descriptor.module}.${descriptor.entity}`;
+	}
+
+	/**
+	 * The test id an e2e test addresses a catalog item by. The catalog is drawn by ui.entity-selector,
+	 * whose item nodes carry no native test id (a known canon gap), so this label is hung on the item
+	 * container from our side ({@see BizprocDataViewSourceSelector.tagCatalogItems}). A bizproc storage —
+	 * the only source kind that lists two entries of the same entity — is keyed by its storage id so the
+	 * two never collide; every other source is keyed by its module and entity.
+	 */
+	function sourceItemTestId(descriptor) {
+		const storageId = Number(descriptor?.params?.storageTypeId);
+		const suffix = Number.isInteger(storageId) && storageId > 0 ? String(storageId) : `${descriptor?.module ?? ''}-${descriptor?.entity ?? ''}`;
+		return `bizproc-dataview__source-item-${suffix}`;
+	}
+
+	/**
+	 * The sources a view combines, one row per alias: the leading source and — for a join — the second
+	 * one. Both are picked from the same catalog, so a bizproc storage and a CRM entity are chosen the
+	 * same way. Picking a pair the catalog knows a relation between fills the join keys in and says so;
+	 * everything else about the join (manual keys, columns) stays in the "add parameter" dialog.
+	 */
+	// @vue/component
+	const SourceSelector = {
+		name: 'BizprocDataViewSourceSelector',
+		props: {
+			/** Localized validation message the backend addressed to `sources`, or '' when there is none. */
+			sourcesError: {
+				type: String,
+				default: ''
+			},
+			/** Localized validation message the backend addressed to `joinKeys`, or '' when there is none. */
+			joinError: {
+				type: String,
+				default: ''
+			}
+		},
+		setup() {
+			return {
+				definitionStore: useDataViewDefinitionStore(),
+				metaStore: useDataViewMetaStore()
+			};
+		},
+		data() {
+			return {
+				// Whether the join keys currently in the store were put there by the suggestion below.
+				isSuggestionApplied: false,
+				// Alias whose catalog dropdown is open now — drives aria-expanded on its pick button.
+				openAlias: null
+			};
+		},
+		computed: {
+			/**
+			 * Aliases the current operation asks for: a join combines two sources; a projection and an
+			 * aggregate each read one.
+			 */
+			aliases() {
+				return this.definitionStore.operation === bizproc_dataview.OPERATION.JOIN ? [...bizproc_dataview.SOURCE_ALIASES] : [bizproc_dataview.SOURCE_ALIAS.LEADING];
+			},
+			leadingSource() {
+				return this.sourceByAlias(bizproc_dataview.SOURCE_ALIAS.LEADING);
+			},
+			secondSource() {
+				return this.sourceByAlias(bizproc_dataview.SOURCE_ALIAS.SECOND);
+			},
+			/** Changes whenever either side of the pair is replaced — the schemas then have to catch up. */
+			pairKey() {
+				return `${sourceKey(this.leadingSource)}|${sourceKey(this.secondSource)}`;
+			},
+			suggestedPair() {
+				if (!this.leadingSource || !this.secondSource) {
+					return null;
+				}
+				return this.metaStore.suggestJoinKeys(this.leadingSource, this.secondSource)[0] ?? null;
+			},
+			/** The banner explains the keys only while they are the suggested ones. */
+			isSuggestionShown() {
+				if (!this.isSuggestionApplied || this.suggestedPair === null) {
+					return false;
+				}
+				const {
+					leftField,
+					rightField
+				} = this.definitionStore.join;
+				return leftField === this.suggestedPair.left && rightField === this.suggestedPair.right;
+			},
+			suggestionText() {
+				return main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_JOIN_SUGGESTED', {
+					'#LEFT#': this.suggestedPair?.left ?? '',
+					'#RIGHT#': this.suggestedPair?.right ?? ''
+				});
+			}
+		},
+		watch: {
+			pairKey: {
+				immediate: true,
+				handler() {
+					this.syncSchemas();
+				}
+			}
+		},
+		beforeUnmount() {
+			// A dialog left open when the picker unmounts would keep observing a detached tree, and
+			// ui.entity-selector holds every Dialog in a module-level registry until it is destroyed.
+			this.unobserveCatalog();
+			this.destroyCatalog();
+		},
+		methods: {
+			sourceByAlias(alias) {
+				return this.definitionStore.sources.find(source => source.alias === alias) ?? null;
+			},
+			describe(source) {
+				return resolveSourceDescriptor(this.metaStore, source);
+			},
+			sourceTitle(alias) {
+				return sourceDescriptorTitle(this.describe(this.sourceByAlias(alias)));
+			},
+			isUnavailable(alias) {
+				return Boolean(this.describe(this.sourceByAlias(alias))?.unavailable);
+			},
+			aliasLabel(alias) {
+				// Only a join names its sources first and second; a one-source table just calls it the source.
+				if (this.definitionStore.operation !== bizproc_dataview.OPERATION.JOIN) {
+					return main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_LABEL_SINGLE');
+				}
+				return main_core.Loc.getMessage(alias === bizproc_dataview.SOURCE_ALIAS.LEADING ? 'BIZPROC_JS_DATAVIEW_SOURCE_LABEL_LEADING' : 'BIZPROC_JS_DATAVIEW_SOURCE_LABEL_SECOND');
+			},
+			/** Loads the schema of every picked source, then offers the join keys the pair implies. */
+			async syncSchemas() {
+				this.isSuggestionApplied = false;
+				const sources = [this.leadingSource, this.secondSource].filter(Boolean);
+				await Promise.all(sources.map(source => this.metaStore.loadSchema(source)));
+				this.applySuggestion();
+			},
+			/** Keys already in the definition — hydrated or picked by hand — are never overwritten. */
+			applySuggestion() {
+				if (this.definitionStore.operation !== bizproc_dataview.OPERATION.JOIN || !this.leadingSource || !this.secondSource) {
+					return;
+				}
+				const {
+					leftField,
+					rightField
+				} = this.definitionStore.join;
+				if (main_core.Type.isStringFilled(leftField) || main_core.Type.isStringFilled(rightField)) {
+					return;
+				}
+				const pair = this.suggestedPair;
+				if (pair === null) {
+					return;
+				}
+				this.definitionStore.setJoin({
+					leftField: pair.left,
+					rightField: pair.right
+				});
+				this.isSuggestionApplied = true;
+			},
+			catalogItems() {
+				return this.metaStore.sources.map(descriptor => ({
+					id: sourceKey(descriptor),
+					entityId: SOURCE_ENTITY_ID,
+					title: main_core.Type.isStringFilled(descriptor.title) ? descriptor.title : `${descriptor.module}.${descriptor.entity}`,
+					tabs: descriptor.module,
+					searchable: true
+				}));
+			},
+			catalogTabs() {
+				const modules = [...new Set(this.metaStore.sources.map(descriptor => descriptor.module))];
+				return modules.map(module => ({
+					id: module,
+					title: tabTitle(module),
+					icon: 'elements',
+					stub: true,
+					stubOptions: {
+						title: main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_TAB_STUB')
+					}
+				}));
+			},
+			/**
+			 * Hangs a stable test id on every catalog item container. ui.entity-selector renders its items
+			 * as bare nodes with no native test id, so an e2e test has nothing to address a source by; the
+			 * label is applied from our side (testid-canon §4 step 2 for foreign components) and re-applied
+			 * idempotently, so a re-render — a search, a tab switch — does not drop it.
+			 */
+			tagCatalogItems(dialog) {
+				const descriptorsByKey = new Map(this.metaStore.sources.map(source => [sourceKey(source), source]));
+				dialog.getItems().forEach(item => {
+					const descriptor = descriptorsByKey.get(item.getId());
+					if (!descriptor) {
+						return;
+					}
+					const testId = sourceItemTestId(descriptor);
+					item.getNodes().forEach(node => {
+						const container = node.getContainer();
+						if (container && container.dataset.testId !== testId) {
+							container.dataset.testId = testId;
+						}
+					});
+				});
+			},
+			/** Keeps the item labels applied across the dialog's own re-renders while it stays open. */
+			observeCatalog(dialog) {
+				this.unobserveCatalog();
+				const container = dialog.getContainer();
+				if (!container || typeof MutationObserver === 'undefined') {
+					return;
+				}
+
+				// Watches node additions only: writing data-test-id is an attribute change, so an attribute
+				// observer would loop; re-tagging on childList is what survives search filtering and tabs.
+				this.catalogObserver = new MutationObserver(() => this.tagCatalogItems(dialog));
+				this.catalogObserver.observe(container, {
+					childList: true,
+					subtree: true
+				});
+			},
+			unobserveCatalog() {
+				if (this.catalogObserver) {
+					this.catalogObserver.disconnect();
+					this.catalogObserver = null;
+				}
+			},
+			destroyCatalog() {
+				// The catalog runs with cacheable: false, so closing its popup already destroys the Dialog
+				// (handlePopupDestroy -> destroy), which nulls the instance prototype. Re-destroying that
+				// dead reference would throw, so drop it only while it is still alive.
+				if (this.catalogDialog && !this.catalogDialog.destroyed) {
+					this.catalogDialog.destroy();
+				}
+				this.catalogDialog = null;
+			},
+			openCatalog(alias, event) {
+				// ui.entity-selector keeps every Dialog in a module-level registry and hide() only closes
+				// the popup, so reopening the catalog would otherwise stack instances. Drop the previous one.
+				this.destroyCatalog();
+				const dialog = new ui_entitySelector.Dialog({
+					targetNode: event.currentTarget,
+					width: 400,
+					height: 300,
+					multiple: false,
+					dropdownMode: true,
+					enableSearch: true,
+					cacheable: false,
+					showAvatars: false,
+					compactView: true,
+					items: this.catalogItems(),
+					tabs: this.catalogTabs(),
+					events: {
+						onShow: () => {
+							this.openAlias = alias;
+							this.tagCatalogItems(dialog);
+							this.observeCatalog(dialog);
+						},
+						onHide: () => {
+							this.unobserveCatalog();
+							if (this.openAlias === alias) {
+								this.openAlias = null;
+							}
+						},
+						'Item:onSelect': selectEvent => {
+							const id = selectEvent.getData().item.getId();
+							const descriptor = this.metaStore.sources.find(item => sourceKey(item) === id);
+							if (descriptor) {
+								this.pickSource(alias, descriptor);
+							}
+						}
+					}
+				});
+				this.catalogDialog = dialog;
+				dialog.show();
+			},
+			/**
+			 * Binds a catalog entry to an alias. A bizproc storage additionally keeps its id outside params,
+			 * which is how {@see resolveAliasForStorage} and the "add parameter" dialog address it.
+			 */
+			pickSource(alias, descriptor) {
+				const params = main_core.Type.isPlainObject(descriptor.params) ? {
+					...descriptor.params
+				} : {};
+				const source = {
+					alias,
+					module: descriptor.module,
+					entity: descriptor.entity,
+					params
+				};
+				const storageId = Number(params.storageTypeId);
+				if (Number.isInteger(storageId) && storageId > 0) {
+					source.storageId = storageId;
+				}
+				const current = this.sourceByAlias(alias);
+				if (current && sourceKey(current) === sourceKey(source)) {
+					return;
+				}
+
+				// Replacing a source invalidates everything the old one backed: its columns no longer
+				// resolve, and the join keys were picked against its fields.
+				this.dropAlias(alias);
+				this.definitionStore.setSources([...this.definitionStore.sources, source]);
+			},
+			removeSource(alias) {
+				this.dropAlias(alias);
+
+				// Removing the second source leaves nothing to join by: the table falls back to a plain
+				// projection of the one source it still holds. Replacing a source (dropAlias from pickSource)
+				// keeps the operation, so this belongs here rather than in dropAlias.
+				const {
+					operation,
+					sources
+				} = this.definitionStore;
+				if (operation === bizproc_dataview.OPERATION.JOIN && sources.length === 1 && sources[0].alias === bizproc_dataview.SOURCE_ALIAS.LEADING) {
+					this.definitionStore.setOperation(bizproc_dataview.OPERATION.PROJECT);
+				}
+			},
+			dropAlias(alias) {
+				this.definitionStore.setSources(this.definitionStore.sources.filter(source => source.alias !== alias));
+				this.definitionStore.setColumns(this.definitionStore.columns.filter(column => bizproc_dataview.splitSource(column.source).alias !== alias));
+				this.definitionStore.setJoin({
+					leftField: '',
+					rightField: ''
+				});
+				this.isSuggestionApplied = false;
+			}
+		},
+		template: `
+		<div class="bizproc-dataview-sources" data-test-id="bizproc-dataview__sources">
+			<label class="bizproc-dataview__field-label">
+				{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_SECTION_LABEL') }}
+			</label>
+			<div
+				v-for="alias in aliases"
+				:key="alias"
+				class="bizproc-dataview-sources__row"
+			>
+				<span class="bizproc-dataview-sources__alias">{{ aliasLabel(alias) }}</span>
+				<button
+					type="button"
+					class="bizproc-dataview-sources__pick"
+					:class="{ '--unavailable': isUnavailable(alias) }"
+					aria-haspopup="dialog"
+					:aria-expanded="openAlias === alias ? 'true' : 'false'"
+					:data-test-id="'bizproc-dataview__source-pick-' + alias"
+					@click="openCatalog(alias, $event)"
+				>
+					<span v-if="sourceTitle(alias) !== ''" class="bizproc-dataview-sources__title">
+						{{ sourceTitle(alias) }}
+					</span>
+					<span v-else class="bizproc-dataview-sources__placeholder">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_PLACEHOLDER') }}
+					</span>
+				</button>
+				<span
+					v-if="isUnavailable(alias)"
+					class="bizproc-dataview-sources__unavailable"
+					role="status"
+					:data-test-id="'bizproc-dataview__source-unavailable-' + alias"
+				>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_UNAVAILABLE') }}</span>
+				<button
+					v-if="sourceByAlias(alias)"
+					type="button"
+					class="bizproc-dataview-sources__remove"
+					:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_REMOVE')"
+					:data-test-id="'bizproc-dataview__source-remove-' + alias"
+					@click="removeSource(alias)"
+				><span aria-hidden="true">&times;</span></button>
+			</div>
+			<p
+				v-if="isSuggestionShown"
+				class="bizproc-dataview-sources__suggestion"
+				role="status"
+				aria-live="polite"
+				data-test-id="bizproc-dataview__join-suggestion"
+			>{{ suggestionText }}</p>
+			<p
+				v-if="sourcesError !== ''"
+				class="bizproc-dataview__error"
+				role="alert"
+				data-test-id="bizproc-dataview__sources-error"
+			>{{ sourcesError }}</p>
+			<p
+				v-if="joinError !== ''"
+				class="bizproc-dataview__error"
+				role="alert"
+				data-test-id="bizproc-dataview__join-error"
+			>{{ joinError }}</p>
+		</div>
+	`
+	};
+
+	let dialogUidSeq = 0;
+
+	/**
+	 * Parameter kinds. Beyond saying what is being added, the kind is what the user says the whole table
+	 * does with its data: a merge joins the two sources by a key, a grouping totals the one source up.
+	 * A plain field fits either, so it is the only kind that leaves the operation as it is.
+	 */
+	const PARAMETER_TYPE = Object.freeze({
+		SIMPLE: 'simple',
+		MERGE: 'merge',
+		AGGREGATE: 'aggregate'
+	});
+
+	/** The operation a parameter kind commits the definition to; a plain field commits to none. */
+	const TYPE_OPERATION = Object.freeze({
+		[PARAMETER_TYPE.MERGE]: bizproc_dataview.OPERATION.JOIN,
+		[PARAMETER_TYPE.AGGREGATE]: bizproc_dataview.OPERATION.AGGREGATE
+	});
+	function mapFields(schema) {
+		return (schema?.fields ?? []).map(field => ({
+			code: String(field.code ?? ''),
+			name: String(field.title ?? field.code ?? ''),
+			type: String(field.type ?? ''),
+			joinable: field.joinable !== false,
+			indexed: field.indexed !== false
+		}));
+	}
+
+	/**
+	 * The "Add parameter" dialog: everything a column is picked from lives here. The sources it reads and
+	 * the operation it commits to are properties of the whole definition, so they are read from and written
+	 * to {@see useDataViewDefinitionStore} — the dialog is only where they are picked. The operation has no
+	 * field of its own: the parameter kind is what expresses it, because a merge and a grouping are the two
+	 * operations under the names the user knows them by.
+	 *
+	 * The two operations exclude each other, and each owns state the other has nowhere to keep — the second
+	 * source and its columns; the grouping and its totals. So a kind that would silently discard the other's
+	 * state is offered disabled, saying what to clear and where, rather than taking it upon itself.
+	 *
+	 * There is one source picker: the field lists address the sources the picker holds, by alias.
+	 * Teleported to `body` so the overlay dims the whole editor. Emits `add` with the columns to project;
+	 * the form assigns deduplicated column codes.
+	 */
+	// @vue/component
+	const AddParameterDialog = {
+		name: 'BizprocDataViewAddParameterDialog',
+		components: {
+			SourceSelector
+		},
+		emits: ['add', 'close'],
+		setup() {
+			return {
+				definitionStore: useDataViewDefinitionStore(),
+				metaStore: useDataViewMetaStore()
+			};
+		},
+		data() {
+			dialogUidSeq += 1;
+			return {
+				uid: `bizproc-dataview-add-${dialogUidSeq}`,
+				mode: this.definitionStore.operation === bizproc_dataview.OPERATION.AGGREGATE ? PARAMETER_TYPE.AGGREGATE : PARAMETER_TYPE.SIMPLE,
+				fieldsByAlias: {},
+				isLoadingFields: false,
+				// simple field
+				fieldRef: '',
+				title: '',
+				description: '',
+				titleTouched: false,
+				// merge builder
+				checked: {}
+			};
+		},
+		computed: {
+			operation() {
+				return this.definitionStore.operation;
+			},
+			isAggregate() {
+				return this.operation === bizproc_dataview.OPERATION.AGGREGATE;
+			},
+			/** A plain one-source table: the default kind a new view starts on. */
+			isProject() {
+				return this.operation === bizproc_dataview.OPERATION.PROJECT;
+			},
+			/** A grouping parameter is projected the same way a plain one is — only the operation differs. */
+			isMergeBuilder() {
+				return this.mode === PARAMETER_TYPE.MERGE;
+			},
+			/**
+			 * A merge is refused only while it would throw away a grouping the user has actually set up:
+			 * on a table that groups nothing yet, picking it is how the operation is switched back.
+			 */
+			canMerge() {
+				if (!this.isAggregate) {
+					return true;
+				}
+				const {
+					groupBy,
+					functions
+				} = this.definitionStore.aggregate;
+				return groupBy.length === 0 && functions.length === 0;
+			},
+			/** A grouping reads one source, so it is refused while the second one is still picked. */
+			canAggregate() {
+				return this.isAggregate || this.sourceByAlias(bizproc_dataview.SOURCE_ALIAS.SECOND) === null;
+			},
+			leadingAlias() {
+				return bizproc_dataview.SOURCE_ALIAS.LEADING;
+			},
+			secondAlias() {
+				return bizproc_dataview.SOURCE_ALIAS.SECOND;
+			},
+			/**
+			 * Aliases the current operation asks for: a join combines two sources; a projection and an
+			 * aggregate each read one.
+			 */
+			aliases() {
+				return this.isProject || this.isAggregate ? [bizproc_dataview.SOURCE_ALIAS.LEADING] : [...bizproc_dataview.SOURCE_ALIASES];
+			},
+			/** The picked sources, in alias order — the field lists follow it. */
+			pickedSources() {
+				return this.aliases.map(alias => this.sourceByAlias(alias)).filter(source => source !== null);
+			},
+			/** Changes whenever a source is picked, replaced or removed — the field lists then catch up. */
+			sourcesKey() {
+				return JSON.stringify(this.pickedSources);
+			},
+			hasSources() {
+				return this.pickedSources.length > 0;
+			},
+			/** One group of options per picked source: the single source pick is the one above. */
+			fieldGroups() {
+				return this.pickedSources.map(source => ({
+					alias: source.alias,
+					title: this.sourceTitle(source.alias),
+					fields: this.fieldsByAlias[source.alias] ?? []
+				}));
+			},
+			selectedField() {
+				const {
+					alias,
+					field
+				} = bizproc_dataview.splitSource(this.fieldRef);
+				return (this.fieldsByAlias[alias] ?? []).find(item => item.code === field) ?? null;
+			},
+			fieldPlaceholder() {
+				return main_core.Loc.getMessage(this.hasSources ? 'BIZPROC_JS_DATAVIEW_ADD_FIELD_PLACEHOLDER' : 'BIZPROC_JS_DATAVIEW_ADD_FIELD_PLACEHOLDER_EMPTY');
+			},
+			leftFields() {
+				return this.fieldsByAlias[bizproc_dataview.SOURCE_ALIAS.LEADING] ?? [];
+			},
+			rightFields() {
+				return this.fieldsByAlias[bizproc_dataview.SOURCE_ALIAS.SECOND] ?? [];
+			},
+			/**
+			 * Only fields the backend accepts as a join key are offered in the key selects: a non-joinable,
+			 * multiple or non-indexed field would be rejected by KeyNotJoinableException/KeyNotIndexedException.
+			 * The column checkbox lists stay full — the restriction is on keys, not on projected columns.
+			 */
+			leftKeyFields() {
+				return this.leftFields.filter(field => field.joinable && field.indexed);
+			},
+			rightKeyFields() {
+				return this.rightFields.filter(field => field.joinable && field.indexed);
+			},
+			/**
+			 * The join key of each side. It is a field of the definition, not of this dialog: the source
+			 * picker above suggests it as soon as a linked pair is picked, and the selects below show and
+			 * replace that very key.
+			 */
+			leftKey: {
+				get() {
+					return this.definitionStore.join.leftField;
+				},
+				set(leftField) {
+					this.definitionStore.setJoin({
+						...this.definitionStore.join,
+						leftField
+					});
+				}
+			},
+			rightKey: {
+				get() {
+					return this.definitionStore.join.rightField;
+				},
+				set(rightField) {
+					this.definitionStore.setJoin({
+						...this.definitionStore.join,
+						rightField
+					});
+				}
+			},
+			bothChosen() {
+				return this.sourceByAlias(bizproc_dataview.SOURCE_ALIAS.LEADING) !== null && this.sourceByAlias(bizproc_dataview.SOURCE_ALIAS.SECOND) !== null;
+			},
+			selectedCount() {
+				return Object.values(this.checked).filter(Boolean).length;
+			},
+			canSubmitSimple() {
+				return this.selectedField !== null && main_core.Type.isStringFilled(this.title.trim());
+			},
+			canSubmitMerge() {
+				return this.bothChosen && main_core.Type.isStringFilled(this.leftKey) && main_core.Type.isStringFilled(this.rightKey) && this.selectedCount > 0;
+			},
+			canSubmit() {
+				return this.isMergeBuilder ? this.canSubmitMerge : this.canSubmitSimple;
+			},
+			submitLabel() {
+				if (this.isMergeBuilder && this.selectedCount > 0) {
+					return main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_SUBMIT_COUNT', {
+						'#COUNT#': String(this.selectedCount)
+					});
+				}
+				return main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_SUBMIT');
+			},
+			sourcesError() {
+				return this.definitionStore.validationErrors.sources?.message ?? '';
+			},
+			joinError() {
+				return this.definitionStore.validationErrors.joinKeys?.message ?? '';
+			},
+			/** Ids of the locked-type notes currently rendered — links the kind select to its explanation. */
+			typeDescribedBy() {
+				const ids = [];
+				if (!this.canMerge) {
+					ids.push(`${this.uid}-type-merge-locked`);
+				}
+				if (!this.canAggregate) {
+					ids.push(`${this.uid}-type-aggregate-locked`);
+				}
+				return ids.join(' ');
+			}
+		},
+		watch: {
+			operation(operation) {
+				if (operation !== bizproc_dataview.OPERATION.JOIN && this.mode === PARAMETER_TYPE.MERGE) {
+					this.mode = operation === bizproc_dataview.OPERATION.AGGREGATE ? PARAMETER_TYPE.AGGREGATE : PARAMETER_TYPE.SIMPLE;
+				}
+			},
+			sourcesKey() {
+				this.fieldRef = '';
+				this.title = '';
+				this.titleTouched = false;
+				this.checked = {};
+				this.reloadFields();
+			},
+			fieldRef() {
+				if (!this.titleTouched) {
+					this.title = this.selectedField?.name ?? '';
+				}
+			},
+			leftKey(code) {
+				this.dropCheckedColumn(bizproc_dataview.SOURCE_ALIAS.LEADING, code);
+			},
+			rightKey(code) {
+				this.dropCheckedColumn(bizproc_dataview.SOURCE_ALIAS.SECOND, code);
+			}
+		},
+		created() {
+			this.fieldsFetchId = 0;
+			this.reloadFields();
+		},
+		mounted() {
+			document.addEventListener('keydown', this.onKeydown);
+			this.zIndexComponent = main_core_zIndexManager.ZIndexManager.register(this.$refs.overlay);
+			this.focusTrap = new ui_a11y.FocusTrap(this.$refs.window, {
+				initialFocus: 'first-tabbable',
+				restoreFocus: true
+			});
+			this.focusTrap.activate();
+		},
+		beforeUnmount() {
+			document.removeEventListener('keydown', this.onKeydown);
+			if (this.zIndexComponent) {
+				main_core_zIndexManager.ZIndexManager.unregister(this.$refs.overlay);
+				this.zIndexComponent = null;
+			}
+			if (this.focusTrap) {
+				this.focusTrap.deactivate();
+				this.focusTrap.destroy();
+				this.focusTrap = null;
+			}
+		},
+		methods: {
+			onKeydown(event) {
+				if (event.key === 'Escape') {
+					this.$emit('close');
+				}
+			},
+			sourceByAlias(alias) {
+				return this.definitionStore.sources.find(source => source.alias === alias) ?? null;
+			},
+			sourceTitle(alias) {
+				return sourceDescriptorTitle(resolveSourceDescriptor(this.metaStore, this.sourceByAlias(alias)));
+			},
+			/**
+			 * Picking a kind is what commits the table to an operation. A locked kind is refused outright:
+			 * `<option disabled>` already keeps it out of reach, and the guard is what makes that a rule of
+			 * the dialog rather than a property of the markup.
+			 */
+			setType(type) {
+				if (type === PARAMETER_TYPE.MERGE && !this.canMerge) {
+					return;
+				}
+				if (type === PARAMETER_TYPE.AGGREGATE && !this.canAggregate) {
+					return;
+				}
+				this.mode = type;
+				const operation = TYPE_OPERATION[type];
+				if (main_core.Type.isStringFilled(operation)) {
+					this.setOperation(operation);
+				}
+			},
+			/**
+			 * An aggregate reads one source, so nothing of the second one survives the switch. {@see canAggregate}
+			 * refuses the switch while that source is still picked, which leaves this to hold the invariant for
+			 * the references a picked source no longer accounts for — the columns and keys of a stored
+			 * definition that names an alias its sources never had.
+			 */
+			setOperation(operation) {
+				if (operation === this.operation) {
+					return;
+				}
+				if (operation === bizproc_dataview.OPERATION.AGGREGATE) {
+					this.definitionStore.setSources(this.definitionStore.sources.filter(source => source.alias === bizproc_dataview.SOURCE_ALIAS.LEADING));
+					this.definitionStore.setColumns(this.definitionStore.columns.filter(column => bizproc_dataview.splitSource(column.source).alias === bizproc_dataview.SOURCE_ALIAS.LEADING));
+					this.definitionStore.setJoin({
+						leftField: '',
+						rightField: ''
+					});
+				}
+				this.definitionStore.setOperation(operation);
+			},
+			/** Fields of every picked source, in the shape the lists render. */
+			async reloadFields() {
+				const fetchId = ++this.fieldsFetchId;
+				const sources = this.pickedSources;
+				if (sources.length === 0) {
+					this.fieldsByAlias = {};
+					this.isLoadingFields = false;
+					return;
+				}
+				this.isLoadingFields = true;
+				const schemas = await Promise.all(sources.map(source => this.metaStore.loadSchema(source)));
+				if (this.fieldsFetchId !== fetchId) {
+					return;
+				}
+				this.fieldsByAlias = Object.fromEntries(sources.map((source, index) => [source.alias, mapFields(schemas[index])]));
+				this.isLoadingFields = false;
+			},
+			fieldRefOf(alias, code) {
+				return `${alias}.${code}`;
+			},
+			isChecked(alias, code) {
+				return Boolean(this.checked[this.fieldRefOf(alias, code)]);
+			},
+			toggleField(alias, code) {
+				const key = this.fieldRefOf(alias, code);
+				this.checked = {
+					...this.checked,
+					[key]: !this.checked[key]
+				};
+			},
+			dropCheckedColumn(alias, code) {
+				if (!main_core.Type.isStringFilled(code)) {
+					return;
+				}
+				const key = this.fieldRefOf(alias, code);
+				if (this.checked[key] === undefined) {
+					return;
+				}
+				const next = {
+					...this.checked
+				};
+				delete next[key];
+				this.checked = next;
+			},
+			onTitleInput() {
+				this.titleTouched = true;
+			},
+			collectColumns() {
+				const columns = [];
+				this.aliases.forEach(alias => {
+					(this.fieldsByAlias[alias] ?? []).forEach(field => {
+						if (this.isChecked(alias, field.code)) {
+							columns.push({
+								alias,
+								field,
+								title: field.name
+							});
+						}
+					});
+				});
+				return columns;
+			},
+			onSubmit() {
+				if (!this.canSubmit) {
+					return;
+				}
+				if (this.isMergeBuilder) {
+					this.$emit('add', {
+						columns: this.collectColumns()
+					});
+					return;
+				}
+				this.$emit('add', {
+					columns: [{
+						alias: bizproc_dataview.splitSource(this.fieldRef).alias,
+						field: this.selectedField,
+						title: this.title.trim(),
+						description: this.description.trim()
+					}]
+				});
+			}
+		},
+		template: `
+		<Teleport to="body">
+			<div ref="overlay" class="bizproc-dataview-modal" @click.self="$emit('close')">
+				<div
+					ref="window"
+					class="bizproc-dataview-modal__window"
+					:class="{ '--wide': isMergeBuilder }"
+					role="dialog"
+					aria-modal="true"
+					:aria-labelledby="uid + '-title'"
+					data-test-id="bizproc-dataview__add-dialog"
+				>
+					<div class="bizproc-dataview-modal__header">
+						<div class="bizproc-dataview-modal__title" :id="uid + '-title'">
+							{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_DIALOG_TITLE') }}
+						</div>
+						<button
+							type="button"
+							class="bizproc-dataview-modal__close"
+							:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_CANCEL')"
+							data-test-id="bizproc-dataview__add-dialog-close"
+							@click="$emit('close')"
+						><span aria-hidden="true">&times;</span></button>
+					</div>
+					<div class="bizproc-dataview-modal__body">
+						<div class="bizproc-dataview__field">
+							<label class="bizproc-dataview__field-label" :for="uid + '-type'">
+								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_LABEL') }}
+							</label>
+							<select
+								:id="uid + '-type'"
+								class="bizproc-dataview__select"
+								:value="mode"
+								:aria-describedby="typeDescribedBy || null"
+								data-test-id="bizproc-dataview__add-type"
+								@change="setType($event.target.value)"
+							>
+								<option value="simple">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_SIMPLE') }}
+								</option>
+								<option value="merge" :disabled="!canMerge">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_MERGE') }}
+								</option>
+								<option value="aggregate" :disabled="!canAggregate">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_AGGREGATE') }}
+								</option>
+							</select>
+							<p
+								v-if="!canMerge"
+								:id="uid + '-type-merge-locked'"
+								class="bizproc-dataview__intro --tight"
+								data-test-id="bizproc-dataview__add-type-merge-locked"
+							>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_MERGE_LOCKED') }}</p>
+							<p
+								v-if="!canAggregate"
+								:id="uid + '-type-aggregate-locked'"
+								class="bizproc-dataview__intro --tight"
+								data-test-id="bizproc-dataview__add-type-aggregate-locked"
+							>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_TYPE_AGGREGATE_LOCKED') }}</p>
+						</div>
+
+						<SourceSelector :sources-error="sourcesError" :join-error="joinError" />
+
+						<template v-if="!isMergeBuilder">
+							<div class="bizproc-dataview__field">
+								<label class="bizproc-dataview__field-label" :for="uid + '-field'">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_FIELD_LABEL') }}
+								</label>
+								<select
+									:id="uid + '-field'"
+									class="bizproc-dataview__select"
+									v-model="fieldRef"
+									:disabled="!hasSources || isLoadingFields"
+									data-test-id="bizproc-dataview__add-field"
+								>
+									<option value="" disabled>{{ fieldPlaceholder }}</option>
+									<optgroup
+										v-for="group in fieldGroups"
+										:key="group.alias"
+										:label="group.title"
+									>
+										<option
+											v-for="field in group.fields"
+											:key="field.code"
+											:value="fieldRefOf(group.alias, field.code)"
+										>{{ field.name }} · {{ field.type }}</option>
+									</optgroup>
+								</select>
+							</div>
+							<div class="bizproc-dataview__field">
+								<label class="bizproc-dataview__field-label" :for="uid + '-name'">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_NAME_LABEL') }}
+								</label>
+								<input
+									:id="uid + '-name'"
+									type="text"
+									class="bizproc-dataview__input"
+									v-model="title"
+									:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_NAME_PLACEHOLDER')"
+									data-test-id="bizproc-dataview__add-name"
+									@input="onTitleInput"
+								>
+							</div>
+							<div class="bizproc-dataview__field">
+								<label class="bizproc-dataview__field-label" :for="uid + '-description'">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_DESCRIPTION_LABEL') }}
+									<span class="bizproc-dataview__field-label-opt">
+										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_DESCRIPTION_OPTIONAL') }}
+									</span>
+								</label>
+								<textarea
+									:id="uid + '-description'"
+									class="bizproc-dataview__textarea"
+									v-model="description"
+									:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_DESCRIPTION_PLACEHOLDER')"
+									data-test-id="bizproc-dataview__add-description"
+								></textarea>
+							</div>
+						</template>
+
+						<template v-else>
+							<p class="bizproc-dataview__intro --tight">
+								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_HINT') }}
+							</p>
+							<div class="bizproc-dataview-builder">
+								<div
+									class="bizproc-dataview-builder__col"
+									role="group"
+									:aria-labelledby="uid + '-merge-left-title'"
+								>
+									<div class="bizproc-dataview-builder__colhead">
+										<span
+											:id="uid + '-merge-left-title'"
+											class="bizproc-dataview-builder__colname"
+											data-test-id="bizproc-dataview__merge-left-title"
+										>{{ sourceTitle(leadingAlias) }}</span>
+									</div>
+									<div class="bizproc-dataview-builder__list" data-test-id="bizproc-dataview__merge-left-list">
+										<div
+											v-for="field in leftFields"
+											:key="field.code"
+											class="bizproc-dataview-builder__row"
+											:class="{
+												'--key': field.code === leftKey,
+												'--checked': isChecked(leadingAlias, field.code),
+											}"
+										>
+											<template v-if="field.code === leftKey">
+												<span class="bizproc-dataview-builder__key-tag">
+													{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_TAG') }}
+												</span>
+												<span class="bizproc-dataview-builder__row-name">{{ field.name }}</span>
+											</template>
+											<label v-else class="bizproc-dataview-builder__row-control">
+												<input
+													type="checkbox"
+													:checked="isChecked(leadingAlias, field.code)"
+													@change="toggleField(leadingAlias, field.code)"
+												>
+												<span class="bizproc-dataview-builder__row-name">{{ field.name }}</span>
+												<span class="bizproc-dataview-builder__row-type">{{ field.type }}</span>
+											</label>
+										</div>
+									</div>
+								</div>
+								<div class="bizproc-dataview-builder__mid"></div>
+								<div
+									class="bizproc-dataview-builder__col"
+									role="group"
+									:aria-labelledby="uid + '-merge-right-title'"
+								>
+									<div class="bizproc-dataview-builder__colhead">
+										<span
+											:id="uid + '-merge-right-title'"
+											class="bizproc-dataview-builder__colname"
+											data-test-id="bizproc-dataview__merge-right-title"
+										>{{ sourceTitle(secondAlias) }}</span>
+									</div>
+									<div class="bizproc-dataview-builder__list" data-test-id="bizproc-dataview__merge-right-list">
+										<div
+											v-for="field in rightFields"
+											:key="field.code"
+											class="bizproc-dataview-builder__row"
+											:class="{
+												'--key': field.code === rightKey,
+												'--checked': isChecked(secondAlias, field.code),
+											}"
+										>
+											<template v-if="field.code === rightKey">
+												<span class="bizproc-dataview-builder__key-tag">
+													{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_TAG') }}
+												</span>
+												<span class="bizproc-dataview-builder__row-name">{{ field.name }}</span>
+											</template>
+											<label v-else class="bizproc-dataview-builder__row-control">
+												<input
+													type="checkbox"
+													:checked="isChecked(secondAlias, field.code)"
+													@change="toggleField(secondAlias, field.code)"
+												>
+												<span class="bizproc-dataview-builder__row-name">{{ field.name }}</span>
+												<span class="bizproc-dataview-builder__row-type">{{ field.type }}</span>
+											</label>
+										</div>
+									</div>
+								</div>
+							</div>
+							<div v-if="bothChosen" class="bizproc-dataview-builder__keysel">
+								<span class="bizproc-dataview-builder__keysel-label">
+									{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_LABEL') }}
+								</span>
+								<select
+									class="bizproc-dataview__select"
+									v-model="leftKey"
+									:aria-label="sourceTitle(leadingAlias) || $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_LABEL')"
+									data-test-id="bizproc-dataview__merge-key-left"
+								>
+									<option value="" disabled>
+										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_PLACEHOLDER') }}
+									</option>
+									<option v-for="field in leftKeyFields" :key="field.code" :value="field.code">
+										{{ field.name }}
+									</option>
+								</select>
+								<span class="bizproc-dataview-builder__keysel-eq" aria-hidden="true">=</span>
+								<select
+									class="bizproc-dataview__select"
+									v-model="rightKey"
+									:aria-label="sourceTitle(secondAlias) || $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_LABEL')"
+									data-test-id="bizproc-dataview__merge-key-right"
+								>
+									<option value="" disabled>
+										{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_KEY_PLACEHOLDER') }}
+									</option>
+									<option v-for="field in rightKeyFields" :key="field.code" :value="field.code">
+										{{ field.name }}
+									</option>
+								</select>
+							</div>
+							<div class="bizproc-dataview-builder__selected">
+								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_MERGE_SELECTED_COUNT') }}
+								<span class="bizproc-dataview-builder__selected-count" data-test-id="bizproc-dataview__merge-selected-count">
+									{{ selectedCount }}
+								</span>
+							</div>
+						</template>
+					</div>
+					<div class="bizproc-dataview-modal__footer">
+						<button
+							type="button"
+							class="bizproc-dataview-btn --ghost"
+							data-test-id="bizproc-dataview__add-cancel"
+							@click="$emit('close')"
+						>
+							{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_CANCEL') }}
+						</button>
+						<button
+							type="button"
+							class="bizproc-dataview-btn --primary"
+							:disabled="!canSubmit"
+							data-test-id="bizproc-dataview__add-submit"
+							@click="onSubmit"
+						>{{ submitLabel }}</button>
+					</div>
+				</div>
+			</div>
+		</Teleport>
+	`
+	};
+
+	const AGGREGATE_FUNCTIONS = Object.freeze(Object.values(bizproc_dataview.AGGREGATE_FUNCTION));
+
+	/**
+	 * The aggregate side of the editor: the columns a row is grouped by and the functions computed over
+	 * the rest. It only shows while the definition aggregates — the switch that says so is picked in
+	 * {@see AddParameterDialog}, next to the sources the operation decides the count of.
+	 */
+	// @vue/component
+	const AggregatePanel = {
+		name: 'BizprocDataViewAggregatePanel',
+		props: {
+			/** Localized validation message the backend addressed to `aggregate`, or '' when there is none. */
+			aggregateError: {
+				type: String,
+				default: ''
+			}
+		},
+		setup() {
+			return {
+				definitionStore: useDataViewDefinitionStore()
+			};
+		},
+		data() {
+			return {
+				functions: AGGREGATE_FUNCTIONS
+			};
+		},
+		computed: {
+			operation() {
+				return this.definitionStore.operation;
+			},
+			isAggregate() {
+				return this.operation === bizproc_dataview.OPERATION.AGGREGATE;
+			},
+			columns() {
+				return this.definitionStore.columns;
+			},
+			/** Codes of the columns still in the projection — the only ones an aggregate may refer to. */
+			columnCodes() {
+				return this.columns.map(column => column.code);
+			},
+			groupBy() {
+				return this.definitionStore.aggregate.groupBy;
+			},
+			aggregateFunctions() {
+				return this.definitionStore.aggregate.functions;
+			}
+		},
+		watch: {
+			columnCodes: {
+				immediate: true,
+				handler() {
+					this.pruneAggregate();
+				}
+			}
+		},
+		methods: {
+			columnTitle(code) {
+				return this.columns.find(column => column.code === code)?.title ?? code;
+			},
+			functionLabel(fn) {
+				return main_core.Loc.getMessage(`BIZPROC_JS_DATAVIEW_AGGREGATE_FN_${fn}`);
+			},
+			isGrouped(code) {
+				return this.groupBy.includes(code);
+			},
+			toggleGroupBy(code) {
+				const groupBy = this.isGrouped(code) ? this.groupBy.filter(item => item !== code) : [...this.groupBy, code];
+				this.definitionStore.setAggregate({
+					groupBy,
+					functions: this.aggregateFunctions
+				});
+			},
+			/** Result codes share one namespace with the projected columns — {@see ColumnResolver}. */
+			usedCodes() {
+				return [...this.columnCodes, ...this.aggregateFunctions.map(fn => fn.code)];
+			},
+			addFunction() {
+				const column = this.columnCodes.find(code => !this.isGrouped(code)) ?? this.columnCodes[0] ?? '';
+				const fn = bizproc_dataview.AGGREGATE_FUNCTION.SUM;
+				const code = bizproc_dataview.generateColumnCode(`${fn}_${column}`, this.usedCodes());
+				this.setFunctions([...this.aggregateFunctions, {
+					column,
+					fn,
+					code,
+					title: this.defaultFunctionTitle(fn, column)
+				}]);
+			},
+			removeFunction(index) {
+				this.setFunctions(this.aggregateFunctions.filter((item, itemIndex) => itemIndex !== index));
+			},
+			defaultFunctionTitle(fn, column) {
+				return `${fn}(${this.columnTitle(column)})`;
+			},
+			updateFunction(index, patch) {
+				this.setFunctions(this.aggregateFunctions.map((item, itemIndex) => itemIndex === index ? {
+					...item,
+					...patch
+				} : item));
+			},
+			onFunctionColumnChange(index, column) {
+				const item = this.aggregateFunctions[index];
+				const patch = {
+					column
+				};
+				if (item.title === this.defaultFunctionTitle(item.fn, item.column)) {
+					patch.title = this.defaultFunctionTitle(item.fn, column);
+				}
+				this.updateFunction(index, patch);
+			},
+			onFunctionKindChange(index, fn) {
+				const item = this.aggregateFunctions[index];
+				const patch = {
+					fn
+				};
+				if (item.title === this.defaultFunctionTitle(item.fn, item.column)) {
+					patch.title = this.defaultFunctionTitle(fn, item.column);
+				}
+				this.updateFunction(index, patch);
+			},
+			onFunctionTitleChange(index, title) {
+				this.updateFunction(index, {
+					title
+				});
+			},
+			setFunctions(functions) {
+				this.definitionStore.setAggregate({
+					groupBy: this.groupBy,
+					functions
+				});
+			},
+			pruneAggregate() {
+				const known = new Set(this.columnCodes);
+				const groupBy = this.groupBy.filter(code => known.has(code));
+				const functions = this.aggregateFunctions.filter(fn => known.has(fn.column));
+				if (groupBy.length === this.groupBy.length && functions.length === this.aggregateFunctions.length) {
+					return;
+				}
+				this.definitionStore.setAggregate({
+					groupBy,
+					functions
+				});
+			}
+		},
+		template: `
+		<div class="bizproc-dataview-aggregate" data-test-id="bizproc-dataview__aggregate">
+			<template v-if="isAggregate">
+				<div class="bizproc-dataview__field">
+					<label class="bizproc-dataview__field-label">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_GROUP_BY_LABEL') }}
+					</label>
+					<p
+						v-if="columns.length === 0"
+						class="bizproc-dataview__intro --tight"
+						data-test-id="bizproc-dataview__aggregate-empty"
+					>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_NEEDS_COLUMNS') }}</p>
+					<div
+						v-else
+						class="bizproc-dataview-aggregate__group"
+						role="group"
+						:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_GROUP_BY_LABEL')"
+					>
+						<label
+							v-for="column in columns"
+							:key="column.code"
+							class="bizproc-dataview-aggregate__group-item"
+							:class="{ '--checked': isGrouped(column.code) }"
+						>
+							<input
+								type="checkbox"
+								:checked="isGrouped(column.code)"
+								:data-test-id="'bizproc-dataview__aggregate-group-' + column.code"
+								@change="toggleGroupBy(column.code)"
+							>
+							<span>{{ column.title }}</span>
+						</label>
+					</div>
+				</div>
+
+				<div class="bizproc-dataview__field">
+					<label class="bizproc-dataview__field-label">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_FUNCTIONS_LABEL') }}
+					</label>
+					<div
+						v-for="(item, index) in aggregateFunctions"
+						:key="item.code"
+						class="bizproc-dataview-aggregate__fn"
+						:data-test-id="'bizproc-dataview__aggregate-fn-' + item.code"
+					>
+						<select
+							class="bizproc-dataview__select"
+							:value="item.fn"
+							:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_FUNCTIONS_LABEL')"
+							:data-test-id="'bizproc-dataview__aggregate-fn-kind-' + item.code"
+							@change="onFunctionKindChange(index, $event.target.value)"
+						>
+							<option v-for="fn in functions" :key="fn" :value="fn">{{ functionLabel(fn) }}</option>
+						</select>
+						<select
+							class="bizproc-dataview__select"
+							:value="item.column"
+							:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_COLUMN_LABEL')"
+							:data-test-id="'bizproc-dataview__aggregate-fn-column-' + item.code"
+							@change="onFunctionColumnChange(index, $event.target.value)"
+						>
+							<option v-for="column in columns" :key="column.code" :value="column.code">
+								{{ column.title }}
+							</option>
+						</select>
+						<input
+							type="text"
+							class="bizproc-dataview__input"
+							:value="item.title"
+							:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_TITLE_LABEL')"
+							:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_TITLE_LABEL')"
+							:data-test-id="'bizproc-dataview__aggregate-fn-title-' + item.code"
+							@input="onFunctionTitleChange(index, $event.target.value)"
+						>
+						<button
+							type="button"
+							class="bizproc-dataview-aggregate__fn-remove"
+							:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_FN_REMOVE')"
+							:data-test-id="'bizproc-dataview__aggregate-fn-remove-' + item.code"
+							@click="removeFunction(index)"
+						><span aria-hidden="true">&times;</span></button>
+					</div>
+					<button
+						type="button"
+						class="bizproc-dataview-btn --ghost"
+						:disabled="columns.length === 0"
+						data-test-id="bizproc-dataview__aggregate-fn-add"
+						@click="addFunction"
+					>
+						<span aria-hidden="true">＋</span>
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_AGGREGATE_FN_ADD') }}
+					</button>
+				</div>
+
+				<p
+					v-if="aggregateError !== ''"
+					class="bizproc-dataview__error"
+					role="alert"
+					data-test-id="bizproc-dataview__aggregate-error"
+				>{{ aggregateError }}</p>
+			</template>
+		</div>
+	`
+	};
+
+	/** Storage names longer than this are shortened with an ellipsis inside chips (mockup rule). */
+	const SOURCE_LABEL_MAX_LENGTH = 16;
+
+	// @vue/component
+	const ColumnEditor = {
+		name: 'BizprocDataViewColumnEditor',
+		directives: {
+			hint: ui_vue3_directives_hint.hint
+		},
+		props: {
+			/** @type Array<{ code: string, title: string, source: string, description?: string }> */
+			columns: {
+				type: Array,
+				default: () => []
+			},
+			/** @type { [alias: string]: string } human labels for source aliases. */
+			sourceLabels: {
+				type: Object,
+				default: () => ({})
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			// Whether a column can be dropped from its chip. Off for an aggregate, whose columns are results
+			// (grouping fields + totals) governed by the panel, not removable one by one from the header.
+			removable: {
+				type: Boolean,
+				default: true
+			}
+		},
+		emits: ['add', 'remove'],
+		created() {
+			this.removeButtons = {};
+		},
+		methods: {
+			setRemoveButtonRef(code, el) {
+				if (el) {
+					this.removeButtons[code] = el;
+				} else {
+					delete this.removeButtons[code];
+				}
+			},
+			removeColumnLabel(column) {
+				return main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_CHIP_REMOVE', {
+					'#NAME#': column.title
+				});
+			},
+			onRemoveColumn(column, index) {
+				const neighbour = this.columns[index + 1] || this.columns[index - 1] || null;
+				this.$emit('remove', column.code);
+				this.$nextTick(() => {
+					const target = neighbour ? this.removeButtons[neighbour.code] : this.$refs.addButton;
+					target?.focus();
+				});
+			},
+			sourceLabel(column) {
+				const {
+					alias
+				} = bizproc_dataview.splitSource(column.source);
+				return main_core.Type.isStringFilled(this.sourceLabels[alias]) ? this.sourceLabels[alias] : alias;
+			},
+			sourceLabelShort(column) {
+				const label = this.sourceLabel(column);
+				return label.length > SOURCE_LABEL_MAX_LENGTH ? `${label.slice(0, SOURCE_LABEL_MAX_LENGTH - 1)}…` : label;
+			},
+			// Same tooltip as on the data views list info icon (editor-chart-data-views-section__info).
+			// targetContainer pins the popup to the page: the directive would otherwise position it
+			// relative to the scrollable panel body, ignoring the grid's horizontal scroll offset.
+			hintOptions(description) {
+				return {
+					text: description,
+					popupOptions: {
+						maxWidth: 320,
+						offsetTop: 4,
+						targetContainer: document.body
+					}
+				};
+			},
+			onHintEscape(event) {
+				event.target?.blur();
+			}
+		},
+		template: `
+		<thead class="bizproc-dataview-grid__head">
+			<tr>
+				<th class="bizproc-dataview-grid__id-cell" scope="col">ID</th>
+				<th
+					v-for="(column, index) in columns"
+					:key="column.code"
+					scope="col"
+				>
+					<span class="bizproc-dataview-chip">
+						<span class="bizproc-dataview-chip__title" :title="column.title">{{ column.title }}</span>
+						<button
+							v-if="column.description"
+							type="button"
+							v-hint="hintOptions(column.description)"
+							class="bizproc-dataview-chip__info ui-icon-set --o-info-circle"
+							:aria-label="column.description"
+							:data-test-id="'bizproc-dataview__chip-info-' + column.code"
+							@keydown.esc="onHintEscape"
+						></button>
+						<span
+							v-if="column.source"
+							class="bizproc-dataview-chip__source"
+							:title="sourceLabel(column)"
+						>
+							· {{ sourceLabelShort(column) }}
+						</span>
+						<button
+							v-if="removable"
+							type="button"
+							class="bizproc-dataview-chip__remove"
+							:disabled="disabled"
+							:aria-label="removeColumnLabel(column)"
+							:ref="(el) => setRemoveButtonRef(column.code, el)"
+							:data-test-id="'bizproc-dataview__chip-remove-' + column.code"
+							@click="onRemoveColumn(column, index)"
+						><span aria-hidden="true">&times;</span></button>
+					</span>
+				</th>
+				<th class="bizproc-dataview-grid__add-cell" scope="col">
+					<button
+						ref="addButton"
+						type="button"
+						class="bizproc-dataview-grid__add"
+						:disabled="disabled"
+						aria-haspopup="dialog"
+						data-test-id="bizproc-dataview__add-parameter"
+						@click="$emit('add')"
+					>
+						<span aria-hidden="true">＋</span>
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_PARAMETER') }}
+					</button>
+				</th>
+			</tr>
+		</thead>
+	`
+	};
+
+	const MONTH_VALUE_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
+	const DISPLAY_DATE_FORMAT = 'f Y';
+	function parseMonthValue(value) {
+		if (!MONTH_VALUE_REGEX.test(value ?? '')) {
+			return null;
+		}
+		const [year, month] = value.split('-').map(Number);
+		return ui_datePicker.createUtcDate(year, month - 1, 1);
+	}
+	function formatMonthValue(date) {
+		if (!main_core.Type.isDate(date)) {
+			return '';
+		}
+		const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+		return `${date.getUTCFullYear()}-${month}`;
+	}
+
+	/**
+	 * A read-only input backed by the ui.date-picker month picker. The input shows the localized
+	 * month name while the model keeps the DTO-01 period.month format (YYYY-MM).
+	 */
+	// @vue/component
+	const MonthField = {
+		name: 'BizprocDataViewMonthField',
+		props: {
+			modelValue: {
+				type: String,
+				default: ''
+			}
+		},
+		emits: ['update:modelValue'],
+		data() {
+			return {
+				isOpen: false
+			};
+		},
+		watch: {
+			modelValue(value) {
+				if (this.picker === null || value === formatMonthValue(this.picker.getSelectedDate())) {
+					return;
+				}
+				const date = parseMonthValue(value);
+				if (date === null) {
+					const selected = this.picker.getSelectedDate();
+					if (selected !== null) {
+						this.picker.deselectDate(selected);
+					}
+					this.$refs.input.value = '';
+					return;
+				}
+				this.picker.selectDate(date);
+			}
+		},
+		created() {
+			this.picker = null;
+		},
+		mounted() {
+			const input = this.$refs.input;
+			const selectedDate = parseMonthValue(this.modelValue);
+			this.picker = new ui_datePicker.DatePicker({
+				targetNode: input,
+				inputField: input,
+				type: 'month',
+				dateFormat: DISPLAY_DATE_FORMAT,
+				hideOnSelect: true,
+				selectedDates: selectedDate === null ? [] : [selectedDate],
+				events: {
+					onSelectChange: event => {
+						this.$emit('update:modelValue', formatMonthValue(event.getTarget().getSelectedDate()));
+					},
+					onShow: () => {
+						this.isOpen = true;
+					},
+					onHide: () => {
+						this.isOpen = false;
+					}
+				}
+			});
+			if (selectedDate !== null) {
+				input.value = this.picker.formatDate(selectedDate);
+			}
+		},
+		beforeUnmount() {
+			this.picker?.destroy();
+			this.picker = null;
+		},
+		methods: {
+			openPicker() {
+				this.picker?.show();
+			}
+		},
+		template: `
+		<input
+			ref="input"
+			type="text"
+			readonly
+			class="bizproc-dataview__input bizproc-dataview__input--picker"
+			:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_PERIOD_MONTH_PLACEHOLDER')"
+			autocomplete="off"
+			aria-haspopup="dialog"
+			:aria-expanded="isOpen ? 'true' : 'false'"
+			:data-test-id="$testId('dataViewPeriodMonth')"
+			@click="openPicker"
+			@keydown.enter.prevent="openPicker"
+		>
+	`
+	};
+
+	const LOADER_SIZE = 28;
+	const LOADER_LINE_SIZE = 3;
+	const LOADER_ARC_VALUE = 30;
+	const LOADER_BAR_COLOR = '#2067b0';
+	const LOADER_TRACK_COLOR = '#eaf2fb';
+
+	/**
+	 * An indeterminate round loader for the preview table (ui.progressround in rotation mode with
+	 * a partial arc). Mounted while the preview request is in flight.
+	 */
+	// @vue/component
+	const PreviewLoader = {
+		name: 'BizprocDataViewPreviewLoader',
+		created() {
+			this.loader = null;
+		},
+		mounted() {
+			this.loader = new ui_progressround.ProgressRound({
+				width: LOADER_SIZE,
+				lineSize: LOADER_LINE_SIZE,
+				value: LOADER_ARC_VALUE,
+				rotation: true,
+				colorBar: LOADER_BAR_COLOR,
+				colorTrack: LOADER_TRACK_COLOR
+			});
+			this.loader.renderTo(this.$refs.container);
+		},
+		beforeUnmount() {
+			this.loader?.destroy();
+			this.loader = null;
+		},
+		template: `
+		<span
+			ref="container"
+			role="status"
+			:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_PREVIEW_LOADING')"
+			class="bizproc-dataview-grid__loader"
+		></span>
+	`
+	};
+
+	// @vue/component
+	const PreviewGrid = {
+		name: 'BizprocDataViewPreviewGrid',
+		components: {
+			PreviewLoader
+		},
+		props: {
+			/** @type Array<{ code: string, title: string }> */
+			columns: {
+				type: Array,
+				default: () => []
+			},
+			/** @type Array<{ [code: string]: any }> */
+			rows: {
+				type: Array,
+				default: () => []
+			},
+			page: {
+				type: Number,
+				default: 1
+			},
+			pageSize: {
+				type: Number,
+				default: 20
+			},
+			isLoading: {
+				type: Boolean,
+				default: false
+			},
+			errorMessage: {
+				type: String,
+				default: ''
+			},
+			/** Whether the form already yields a complete, previewable definition. */
+			isReady: {
+				type: Boolean,
+				default: false
+			},
+			/**
+			 * What the table still needs before it can preview, phrased for the current operation. Shown
+			 * once columns exist but the definition is not yet complete; the form picks the wording.
+			 */
+			incompleteHint: {
+				type: String,
+				default: ''
+			}
+		},
+		computed: {
+			/** ID column + user columns + the add-button column. */
+			spanColumnsCount() {
+				return this.columns.length + 2;
+			},
+			hasColumns() {
+				return this.columns.length > 0;
+			},
+			showLoader() {
+				return this.errorMessage === '' && this.isLoading;
+			},
+			stateMessage() {
+				if (this.errorMessage !== '') {
+					return this.errorMessage;
+				}
+				if (!this.hasColumns) {
+					return this.$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_EMPTY_TABLE');
+				}
+				if (!this.isReady) {
+					return this.incompleteHint;
+				}
+				return '';
+			},
+			showRows() {
+				return !this.showLoader && this.stateMessage === '' && this.rows.length > 0;
+			}
+		},
+		methods: {
+			rowOrdinal(index) {
+				return (this.page - 1) * this.pageSize + index + 1;
+			},
+			cellValue(row, code) {
+				const value = row?.[code];
+				if (value === null || value === undefined) {
+					return '';
+				}
+				if (main_core.Type.isArray(value)) {
+					return value.join(', ');
+				}
+				if (main_core.Type.isPlainObject(value)) {
+					return JSON.stringify(value);
+				}
+				return String(value);
+			}
+		},
+		template: `
+		<tbody
+			data-test-id="bizproc-dataview__preview"
+			:aria-busy="isLoading ? 'true' : 'false'"
+		>
+			<tr v-if="showLoader">
+				<td
+					:colspan="spanColumnsCount"
+					class="bizproc-dataview-grid__cell bizproc-dataview-grid__state"
+					data-test-id="bizproc-dataview__preview-loading"
+				>
+					<PreviewLoader />
+				</td>
+			</tr>
+			<tr v-else-if="stateMessage !== ''">
+				<td
+					:colspan="spanColumnsCount"
+					class="bizproc-dataview-grid__cell bizproc-dataview-grid__state"
+					:class="{ '--error': errorMessage !== '' }"
+					role="status"
+					aria-live="polite"
+					data-test-id="bizproc-dataview__preview-state"
+				>{{ stateMessage }}</td>
+			</tr>
+			<template v-else-if="showRows">
+				<tr v-for="(row, index) in rows" :key="index" class="bizproc-dataview-grid__row">
+					<td class="bizproc-dataview-grid__cell">{{ rowOrdinal(index) }}</td>
+					<td v-for="column in columns" :key="column.code" class="bizproc-dataview-grid__cell">
+						{{ cellValue(row, column.code) }}
+					</td>
+					<td class="bizproc-dataview-grid__cell"></td>
+				</tr>
+			</template>
+			<tr v-else>
+				<td
+					:colspan="spanColumnsCount"
+					class="bizproc-dataview-grid__cell bizproc-dataview-grid__state"
+					role="status"
+					aria-live="polite"
+					data-test-id="bizproc-dataview__preview-state"
+				>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_PREVIEW_NO_ROWS') }}</td>
+			</tr>
+		</tbody>
+	`
+	};
+
+	/** Page size choices offered under the preview table (server caps the preview at 50 rows). */
+	const PAGE_SIZE_OPTIONS = [10, 20, 50];
+
+	/**
+	 * Pagination under the preview table: the shared {@see GridViewPagination} (the data inspector's
+	 * grid pagination) bound to the form's preview paging state. Events are ignored while the preview
+	 * request is in flight.
+	 */
+	// @vue/component
+	const PreviewPager = {
+		name: 'BizprocDataViewPreviewPager',
+		components: {
+			GridViewPagination
+		},
+		props: {
+			page: {
+				type: Number,
+				default: 1
+			},
+			pageSize: {
+				type: Number,
+				default: 20
+			},
+			totalRows: {
+				type: Number,
+				default: 0
+			},
+			isLoading: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:page', 'update:pageSize'],
+		data() {
+			return {
+				pageSizeOptions: PAGE_SIZE_OPTIONS
+			};
+		},
+		methods: {
+			onChangePage(page) {
+				if (!this.isLoading) {
+					this.$emit('update:page', page);
+				}
+			},
+			onChangePageSize(size) {
+				if (!this.isLoading) {
+					this.$emit('update:pageSize', Number(size));
+				}
+			}
+		},
+		template: `
+		<GridViewPagination
+			test-id="bizproc-dataview__pager"
+			:page="page"
+			:page-size="pageSize"
+			:total-rows-count="totalRows"
+			:page-size-options="pageSizeOptions"
+			@change-page="onChangePage"
+			@change-page-size="onChangePageSize"
+		/>
+	`
+	};
+
+	const PREVIEW_DEBOUNCE_MS = 350;
+	let formInstanceCounter = 0;
+
+	/**
+	 * The editor body: title/description, the period select, the aggregate panel, the interactive table
+	 * with a live preview, the pager line and the footer actions. What the view reads and how it combines
+	 * it — the operation and the sources — is picked in {@see AddParameterDialog}, together with the
+	 * columns themselves; whatever the backend rejects there is reported back here, next to the table.
+	 * Every field of the definition is read from and written to {@see useDataViewDefinitionStore} — the
+	 * form keeps no copy of its own; only the preview (rows, paging, its own error) is local, because it
+	 * is a view of the definition rather than part of it. The card chrome lives in
+	 * {@see DataViewEditorWindow}.
+	 */
+	// @vue/component
+	const DataViewEditorForm = {
+		name: 'BizprocDataViewEditorForm',
+		components: {
+			AddParameterDialog,
+			AggregatePanel,
+			ColumnEditor,
+			MonthField,
+			PreviewGrid,
+			PreviewPager
+		},
+		props: {
+			apiClient: {
+				type: Object,
+				default: () => dataViewEditorApi
+			}
+		},
+		setup() {
+			return {
+				definitionStore: useDataViewDefinitionStore(),
+				metaStore: useDataViewMetaStore()
+			};
+		},
+		data() {
+			return {
+				fieldUid: `bizproc-dataview-form-${++formInstanceCounter}`,
+				previewRows: [],
+				// Columns the preview answered with. For an aggregate these are the result columns (grouping
+				// fields + totals) the rows are keyed by, which differ from the projected source columns.
+				previewColumns: [],
+				totalRows: 0,
+				page: 1,
+				pageSize: bizproc_dataview.PREVIEW_PAGE_SIZE_DEFAULT,
+				previewError: '',
+				previewErrorCategory: '',
+				isLoadingPreview: false,
+				isAddDialogOpen: false
+			};
+		},
+		computed: {
+			title: {
+				get() {
+					return this.definitionStore.title;
+				},
+				set(value) {
+					this.definitionStore.setTitle(value);
+				}
+			},
+			description: {
+				get() {
+					return this.definitionStore.description;
+				},
+				set(value) {
+					this.definitionStore.setDescription(value);
+				}
+			},
+			periodMode: {
+				get() {
+					return this.definitionStore.period.mode;
+				},
+				set(mode) {
+					this.definitionStore.setPeriod({
+						...this.definitionStore.period,
+						mode
+					});
+				}
+			},
+			periodMonth: {
+				get() {
+					return this.definitionStore.period.month;
+				},
+				set(month) {
+					this.definitionStore.setPeriod({
+						...this.definitionStore.period,
+						month
+					});
+				}
+			},
+			columns() {
+				return this.definitionStore.columns;
+			},
+			/**
+			 * Columns the interactive table renders — headers and cells alike. An aggregate's rows come keyed
+			 * by the backend's result columns (grouping fields + totals), which differ from the projected
+			 * source columns; once a preview has answered, the table follows those so the totals show values.
+			 * A join or a project returns the projected columns unchanged, and before the first answer there
+			 * is nothing else to show, so both fall back to the definition's own columns.
+			 */
+			tableColumns() {
+				if (this.definitionStore.operation === bizproc_dataview.OPERATION.AGGREGATE && this.previewColumns.length > 0) {
+					return this.previewColumns;
+				}
+				return this.columns;
+			},
+			/**
+			 * Whether a column may be dropped straight from its chip. An aggregate's result columns are
+			 * governed by the grouping checkboxes and the totals panel, not by the chip, so it offers no
+			 * removal there; the add button stays, since it still projects a source field to group or total.
+			 */
+			areColumnsRemovable() {
+				return this.definitionStore.operation !== bizproc_dataview.OPERATION.AGGREGATE;
+			},
+			periodModes() {
+				return [bizproc_dataview.PERIOD_MODE.CURRENT, bizproc_dataview.PERIOD_MODE.PREVIOUS, bizproc_dataview.PERIOD_MODE.CALENDAR];
+			},
+			isCalendarPeriod() {
+				return this.periodMode === bizproc_dataview.PERIOD_MODE.CALENDAR;
+			},
+			isHydrating() {
+				return this.definitionStore.isHydrating;
+			},
+			isReady() {
+				return this.definitionStore.isComplete;
+			},
+			/**
+			 * What the table still needs before it previews, phrased for the current operation: a join
+			 * wants its second source and key, an aggregate its grouping and totals. A projection has no
+			 * such in-between — one source with columns is already complete — so it reuses the empty-table
+			 * wording, which the grid shows on its own while the projection has no columns yet.
+			 */
+			incompleteHint() {
+				if (this.definitionStore.operation === bizproc_dataview.OPERATION.JOIN) {
+					return main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_PREVIEW_NEEDS_JOIN');
+				}
+				if (this.definitionStore.operation === bizproc_dataview.OPERATION.AGGREGATE) {
+					return main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_PREVIEW_NEEDS_AGGREGATE');
+				}
+				return main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_EMPTY_TABLE');
+			},
+			canSave() {
+				return this.definitionStore.canSave;
+			},
+			isTitleMissing() {
+				return !this.isHydrating && !main_core.Type.isStringFilled(this.title.trim());
+			},
+			definitionKey() {
+				const definition = this.definitionStore.definition;
+				return definition === null ? '' : JSON.stringify(definition);
+			},
+			/**
+			 * The preview is a picture of the definition: while the edited view is still loading there is
+			 * no definition to picture yet, and the rows of the previous one would be a stale frame.
+			 */
+			isPreviewLoading() {
+				return this.isLoadingPreview || this.isHydrating;
+			},
+			isRetryablePreviewError() {
+				return this.previewErrorCategory === bizproc_dataview.ERROR_CATEGORY.RETRYABLE;
+			},
+			validationErrors() {
+				return this.definitionStore.validationErrors;
+			},
+			generalError() {
+				return this.validationErrors[GENERAL_VALIDATION_FIELD]?.message ?? '';
+			},
+			columnsError() {
+				return this.validationErrors.columns?.message ?? '';
+			},
+			periodError() {
+				return this.validationErrors.period?.message ?? '';
+			},
+			sourcesError() {
+				return this.validationErrors.sources?.message ?? '';
+			},
+			joinError() {
+				return this.validationErrors.joinKeys?.message ?? '';
+			},
+			aggregateError() {
+				return this.validationErrors.aggregate?.message ?? '';
+			},
+			/** Human labels of the source aliases, for the column chips. */
+			sourceTitles() {
+				return Object.fromEntries(this.definitionStore.sources.map(source => [source.alias, sourceDescriptorTitle(resolveSourceDescriptor(this.metaStore, source))]));
+			}
+		},
+		watch: {
+			definitionKey(key) {
+				if (this.isHydrating) {
+					return;
+				}
+				this.page = 1;
+				if (key === '') {
+					this.clearPreview();
+					return;
+				}
+				this.schedulePreview();
+			}
+		},
+		created() {
+			this.previewTimer = null;
+			this.lastPreviewFetchId = 0;
+		},
+		async mounted() {
+			await Promise.all([this.metaStore.loadSources(), this.definitionStore.load()]);
+			if (this.definitionStore.isComplete) {
+				this.runPreview();
+			}
+		},
+		beforeUnmount() {
+			if (this.previewTimer) {
+				clearTimeout(this.previewTimer);
+				this.previewTimer = null;
+			}
+		},
+		methods: {
+			periodModeLabel(mode) {
+				const codes = {
+					[bizproc_dataview.PERIOD_MODE.CURRENT]: 'BIZPROC_JS_DATAVIEW_PERIOD_MODE_CURRENT',
+					[bizproc_dataview.PERIOD_MODE.PREVIOUS]: 'BIZPROC_JS_DATAVIEW_PERIOD_MODE_PREVIOUS',
+					[bizproc_dataview.PERIOD_MODE.CALENDAR]: 'BIZPROC_JS_DATAVIEW_PERIOD_MODE_CALENDAR'
+				};
+				return main_core.Loc.getMessage(codes[mode]);
+			},
+			openAddDialog() {
+				this.isAddDialogOpen = true;
+			},
+			closeAddDialog() {
+				this.isAddDialogOpen = false;
+			},
+			/**
+			 * Projects one picked field, unless the column list already reads it.
+			 *
+			 * @return {boolean} false when the very same field is already projected
+			 */
+			appendColumn(payload) {
+				if (!main_core.Type.isStringFilled(payload.alias)) {
+					return false;
+				}
+				const source = `${payload.alias}.${payload.field.code}`;
+				if (this.columns.some(column => column.source === source)) {
+					return false;
+				}
+				const code = bizproc_dataview.generateColumnCode(payload.field.code, this.columns.map(column => column.code));
+				const column = {
+					code,
+					title: payload.title,
+					source
+				};
+				if (main_core.Type.isStringFilled(payload.description)) {
+					column.description = payload.description;
+				}
+				this.definitionStore.setColumns([...this.columns, column]);
+				return true;
+			},
+			/**
+			 * The columns the dialog built — one for a simple parameter, the checked ones for a merge. The
+			 * join key and the sources they refer to are already in the store: the dialog writes them as the
+			 * user picks them.
+			 */
+			onAddColumns(payload) {
+				const added = payload.columns.filter(column => this.appendColumn(column));
+				if (added.length < payload.columns.length) {
+					this.notifyMessage('BIZPROC_JS_DATAVIEW_ADD_DUPLICATE');
+				}
+				this.closeAddDialog();
+			},
+			onRemoveColumn(code) {
+				this.definitionStore.setColumns(this.columns.filter(item => item.code !== code));
+			},
+			schedulePreview() {
+				if (this.previewTimer) {
+					clearTimeout(this.previewTimer);
+				}
+				this.previewTimer = setTimeout(() => {
+					this.previewTimer = null;
+					this.runPreview();
+				}, PREVIEW_DEBOUNCE_MS);
+			},
+			async runPreview() {
+				const definition = this.definitionStore.definition;
+				if (definition === null) {
+					this.clearPreview();
+					return;
+				}
+				const fetchId = ++this.lastPreviewFetchId;
+				this.isLoadingPreview = true;
+				this.previewError = '';
+				this.previewErrorCategory = '';
+				try {
+					const result = await this.apiClient.preview(definition, {
+						page: this.page,
+						pageSize: this.pageSize
+					});
+					if (this.lastPreviewFetchId !== fetchId) {
+						return;
+					}
+					this.previewRows = main_core.Type.isArray(result?.rows) ? result.rows : [];
+					this.previewColumns = main_core.Type.isArray(result?.columns) ? result.columns : [];
+					this.totalRows = main_core.Type.isNumber(result?.totalRows) ? result.totalRows : this.previewRows.length;
+					// A definition that previews validates as a whole, so any earlier field verdict is stale.
+					this.definitionStore.clearValidationErrors();
+				} catch (error) {
+					if (this.lastPreviewFetchId !== fetchId) {
+						return;
+					}
+					this.previewRows = [];
+					this.previewColumns = [];
+					this.totalRows = 0;
+
+					// A rejected validation is shown under its own controls, not as a banner over the table.
+					if (this.definitionStore.applyServerValidation(error)) {
+						this.previewError = '';
+						this.previewErrorCategory = '';
+						return;
+					}
+					const mapped = bizproc_dataview.mapError(error);
+					this.previewError = main_core.Loc.getMessage(mapped.messageCode);
+					this.previewErrorCategory = mapped.category;
+				} finally {
+					if (this.lastPreviewFetchId === fetchId) {
+						this.isLoadingPreview = false;
+					}
+				}
+			},
+			clearPreview() {
+				this.previewRows = [];
+				this.previewColumns = [];
+				this.totalRows = 0;
+				this.previewError = '';
+				this.previewErrorCategory = '';
+			},
+			onPageChange(page) {
+				this.page = page;
+				this.runPreview();
+			},
+			onPageSizeChange(pageSize) {
+				this.pageSize = pageSize;
+				this.page = 1;
+				this.runPreview();
+			},
+			async onSave() {
+				if (!this.canSave) {
+					return;
+				}
+				try {
+					const item = await this.definitionStore.save();
+					if (item === null) {
+						return;
+					}
+					this.notifySuccess(item);
+					this.definitionStore.handleSaved(item);
+				} catch (error) {
+					this.presentError(error);
+				}
+			},
+			onCancel() {
+				this.definitionStore.close();
+			},
+			/**
+			 * Presents a failure of an action the user asked for. A request that may still succeed is worth
+			 * another try, so it only gets a notification; anything else has no way forward from here and
+			 * blocks until acknowledged.
+			 */
+			presentError(error) {
+				const mapped = bizproc_dataview.mapError(error);
+				const message = main_core.Loc.getMessage(mapped.messageCode);
+				if (mapped.category === bizproc_dataview.ERROR_CATEGORY.RETRYABLE) {
+					ui_notification.Center.notify({
+						content: main_core.Text.encode(message)
+					});
+					return;
+				}
+				ui_dialogs_messagebox.MessageBox.alert(message);
+			},
+			notifySuccess(result) {
+				ui_notification.Center.notify({
+					content: main_core.Loc.getMessage('BIZPROC_JS_DATAVIEW_SAVE_SUCCESS', {
+						'#ID#': main_core.Text.encode(String(result?.id ?? ''))
+					})
+				});
+			},
+			notifyMessage(messageCode) {
+				ui_notification.Center.notify({
+					content: main_core.Loc.getMessage(messageCode)
+				});
+			}
+		},
+		template: `
+		<div class="bizproc-dataview-window" data-test-id="bizproc-dataview__app">
+			<div class="bizproc-dataview-window__body">
+				<p class="bizproc-dataview__intro" data-test-id="bizproc-dataview__inbound-hint">
+					{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_INBOUND_HINT') }}
+				</p>
+				<div class="bizproc-dataview__field">
+					<label class="bizproc-dataview__field-label" :for="fieldUid + '-title'">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE_LABEL') }}
+					</label>
+					<input
+						type="text"
+						:id="fieldUid + '-title'"
+						class="bizproc-dataview__input"
+						v-model="title"
+						aria-required="true"
+						:aria-invalid="isTitleMissing ? 'true' : null"
+						:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE_PLACEHOLDER')"
+						data-test-id="bizproc-dataview__title"
+					>
+				</div>
+				<div class="bizproc-dataview__field">
+					<label class="bizproc-dataview__field-label" :for="fieldUid + '-description'">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_DESCRIPTION_LABEL') }}
+					</label>
+					<textarea
+						:id="fieldUid + '-description'"
+						class="bizproc-dataview__textarea"
+						v-model="description"
+						:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_DESCRIPTION_PLACEHOLDER')"
+						data-test-id="bizproc-dataview__description"
+					></textarea>
+				</div>
+				<AggregatePanel :aggregate-error="aggregateError" />
+				<div class="bizproc-dataview__field" data-test-id="bizproc-dataview__period">
+					<label class="bizproc-dataview__field-label" :for="fieldUid + '-period'">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_PERIOD_TITLE') }}
+					</label>
+					<select
+						:id="fieldUid + '-period'"
+						class="bizproc-dataview__select"
+						v-model="periodMode"
+						data-test-id="bizproc-dataview__period-mode"
+					>
+						<option v-for="mode in periodModes" :key="mode" :value="mode">
+							{{ periodModeLabel(mode) }}
+						</option>
+					</select>
+					<p
+						v-if="periodError !== ''"
+						class="bizproc-dataview__error"
+						role="alert"
+						data-test-id="bizproc-dataview__period-error"
+					>{{ periodError }}</p>
+				</div>
+				<div v-if="isCalendarPeriod" class="bizproc-dataview__field">
+					<label class="bizproc-dataview__field-label" :for="fieldUid + '-month'">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_PERIOD_MONTH_LABEL') }}
+					</label>
+					<MonthField
+						v-model="periodMonth"
+						:id="fieldUid + '-month'"
+						data-test-id="bizproc-dataview__period-month"
+					/>
+				</div>
+				<p class="bizproc-dataview__intro" data-test-id="bizproc-dataview__table-hint">
+					{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TABLE_HINT') }}
+				</p>
+				<div class="bizproc-dataview-grid">
+					<div class="bizproc-dataview-grid__scroll">
+						<table class="bizproc-dataview-grid__table">
+							<ColumnEditor
+								:columns="tableColumns"
+								:source-labels="sourceTitles"
+								:removable="areColumnsRemovable"
+								@add="openAddDialog"
+								@remove="onRemoveColumn"
+							/>
+							<PreviewGrid
+								:columns="tableColumns"
+								:rows="previewRows"
+								:page="page"
+								:page-size="pageSize"
+								:is-loading="isPreviewLoading"
+								:error-message="previewError"
+								:is-ready="isReady"
+								:incomplete-hint="incompleteHint"
+							/>
+						</table>
+					</div>
+					<PreviewPager
+						:page="page"
+						:page-size="pageSize"
+						:total-rows="totalRows"
+						:is-loading="isPreviewLoading"
+						@update:page="onPageChange"
+						@update:page-size="onPageSizeChange"
+					/>
+				</div>
+				<div v-if="isRetryablePreviewError" class="bizproc-dataview__retry">
+					<button
+						type="button"
+						class="bizproc-dataview-btn --ghost"
+						data-test-id="bizproc-dataview__preview-retry"
+						@click="runPreview"
+					>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_PREVIEW_RETRY') }}</button>
+				</div>
+				<p
+					v-if="columnsError !== ''"
+					class="bizproc-dataview__error"
+					role="alert"
+					data-test-id="bizproc-dataview__columns-error"
+				>{{ columnsError }}</p>
+				<p
+					v-if="sourcesError !== ''"
+					class="bizproc-dataview__error"
+					role="alert"
+					data-test-id="bizproc-dataview__definition-sources-error"
+				>{{ sourcesError }}</p>
+				<p
+					v-if="joinError !== ''"
+					class="bizproc-dataview__error"
+					role="alert"
+					data-test-id="bizproc-dataview__definition-join-error"
+				>{{ joinError }}</p>
+			</div>
+			<div class="bizproc-dataview-window__footer">
+				<button
+					type="button"
+					class="bizproc-dataview-btn --primary"
+					:disabled="!canSave"
+					:aria-describedby="canSave ? null : (fieldUid + '-save-hint')"
+					data-test-id="bizproc-dataview__save-button"
+					@click="onSave"
+				>
+					{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SAVE_BUTTON') }}
+				</button>
+				<span
+					v-if="!canSave"
+					:id="fieldUid + '-save-hint'"
+					data-test-id="bizproc-dataview__save-hint"
+					style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;"
+				>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SAVE_DISABLED_HINT') }}</span>
+				<button
+					type="button"
+					class="bizproc-dataview-btn --ghost"
+					data-test-id="bizproc-dataview__cancel-button"
+					@click="onCancel"
+				>
+					{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_CANCEL') }}
+				</button>
+				<span
+					v-if="generalError !== ''"
+					class="bizproc-dataview__error"
+					role="alert"
+					data-test-id="bizproc-dataview__general-error"
+				>{{ generalError }}</span>
+			</div>
+			<AddParameterDialog
+				v-if="isAddDialogOpen"
+				@add="onAddColumns"
+				@close="closeAddDialog"
+			/>
+		</div>
+	`
+	};
+
+	const ADD_DIALOG_SELECTOR = '.bizproc-dataview-modal';
+	const DATE_PICKER_SELECTOR = '.ui-date-picker';
+	let windowUidSeq = 0;
+
+	/**
+	 * The data view editor window. It is mounted into the app-layout {@code settings-table-settings} slot,
+	 * which reuses the data-inspector panel's geometry (same size/position, left of the node settings) and
+	 * owns its visibility and enter/leave animation via {@see useDataViewDefinitionStore}'s {@code isOpen};
+	 * this component only fills that host section. The inner {@see DataViewEditorForm} is remounted per
+	 * open (keyed by {@code instanceKey}) so its state resets. Closes via ×, the form's "Cancel", or
+	 * Escape (unless the nested "add parameter" dialog is open).
+	 */
+	// @vue/component
+	const DataViewEditorWindow = {
+		name: 'DataViewEditorWindow',
+		components: {
+			DataViewEditorForm,
+			InspectorCloseButton
+		},
+		setup() {
+			return {
+				store: useDataViewDefinitionStore(),
+				metaStore: useDataViewMetaStore()
+			};
+		},
+		data() {
+			windowUidSeq += 1;
+			return {
+				titleId: `bizproc-dataview-window-title-${windowUidSeq}`
+			};
+		},
+		computed: {
+			/**
+			 * Whether the window has finished loading and is safe to drive: its source catalog has arrived
+			 * and, when an existing view is being edited, its definition has finished hydrating. Surfaced as
+			 * a data-ready flag so an e2e test waits on it — never opening the source picker before the
+			 * catalog is there — instead of racing a loading skeleton.
+			 */
+			isReady() {
+				return this.metaStore.hasSources && !this.store.isHydrating;
+			}
+		},
+		mounted() {
+			main_core.Event.bind(document, 'keydown', this.onKeydown);
+			this.focusTrap = new ui_a11y.FocusTrap(this.$el, {
+				initialFocus: 'first-tabbable',
+				restoreFocus: true
+			});
+			this.focusTrap.activate();
+		},
+		beforeUnmount() {
+			main_core.Event.unbind(document, 'keydown', this.onKeydown);
+			if (this.focusTrap) {
+				this.focusTrap.deactivate();
+				this.focusTrap.destroy();
+				this.focusTrap = null;
+			}
+		},
+		methods: {
+			close() {
+				this.store.close();
+			},
+			onKeydown(event) {
+				if (event.key !== 'Escape' || !this.store.isOpen) {
+					return;
+				}
+
+				// Let the nested "add parameter" dialog own Escape while it is open.
+				if (document.querySelector(ADD_DIALOG_SELECTOR)) {
+					return;
+				}
+
+				// Same for a visible month picker popup (the hidden cached one keeps a null offsetParent).
+				const datePicker = document.querySelector(DATE_PICKER_SELECTOR);
+				if (datePicker && datePicker.offsetParent !== null) {
+					return;
+				}
+				this.close();
+			}
+		},
+		template: `
+		<div
+			class="bizproc-dataview-panel"
+			role="dialog"
+			aria-modal="true"
+			:aria-labelledby="titleId"
+			data-test-id="bizproc-dataview__panel"
+			:data-ready="isReady ? 'true' : 'false'"
+		>
+			<div class="bizproc-dataview-panel__header">
+				<div class="bizproc-dataview-panel__title" :id="titleId">
+					{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE') }}
+				</div>
+				<InspectorCloseButton
+					data-test-id="bizproc-dataview__panel-close"
+					@click="close"
+				/>
+			</div>
+			<DataViewEditorForm :key="store.instanceKey" />
+		</div>
+	`
+	};
+
+	/**
+	 * Thin transport layer for the external AI agent webhook-token actions.
+	 *
+	 * Each function wraps ajax.runAction for the editor controller action
+	 * bizprocdesigner.v2.Diagram.<method>. It returns the whole parsed response
+	 * (like the inline call in the popup component): the caller reads
+	 * response.data itself and handles errors via handleResponseError.
+	 *
+	 * The client does not transform connectUrl, format the expiration, or show
+	 * notifications — transport only.
+	 */
+
+	const runAgentAction = (method, templateId) => {
+		return main_core.ajax.runAction(`bizprocdesigner.v2.Diagram.${method}`, {
+			method: 'POST',
+			json: {
+				templateId
+			}
+		});
+	};
+	function connectAgent(templateId) {
+		return runAgentAction('connectAgent', templateId);
+	}
+	function revokeAgent(templateId) {
+		return runAgentAction('revokeAgent', templateId);
+	}
+	function regenerateAgent(templateId) {
+		return runAgentAction('regenerateAgent', templateId);
+	}
+	function agentStatus(templateId) {
+		return runAgentAction('agentStatus', templateId);
+	}
+
+	const UPSELL_PROMOTER_CODE = 'ai_assistant';
+	// @vue/component
+	const ConnectAgentButton = {
+		name: 'ConnectAgentButton',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
+			BInput: ui_system_input_vue.BInput,
+			Alert: ui_system_alert_vue.Alert,
+			Popup: ui_vue3_components_popup.Popup,
+			Button: ui_vue3_components_button.Button
+		},
+		props: {
+			templateId: {
+				type: Number,
+				default: 0
+			},
+			locked: {
+				type: Boolean,
+				default: false
+			}
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage,
+				outline: ui_iconSet_api_vue.Outline,
+				inputDesign: ui_system_input_vue.InputDesign,
+				alertDesign: ui_system_alert.AlertDesign,
+				buttonSize: ui_buttons.ButtonSize,
+				buttonStyle: ui_buttons.AirButtonStyle
+			};
+		},
+		data() {
+			return {
+				isLoading: false,
+				isPopupShown: false,
+				command: '',
+				connected: false,
+				expiresAt: null,
+				isUrlInvalidated: false
+			};
+		},
+		computed: {
+			popupOptions() {
+				return {
+					bindElement: this.$refs.button,
+					width: 460,
+					autoHide: true,
+					closeByEsc: true,
+					animation: 'fading',
+					offsetTop: 6,
+					ariaLabel: this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_POPUP_TITLE')
+				};
+			},
+			statusText() {
+				return formatExpiration(this.expiresAt, this.getMessage);
+			},
+			hintText() {
+				if (this.command) {
+					return this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_POPUP_HINT');
+				}
+				if (this.connected) {
+					return this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_POPUP_HINT_CONNECTED');
+				}
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_POPUP_HINT_CONNECT');
+			},
+			urlInvalidatedText() {
+				if (this.command) {
+					return this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_URL_INVALIDATED_WARNING');
+				}
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_URL_INVALIDATED_WARNING_REVOKE');
+			},
+			commandRows() {
+				if (!this.command) {
+					return 3;
+				}
+
+				// popup 460px - paddings (32px) - input paddings/copy-icon (~40px) ≈ 55 chars/row
+				const charsPerRow = 55;
+				const rows = this.command.split('\n').reduce((total, line) => total + Math.max(1, Math.ceil(line.length / charsPerRow)), 0);
+				return Math.min(rows + 1, 10);
+			}
+		},
+		watch: {
+			templateId() {
+				this.command = '';
+				this.connected = false;
+				this.expiresAt = null;
+				this.isUrlInvalidated = false;
+				this.isPopupShown = false;
+			}
+		},
+		methods: {
+			async handleClick() {
+				if (this.locked) {
+					ui_infoHelper.FeaturePromotersRegistry.getPromoter({
+						code: UPSELL_PROMOTER_CODE
+					})?.show();
+					return;
+				}
+				if (this.isLoading || this.templateId <= 0) {
+					return;
+				}
+				this.isLoading = true;
+
+				// The active template is a store-driven prop and may switch while the
+				// request is in flight. Remember the template this call belongs to and
+				// drop the result if the editor moved on, so another template's status
+				// or secret never lands in the popup and never reopens it.
+				const tid = this.templateId;
+				try {
+					const response = await agentStatus(tid);
+					if (this.templateId !== tid) {
+						return;
+					}
+					this.connected = Boolean(response?.data?.connected);
+					this.expiresAt = response?.data?.expiresAt ?? null;
+					this.command = '';
+					this.isUrlInvalidated = false;
+					this.isPopupShown = true;
+				} catch (response) {
+					handleResponseError(response);
+				} finally {
+					this.isLoading = false;
+				}
+			},
+			async handleConnect() {
+				if (this.isLoading || this.templateId <= 0) {
+					return;
+				}
+				this.isLoading = true;
+				const tid = this.templateId;
+				try {
+					const response = await connectAgent(tid);
+					if (this.templateId !== tid) {
+						return;
+					}
+					const commands = response?.data?.commands;
+					if (!commands?.universal) {
+						// A successful response may still carry the secret webhook URL
+						// in commands.claude/codex; never pass it to the logging helper.
+						this.notifyGenericError();
+						return;
+					}
+					this.command = commands.universal;
+					this.connected = Boolean(response?.data?.connected);
+					this.expiresAt = response?.data?.expiresAt ?? null;
+					this.isUrlInvalidated = false;
+				} catch (response) {
+					handleResponseError(response);
+				} finally {
+					this.isLoading = false;
+					if (this.templateId === tid) {
+						this.isPopupShown = true;
+					}
+				}
+			},
+			handleRegenerate() {
+				if (this.isLoading || this.templateId <= 0) {
+					return;
+				}
+
+				// The confirm dialog opens over the popup: an autoHide click on it
+				// counts as a click outside the popup and would destroy it together
+				// with the fresh command. Freeze the popup while the dialog is open,
+				// unfreeze once it closes.
+				this.freeze();
+				ui_dialogs_messagebox.MessageBox.confirm(this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_REGENERATE_CONFIRM'), this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_POPUP_TITLE'), async messageBox => {
+					messageBox.close();
+					try {
+						await this.regenerate();
+					} finally {
+						this.unfreeze();
+					}
+				}, this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_BTN_REGENERATE'), messageBox => {
+					messageBox.close();
+					this.unfreeze();
+				}, this.getMessage('BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_BUTTON_ABORT'));
+			},
+			async regenerate() {
+				this.isLoading = true;
+				const tid = this.templateId;
+				try {
+					const response = await regenerateAgent(tid);
+					if (this.templateId !== tid) {
+						return;
+					}
+					const commands = response?.data?.commands;
+					if (!commands?.universal) {
+						// A successful response may still carry the secret webhook URL
+						// in commands.claude/codex; never pass it to the logging helper.
+						this.notifyGenericError();
+						return;
+					}
+					this.command = commands.universal;
+					this.connected = true;
+					this.expiresAt = response?.data?.expiresAt ?? null;
+					this.isUrlInvalidated = true;
+				} catch (response) {
+					handleResponseError(response);
+				} finally {
+					this.isLoading = false;
+				}
+			},
+			async handleRevoke() {
+				if (this.isLoading || this.templateId <= 0) {
+					return;
+				}
+				this.isLoading = true;
+				const tid = this.templateId;
+				try {
+					const response = await revokeAgent(tid);
+					if (this.templateId !== tid) {
+						return;
+					}
+					if (response?.data?.connected !== false) {
+						handleResponseError(response);
+						return;
+					}
+					this.command = '';
+					this.connected = false;
+					this.expiresAt = null;
+					this.isUrlInvalidated = true;
+				} catch (response) {
+					handleResponseError(response);
+				} finally {
+					this.isLoading = false;
+				}
+			},
+			freeze() {
+				this.$refs.popup?.freeze();
+			},
+			unfreeze() {
+				this.$refs.popup?.unfreeze();
+			},
+			handlePopupClose() {
+				this.isPopupShown = false;
+			},
+			notifyGenericError() {
+				ui_notification.UI.Notification.Center.notify({
+					content: this.getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_ERROR'),
+					autoHideDelay: 4000
+				});
+			}
+		},
+		template: `
+		<button
+			ref="button"
+			class="bp-connect-agent-button"
+			data-testid="bizprocdesigner-connect-agent-button"
+			:class="{
+				'bp-connect-agent-button--loading': isLoading,
+				'bp-connect-agent-button--locked': locked,
+			}"
+			:disabled="isLoading && !locked"
+			:title="locked
+				? getMessage('BIZPROCDESIGNER_CONNECT_AGENT_LOCKED_HINT')
+				: getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_BUTTON_TITLE')"
+			:aria-label="locked
+				? getMessage('BIZPROCDESIGNER_CONNECT_AGENT_LOCKED_HINT')
+				: getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_BUTTON_TITLE')"
+			@click="handleClick"
+		>
+			<BIcon
+				:name="outline.AI_ROBOT"
+				:size="24"
+				color="var(--ui-color-base-4)"
+				aria-hidden="true"
+			/>
+		</button>
+		<Popup
+			ref="popup"
+			v-if="isPopupShown"
+			:options="popupOptions"
+			@close="handlePopupClose"
+		>
+			<div
+				class="bp-connect-agent-popup"
+				data-testid="bizprocdesigner-connect-agent-popup"
+			>
+				<div class="bp-connect-agent-popup__title">
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_POPUP_TITLE') }}
+				</div>
+				<div
+					v-if="hintText"
+					class="bp-connect-agent-popup__hint"
+				>
+					{{ hintText }}
+				</div>
+				<div
+					class="bp-connect-agent-popup__status"
+					data-testid="bizprocdesigner-connect-agent-status"
+					aria-live="polite"
+				>
+					{{ statusText }}
+				</div>
+				<BInput
+					v-if="command"
+					data-testid="bizprocdesigner-connect-agent-command"
+					:modelValue="command"
+					:design="inputDesign.LightGrey"
+					:rowsQuantity="commandRows"
+					resize="none"
+					readonly
+					copyable
+					stretched
+				/>
+				<Alert
+					v-if="command"
+					:design="alertDesign.tintedWarning"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_POPUP_SECRET_WARNING') }}
+				</Alert>
+				<Alert
+					v-if="isUrlInvalidated"
+					:design="alertDesign.tintedAlert"
+					aria-live="polite"
+				>
+					{{ urlInvalidatedText }}
+				</Alert>
+				<div class="bp-connect-agent-popup__actions">
+					<Button
+						v-if="!connected"
+						:text="getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_BTN_CONNECT')"
+						:style="buttonStyle.FILLED"
+						:size="buttonSize.SMALL"
+						:disabled="isLoading"
+						:dataset="{ testid: 'bizprocdesigner-connect-agent-connect-btn' }"
+						@click="handleConnect"
+					/>
+					<Button
+						v-if="connected"
+						:text="getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_BTN_REGENERATE')"
+						:style="buttonStyle.OUTLINE_ACCENT_2"
+						:size="buttonSize.SMALL"
+						:disabled="isLoading"
+						:dataset="{ testid: 'bizprocdesigner-connect-agent-regenerate-btn' }"
+						@click="handleRegenerate"
+					/>
+					<Button
+						v-if="connected"
+						:text="getMessage('BIZPROCDESIGNER_EDITOR_CONNECT_AGENT_BTN_REVOKE')"
+						:style="buttonStyle.PLAIN"
+						:size="buttonSize.SMALL"
+						:disabled="isLoading"
+						:dataset="{ testid: 'bizprocdesigner-connect-agent-revoke-btn' }"
+						@click="handleRevoke"
+					/>
+				</div>
+			</div>
+		</Popup>
+	`
+	};
+
+	const DISMISSED_KEY = 'bizprocdesigner_connect_agent_onboarding_dismissed';
+	const BANNER_ID = 'bizprocdesigner_connect_agent_onboarding';
+	class ConnectAgentOnboarding {
+		static show() {
+			new ConnectAgentOnboarding().showOnboarding();
+		}
+		showOnboarding() {
+			if (this.#isDismissed()) {
+				return;
+			}
+			const target = document.querySelector('.bp-connect-agent-button');
+			if (!target) {
+				return;
+			}
+			const guide = new ui_tour.Guide({
+				id: BANNER_ID,
+				overlay: false,
+				simpleMode: true,
+				onEvents: true,
+				steps: [{
+					target,
+					text: main_core.Loc.getMessage('BIZPROCDESIGNER_CONNECT_AGENT_ONBOARDING_TEXT'),
+					position: 'bottom',
+					condition: {
+						top: true,
+						bottom: false,
+						color: 'primary'
+					}
+				}]
+			});
+			ui_bannerDispatcher.BannerDispatcher.normal.toQueue(onDone => {
+				if (!target.offsetWidth) {
+					onDone();
+					return;
+				}
+				const guidePopup = guide.getPopup();
+				guidePopup.setAutoHide(true);
+				guidePopup.setAngle({
+					offset: target.offsetWidth / 2
+				});
+				let closed = false;
+				const onClose = () => {
+					if (closed) {
+						return;
+					}
+					closed = true;
+					this.#markDismissed();
+					onDone();
+				};
+				guidePopup.subscribe('onClose', onClose);
+				guidePopup.subscribe('onDestroy', onClose);
+				guide.start();
+			}, {
+				id: BANNER_ID
+			});
+		}
+		#isDismissed() {
+			try {
+				return localStorage.getItem(DISMISSED_KEY) === '1';
+			} catch {
+				return false;
+			}
+		}
+		#markDismissed() {
+			try {
+				localStorage.setItem(DISMISSED_KEY, '1');
+			} catch {
+				// localStorage is not available (e.g. private mode with storage blocked)
+			}
+		}
+	}
 
 	// @vue/component
 	const DebugButton = {
@@ -26817,7 +34221,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		computed: {
 			...ui_vue3_pinia.mapState(useAppStore, ['isShownRightPanel', 'isShownPreviewPanel', 'isShownDebugBar', 'isDataInspectorPanelShown']),
-			...ui_vue3_pinia.mapState(useCatalogStore, ['isExpandedCatalog'])
+			...ui_vue3_pinia.mapState(useCatalogStore, ['isExpandedCatalog']),
+			...ui_vue3_pinia.mapState(useDataViewDefinitionStore, {
+				isTableSettingsPanelShown: 'isOpen'
+			})
 		},
 		template: `
 		<AppLayoutEntity
@@ -26826,6 +34233,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			:showDebugBar="isShownDebugBar"
 			:catalogExpanded="isExpandedCatalog"
 			:isDataInspectorPanelShown="isDataInspectorPanelShown"
+			:isTableSettingsPanelShown="isTableSettingsPanelShown"
 		>
 			<template #skeleton>
 				<slot name="skeleton" />
@@ -26865,6 +34273,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 
 			<template #settings-data-inspector>
 				<slot name="settings-data-inspector"/>
+			</template>
+
+			<template #settings-table-settings>
+				<slot name="settings-table-settings"/>
 			</template>
 
 		</AppLayoutEntity>
@@ -26936,7 +34348,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					this.nextRequest = null;
 					this.add(next);
 				}
-			});
+			})
+			// Non-critical selected-block telemetry: swallow transport failure to avoid unhandled rejection.
+			.catch(() => {});
 		}
 	}
 
@@ -26971,11 +34385,457 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 	});
 
+	// @vue/component
+	const DataViewsSection = {
+		name: 'DataViewsSection',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		directives: {
+			hint: ui_vue3_directives_hint.hint
+		},
+		props: {
+			block: {
+				type: Object,
+				required: true
+			}
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage,
+				dataViewsStore: useNodeDataViewsStore(),
+				iconSet: ui_iconSet_api_vue.Outline
+			};
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useNodeDataViewsStore, ['items', 'isLoading', 'loadedKey']),
+			...ui_vue3_pinia.mapState(diagramStore, ['templateId']),
+			activityName() {
+				return this.block?.activity?.Name ?? '';
+			},
+			nodeKey() {
+				return buildNodeKey(this.templateId, this.activityName);
+			},
+			visibleItems() {
+				return this.loadedKey === this.nodeKey ? this.items : [];
+			},
+			hasVisibleItems() {
+				return this.visibleItems.length > 0;
+			},
+			canCreate() {
+				return this.templateId > 0 && this.activityName !== '';
+			},
+			createHintOptions() {
+				return this.canCreate ? null : this.hintOptions(this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_CREATE_DISABLED_HINT'));
+			},
+			createAriaLabel() {
+				if (this.canCreate) {
+					return null;
+				}
+				const label = this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_CREATE_BUTTON');
+				const reason = this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_CREATE_DISABLED_HINT');
+				return `${label}. ${reason}`;
+			},
+			shouldShowList() {
+				return !this.isLoading && this.hasVisibleItems;
+			}
+		},
+		watch: {
+			nodeKey: {
+				immediate: true,
+				handler() {
+					this.loadItems();
+				}
+			}
+		},
+		methods: {
+			loadItems() {
+				if (this.templateId > 0 && this.activityName) {
+					this.dataViewsStore.load(this.templateId, this.activityName);
+				}
+			},
+			hintOptions(description) {
+				return {
+					text: description,
+					popupOptions: {
+						maxWidth: 320,
+						offsetTop: 4
+					}
+				};
+			},
+			onHintEscape(event) {
+				event.target?.blur();
+			},
+			rowsCountText(item) {
+				return String(item.rowsCount ?? 0);
+			},
+			onOpenRecords(item) {
+				bizproc_router.Router.openStorageItemList({
+					requestMethod: 'get',
+					requestParams: {
+						storageId: item.storageTypeId
+					}
+				});
+			},
+			onEdit(item) {
+				this.emitTableSettings(item.storageTypeId);
+			},
+			onCreate() {
+				if (!this.canCreate) {
+					return;
+				}
+				this.emitTableSettings(null);
+			},
+			emitTableSettings(storageTypeId) {
+				const nodeKey = this.nodeKey;
+				main_core_events.EventEmitter.emit(DATA_VIEWS_EVENTS.OPEN_TABLE_SETTINGS, {
+					templateId: this.templateId,
+					activityName: this.activityName,
+					storageTypeId,
+					onSaved: item => {
+						this.dataViewsStore.upsert(item, nodeKey);
+					}
+				});
+			},
+			onDelete(item) {
+				const deletedIndex = this.visibleItems.findIndex(current => current.storageTypeId === item.storageTypeId);
+				ui_dialogs_messagebox.MessageBox.confirm(this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_DELETE_CONFIRM_MESSAGE'), this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_DELETE_CONFIRM_TITLE'), async messageBox => {
+					messageBox.close();
+					await this.dataViewsStore.remove(item.storageTypeId);
+					this.focusAfterRemoval(deletedIndex);
+				}, this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_DELETE_CONFIRM_BUTTON'), messageBox => {
+					messageBox.close();
+				}, this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_DELETE_CANCEL_BUTTON'));
+			},
+			focusAfterRemoval(deletedIndex) {
+				this.$nextTick(() => {
+					const rows = this.$el?.querySelectorAll('.editor-chart-data-views-section__row') ?? [];
+					if (rows.length > 0) {
+						const targetIndex = Math.min(Math.max(deletedIndex, 0), rows.length - 1);
+						const targetRow = rows[targetIndex];
+						const focusTarget = targetRow.querySelector('button') ?? targetRow;
+						focusTarget.focus();
+					} else {
+						this.$refs.createButton?.focus();
+					}
+				});
+			}
+		},
+		template: `
+		<div class="editor-chart-node-settings-form__section editor-chart-data-views-section">
+			<div class="editor-chart-node-settings-form__section-header">
+				<div class="editor-chart-node-settings-form__section-header-main">
+					<BIcon :name="iconSet.DATABASE" :size="26" aria-hidden="true"/>
+					<span class="editor-chart-node-settings-form__section-title">
+						{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_SECTION_TITLE') }}
+					</span>
+				</div>
+				<span class="editor-chart-node-settings-form__section-description">
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_SECTION_DESCRIPTION') }}
+				</span>
+			</div>
+			<div
+				v-if="shouldShowList"
+				class="editor-chart-data-views-section__list"
+				role="table"
+				:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_SECTION_TITLE')"
+			>
+				<div class="editor-chart-data-views-section__columns" role="row">
+					<span class="editor-chart-data-views-section__column-title" role="columnheader">
+						{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_COLUMN_CREATED') }}
+					</span>
+					<span class="editor-chart-data-views-section__column-title" role="columnheader">
+						{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_COLUMN_DATA') }}
+					</span>
+				</div>
+				<div
+					v-for="item in visibleItems"
+					:key="item.id"
+					class="editor-chart-data-views-section__row"
+					role="row"
+					:data-test-id="$testId('dataViewsRow', item.storageTypeId)"
+				>
+					<div class="editor-chart-data-views-section__row-main" role="rowheader">
+						<button
+							type="button"
+							class="editor-chart-data-views-section__name"
+							:data-test-id="$testId('dataViewsRowName', item.storageTypeId)"
+							@click="onOpenRecords(item)"
+						>
+							{{ item.title }}
+						</button>
+						<button
+							v-if="item.description"
+							type="button"
+							v-hint="hintOptions(item.description)"
+							class="editor-chart-data-views-section__info"
+							:aria-label="item.description"
+							@keydown.esc="onHintEscape"
+						>
+							<BIcon :name="iconSet.INFO_CIRCLE" :size="18" aria-hidden="true"/>
+						</button>
+					</div>
+					<div class="editor-chart-data-views-section__row-data" role="cell">
+						<span class="editor-chart-data-views-section__count">
+							{{ rowsCountText(item) }}
+						</span>
+						<div class="editor-chart-data-views-section__actions">
+							<button
+								type="button"
+								class="editor-chart-data-views-section__action"
+								:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_FRAME_ITEM_EDIT')"
+								:data-test-id="$testId('dataViewsRowEdit', item.storageTypeId)"
+								@click="onEdit(item)"
+							>
+								<BIcon :name="iconSet.EDIT_M" :size="20" aria-hidden="true"/>
+							</button>
+							<button
+								type="button"
+								class="editor-chart-data-views-section__action"
+								:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_DELETE_CONFIRM_BUTTON')"
+								:data-test-id="$testId('dataViewsRowDelete', item.storageTypeId)"
+								@click="onDelete(item)"
+							>
+								<BIcon :name="iconSet.TRASHCAN" :size="20" aria-hidden="true"/>
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<button
+				type="button"
+				ref="createButton"
+				class="editor-chart-data-views-section__add"
+				:class="{ '--disabled': !canCreate }"
+				:aria-disabled="!canCreate"
+				:aria-label="createAriaLabel"
+				v-hint="createHintOptions"
+				:data-test-id="$testId('dataViewsCreate')"
+				@click="onCreate"
+			>
+				<BIcon :name="iconSet.PLUS_M" :size="22" aria-hidden="true"/>
+				<span>{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_DATA_VIEWS_CREATE_BUTTON') }}</span>
+			</button>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const SourceList = {
+		name: 'ExpressionBuilderSourceList',
+		components: {
+			BInput: ui_system_input_vue.BInput,
+			UiButton: ui_vue3_components_button.Button,
+			BxTextXs: ui_system_typography_vue.TextXs,
+			BxText2Xs: ui_system_typography_vue.Text2Xs
+		},
+		props: {
+			sections: {
+				type: Array,
+				default: () => []
+			},
+			loading: {
+				type: Boolean,
+				default: false
+			},
+			// A filled string means the list could not be loaded: shown instead of the empty-state hint,
+			// so a failure is not read as «there is nothing here».
+			error: {
+				type: String,
+				default: ''
+			},
+			searchPlaceholder: {
+				type: String,
+				default: ''
+			},
+			showBack: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['select', 'back'],
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage,
+				InputSize: ui_system_input_vue.InputSize,
+				InputDesign: ui_system_input_vue.InputDesign,
+				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+				ButtonSize: ui_vue3_components_button.ButtonSize
+			};
+		},
+		data() {
+			return {
+				query: ''
+			};
+		},
+		computed: {
+			filteredSections() {
+				const needle = this.query.trim().toLowerCase();
+				return this.sections.reduce((acc, section) => {
+					const items = needle === '' ? section.items : section.items.filter(item => this.matches(item, needle));
+					if (main_core.Type.isArrayFilled(items)) {
+						acc.push({
+							id: section.id,
+							title: section.title,
+							items
+						});
+					}
+					return acc;
+				}, []);
+			},
+			hasResults() {
+				return this.filteredSections.length > 0;
+			}
+		},
+		watch: {
+			loading: {
+				handler(isLoading) {
+					if (isLoading) {
+						ui_a11y.LiveAnnouncer.announce(this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_LOADING'));
+					}
+				},
+				// The list is usually created with the loading already under way.
+				immediate: true
+			},
+			hasResults(has) {
+				// Announced on the switch only: filtering runs on every keystroke.
+				if (!has && !this.loading && !main_core.Type.isStringFilled(this.error)) {
+					ui_a11y.LiveAnnouncer.announce(this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_EMPTY'));
+				}
+			},
+			error(text) {
+				if (main_core.Type.isStringFilled(text)) {
+					ui_a11y.LiveAnnouncer.announce(text);
+				}
+			}
+		},
+		methods: {
+			sectionTitleId(sectionId) {
+				return `bizprocdesigner-expression-builder-source-section-${sectionId}`;
+			},
+			focusSearch() {
+				this.$refs.search?.focus();
+			},
+			matches(item, needle) {
+				const title = main_core.Type.isStringFilled(item.title) ? item.title.toLowerCase() : '';
+				const subtitle = main_core.Type.isStringFilled(item.subtitle) ? item.subtitle.toLowerCase() : '';
+				return title.includes(needle) || subtitle.includes(needle);
+			},
+			handleSelect(item) {
+				this.$emit('select', item);
+			},
+			handleBack() {
+				this.$emit('back');
+			}
+		},
+		template: `
+		<div class="bizprocdesigner-expression-builder-source-list">
+			<div class="bizprocdesigner-expression-builder-source-list__toolbar">
+				<UiButton
+					v-if="showBack"
+					class="bizprocdesigner-expression-builder-source-list__back"
+					:text="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_BACK')"
+					:size="ButtonSize.EXTRA_SMALL"
+					:style="AirButtonStyle.PLAIN_NO_ACCENT"
+					:dataset="{ testid: 'bizprocdesigner-expression-builder-source-back' }"
+					@click="handleBack"
+				/>
+				<BInput
+					ref="search"
+					v-model="query"
+					class="bizprocdesigner-expression-builder-source-list__search"
+					type="search"
+					:size="InputSize.Sm"
+					:design="InputDesign.Grey"
+					:placeholder="searchPlaceholder"
+					:ariaLabel="searchPlaceholder"
+					stretched
+					data-testid="bizprocdesigner-expression-builder-source-search"
+				/>
+			</div>
+			<div
+				class="bizprocdesigner-expression-builder-source-list__scroll"
+				:aria-busy="loading ? 'true' : null"
+				data-testid="bizprocdesigner-expression-builder-source-scroll"
+			>
+				<BxText2Xs
+					v-if="loading"
+					tag="p"
+					className="bizprocdesigner-expression-builder-source-list__hint"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_LOADING') }}
+				</BxText2Xs>
+				<BxText2Xs
+					v-else-if="error"
+					tag="p"
+					className="bizprocdesigner-expression-builder-source-list__hint --error"
+					data-testid="bizprocdesigner-expression-builder-source-error"
+				>
+					{{ error }}
+				</BxText2Xs>
+				<BxText2Xs
+					v-else-if="!hasResults"
+					tag="p"
+					className="bizprocdesigner-expression-builder-source-list__hint"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_EMPTY') }}
+				</BxText2Xs>
+				<div
+					v-for="section in filteredSections"
+					:key="section.id"
+					class="bizprocdesigner-expression-builder-source-list__section"
+					:role="section.title ? 'group' : null"
+					:aria-labelledby="section.title ? sectionTitleId(section.id) : null"
+					:data-testid="'bizprocdesigner-expression-builder-source-section-' + section.id"
+				>
+					<BxText2Xs
+						v-if="section.title"
+						:id="sectionTitleId(section.id)"
+						tag="p"
+						className="bizprocdesigner-expression-builder-source-list__section-title"
+					>
+						{{ section.title }}
+					</BxText2Xs>
+					<button
+						v-for="item in section.items"
+						:key="item.id"
+						type="button"
+						class="bizprocdesigner-expression-builder-source-list__item"
+						:data-testid="'bizprocdesigner-expression-builder-source-item-' + item.id"
+						@click="handleSelect(item)"
+					>
+						<BxTextXs
+							tag="span"
+							className="bizprocdesigner-expression-builder-source-list__item-title"
+						>
+							{{ item.title }}
+						</BxTextXs>
+						<BxText2Xs
+							v-if="item.subtitle"
+							tag="span"
+							className="bizprocdesigner-expression-builder-source-list__item-subtitle"
+						>
+							{{ item.subtitle }}
+						</BxText2Xs>
+					</button>
+				</div>
+			</div>
+		</div>
+	`
+	};
+
 	class ValueSelector {
+		currentBlock = null;
 		currentPortId = null;
 		connectedBlocks = null;
 		selectedItem = null;
-		constructor(store, currentBlock, currentPortId = null, connectedBlocks = null) {
+		constructor(store, currentBlock = null, currentPortId = null, connectedBlocks = null) {
 			this.store = store;
 			this.currentBlock = currentBlock;
 			this.currentPortId = currentPortId;
@@ -27099,6 +34959,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			});
 		}
 		getReturnItems() {
+			if (!main_core.Type.isArrayFilled(this.connectedBlocks) && !main_core.Type.isPlainObject(this.currentBlock)) {
+				return [];
+			}
 			const blocks = this.connectedBlocks ?? this.store.getAllBlockAncestors(this.currentBlock, this.currentPortId);
 			return blocks.reduce((acc, currentBlock) => {
 				const block = main_core.Type.isPlainObject(currentBlock?.block) ? currentBlock.block : currentBlock;
@@ -27184,7 +35047,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			} = block.activity.ReturnProperties.reduce((res, property) => {
 				const id = `{=${block.id}:${property.Id}}`;
 				if (property.Type === 'document') {
-					res.documents.push({
+					const documentItem = {
 						id,
 						entityId: 'bizproc-document',
 						entityType: 'document',
@@ -27193,16 +35056,19 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 							'#BLOCK_TITLE#': fullTitle
 						}),
 						customData: {
-							document: property.Default,
-							idTemplate: `{=${block.id}:${property.Id}.#FIELD#}`
+							document: property.Default
 						},
 						nodeOptions: {
 							open: false,
-							dynamic: true
+							dynamic: !property.Multiple
 						},
 						tabs: 'documents',
 						searchable: false
-					});
+					};
+					if (!property.Multiple) {
+						documentItem.customData.idTemplate = `{=${block.id}:${property.Id}.#FIELD#}`;
+					}
+					res.documents.push(documentItem);
 				} else {
 					const customProperty = main_core.Runtime.clone(property);
 					if (customProperty.Type === 'json') {
@@ -27242,6 +35108,1988 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 	}
 
+	const BP_SELECTOR_EXTENSION = 'bp_selector';
+
+	// System variables, mirroring bizproc SystemProvider::getSystemFields() (plain data, no ajax,
+	// no dialog). `type` seeds Modification mode: date/user types enable the matching modifiers.
+	const SYSTEM_VARIABLES = Object.freeze([{
+		object: 'Workflow',
+		field: 'ID',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_WORKFLOW_ID',
+		type: null
+	}, {
+		object: 'Workflow',
+		field: 'TemplateId',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_TEMPLATE_ID',
+		type: null
+	}, {
+		object: 'Template',
+		field: 'TargetUser',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_TARGET_USER',
+		type: 'user'
+	}, {
+		object: 'User',
+		field: 'ID',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_USER_ID',
+		type: 'user'
+	}, {
+		object: 'System',
+		field: 'Now',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_NOW',
+		type: 'datetime'
+	}, {
+		object: 'System',
+		field: 'NowLocal',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_NOW_LOCAL',
+		type: 'datetime'
+	}, {
+		object: 'System',
+		field: 'Date',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_DATE',
+		type: 'date'
+	}, {
+		object: 'System',
+		field: 'Eol',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_EOL',
+		type: null
+	}, {
+		object: 'System',
+		field: 'HostUrl',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SYS_HOST_URL',
+		type: null
+	}]);
+	let pendingFunctionsLoad = null;
+
+	/**
+	 * Functions: plain data, no dialog. The editor page has `bp_selector` inlined already, so its
+	 * settings are read straight from the DOM on every call — `Extension.getSettings()` caches what it
+	 * parsed, so a repeated read is a lookup. The extension itself is loaded only when the settings are
+	 * absent, because for a legacy CJSCore extension that costs an ajax round trip and re-runs the
+	 * script: a portal whose function list is merely empty is a final answer and never pays for the
+	 * load. Loading it at all stays rebuild-safe: an unimported legacy extension cannot live in the
+	 * generated config.php `rel`. The load is memoized while in flight only — settings that arrive later
+	 * must still be picked up, so a fruitless attempt does not block the next one. Insertion keeps the
+	 * `{{=name()}}` shape (arguments typed by the user).
+	 *
+	 * A failed load rejects instead of passing an empty list off as the answer: "the portal has no
+	 * functions" and "the list could not be fetched" are different things to show and the reason has to
+	 * stay traceable.
+	 */
+	function loadFunctionItems() {
+		const inlinedItems = readFunctionSettings();
+		if (inlinedItems) {
+			return Promise.resolve(inlinedItems);
+		}
+		if (pendingFunctionsLoad) {
+			return pendingFunctionsLoad;
+		}
+		pendingFunctionsLoad = main_core.Runtime.loadExtension(BP_SELECTOR_EXTENSION).then(() => readFunctionSettings() ?? []).catch(error => {
+			console.error(`expression builder: failed to load the ${BP_SELECTOR_EXTENSION} extension`, error);
+			throw error;
+		}).finally(() => {
+			pendingFunctionsLoad = null;
+		});
+		return pendingFunctionsLoad;
+	}
+
+	/**
+	 * `null` means «the settings are not on the page», as opposed to an empty array — «they are, and
+	 * there are no functions». The inlined settings of `bp_selector` always carry the `functions` array
+	 * (bizproc/include.php:30), so a missing or malformed key is a missing settings node.
+	 */
+	function readFunctionSettings() {
+		const functions = main_core.Extension.getSettings(BP_SELECTOR_EXTENSION).get('functions');
+		if (!main_core.Type.isArray(functions)) {
+			return null;
+		}
+		return functions.reduce((acc, func) => {
+			if (main_core.Type.isStringFilled(func?.name)) {
+				acc.push({
+					id: `fn:${func.name}`,
+					title: func.name,
+					subtitle: main_core.Type.isStringFilled(func.description) ? func.description : '',
+					value: `{{=${func.name}()}}`,
+					type: null,
+					baseType: null
+				});
+			}
+			return acc;
+		}, []);
+	}
+	function getSystemVariableItems(getMessage) {
+		return SYSTEM_VARIABLES.map(entry => {
+			const value = `{=${entry.object}:${entry.field}}`;
+			return {
+				id: value,
+				title: getMessage(entry.labelKey),
+				subtitle: value,
+				value,
+				// The declared types are bizproc base types themselves, so the two coincide here.
+				type: entry.type,
+				baseType: entry.type
+			};
+		});
+	}
+
+	/**
+	 * Document fields of the current template document: plain data through the caching wrapper
+	 * (ajax, but no dialog). Reference format mirrors bizproc `{=Document:FIELD_ID}`
+	 * (see bizproc/lib/automation/helper.php:456). Returns synchronously when the cache is warm.
+	 */
+	function getDocumentFieldItems() {
+		const documentType = diagramStore().documentType;
+		if (!main_core.Type.isArrayFilled(documentType) && !main_core.Type.isStringFilled(documentType)) {
+			return [];
+		}
+		const mapFields = fields => fields.map(field => {
+			const value = `{=Document:${field.fieldKey}}`;
+			const type = main_core.Type.isStringFilled(field.type) ? field.type : null;
+			// The base type comes with the field property; falling back to the concrete type mirrors the
+			// server, which fills `BaseType` from `Type` when the document provider left it out
+			// (bizproc/lib/automation/helper.php).
+			const baseType = field.property?.BaseType;
+			return {
+				id: value,
+				title: main_core.Type.isStringFilled(field.name) ? field.name : field.fieldKey,
+				subtitle: value,
+				value,
+				type,
+				baseType: main_core.Type.isStringFilled(baseType) ? baseType : type
+			};
+		});
+		if (documentFieldsCache.has(documentType)) {
+			return mapFields(documentFieldsCache.get(documentType) ?? []);
+		}
+		return documentFieldsCache.fetchFields(documentType).then(mapFields);
+	}
+
+	/**
+	 * Schema sources: ancestor block returns plus template parameters/variables/constants.
+	 * Reuses ValueSelector's collection (getReturnItems + addTemplateItems) and flattens the nested
+	 * entity-selector item tree into leaves carrying the insertable `{=...}` id and its declared type.
+	 */
+	function collectSchemaSourceItems(nodeContext) {
+		const {
+			block = null,
+			portId = null,
+			connectedBlocks = null
+		} = nodeContext ?? {};
+		if (!main_core.Type.isPlainObject(block) && !main_core.Type.isArrayFilled(connectedBlocks)) {
+			return [];
+		}
+		const selector = new ValueSelector(diagramStore(), block, portId, connectedBlocks);
+		const items = selector.getReturnItems();
+		selector.addTemplateItems(items);
+		const flat = [];
+		flattenSelectorItems(items, flat);
+		return flat;
+	}
+	function flattenSelectorItems(items, acc) {
+		items.forEach(item => {
+			if (main_core.Type.isArrayFilled(item?.children)) {
+				flattenSelectorItems(item.children, acc);
+				return;
+			}
+			const value = item?.id;
+			if (!main_core.Type.isStringFilled(value) || !value.startsWith('{=')) {
+				return;
+			}
+			const property = item.customData?.property ?? {};
+			const type = main_core.Type.isStringFilled(property.Type) ? property.Type : null;
+			acc.push({
+				id: value,
+				title: main_core.Type.isStringFilled(item.title) ? item.title : value,
+				subtitle: value,
+				value,
+				type,
+				baseType: main_core.Type.isStringFilled(property.BaseType) ? property.BaseType : type
+			});
+		});
+	}
+
+	// Calculator-mode formula assembly and literal-only preview for the expression builder.
+	// No eval / new Function: preview computes over parsed numeric literals with plain math.
+
+	const CALC_OP = Object.freeze({
+		add: 'add',
+		subtract: 'subtract',
+		multiply: 'multiply',
+		divide: 'divide',
+		round: 'round'
+	});
+
+	// Operation id -> assembly metadata. `symbol` is the infix operator (null for round).
+	const CALC_OPERATIONS = Object.freeze([{
+		id: CALC_OP.add,
+		symbol: '+',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OP_ADD'
+	}, {
+		id: CALC_OP.subtract,
+		symbol: '-',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OP_SUB'
+	}, {
+		id: CALC_OP.multiply,
+		symbol: '*',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OP_MUL'
+	}, {
+		id: CALC_OP.divide,
+		symbol: '/',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OP_DIV'
+	}, {
+		id: CALC_OP.round,
+		symbol: null,
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OP_ROUND'
+	}]);
+	const PREVIEW_KIND = Object.freeze({
+		value: 'value',
+		dependsOnData: 'depends-on-data',
+		warning: 'warning'
+	});
+	const PREVIEW_WARNING = Object.freeze({
+		notANumber: 'not-a-number',
+		divByZero: 'div-by-zero'
+	});
+
+	/**
+	 * A source-reference operand is any operand carrying a BP expression reference
+	 * (`{=...}` or `{{=...}}`): its runtime value is unknown at configuration time.
+	 */
+	function isSourceReference(operand) {
+		return main_core.Type.isString(operand) && (operand.includes('{=') || operand.includes('{{='));
+	}
+	function parseLiteralNumber(operand) {
+		if (!main_core.Type.isString(operand) && !main_core.Type.isNumber(operand)) {
+			return {
+				ok: false
+			};
+		}
+		const str = String(operand).trim();
+		if (str === '') {
+			return {
+				ok: false
+			};
+		}
+		const num = Number(str);
+		return Number.isFinite(num) ? {
+			ok: true,
+			value: num
+		} : {
+			ok: false
+		};
+	}
+	function findOperation(operationId) {
+		return CALC_OPERATIONS.find(operation => operation.id === operationId) ?? null;
+	}
+
+	/**
+	 * Assemble the wire string from operands (verbatim substitution).
+	 * operands[0] = A, operands[1] = B (B = digits N for round).
+	 */
+	function assembleFormula(operationId, operands) {
+		const operation = findOperation(operationId);
+		if (!operation) {
+			return '';
+		}
+		const operandA = operands[0] ?? '';
+		const operandB = operands[1] ?? '';
+		if (operation.id === CALC_OP.round) {
+			return `{{=round(${operandA}, ${operandB})}}`;
+		}
+		return `{{=${operandA} ${operation.symbol} ${operandB}}}`;
+	}
+
+	/**
+	 * Moves the decimal point through the exponent notation instead of multiplying by a power of ten:
+	 * `1.005 * 100` is 100.49999999999999 and would round down, while the server rounds 1.005 to 1.01.
+	 * A value already written with an exponent cannot take a second one — such a number falls back to
+	 * the multiplication, where the precision it has left no longer matters.
+	 */
+	function shiftExponent(value, exponent) {
+		if (exponent === 0 || !Number.isFinite(value)) {
+			return value;
+		}
+		const shifted = Number(`${value}e${exponent}`);
+		return Number.isFinite(shifted) ? shifted : value * 10 ** exponent;
+	}
+
+	/**
+	 * The semantics of the server-side `round((float) $value, (int) $precision)` the workflow will run
+	 * (bizproc `MathLib::callRound()`): the precision is truncated to an integer and halves are rounded
+	 * away from zero, unlike `Math.round`, which takes them towards positive infinity.
+	 */
+	function roundTo(value, digits) {
+		const precision = Math.trunc(digits);
+		const scaled = shiftExponent(value, precision);
+		return shiftExponent(Math.sign(scaled) * Math.round(Math.abs(scaled)), -precision);
+	}
+
+	/**
+	 * Preview only for literal operands; any source-reference operand short-circuits to
+	 * "depends-on-data". Warnings are literal-only (non-numeric literal, or literal division by zero).
+	 */
+	function buildPreview(operands, operationId) {
+		if (operands.some(operand => isSourceReference(operand))) {
+			return {
+				kind: PREVIEW_KIND.dependsOnData
+			};
+		}
+		const parsed = operands.map(operand => parseLiteralNumber(operand));
+		if (parsed.some(result => !result.ok)) {
+			return {
+				kind: PREVIEW_KIND.warning,
+				code: PREVIEW_WARNING.notANumber
+			};
+		}
+		const [a, b] = parsed.map(result => result.value);
+		let result = 0;
+		switch (operationId) {
+			case CALC_OP.add:
+				result = a + b;
+				break;
+			case CALC_OP.subtract:
+				result = a - b;
+				break;
+			case CALC_OP.multiply:
+				result = a * b;
+				break;
+			case CALC_OP.divide:
+				if (b === 0) {
+					return {
+						kind: PREVIEW_KIND.warning,
+						code: PREVIEW_WARNING.divByZero
+					};
+				}
+				result = a / b;
+				break;
+			case CALC_OP.round:
+				result = roundTo(a, b);
+				break;
+			default:
+				return {
+					kind: PREVIEW_KIND.warning,
+					code: PREVIEW_WARNING.notANumber
+				};
+		}
+		return {
+			kind: PREVIEW_KIND.value,
+			value: result
+		};
+	}
+
+	// Recognition of an existing field value.
+
+	// Cap input length before running any regex (ReDoS safety); longer values stay "raw".
+	const MAX_PARSE_LENGTH = 2000;
+
+	// Mirrors bizproc `Activity::ValueSinglePattern` (anchored, case-insensitive):
+	// `{=Object:Field}` with an optional `> mod1` and `, mod2`.
+	const REFERENCE_RE = /^\s*{=\s*(\w+)\s*:\s*([\w.]+)(?:\s*>\s*([\w:]+)(?:\s*,\s*(\w+))?)?\s*}\s*$/i;
+
+	// `{{=round(A, N)}}` — the calculator's own round assembly (TBL-OP). Checked before FUNCTION_RE,
+	// which would otherwise swallow it as a plain function call and lose the operands. Argument classes
+	// are disjoint from `\s`, `,` and the braces, so every split is unambiguous (see ARITHMETIC_RE).
+	const ROUND_RE = /^\s*{{=\s*round\s*\(\s*({=[^{}]*}|[^\s(),{}]+)\s*,\s*({=[^{}]*}|[^\s(),{}]+)\s*\)\s*}}\s*$/i;
+
+	// `{{=name(...)}}`: recognized by function name only (arguments are not parsed).
+	const FUNCTION_RE = /^\s*{{=\s*([_a-z]\w*)\s*\([\S\s]*\)\s*}}\s*$/i;
+
+	// One binary arithmetic `{{=A op B}}`. Operand token: a `{=...}` reference or a run of
+	// non-operator, non-brace, non-whitespace characters, with the unary sign the calculator itself
+	// assembles into the formula (a literal `-1` typed into an operand). Keeping the operand classes
+	// disjoint from the surrounding `\s*` is what makes the match unambiguous: overlapping classes let
+	// the engine try every split of a whitespace run and turn a failing match into a polynomial walk.
+	const ARITHMETIC_RE = /^\s*{{=\s*({=[^{}]*}|[+-]?[^\s*+/{}-]+)\s*([*+/-])\s*({=[^{}]*}|[+-]?[^\s*+/{}-]+)\s*}}\s*$/;
+	const OPERATOR_TO_OPERATION = Object.freeze({
+		'+': CALC_OP.add,
+		'-': CALC_OP.subtract,
+		'*': CALC_OP.multiply,
+		'/': CALC_OP.divide
+	});
+	const FORMULA_PART = Object.freeze({
+		brace: 'brace',
+		function: 'function',
+		source: 'source',
+		operator: 'operator',
+		value: 'value',
+		modifier: 'modifier',
+		plain: 'plain'
+	});
+
+	/**
+	 * Parse a current field value. Recognizes ONLY: a reference with a single optional modifier
+	 * (`{=Src:Field > mod}`), one binary arithmetic (`{{=A op B}}`), the round assembly
+	 * (`{{=round(A, N)}}`) and a function by name (`{{=name(...)}}`). Everything else is `raw`:
+	 * a ready formula, left unchanged.
+	 */
+	function parseExpression(value) {
+		if (!main_core.Type.isStringFilled(value)) {
+			return {
+				kind: 'empty'
+			};
+		}
+		if (value.length > MAX_PARSE_LENGTH) {
+			return {
+				kind: 'raw',
+				raw: value
+			};
+		}
+		const referenceMatch = REFERENCE_RE.exec(value);
+		if (referenceMatch) {
+			// A second modifier has no place in the modification UI (one transform at a time), and
+			// prefilling from the first one alone would let Apply rewrite the value without the second.
+			// Such a value stays raw, like any value the builder does not understand.
+			if (main_core.Type.isStringFilled(referenceMatch[4])) {
+				return {
+					kind: 'raw',
+					raw: value,
+					secondModifier: referenceMatch[4]
+				};
+			}
+			return {
+				kind: 'reference',
+				object: referenceMatch[1],
+				field: referenceMatch[2],
+				modifier: referenceMatch[3] ?? null,
+				raw: value
+			};
+		}
+		const roundMatch = ROUND_RE.exec(value);
+		if (roundMatch) {
+			return {
+				kind: 'arithmetic',
+				operandA: roundMatch[1],
+				operator: null,
+				operandB: roundMatch[2],
+				operationId: CALC_OP.round,
+				raw: value
+			};
+		}
+		const functionMatch = FUNCTION_RE.exec(value);
+		if (functionMatch) {
+			return {
+				kind: 'function',
+				name: functionMatch[1],
+				raw: value
+			};
+		}
+		const arithmeticMatch = ARITHMETIC_RE.exec(value);
+		if (arithmeticMatch) {
+			return {
+				kind: 'arithmetic',
+				operandA: arithmeticMatch[1].trim(),
+				operator: arithmeticMatch[2],
+				operandB: arithmeticMatch[3].trim(),
+				operationId: OPERATOR_TO_OPERATION[arithmeticMatch[2]] ?? null,
+				raw: value
+			};
+		}
+		return {
+			kind: 'raw',
+			raw: value
+		};
+	}
+	function operandType(operand) {
+		return isSourceReference(operand) ? FORMULA_PART.source : FORMULA_PART.value;
+	}
+
+	/**
+	 * Cuts typed parts out of the value itself: every part text is a slice of the source, so spacing
+	 * and letter case stay the ones that were typed and only the typing around them is ours. Anchors
+	 * are taken left to right; whatever lies between them stays plain.
+	 *
+	 * Once an anchor is not found the slicer is broken: `seek` keeps returning -1 and `push` stops
+	 * writing, so the methods below need no guards of their own and `finish()` returns null.
+	 */
+	function createSlicer(source) {
+		const parts = [];
+		let cursor = 0;
+		let broken = false;
+		const seek = (token, from) => {
+			const at = broken ? -1 : source.indexOf(token, from);
+			if (at === -1) {
+				broken = true;
+			}
+			return at;
+		};
+		const push = (type, from, to) => {
+			if (broken) {
+				return;
+			}
+			if (from > cursor) {
+				parts.push({
+					type: FORMULA_PART.plain,
+					text: source.slice(cursor, from)
+				});
+			}
+			parts.push({
+				type,
+				text: source.slice(from, to)
+			});
+			cursor = to;
+		};
+		const isSpaceAt = at => /\s/.test(source.charAt(at));
+		return {
+			cut(type, token) {
+				const at = seek(token, cursor);
+				push(type, at, at + token.length);
+			},
+			// A separator with the spacing typed around it: `+` and ` + ` both stay one operator part.
+			cutPadded(type, token) {
+				const at = seek(token, cursor);
+				if (broken) {
+					return;
+				}
+				let from = at;
+				while (from > cursor && isSpaceAt(from - 1)) {
+					from--;
+				}
+				let to = at + token.length;
+				while (to < source.length && isSpaceAt(to)) {
+					to++;
+				}
+				push(type, from, to);
+			},
+			// The callee name: everything up to `stopToken`, without the spacing around it.
+			cutBefore(type, stopToken) {
+				const at = seek(stopToken, cursor);
+				if (broken) {
+					return;
+				}
+				const head = source.slice(cursor, at);
+				const from = cursor + head.length - head.trimStart().length;
+				push(type, from, from + head.trim().length);
+			},
+			// One part from the start of `from` to the end of `to`, so `Src : Field` stays a single
+			// chunk together with the spacing typed inside it.
+			cutSpan(type, from, to) {
+				const start = seek(from, cursor);
+				if (broken) {
+					return;
+				}
+				const end = seek(to, start + from.length);
+				push(type, start, end + to.length);
+			},
+			// A closing brace: the last occurrence, so a brace inside the arguments is not taken for it.
+			cutTail(type, token) {
+				const at = source.lastIndexOf(token);
+				if (at < cursor) {
+					broken = true;
+				}
+				push(type, at, at + token.length);
+			},
+			finish() {
+				if (broken) {
+					return null;
+				}
+				if (cursor < source.length) {
+					parts.push({
+						type: FORMULA_PART.plain,
+						text: source.slice(cursor)
+					});
+				}
+				return parts;
+			}
+		};
+	}
+
+	/**
+	 * Break a formula into typed parts (function / source / operator / value / modifier / brace /
+	 * plain) for highlighting. Parts carry plain text only: the caller renders them as text nodes,
+	 * never as HTML.
+	 *
+	 * The parts always join back into the value character for character: the block is presented as the
+	 * current value of the field, so a value typed by hand keeps its own spacing and letter case
+	 * instead of being redrawn in the form the builder would assemble.
+	 */
+	function describeFormulaParts(value) {
+		const parsed = parseExpression(value);
+		if (parsed.kind === 'empty') {
+			return [];
+		}
+
+		// For a value the slicer cannot map onto the source: the text as it is, never a rebuilt one.
+		const untouched = [{
+			type: FORMULA_PART.plain,
+			text: parsed.raw
+		}];
+		if (parsed.kind === 'reference') {
+			const slicer = createSlicer(parsed.raw);
+			slicer.cut(FORMULA_PART.brace, '{=');
+			slicer.cutSpan(FORMULA_PART.source, parsed.object, parsed.field);
+			if (parsed.modifier) {
+				slicer.cutPadded(FORMULA_PART.operator, '>');
+				slicer.cut(FORMULA_PART.modifier, parsed.modifier);
+			}
+			slicer.cutTail(FORMULA_PART.brace, '}');
+			return slicer.finish() ?? untouched;
+		}
+		if (parsed.kind === 'function') {
+			const slicer = createSlicer(parsed.raw);
+			slicer.cut(FORMULA_PART.brace, '{{=');
+			slicer.cutBefore(FORMULA_PART.function, '(');
+			slicer.cutTail(FORMULA_PART.brace, '}}');
+			return slicer.finish() ?? untouched;
+		}
+		if (parsed.kind === 'arithmetic') {
+			const slicer = createSlicer(parsed.raw);
+			slicer.cut(FORMULA_PART.brace, '{{=');
+
+			// round has no infix operator: it stays the call it is assembled into.
+			if (parsed.operationId === CALC_OP.round) {
+				slicer.cutBefore(FORMULA_PART.function, '(');
+			}
+			slicer.cut(operandType(parsed.operandA), parsed.operandA);
+			if (parsed.operator) {
+				slicer.cutPadded(FORMULA_PART.operator, parsed.operator);
+			}
+			slicer.cut(operandType(parsed.operandB), parsed.operandB);
+			slicer.cutTail(FORMULA_PART.brace, '}}');
+			return slicer.finish() ?? untouched;
+		}
+		return untouched;
+	}
+
+	// Modification-mode catalog.
+	// Mirrors (does not import) bizproc.automation's modifiersMap + applicability-by-type logic,
+	// adding a display `name` per modifier and the `name` modifier for `file`.
+
+	/**
+	 * The two type strings a source carries. `type` is the concrete field type, `baseType` the bizproc
+	 * base type behind it, and they part ways for user field types: a `S:Money` field is `string` at the
+	 * base, a custom date one is `datetime`. automation picks a specific one per modifier
+	 * (`enrichFieldsWithModifiers()`), so applicability needs both and not just one of them.
+	 */
+
+	// A field of a user type: string at the base, but not the plain string type — automation offers the
+	// printable form for exactly these (`isCustomField`).
+	function isCustomType({
+		type,
+		baseType
+	}) {
+		return baseType === 'string' && type !== 'string';
+	}
+	const MODIFIERS = Object.freeze([{
+		id: 'friendly',
+		nameInCode: 'friendly',
+		wire: '> friendly',
+		appliesTo: ({
+			type
+		}) => type === 'user',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MOD_FRIENDLY'
+	}, {
+		id: 'printable',
+		nameInCode: 'printable',
+		wire: '> printable',
+		appliesTo: types => ['bool', 'file'].includes(types.type) || isCustomType(types),
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MOD_PRINTABLE'
+	}, {
+		id: 'server',
+		nameInCode: 'server',
+		wire: '> server',
+		appliesTo: ({
+			baseType
+		}) => ['date', 'datetime', 'time'].includes(baseType),
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MOD_SERVER'
+	}, {
+		id: 'responsible',
+		nameInCode: 'responsible',
+		wire: '> responsible',
+		appliesTo: ({
+			baseType
+		}) => ['date', 'datetime', 'time'].includes(baseType),
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MOD_RESPONSIBLE'
+	}, {
+		id: 'shortlink',
+		nameInCode: 'shortLink',
+		wire: '> shortlink',
+		appliesTo: ({
+			type
+		}) => type === 'file',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MOD_SHORTLINK'
+	}, {
+		id: 'name',
+		nameInCode: 'name',
+		wire: '> name',
+		appliesTo: ({
+			type
+		}) => type === 'file',
+		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MOD_NAME'
+	}]);
+
+	/**
+	 * A source type is "known" when node-settings provided at least one concrete type string.
+	 * Functions and manual input have no type at all, so their type is unknown.
+	 */
+	function isSourceTypeKnown(types) {
+		return main_core.Type.isStringFilled(types?.type) || main_core.Type.isStringFilled(types?.baseType);
+	}
+
+	/**
+	 * Known type: only the modifiers applicable to it. Unknown type (nil/empty): all modifiers,
+	 * and the caller shows the warning.
+	 */
+	function getApplicableModifiers(types) {
+		if (!isSourceTypeKnown(types)) {
+			return [...MODIFIERS];
+		}
+		return MODIFIERS.filter(modifier => modifier.appliesTo(types));
+	}
+	function findModifierById(modifierId) {
+		return MODIFIERS.find(modifier => modifier.id === modifierId) ?? null;
+	}
+
+	/**
+	 * Append a modifier to a source expression, mirroring automation's createNewField:
+	 * `{=Obj:Field}` -> `{=Obj:Field > modifier}`; `{{=expr}}` -> `{{=expr modifier}}`
+	 * (comment after `#` is dropped, as in automation).
+	 */
+	function applyModifier(source, modifierWire) {
+		if (!main_core.Type.isStringFilled(source) || !main_core.Type.isStringFilled(modifierWire)) {
+			return main_core.Type.isStringFilled(source) ? source : '';
+		}
+		const modifier = modifierWire.trim();
+		if (source.startsWith('{{') && source.endsWith('}}')) {
+			let inner = source.slice(2, -2);
+			const commentIndex = inner.indexOf('#');
+			if (commentIndex >= 0) {
+				inner = inner.slice(0, commentIndex);
+			}
+			return `{{${inner.trim()} ${modifier}}}`;
+		}
+		if (source.startsWith('{=') && source.endsWith('}')) {
+			const inner = source.slice(2, -1).trim();
+			return `{=${inner} ${modifier}}`;
+		}
+		return `{=${source.trim()} ${modifier}}`;
+	}
+
+	// Geometry of the builder popup relative to its trigger.
+	// Pure module: the component measures the DOM, this turns the measurements into a size and,
+	// where the size no longer fits below the trigger, into a shift back into the window.
+
+	// Visible breathing room between the popup and the window edges.
+	const VIEWPORT_MARGIN = 16;
+
+	// Distance main.popup itself keeps between the trigger and a popup opened below it when the
+	// angle is on (`angleTopOffset`), see adjustPosition() in main/install/js/main/popup.
+	const POPUP_GAP_BELOW = 10;
+
+	// Below this the popup is not worth showing: the header and the footer alone eat the space and
+	// nothing of the mode is left. A trigger low on the screen gets this height and the popup is
+	// lifted up instead, see calculatePopupShiftUp().
+	const POPUP_MIN_HEIGHT = 265;
+
+	// The width the popup asks for; a window too narrow for it gets all it can spare.
+	const POPUP_WIDTH = 380;
+	/**
+	 * The height the popup takes below its trigger: all the room left down to the window edge, less
+	 * the margin that keeps it off that edge, but never less than `POPUP_MIN_HEIGHT` and never taller
+	 * than the window itself between its margins (the cap the stylesheet holds it to as well).
+	 *
+	 * The popup always opens downwards, with no flip, so a trigger low on the screen gets a shorter
+	 * popup with its content scrolling inside, down to the minimum height.
+	 */
+	function calculatePopupHeightBelow(measurements) {
+		const {
+			triggerBottom,
+			viewportHeight,
+			gapBelow = POPUP_GAP_BELOW,
+			margin = VIEWPORT_MARGIN,
+			minHeight = POPUP_MIN_HEIGHT
+		} = measurements;
+		const heightBelow = Math.max(minHeight, Math.floor(viewportHeight - triggerBottom - gapBelow - margin));
+		return Math.min(heightBelow, Math.max(0, Math.floor(viewportHeight - 2 * margin)));
+	}
+
+	/**
+	 * How far up the popup has to move for its bottom edge to stay inside the window: zero while the
+	 * popup fits below the trigger, the overflow once the minimum height reaches past the edge.
+	 * Without it the footer of a popup opened from a field at the bottom of the screen is out of
+	 * reach: the popup is fixed, so there is nothing to scroll to it.
+	 *
+	 * The popup keeps its bind to the trigger and slides up along it, it does not flip above it. The
+	 * shift is capped so the top of the popup stays in the window: a window shorter than the minimum
+	 * height cannot hold the popup whole either way.
+	 */
+	function calculatePopupShiftUp(measurements) {
+		const {
+			triggerBottom,
+			viewportHeight,
+			popupHeight,
+			gapBelow = POPUP_GAP_BELOW,
+			margin = VIEWPORT_MARGIN
+		} = measurements;
+		const overflow = Math.ceil(triggerBottom + gapBelow + popupHeight + margin - viewportHeight);
+		const roomAbove = Math.floor(triggerBottom + gapBelow);
+		return Math.max(0, Math.min(overflow, roomAbove));
+	}
+
+	/**
+	 * The width the popup takes: `POPUP_WIDTH` while the window has room for it, everything the
+	 * window can spare between the margins when it does not, so a narrow window gets a narrower popup
+	 * instead of one reaching past its side edge.
+	 */
+	function calculatePopupWidth(measurements) {
+		const {
+			viewportWidth,
+			maxWidth = POPUP_WIDTH,
+			margin = VIEWPORT_MARGIN
+		} = measurements;
+		return Math.max(0, Math.min(maxWidth, Math.floor(viewportWidth - 2 * margin)));
+	}
+
+	const EXPRESSION_BUILDER_MODES = Object.freeze({
+		functions: 'functions',
+		calculator: 'calculator',
+		modification: 'modification'
+	});
+
+	// Where an in-window source pick lands: a calculator operand or the modification source.
+
+	// The popup always opens below its trigger, never flips up, and main.popup shifts it left off
+	// the right edge on its own. forceBindPosition lets every re-fit recompute the placement.
+	const POPUP_BIND_OPTIONS = Object.freeze({
+		position: 'bottom',
+		forceBindPosition: true
+	});
+	function matchModifierId(modifierText) {
+		if (!main_core.Type.isStringFilled(modifierText)) {
+			return null;
+		}
+		const normalized = modifierText.trim().toLowerCase();
+		const modifier = MODIFIERS.find(item => item.id === normalized || item.nameInCode.toLowerCase() === normalized);
+		return modifier?.id ?? null;
+	}
+
+	// @vue/component
+	const ExpressionBuilder = {
+		name: 'ExpressionBuilder',
+		components: {
+			Popup: ui_vue3_components_popup.Popup,
+			Chip: ui_system_chip_vue.Chip,
+			UiButton: ui_vue3_components_button.Button,
+			BInput: ui_system_input_vue.BInput,
+			BMenu: ui_system_menu_vue.BMenu,
+			SourceList,
+			BxText2Xs: ui_system_typography_vue.Text2Xs
+		},
+		props: {
+			bindElement: {
+				type: Object,
+				default: null
+			},
+			initialValue: {
+				type: String,
+				default: ''
+			},
+			nodeContext: {
+				type: Object,
+				default: () => ({})
+			}
+		},
+		emits: ['apply', 'close'],
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			return {
+				getMessage,
+				ChipSize: ui_system_chip_vue.ChipSize,
+				InputSize: ui_system_input_vue.InputSize,
+				InputDesign: ui_system_input_vue.InputDesign,
+				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+				ButtonSize: ui_vue3_components_button.ButtonSize,
+				EXPRESSION_BUILDER_MODES,
+				CALC_OP
+			};
+		},
+		data() {
+			return {
+				currentMode: EXPRESSION_BUILDER_MODES.functions,
+				operandA: '',
+				operandB: '',
+				operationId: CALC_OP.add,
+				modifierSource: '',
+				modifierSourceTypes: {
+					type: null,
+					baseType: null
+				},
+				modifierId: null,
+				pickingFor: null,
+				functionItems: [],
+				systemItems: [],
+				schemaItems: [],
+				documentItems: [],
+				isLoadingFunctions: false,
+				isLoadingSources: false,
+				hasFunctionsError: false,
+				isOperationMenuShown: false
+			};
+		},
+		computed: {
+			modes() {
+				return [{
+					id: EXPRESSION_BUILDER_MODES.functions,
+					title: this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODE_FUNCTIONS')
+				}, {
+					id: EXPRESSION_BUILDER_MODES.calculator,
+					title: this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODE_CALCULATOR')
+				}, {
+					id: EXPRESSION_BUILDER_MODES.modification,
+					title: this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODE_MODIFICATION')
+				}];
+			},
+			operations() {
+				return CALC_OPERATIONS.map(operation => ({
+					id: operation.id,
+					title: this.getMessage(operation.labelKey)
+				}));
+			},
+			currentOperationTitle() {
+				const operation = this.operations.find(item => item.id === this.operationId);
+				return operation ? operation.title : '';
+			},
+			operationMenuOptions() {
+				return {
+					bindElement: this.$refs.operationAnchor,
+					width: 220,
+					// main.popup always gives the container role="dialog", so the menu needs its own name.
+					ariaLabel: this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OP_MENU_LABEL'),
+					// The menu is a popup of its own in document.body, outside the window container the
+					// window trap loops Tab inside, so without a trap around the menu itself its items
+					// are unreachable from the keyboard. Closing it returns the focus to the button.
+					// initialFocus: true is the first item; FocusTrap reads any string as a selector,
+					// so the named 'first-tabbable' would fall back to focusing the container.
+					focusTrap: {
+						initialFocus: true,
+						restoreFocus: () => this.getButtonElement('operationButton')
+					},
+					autoHideHandler: this.shouldOperationMenuAutoHide,
+					items: this.operations.map(operation => ({
+						title: operation.title,
+						onClick: () => this.selectOperation(operation.id)
+					}))
+				};
+			},
+			functionSections() {
+				return [{
+					id: 'functions',
+					title: '',
+					items: this.functionItems
+				}];
+			},
+			// A load failure is told apart from a portal without functions: the list must not pass an
+			// empty result off as the answer when it never got one.
+			functionsErrorText() {
+				return this.hasFunctionsError ? this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_FUNCTIONS_LOAD_ERROR') : '';
+			},
+			sourceSections() {
+				return [{
+					id: 'documents',
+					title: this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_SECTION_DOCUMENT'),
+					items: this.documentItems
+				}, {
+					id: 'schema',
+					title: this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_SECTION_SCHEMA'),
+					items: this.schemaItems
+				}, {
+					id: 'system',
+					title: this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_SECTION_SYSTEM'),
+					items: this.systemItems
+				}].filter(section => main_core.Type.isArrayFilled(section.items));
+			},
+			isRoundOperation() {
+				return this.operationId === CALC_OP.round;
+			},
+			secondOperandLabel() {
+				return this.isRoundOperation ? this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OPERAND_N') : this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OPERAND_B');
+			},
+			canApplyCalculator() {
+				return main_core.Type.isStringFilled(this.operandA.trim()) && main_core.Type.isStringFilled(this.operandB.trim());
+			},
+			assembledFormula() {
+				return assembleFormula(this.operationId, [this.operandA.trim(), this.operandB.trim()]);
+			},
+			preview() {
+				return buildPreview([this.operandA.trim(), this.operandB.trim()], this.operationId);
+			},
+			previewText() {
+				if (this.preview.kind === PREVIEW_KIND.dependsOnData) {
+					return this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_PREVIEW_DEPENDS');
+				}
+				if (this.preview.kind === PREVIEW_KIND.warning) {
+					return this.preview.code === PREVIEW_WARNING.divByZero ? this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_WARNING_DIV_ZERO') : this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_WARNING_NAN');
+				}
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_PREVIEW_RESULT', {
+					'#VALUE#': String(this.preview.value)
+				});
+			},
+			isPreviewWarning() {
+				return this.preview.kind === PREVIEW_KIND.warning;
+			},
+			/**
+			 * A guaranteed runtime error, so it is the only warning that blocks Apply: buildPreview
+			 * raises div-by-zero for numeric literals only (any source-reference operand short-circuits
+			 * to depends-on-data). not-a-number must NOT block — such an operand may well be a runtime
+			 * numeric expression the preview cannot evaluate.
+			 */
+			isLiteralDivisionByZero() {
+				return this.preview.kind === PREVIEW_KIND.warning && this.preview.code === PREVIEW_WARNING.divByZero;
+			},
+			hasSelectedSource() {
+				return main_core.Type.isStringFilled(this.modifierSource);
+			},
+			/**
+			 * Where a source pick lands right now. Modification opens on the source list, so the pick
+			 * target is implied there; both the list and the pick handler must read this one value.
+			 */
+			pickTarget() {
+				if (this.pickingFor !== null) {
+					return this.pickingFor;
+				}
+				const isModification = this.currentMode === EXPRESSION_BUILDER_MODES.modification;
+				return isModification && !this.hasSelectedSource ? 'modifier' : null;
+			},
+			isPickingModifierSource() {
+				return this.pickTarget === 'modifier';
+			},
+			modifierList() {
+				return this.hasSelectedSource ? getApplicableModifiers(this.modifierSourceTypes) : [];
+			},
+			showModifierWarning() {
+				return this.hasSelectedSource && !isSourceTypeKnown(this.modifierSourceTypes);
+			},
+			noModifiersForType() {
+				return this.hasSelectedSource && isSourceTypeKnown(this.modifierSourceTypes) && this.modifierList.length === 0;
+			},
+			selectedModifier() {
+				return findModifierById(this.modifierId);
+			},
+			modifierExpression() {
+				return this.hasSelectedSource && this.selectedModifier ? applyModifier(this.modifierSource, this.selectedModifier.wire) : '';
+			},
+			currentFormula() {
+				if (this.currentMode === EXPRESSION_BUILDER_MODES.calculator && this.canApplyCalculator) {
+					return this.assembledFormula;
+				}
+				if (this.currentMode === EXPRESSION_BUILDER_MODES.modification && this.modifierExpression) {
+					return this.modifierExpression;
+				}
+				return this.initialValue ?? '';
+			},
+			formulaParts() {
+				return describeFormulaParts(this.currentFormula);
+			},
+			hasFormulaParts() {
+				return this.formulaParts.length > 0;
+			},
+			canApplyCurrent() {
+				if (this.currentMode === EXPRESSION_BUILDER_MODES.calculator) {
+					return this.canApplyCalculator && !this.isLiteralDivisionByZero;
+				}
+				if (this.currentMode === EXPRESSION_BUILDER_MODES.modification) {
+					return main_core.Type.isStringFilled(this.modifierExpression);
+				}
+				return false;
+			},
+			popupOptions() {
+				return {
+					id: 'bizprocdesigner-expression-builder-popup',
+					ariaLabel: this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_DIALOG_LABEL'),
+					// Explicit trap: the portal setting that would turn it on by default is off outside
+					// dev environments. Focus returns to the trigger on close; the apply path opts out
+					// of the return (see suppressFocusRestore).
+					focusTrap: {
+						initialFocus: 'container',
+						restoreFocus: this.bindElement
+					},
+					// Rendered in document.body (default targetContainer) so the narrow, overflow:hidden
+					// settings panel cannot clip it; the viewport is then the whole window.
+					bindElement: this.bindElement,
+					width: calculatePopupWidth({
+						viewportWidth: window.innerWidth
+					}),
+					autoHide: true,
+					closeByEsc: true,
+					cacheable: false,
+					padding: 0,
+					angle: true,
+					// position:fixed container (main.popup setFixed) keeps the popup out of document
+					// flow, so placing it low on the page does not grow document.scrollHeight and no
+					// page scrollbar appears. The editor is a full-viewport SPA (page not scrolled), so
+					// viewport coords == doc coords and the getBoundingClientRect-based height calc
+					// stays correct.
+					fixed: true,
+					bindOptions: POPUP_BIND_OPTIONS,
+					autoHideHandler: this.shouldAutoHide
+				};
+			}
+		},
+		watch: {
+			previewText(text) {
+				if (this.canApplyCalculator) {
+					this.announcePreview(text);
+				}
+			},
+			showModifierWarning(shown) {
+				if (shown) {
+					ui_a11y.LiveAnnouncer.announce(this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODIFICATION_UNKNOWN_TYPE_WARNING'));
+				}
+			},
+			// Every state that re-creates the calculator buttons or changes what they announce, see
+			// syncButtonsAria.
+			currentMode: 'scheduleButtonsAriaSync',
+			pickTarget(target) {
+				this.scheduleButtonsAriaSync();
+
+				// Entering the source list is what the sources are collected for, see ensureSourcesLoaded.
+				if (target !== null) {
+					void this.ensureSourcesLoaded();
+				}
+			},
+			secondOperandLabel: 'scheduleButtonsAriaSync',
+			isOperationMenuShown: 'scheduleButtonsAriaSync'
+		},
+		created() {
+			this.prefillFromValue(this.initialValue);
+			this.isDestroyed = false;
+			// Not in data(): a promise is no part of the render state, see ensureSourcesLoaded.
+			this.sourcesPromise = null;
+			this.onWindowResize = main_core.Runtime.debounce(this.scheduleReposition, 100, this);
+			// Debounced: the preview changes on every keystroke, one announcement per pause is enough.
+			// Runtime.debounce gives no cancel, so a pending call is dropped by the flag instead —
+			// after the window is closed the announcement would read out a stale preview.
+			this.announcePreview = main_core.Runtime.debounce(text => {
+				if (!this.isDestroyed) {
+					ui_a11y.LiveAnnouncer.announce(text);
+				}
+			}, 400, this);
+			void this.loadFunctions();
+		},
+		mounted() {
+			main_core.Event.bind(window, 'resize', this.onWindowResize);
+			this.scheduleReposition();
+			this.syncButtonsAria();
+		},
+		beforeUnmount() {
+			this.isDestroyed = true;
+			main_core.Event.unbind(window, 'resize', this.onWindowResize);
+		},
+		methods: {
+			scheduleReposition() {
+				void this.$nextTick(() => {
+					// Size first, place second: main.popup reads the popup height inside
+					// adjustPosition(), so the height must already be on the element by then.
+					this.applyViewportFit();
+					this.adjustPopupPosition();
+				});
+			},
+			/**
+			 * Sizes the popup to what the window leaves around its trigger: the whole height below it
+			 * less the margin from the edge, and a width a narrow window can hold. Lifts the popup up
+			 * when the minimum height would take its footer past the bottom edge.
+			 *
+			 * Geometry-only: content never changes it, so the window keeps its size across modes and
+			 * main.popup places the popup by the height it already has.
+			 */
+			applyViewportFit() {
+				const rootEl = this.$refs.root;
+				if (!rootEl || !main_core.Type.isDomNode(this.bindElement)) {
+					return;
+				}
+				const triggerBottom = this.bindElement.getBoundingClientRect().bottom;
+				const viewportHeight = window.innerHeight;
+				const chromeHeight = this.getPopupChromeHeight(rootEl);
+				const height = calculatePopupHeightBelow({
+					triggerBottom,
+					viewportHeight
+				});
+				main_core.Dom.style(rootEl, '--eb-height', `${Math.max(0, height - chromeHeight)}px`);
+				const popupInstance = this.$refs.popup?.getPopupInstance?.();
+				popupInstance?.setWidth(calculatePopupWidth({
+					viewportWidth: window.innerWidth
+				}));
+				popupInstance?.setOffset({
+					offsetTop: -calculatePopupShiftUp({
+						triggerBottom,
+						viewportHeight,
+						popupHeight: height
+					})
+				});
+			},
+			// Borders of main.popup's own container: our height sits on the content root, the window
+			// budget applies to the container around it.
+			getPopupChromeHeight(rootEl) {
+				const containerEl = this.$refs.popup?.getPopupInstance?.()?.getPopupContainer?.();
+				return containerEl ? Math.max(0, containerEl.offsetHeight - rootEl.offsetHeight) : 0;
+			},
+			/**
+			 * Decides whether an outside click closes the builder (true hides it, see main.popup
+			 * handleAutoHide). Everything the builder opens on top of itself (the operation menu, the
+			 * HR selector) is a popup of its own in document.body, so without this a click on a menu
+			 * item counts as a click outside the builder and closes it mid-interaction.
+			 */
+			shouldAutoHide({
+				target
+			}) {
+				const containerEl = this.$refs.popup?.getPopupInstance?.()?.getPopupContainer?.();
+				if (!containerEl || !main_core.Type.isDomNode(target)) {
+					return true;
+				}
+				if (containerEl === target || containerEl.contains(target)) {
+					return false;
+				}
+
+				// Any popup layer, ours or one opened from it: main.popup gives them all this class.
+				return target.closest('.popup-window') === null;
+			},
+			adjustPopupPosition() {
+				this.$refs.popup?.getPopupInstance?.()?.adjustPosition(POPUP_BIND_OPTIONS);
+			},
+			/**
+			 * UiButton builds its native button imperatively, so attributes put on the component in the
+			 * template never reach it: they are written straight to the button elements. The whole
+			 * markup is a slot of Popup, so this component itself never re-renders and cannot rely on
+			 * updated(): every relevant state calls this through scheduleButtonsAriaSync.
+			 *
+			 * aria-haspopup is "dialog" because ui.system.menu renders a popup with role="dialog" and
+			 * plain buttons inside, not a role="menu" list.
+			 */
+			syncButtonsAria() {
+				const operationEl = this.getButtonElement('operationButton');
+				main_core.Dom.attr(operationEl, 'aria-haspopup', 'dialog');
+				main_core.Dom.attr(operationEl, 'aria-expanded', this.isOperationMenuShown ? 'true' : 'false');
+
+				// Both source buttons carry the same text, so each one is named after its own operand.
+				main_core.Dom.attr(this.getButtonElement('pickSourceA'), 'aria-label', this.pickSourceLabel(this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OPERAND_A')));
+				main_core.Dom.attr(this.getButtonElement('pickSourceB'), 'aria-label', this.pickSourceLabel(this.secondOperandLabel));
+			},
+			scheduleButtonsAriaSync() {
+				void this.$nextTick(this.syncButtonsAria);
+			},
+			getButtonElement(ref) {
+				return this.$refs[ref]?.button?.getContainer?.() ?? null;
+			},
+			pickSourceLabel(operandLabel) {
+				return this.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_PICK_SOURCE_ARIA', {
+					'#OPERAND#': operandLabel
+				});
+			},
+			/**
+			 * Outside click closes the operation menu, as the default handler of ui.system.menu does,
+			 * but the focus stays where the click landed: the menu trap would otherwise pull it back to
+			 * the operation button, off the control the user has just clicked.
+			 */
+			shouldOperationMenuAutoHide({
+				target
+			}) {
+				const popupInstance = this.$refs.operationMenu?.menu?.getPopup?.();
+				const containerEl = popupInstance?.getPopupContainer?.();
+				if (containerEl && main_core.Type.isDomNode(target) && (containerEl === target || containerEl.contains(target))) {
+					return false;
+				}
+				popupInstance?.getFocusTrap?.()?.setRestoreFocus(false);
+				return true;
+			},
+			// The applied value lands in the target field, which takes the focus itself
+			// (see insertExpression), so the popup must not pull it back to the trigger on close.
+			suppressFocusRestore() {
+				this.$refs.popup?.getPopupInstance?.()?.getFocusTrap?.()?.setRestoreFocus(false);
+			},
+			focusSourceSearch() {
+				void this.$nextTick(() => {
+					this.$refs.sourceList?.focusSearch();
+				});
+			},
+			// Leaving the source list drops the focused row from the DOM: put the focus on the control
+			// that received the pick, so it does not fall back to the body.
+			focusPickTarget(target) {
+				void this.$nextTick(() => {
+					switch (target) {
+						case 'A':
+							this.$refs.operandA?.focus();
+							break;
+						case 'B':
+							this.$refs.operandB?.focus();
+							break;
+						case 'modifier':
+							this.$refs.sourceValue?.focus();
+							break;
+					}
+				});
+			},
+			async loadFunctions() {
+				this.isLoadingFunctions = true;
+				this.hasFunctionsError = false;
+				try {
+					this.functionItems = await loadFunctionItems();
+				} catch {
+					// The reason is already in the console (see loadFunctionItems); here it only has to
+					// become a state the list can show instead of a plain "nothing found".
+					this.hasFunctionsError = true;
+				} finally {
+					this.isLoadingFunctions = false;
+				}
+			},
+			/**
+			 * Sources are collected on the first entry into the source list, not when the window opens:
+			 * it starts in Functions mode, while collecting walks the diagram ancestors and, on a cold
+			 * cache, fetches the document fields. Memoized by the promise, so re-entering the list
+			 * neither re-walks nor re-fetches, and a pick right after the entry waits for the same load.
+			 */
+			async ensureSourcesLoaded() {
+				this.sourcesPromise ??= this.loadSources();
+				await this.sourcesPromise;
+			},
+			async loadSources() {
+				this.systemItems = getSystemVariableItems(this.getMessage);
+				this.schemaItems = collectSchemaSourceItems(this.nodeContext);
+				const documentItems = getDocumentFieldItems();
+				if (documentItems instanceof Promise) {
+					this.isLoadingSources = true;
+					try {
+						this.documentItems = await documentItems;
+					} finally {
+						this.isLoadingSources = false;
+					}
+				} else {
+					this.documentItems = documentItems;
+				}
+			},
+			prefillFromValue(value) {
+				const parsed = parseExpression(value);
+				if (parsed.kind === 'reference' && parsed.modifier) {
+					this.currentMode = EXPRESSION_BUILDER_MODES.modification;
+					this.modifierSource = `{=${parsed.object}:${parsed.field}}`;
+					this.modifierSourceTypes = {
+						type: null,
+						baseType: null
+					};
+					this.modifierId = matchModifierId(parsed.modifier);
+				} else if (parsed.kind === 'arithmetic' && parsed.operationId) {
+					this.currentMode = EXPRESSION_BUILDER_MODES.calculator;
+					this.operandA = parsed.operandA;
+					this.operandB = parsed.operandB;
+					this.operationId = parsed.operationId;
+				}
+			},
+			modeDesign(modeId) {
+				return this.currentMode === modeId ? ui_system_chip_vue.ChipDesign.OutlineAccent2 : ui_system_chip_vue.ChipDesign.Outline;
+			},
+			modifierDesign(modifierId) {
+				return this.modifierId === modifierId ? ui_system_chip_vue.ChipDesign.OutlineAccent2 : ui_system_chip_vue.ChipDesign.Outline;
+			},
+			partClass(part) {
+				return ['bizprocdesigner-expression-builder__part', `--${part.type}`];
+			},
+			selectMode(modeId) {
+				this.currentMode = modeId;
+				this.pickingFor = null;
+			},
+			selectOperation(operationId) {
+				this.operationId = operationId;
+				this.isOperationMenuShown = false;
+			},
+			selectModifier(modifierId) {
+				this.modifierId = modifierId;
+			},
+			startPicking(target) {
+				this.pickingFor = target;
+				this.focusSourceSearch();
+			},
+			cancelPicking() {
+				const target = this.pickTarget;
+				this.pickingFor = null;
+				this.focusPickTarget(target);
+			},
+			applyPickedSource(item) {
+				const target = this.pickTarget;
+				switch (target) {
+					case 'A':
+						this.operandA = item.value;
+						break;
+					case 'B':
+						this.operandB = item.value;
+						break;
+					case 'modifier':
+						this.modifierSource = item.value;
+						this.modifierSourceTypes = {
+							type: item.type ?? null,
+							baseType: item.baseType ?? null
+						};
+						this.modifierId = null;
+						break;
+				}
+				this.pickingFor = null;
+				this.focusPickTarget(target);
+			},
+			handleSourceSelect(item) {
+				this.applyPickedSource(item);
+			},
+			applyFunction(item) {
+				if (main_core.Type.isStringFilled(item?.value)) {
+					this.suppressFocusRestore();
+					this.$emit('apply', item.value);
+				}
+			},
+			handleApply() {
+				if (this.currentMode === EXPRESSION_BUILDER_MODES.calculator && this.canApplyCurrent) {
+					this.suppressFocusRestore();
+					this.$emit('apply', this.assembledFormula);
+					return;
+				}
+				if (this.currentMode === EXPRESSION_BUILDER_MODES.modification && this.modifierExpression) {
+					this.suppressFocusRestore();
+					this.$emit('apply', this.modifierExpression);
+				}
+			},
+			handleClose() {
+				this.$emit('close');
+			}
+		},
+		template: `
+		<Popup ref="popup" :options="popupOptions" @close="handleClose">
+			<div
+				ref="root"
+				class="bizprocdesigner-expression-builder"
+				data-testid="bizprocdesigner-expression-builder"
+			>
+				<div
+					v-if="hasFormulaParts"
+					class="bizprocdesigner-expression-builder__formula"
+					data-testid="bizprocdesigner-expression-builder-formula"
+				>
+					<span
+						v-for="(part, index) in formulaParts"
+						:key="index"
+						:class="partClass(part)"
+					>{{ part.text }}</span>
+				</div>
+				<div
+					class="bizprocdesigner-expression-builder__modes"
+					role="group"
+					:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODES_GROUP_LABEL')"
+					data-testid="bizprocdesigner-expression-builder-modes"
+				>
+					<Chip
+						v-for="mode in modes"
+						:key="mode.id"
+						:text="mode.title"
+						:size="ChipSize.Md"
+						:design="modeDesign(mode.id)"
+						role="button"
+						:aria-pressed="currentMode === mode.id"
+						:data-testid="'bizprocdesigner-expression-builder-mode-' + mode.id"
+						@click="selectMode(mode.id)"
+						@keydown.space.prevent="selectMode(mode.id)"
+					/>
+				</div>
+				<div class="bizprocdesigner-expression-builder__body">
+					<div
+						v-if="currentMode === EXPRESSION_BUILDER_MODES.functions"
+						class="bizprocdesigner-expression-builder__mode-body"
+						data-testid="bizprocdesigner-expression-builder-panel-functions"
+					>
+						<BxText2Xs tag="p" className="bizprocdesigner-expression-builder__hint">
+							{{ getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_FUNCTIONS_HINT') }}
+						</BxText2Xs>
+						<SourceList
+							:sections="functionSections"
+							:loading="isLoadingFunctions"
+							:error="functionsErrorText"
+							:searchPlaceholder="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_FUNCTIONS_SEARCH_PLACEHOLDER')"
+							data-testid="bizprocdesigner-expression-builder-function-list"
+							@select="applyFunction"
+						/>
+					</div>
+					<div
+						v-else-if="currentMode === EXPRESSION_BUILDER_MODES.calculator"
+						class="bizprocdesigner-expression-builder__mode-body"
+						data-testid="bizprocdesigner-expression-builder-panel-calculator"
+					>
+						<SourceList
+							v-if="pickingFor === 'A' || pickingFor === 'B'"
+							ref="sourceList"
+							:sections="sourceSections"
+							:loading="isLoadingSources"
+							:searchPlaceholder="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_SEARCH_PLACEHOLDER')"
+							showBack
+							data-testid="bizprocdesigner-expression-builder-source-list"
+							@select="handleSourceSelect"
+							@back="cancelPicking"
+						/>
+						<template v-else>
+							<div class="bizprocdesigner-expression-builder__operand">
+								<BInput
+									ref="operandA"
+									v-model="operandA"
+									:size="InputSize.Sm"
+									:design="InputDesign.Grey"
+									:label="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OPERAND_A')"
+									:ariaLabel="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OPERAND_A')"
+									:placeholder="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OPERAND_PLACEHOLDER')"
+									stretched
+									data-testid="bizprocdesigner-expression-builder-operand-a"
+								/>
+								<UiButton
+									ref="pickSourceA"
+									:text="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_PICK_SOURCE')"
+									:size="ButtonSize.EXTRA_SMALL"
+									:style="AirButtonStyle.PLAIN_ACCENT"
+									:dataset="{ testid: 'bizprocdesigner-expression-builder-pick-source-a' }"
+									@click="startPicking('A')"
+								/>
+							</div>
+							<div class="bizprocdesigner-expression-builder__operation">
+								<div ref="operationAnchor" class="bizprocdesigner-expression-builder__operation-select">
+									<UiButton
+										ref="operationButton"
+										:text="currentOperationTitle"
+										:size="ButtonSize.SMALL"
+										:style="AirButtonStyle.OUTLINE"
+										dropdown
+										wide
+										:dataset="{ testid: 'bizprocdesigner-expression-builder-operation' }"
+										@click="isOperationMenuShown = true"
+									/>
+								</div>
+								<BMenu
+									v-if="isOperationMenuShown"
+									ref="operationMenu"
+									:options="operationMenuOptions"
+									@close="isOperationMenuShown = false"
+								/>
+							</div>
+							<div class="bizprocdesigner-expression-builder__operand">
+								<BInput
+									ref="operandB"
+									v-model="operandB"
+									:size="InputSize.Sm"
+									:design="InputDesign.Grey"
+									:label="secondOperandLabel"
+									:ariaLabel="secondOperandLabel"
+									:placeholder="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_OPERAND_PLACEHOLDER')"
+									stretched
+									data-testid="bizprocdesigner-expression-builder-operand-b"
+								/>
+								<UiButton
+									v-if="!isRoundOperation"
+									ref="pickSourceB"
+									:text="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CALC_PICK_SOURCE')"
+									:size="ButtonSize.EXTRA_SMALL"
+									:style="AirButtonStyle.PLAIN_ACCENT"
+									:dataset="{ testid: 'bizprocdesigner-expression-builder-pick-source-b' }"
+									@click="startPicking('B')"
+								/>
+							</div>
+							<div
+								v-if="canApplyCalculator"
+								class="bizprocdesigner-expression-builder__preview"
+								:class="{ '--warning': isPreviewWarning }"
+								data-testid="bizprocdesigner-expression-builder-preview"
+							>
+								<BxText2Xs tag="p" className="bizprocdesigner-expression-builder__preview-text">
+									{{ previewText }}
+								</BxText2Xs>
+							</div>
+						</template>
+					</div>
+					<div
+						v-else
+						class="bizprocdesigner-expression-builder__mode-body"
+						data-testid="bizprocdesigner-expression-builder-panel-modification"
+					>
+						<SourceList
+							v-if="isPickingModifierSource"
+							ref="sourceList"
+							:sections="sourceSections"
+							:loading="isLoadingSources"
+							:searchPlaceholder="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_SOURCE_SEARCH_PLACEHOLDER')"
+							:showBack="hasSelectedSource"
+							data-testid="bizprocdesigner-expression-builder-source-list"
+							@select="handleSourceSelect"
+							@back="cancelPicking"
+						/>
+						<template v-else>
+							<button
+								ref="sourceValue"
+								type="button"
+								class="bizprocdesigner-expression-builder__source-value"
+								:aria-label="getMessage(
+									'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODIFICATION_CHANGE_SOURCE_ARIA',
+									{ '#SOURCE#': modifierSource },
+								)"
+								:title="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODIFICATION_CHANGE_SOURCE')"
+								data-testid="bizprocdesigner-expression-builder-source-value"
+								@click="startPicking('modifier')"
+							>
+								<BxText2Xs tag="span">{{ modifierSource }}</BxText2Xs>
+							</button>
+							<div
+								v-if="showModifierWarning"
+								class="bizprocdesigner-expression-builder__warning"
+								data-testid="bizprocdesigner-expression-builder-warning"
+							>
+								<BxText2Xs tag="p" className="bizprocdesigner-expression-builder__warning-text">
+									{{ getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODIFICATION_UNKNOWN_TYPE_WARNING') }}
+								</BxText2Xs>
+							</div>
+							<div
+								v-if="modifierList.length > 0"
+								class="bizprocdesigner-expression-builder__operations"
+								role="group"
+								:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODIFIERS_GROUP_LABEL')"
+								data-testid="bizprocdesigner-expression-builder-modifiers"
+							>
+								<Chip
+									v-for="modifier in modifierList"
+									:key="modifier.id"
+									:text="getMessage(modifier.labelKey)"
+									:size="ChipSize.Md"
+									:design="modifierDesign(modifier.id)"
+									role="button"
+									:aria-pressed="modifierId === modifier.id"
+									:data-testid="'bizprocdesigner-expression-builder-modifier-' + modifier.id"
+									@click="selectModifier(modifier.id)"
+									@keydown.space.prevent="selectModifier(modifier.id)"
+								/>
+							</div>
+							<BxText2Xs
+								v-else-if="noModifiersForType"
+								tag="p"
+								className="bizprocdesigner-expression-builder__hint"
+								data-testid="bizprocdesigner-expression-builder-no-modifiers"
+							>
+								{{ getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MODIFICATION_NO_MODIFIERS') }}
+							</BxText2Xs>
+						</template>
+					</div>
+				</div>
+				<div
+					class="bizprocdesigner-expression-builder__footer"
+					data-testid="bizprocdesigner-expression-builder-footer"
+				>
+					<UiButton
+						v-if="currentMode !== EXPRESSION_BUILDER_MODES.functions"
+						:text="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_APPLY')"
+						:size="ButtonSize.SMALL"
+						:style="AirButtonStyle.FILLED"
+						:disabled="!canApplyCurrent"
+						:dataset="{ testid: 'bizprocdesigner-expression-builder-apply' }"
+						@click="handleApply"
+					/>
+					<UiButton
+						:text="getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_CANCEL')"
+						:size="ButtonSize.SMALL"
+						:style="AirButtonStyle.PLAIN_NO_ACCENT"
+						:dataset="{ testid: 'bizprocdesigner-expression-builder-cancel' }"
+						@click="handleClose"
+					/>
+				</div>
+			</div>
+		</Popup>
+	`
+	};
+
+	// Mirrors (does not import) the target-input resolution and caret insertion of
+	// bp-selector-button.js: `findTargetInput` there is not exported, so the logic is
+	// duplicated intentionally to keep the additive expression-builder trigger independent
+	// of the existing selector button.
+
+	function readControlId(button) {
+		const propsAttribute = button?.getAttribute?.('data-bp-selector-props');
+		if (!propsAttribute) {
+			return null;
+		}
+		try {
+			return JSON.parse(propsAttribute)?.controlId ?? null;
+		} catch {
+			return null;
+		}
+	}
+
+	/**
+	 * Resolve the text input/textarea of a field row the expression should be inserted into.
+	 * Prefers the control referenced by the selector button's `controlId`, falling back to the
+	 * first text input/textarea within the row.
+	 */
+	function findTargetInput$1(fieldRow, button = null) {
+		if (!fieldRow) {
+			return null;
+		}
+		const controlId = readControlId(button);
+		if (controlId) {
+			const controlById = fieldRow.querySelector(`#${CSS.escape(controlId)}`);
+			if (controlById) {
+				return controlById;
+			}
+		}
+		return fieldRow.querySelector('input[type="text"], textarea') ?? null;
+	}
+
+	/**
+	 * Resolve the container the trigger belongs to. Node settings controls wrap every field in
+	 * `.field-row`, while the legacy property dialog lays fields out in nested tables, where the
+	 * selector button and its control live in sibling cells: there the host is the closest
+	 * ancestor of the button that already holds the control.
+	 */
+	function resolveFieldHost(root, button) {
+		const fieldRow = button?.closest('.field-row');
+		if (fieldRow) {
+			return fieldRow;
+		}
+		let host = button?.parentElement ?? null;
+		while (host && host !== root) {
+			if (findTargetInput$1(host, button)) {
+				return host;
+			}
+			host = host.parentElement;
+		}
+		return null;
+	}
+
+	/**
+	 * Insert a value at the caret position (selectionEnd) of the input, keeping the text before
+	 * and after the caret, then dispatch bubbling `input` and `change` events, the way typing into
+	 * the field would: the form input tracker is bound to the form, while the ordinary settings form
+	 * binds `input` to the control itself.
+	 * Returns true when the value was inserted.
+	 */
+	function insertExpression(input, value) {
+		if (!input || !main_core.Type.isStringFilled(value)) {
+			return false;
+		}
+		const target = input;
+		const caret = target.selectionEnd || 0;
+		const beforePart = target.value.slice(0, caret);
+		const afterPart = target.value.slice(caret);
+		target.value = beforePart + value + afterPart;
+		target.selectionEnd = beforePart.length + value.length;
+		target.focus();
+		target.dispatchEvent(new window.Event('input', {
+			bubbles: true
+		}));
+		target.dispatchEvent(new window.Event('change', {
+			bubbles: true
+		}));
+		return true;
+	}
+
+	const SELECTOR_BUTTON_ROLE$1 = 'bp-selector-button';
+	const TRIGGER_ROLE = 'expression-builder-trigger';
+	const TRIGGER_TESTID = 'bizprocdesigner-expression-builder-trigger';
+	const HOST_CLASS = 'bizprocdesigner-expression-builder-host';
+	const FIELD_LABEL_MAX_LENGTH = 60;
+
+	// What is already mounted is remembered by node, not by an attribute: a row of a `Multiple` field is
+	// cloned through `innerHTML` (`BX.Bizproc.cloneTypeControl()`), so an attribute would come along with
+	// the copy and the next pass would skip a row whose buttons have never been mounted.
+	const mountedButtons = new WeakSet();
+	const delegatedRoots = new WeakSet();
+	const rootContexts = new WeakMap();
+	let activeBuilder = null;
+
+	/**
+	 * Take down the open builder, if any. The window lives in `document.body` and is bound to a
+	 * trigger of a settings form, so whoever throws that form away has to close the builder as well:
+	 * a window left behind would be positioned against a detached trigger and would insert into a
+	 * detached input. Idempotent — a no-op when nothing is open.
+	 */
+	function closeExpressionBuilder() {
+		if (!activeBuilder) {
+			return;
+		}
+		const {
+			app,
+			container
+		} = activeBuilder;
+		activeBuilder = null;
+		app.unmount();
+		main_core.Dom.remove(container);
+	}
+	function openBuilder(trigger, fieldHost, button, nodeContext) {
+		closeExpressionBuilder();
+		const container = document.createElement('div');
+		main_core.Dom.append(container, document.body);
+		const targetInput = findTargetInput$1(fieldHost, button);
+		const initialValue = targetInput?.value ?? '';
+		const app = ui_vue3.BitrixVue.createApp(ExpressionBuilder, {
+			bindElement: trigger,
+			initialValue,
+			nodeContext,
+			onApply: value => {
+				// The field is gone when its form was re-rendered or closed under the open window:
+				// there is nothing to insert into any more, and writing into the detached input would
+				// report success while the value disappears. So the builder only closes.
+				if (fieldHost.isConnected) {
+					insertExpression(findTargetInput$1(fieldHost, button), value);
+				}
+				closeExpressionBuilder();
+			},
+			onClose: () => {
+				closeExpressionBuilder();
+			}
+		});
+
+		// The window is an application of its own and gets no Pinia installed, so it reads the stores of
+		// the editor through the active instance. The mount is where it collects its sources, and the
+		// substitution lasts exactly that long — see mountWithChartPinia() for why not `app.use()`.
+		mountWithChartPinia(() => app.mount(container));
+		activeBuilder = {
+			app,
+			container
+		};
+	}
+
+	/**
+	 * The caption of the field the trigger belongs to: the block right above the `.field-row` in the
+	 * node settings, the neighbouring cell in the tables of the legacy property dialog. A caption
+	 * holds no control of its own, which is what tells it apart from the field itself; the lookup
+	 * stays within the field row, so a caption of another field is never picked up. Returns null when
+	 * nothing readable is found and the trigger keeps its plain name.
+	 */
+	function resolveFieldLabel(fieldHost) {
+		// A row host keeps the control and the selector button in cells of its own, so the caption is
+		// either a cell of that row or, when the row is a table wrapping the control (legacy dialog),
+		// the cell left of the one that table sits in.
+		const captions = [...(fieldHost.tagName === 'TR' ? [...fieldHost.children] : [fieldHost.previousElementSibling]), fieldHost.closest('td')?.previousElementSibling];
+		for (const caption of captions) {
+			if (!caption || caption.querySelector('input, textarea, select, button')) {
+				continue;
+			}
+			const text = caption.textContent.replaceAll(/\s+/g, ' ').trim().replace(/[*:]+$/, '').trim();
+			if (text.length > 0 && text.length <= FIELD_LABEL_MAX_LENGTH) {
+				return text;
+			}
+		}
+		return null;
+	}
+	function createTrigger(fieldHost) {
+		const trigger = document.createElement('button');
+		trigger.type = 'button';
+		trigger.className = 'bizprocdesigner-expression-builder-trigger';
+		trigger.dataset.role = TRIGGER_ROLE;
+		trigger.dataset.testid = TRIGGER_TESTID;
+		trigger.textContent = '{}';
+		const label = main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_TRIGGER_LABEL');
+		const fieldLabel = resolveFieldLabel(fieldHost);
+		// A dialog holds a trigger per field: the field name is what tells their names apart.
+		const accessibleName = fieldLabel === null ? label : main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_TRIGGER_LABEL_FIELD', {
+			'#FIELD#': fieldLabel
+		});
+		trigger.setAttribute('aria-label', accessibleName);
+		trigger.setAttribute('aria-haspopup', 'dialog');
+		trigger.title = label;
+		return trigger;
+	}
+
+	/**
+	 * The selector button the trigger belongs to: the trigger is mounted right before it and a cloned
+	 * row keeps that order. Everything else is resolved from the button, exactly like the mounting pass
+	 * does it — in a `Multiple` field every row carries a button and an input of its own, and the value
+	 * has to land in the input of the very row the trigger was clicked in.
+	 */
+	function resolveSelectorButton(trigger) {
+		const button = trigger.nextElementSibling;
+		return button?.getAttribute('data-role') === SELECTOR_BUTTON_ROLE$1 ? button : null;
+	}
+	function handleRootClick(root, event) {
+		const {
+			target
+		} = event;
+		const trigger = main_core.Type.isDomNode(target) ? target.closest(`[data-role="${TRIGGER_ROLE}"]`) : null;
+		if (!trigger) {
+			return;
+		}
+
+		// The trigger has a data-role of its own, so the form delegate (onFormClick) ignores it; claiming
+		// the click in the capture phase keeps the handlers between the form and the button out of the way.
+		event.preventDefault();
+		event.stopPropagation();
+		const button = resolveSelectorButton(trigger);
+		const fieldHost = button ? resolveFieldHost(root, button) : null;
+		if (!fieldHost) {
+			return;
+		}
+		openBuilder(trigger, fieldHost, button, rootContexts.get(root) ?? {});
+	}
+
+	/**
+	 * One delegated listener per form root instead of a listener per trigger: a row cloned through
+	 * `innerHTML` brings a copy of the trigger markup but no listener of its own, and a repeated mounting
+	 * pass over a re-rendered form must not pile listeners up on the same root.
+	 */
+	function delegateRootClicks(root) {
+		if (delegatedRoots.has(root)) {
+			return;
+		}
+		delegatedRoots.add(root);
+		main_core.Event.bind(root, 'click', event => handleRootClick(root, event), true);
+	}
+
+	/**
+	 * Drop the trigger a cloned row brought with it, so the row is left with the single trigger built
+	 * for its own button. The copy always sits right before the button — that is where a trigger is
+	 * mounted, and cloning keeps the order.
+	 */
+	function removeClonedTrigger(button) {
+		const previous = button.previousElementSibling;
+		if (previous?.getAttribute('data-role') === TRIGGER_ROLE) {
+			main_core.Dom.remove(previous);
+		}
+	}
+
+	/**
+	 * A selector button hidden by a stylesheet: a field where picking a value was switched off on
+	 * purpose. Such a button gets no trigger of its own — the rules that hide it match the button as the
+	 * next sibling of its input (`input#id_message_from + input[data-role="bp-selector-button"]`), so a
+	 * trigger inserted between the two would break the match and bring the hidden button back on screen.
+	 *
+	 * `display` is read off the button itself: an element inside a hidden ancestor keeps its own computed
+	 * display, so a form that is merely not visible yet still gets its triggers.
+	 */
+	function isSelectorButtonHidden(button) {
+		return main_core.Dom.style(button, 'display') === 'none';
+	}
+
+	/**
+	 * DOM post-processing: after the PHP-rendered field controls are in the DOM, place an
+	 * additive expression-builder trigger next to each `bp-selector-button`. Shown only when the
+	 * `expressionBuilder` feature is available. The existing selector button is left untouched.
+	 */
+	function mountExpressionBuilders(root, nodeContext = {}) {
+		if (!root) {
+			return;
+		}
+		if (!bizprocdesigner_feature.Feature.instance().isAvailable(bizprocdesigner_feature.FeatureCode.expressionBuilder)) {
+			return;
+		}
+
+		// The context is read at click time: a form root outlives a re-render, and by the next mounting
+		// pass the block or the port behind the same node may already be another one.
+		rootContexts.set(root, nodeContext);
+		delegateRootClicks(root);
+		const buttons = root.querySelectorAll(`[data-role="${SELECTOR_BUTTON_ROLE$1}"]`);
+		buttons.forEach(button => {
+			// A hidden button is not remembered as mounted: should the field show it later, the pass over
+			// the re-rendered form still has to put the trigger in.
+			if (mountedButtons.has(button) || isSelectorButtonHidden(button)) {
+				return;
+			}
+			const fieldHost = resolveFieldHost(root, button);
+			if (!fieldHost) {
+				return;
+			}
+			mountedButtons.add(button);
+			main_core.Dom.addClass(fieldHost, HOST_CLASS);
+			removeClonedTrigger(button);
+			const trigger = createTrigger(fieldHost);
+			// Before the selector button, which the trigger sits left of on the screen: that is what
+			// keeps the tab order of the two buttons matching what the user sees.
+			main_core.Dom.insertBefore(trigger, button);
+		});
+	}
+
 	const SCROLL_ZONE = 50;
 	const SCROLL_SPEED = 10;
 	const RULE_FORM_ID = 'form-settings-rule';
@@ -27251,7 +37099,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	const CommonNodeSettingsForm = {
 		name: 'CommonNodeSettingsForm',
 		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
+			BIcon: ui_iconSet_api_vue.BIcon,
+			DataViewsSection
 		},
 		props: {
 			block: {
@@ -27282,9 +37131,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		emits: ['showPreview', 'close'],
 		setup() {
 			const store = diagramStore();
+			const {
+				isFeatureAvailable
+			} = useFeature();
 			return {
 				iconSet: ui_iconSet_api_vue.Outline,
-				store
+				store,
+				isFeatureAvailable
 			};
 		},
 		data() {
@@ -27316,6 +37169,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		computed: {
 			isRuleHidden() {
 				return this.selectedTabId === 'basic';
+			},
+			isDataViewsSectionShown() {
+				return isDataViewsAllowedBlockType(this.block?.type) && this.isFeatureAvailable(bizprocdesigner_feature.FeatureCode.dataTables);
 			}
 		},
 		watch: {
@@ -27480,6 +37336,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.submitForm(formData);
 			},
 			handleFormCancel() {
+				closeExpressionBuilder();
 				this.$emit('close');
 				this.isVisible = false;
 				this.$refs.contentContainer.innerHTML = '';
@@ -27538,6 +37395,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					targetElement.dispatchEvent(new window.Event('change'));
 				}).catch(error => console.error(error));
 			},
+			shouldShowRequiredMark(field) {
+				return Boolean(field.property.Required || field.property.RequiredMark) && field.fieldName !== TITLE_FIELD_NAME;
+			},
 			renderField(fieldProps, field) {
 				const control = main_core.Type.isDomNode(fieldProps) ? fieldProps : null;
 				if (!control) {
@@ -27557,10 +37417,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 				return main_core.Tag.render`
 				<div class="${className}" id="row_${field.fieldName}">
-						<div class="node-settings-edit-caption">${field.property.Name}</div>
+						<div class="node-settings-edit-caption${this.shouldShowRequiredMark(field) ? ' --required' : ''}">
+						${field.property.Name}
+					</div>
 						<div class="field-row">
 								${control}
-								${field.fieldName === 'title' ? `
+								${field.fieldName === TITLE_FIELD_NAME ? `
 									<a href="#" onclick="HideShow('row_activity_id'); return false;">
 										${this.loc('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ID')}
 									</a>
@@ -27666,6 +37528,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 			},
 			async renderControls() {
+				// The markup the open builder is bound to goes away right below.
+				closeExpressionBuilder();
 				const requestId = ++this.lastRenderRequestId;
 				this.isLoading = true;
 				if (this.$refs.contentContainer) {
@@ -27688,6 +37552,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					this.settingsForm = await this.renderPropertyDialog(requestId);
 					if (this.settingsForm) {
 						main_core.Dom.append(this.settingsForm, this.$refs.contentContainer);
+						mountExpressionBuilders(this.settingsForm, {
+							block: this.currentBlock
+						});
+						mountExpressionBuilders(this.ruleSettingsForm, {
+							block: this.currentBlock
+						});
 					}
 					this.isLoading = false;
 					this.hasSettings = Boolean(this.settingsForm);
@@ -27810,6 +37680,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 							this.applyFieldPlaceholders(this.settingsForm);
 							this.clearDefaultTitleInput(this.settingsForm);
 							this.hasSettings = true;
+							mountExpressionBuilders(this.settingsForm, {
+								block: this.currentBlock
+							});
+							mountExpressionBuilders(this.ruleSettingsForm, {
+								block: this.currentBlock
+							});
 						} catch (error) {
 							console.error('afterFormRender failed:', error);
 						} finally {
@@ -27877,6 +37753,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.applyFieldPlaceholders(form);
 				if (this.isSetupTemplateActivity) {
 					this.clearDefaultTitleInput(form);
+					// Whole dialog stays in one form here, so there is no separate rule form
+					// to keep from a previously opened block.
+					this.ruleSettingsForm = null;
 					return form;
 				}
 				const settingsContainer = form.querySelector('.adm-detail-content-table > tbody:has(#bpastitle)');
@@ -28030,6 +37909,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 			},
 			cleanupFormResources() {
+				closeExpressionBuilder();
 				this.cancelPendingCollectionRender();
 				if (this.inputListeners && this.handleFieldInput) {
 					this.inputListeners.forEach(input => {
@@ -28110,6 +37990,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 							</div>
 							<div ref="contentContainer"></div>
 						</div>
+						<DataViewsSection v-if="isRuleHidden && isDataViewsSectionShown" :block="block"/>
 						<div
 							v-if="isRuleHidden"
 							class="node-settings-form__section --rules"
@@ -28226,932 +38107,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		</div>
 	`
 	};
-
-	const post = async (action, data) => {
-		const response = await main_core.ajax.runAction(`bizprocdesigner.v2.${action}`, {
-			method: 'POST',
-			json: data
-		});
-		if (response.status === 'success') {
-			return response.data;
-		}
-		return null;
-	};
-	const complexNodeApi = Object.freeze({
-		loadSettings: async activity => {
-			const data = await post('Activity.Complex.loadSettings', {
-				activity
-			});
-			if (!data) {
-				return null;
-			}
-			return data;
-		},
-		saveSettings: async (settings, activity, documentType) => {
-			const nodeSettingsPayload = {
-				...settings,
-				rules: Object.fromEntries(settings.rules),
-				actions: Object.fromEntries(settings.actions)
-			};
-			const data = await post('Activity.Complex.saveSettings', {
-				saveSettingsRequest: nodeSettingsPayload,
-				activity,
-				documentType
-			});
-			if (!data?.activity) {
-				return null;
-			}
-			return data.activity;
-		},
-		saveRuleSettings: async (rule, documentType) => {
-			const data = await post('Activity.Complex.saveRule', {
-				portRule: rule,
-				documentType
-			});
-			if (!data) {
-				return null;
-			}
-			return data;
-		}
-	});
-
-	const CONSTRUCTION_TYPES = Object.freeze({
-		CONDITION: {
-			IF_CONDITION: 'condition:if',
-			AND_CONDITION: 'condition:and',
-			OR_CONDITION: 'condition:or'
-		},
-		ACTION: 'action',
-		FILTER: 'filter',
-		OUTPUT: 'output'
-	});
-	const CRM_FILTER_BACKING_ACTIVITY_TYPE = 'CrmGetDynamicInfoActivity';
-	const TASKS_FILTER_BACKING_ACTIVITY_TYPE = 'TasksComplexActivity';
-	const NODE_FILTER_BACKING_ACTIVITY_TYPES = Object.freeze({
-		crm: CRM_FILTER_BACKING_ACTIVITY_TYPE,
-		tasks: TASKS_FILTER_BACKING_ACTIVITY_TYPE
-	});
-	const CONSTRUCTION_LABELS = Object.freeze({
-		[CONSTRUCTION_TYPES.CONDITION.IF_CONDITION]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_IF_CONDITION',
-		[CONSTRUCTION_TYPES.CONDITION.AND_CONDITION]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_AND_CONDITION',
-		[CONSTRUCTION_TYPES.CONDITION.OR_CONDITION]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OR_CONDITION',
-		[CONSTRUCTION_TYPES.ACTION]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION',
-		[CONSTRUCTION_TYPES.FILTER]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER',
-		[CONSTRUCTION_TYPES.OUTPUT]: 'BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OUTPUT'
-	});
-	const CONSTRUCTION_OPERATORS = Object.freeze({
-		equal: '=',
-		notEqual: '!=',
-		empty: 'empty',
-		notEmpty: '!empty',
-		contain: 'contain',
-		notContain: '!contain',
-		in: 'in',
-		notIn: '!in',
-		greaterThan: '>',
-		greaterThanOrEqual: '>=',
-		lessThan: '<',
-		lessThanOrEqual: '<='
-	});
-	const FIELD_OBJECT_TYPES = Object.freeze({
-		DOCUMENT: 'Document',
-		CONSTANT: 'Constant',
-		PARAMETER: 'Template',
-		VARIABLE: 'Variable'
-	});
-	const EVENT_NAMES = Object.freeze({
-		BEFORE_SUBMIT_EVENT: 'BizprocDesigner.NodeSettings.BeforeSubmit'
-	});
-	const CONSTRUCTION_GROUPS = Object.freeze({
-		conditions: 'conditions',
-		actions: 'actions',
-		filters: 'filters',
-		outputs: 'outputs'
-	});
-
-	const generateNextInputPortId = ports => {
-		const nextPortNumber = ports.reduce((acc, currentValue) => Math.max(acc, parseInt(currentValue.id.slice(1), 10)), 0) + 1;
-		return `i${nextPortNumber}`;
-	};
-	const evaluateConditionExpressionFieldTitle = (connectedBlocks, field) => {
-		const store = diagramStore();
-		const {
-			object,
-			fieldId
-		} = field;
-		const fieldIdParts = fieldId.split('.');
-		const fieldIdProperty = fieldIdParts[0] ?? null;
-		const makeTitle = parts => parts.filter(Boolean).join(' / ');
-		const failoverTitle = makeTitle([object, fieldId]);
-
-		/** @todo optimize this logic later */
-		if (!Object.values(FIELD_OBJECT_TYPES).includes(object)) {
-			const {
-				block: foundBlock,
-				activity: foundActivity
-			} = findBlockAndActivityByName(connectedBlocks, object);
-			if (!foundBlock || !foundActivity) {
-				return failoverTitle;
-			}
-			const foundProperty = (foundActivity.ReturnProperties ?? []).find(prop => prop.Id === fieldIdProperty);
-			if (!foundProperty) {
-				return failoverTitle;
-			}
-			return makeTitle([foundActivity.Properties?.Title ?? foundBlock.node.title, foundProperty.Name, ...fieldIdParts.slice(1)]);
-		}
-		const map = [{
-			key: 'PARAMETERS',
-			idKey: 'Template',
-			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_EXPRESSION_FIELD_PARAMETER_OBJECT')
-		}, {
-			key: 'VARIABLES',
-			idKey: 'Variable',
-			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_EXPRESSION_FIELD_VARIABLE_OBJECT')
-		}, {
-			key: 'CONSTANTS',
-			idKey: 'Constant',
-			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_EXPRESSION_FIELD_CONSTANT_OBJECT')
-		}];
-		const foundObject = map.find(elem => elem.idKey === object);
-		if (!foundObject) {
-			return failoverTitle;
-		}
-		const fieldName = (store.template[foundObject.key] ?? {})[fieldId]?.Name;
-		if (fieldName) {
-			return makeTitle([foundObject.title, fieldName]);
-		}
-		return failoverTitle;
-	};
-	const isActionExpressionDocumentCorrect = (connectedBlocks, document) => {
-		if (!document) {
-			return false;
-		}
-		const {
-			block,
-			activity,
-			field
-		} = extractFieldFromDocumentExpression(connectedBlocks, document);
-		return block && activity && field;
-	};
-	const evaluateActionExpressionDocumentTitle = (connectedBlocks, document) => {
-		if (!document) {
-			return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_EXPRESSION_ITEM_NOT_SELECTED');
-		}
-		const {
-			block: foundBlock,
-			activity: foundActivity,
-			field: property
-		} = extractFieldFromDocumentExpression(connectedBlocks, document);
-		if (!property) {
-			return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_UNKNOWN_DOCUMENT');
-		}
-		const objectTitle = foundActivity.Properties?.Title ?? foundBlock.node.title;
-		return `${property.Name} (${objectTitle})`;
-	};
-	function findBlockAndActivityByName(connectedBlocks, name) {
-		for (const block of connectedBlocks) {
-			const {
-				activity
-			} = block;
-			if (activity?.Name === name) {
-				return {
-					block,
-					activity
-				};
-			}
-			if (!main_core.Type.isArrayFilled(activity?.Children)) {
-				continue;
-			}
-			const childrenActivity = activity.Children.find(child => {
-				return child.Name === name;
-			});
-			if (childrenActivity) {
-				return {
-					block,
-					activity: childrenActivity
-				};
-			}
-		}
-		return {
-			block: null,
-			activity: null
-		};
-	}
-	function getActivityNameAndFieldIdFromDocumentExpression(documentExpression) {
-		if (!main_core.Type.isStringFilled(documentExpression)) {
-			return [];
-		}
-		return documentExpression.replaceAll(/^{=|}$/g, '').split(':', 2);
-	}
-	function extractFieldFromDocumentExpression(connectedBlocks, documentExpression) {
-		const [activityName, fieldId] = getActivityNameAndFieldIdFromDocumentExpression(documentExpression);
-		if (!main_core.Type.isStringFilled(activityName) || !main_core.Type.isStringFilled(fieldId)) {
-			return {
-				block: null,
-				activity: null,
-				field: null
-			};
-		}
-		const {
-			block,
-			activity
-		} = findBlockAndActivityByName(connectedBlocks, activityName);
-		if (!activity || !block) {
-			return {
-				block: null,
-				activity: null,
-				field: null
-			};
-		}
-		const field = (activity.ReturnProperties ?? []).find(prop => prop.Id === fieldId);
-		if (!field) {
-			return {
-				block: null,
-				activity: null,
-				field: null
-			};
-		}
-		return {
-			block,
-			activity,
-			field
-		};
-	}
-	const evaluateActionExpressionDocumentType = (connectedBlocks, documentExpression) => {
-		const {
-			field
-		} = extractFieldFromDocumentExpression(connectedBlocks, documentExpression);
-		return field?.Type === PROPERTY_TYPES.DOCUMENT && main_core.Type.isArrayFilled(field.Default) ? field.Default : [];
-	};
-	const ACTIVITY_CONSTRUCTION_TYPES = new Set([CONSTRUCTION_TYPES.ACTION, CONSTRUCTION_TYPES.FILTER]);
-	const FILTER_DOCUMENT_PROPERTY_ID$1 = 'Document';
-	const filterReturnPropertiesCache = new WeakMap();
-	const siblingBlocksCache = new WeakMap();
-	function createRuleConstructionBlock(activity) {
-		return {
-			id: activity.Name,
-			node: {
-				title: activity.Properties?.Title ?? activity.Name
-			},
-			activity
-		};
-	}
-	function createSyntheticSourceBlock(currentBlock, filterReturnProperties) {
-		const existingReturnProperties = main_core.Type.isArray(currentBlock.activity?.ReturnProperties) ? [...currentBlock.activity.ReturnProperties] : [];
-		return {
-			...currentBlock,
-			activity: {
-				...currentBlock.activity,
-				Name: currentBlock.id,
-				ReturnProperties: [...existingReturnProperties, ...filterReturnProperties]
-			}
-		};
-	}
-	function createSyntheticFilterReturnProperty(activity, propertyId, documentProperty) {
-		const filterTitle = main_core.Type.isStringFilled(activity.Properties?.Title) ? activity.Properties.Title : main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_EXPRESSION_NAME');
-		return {
-			...documentProperty,
-			Id: propertyId,
-			Name: `${documentProperty.Name} (${filterTitle})`
-		};
-	}
-	function extractDocumentReturnProperty(activity) {
-		return main_core.Type.isArray(activity.ReturnProperties) ? activity.ReturnProperties.find(property => {
-			return property?.Id === FILTER_DOCUMENT_PROPERTY_ID$1 && main_core.Type.isArrayFilled(property?.Default);
-		}) : null;
-	}
-	function getActivitySignature(activity) {
-		if (!main_core.Type.isPlainObject(activity)) {
-			return '';
-		}
-		const documentProperty = extractDocumentReturnProperty(activity);
-		const documentDefault = main_core.Type.isArrayFilled(documentProperty?.Default) ? documentProperty.Default.join(',') : '';
-		return [activity.Name ?? '', activity.Properties?.Title ?? '', documentProperty?.Name ?? '', documentDefault].join('|');
-	}
-	function collectAllRuleCards(rules) {
-		const result = [];
-		for (const rule of rules.values()) {
-			for (const ruleCard of rule?.ruleCards ?? []) {
-				result.push({
-					rule,
-					ruleCard
-				});
-			}
-		}
-		return result;
-	}
-	function collectAllConstructions(rules) {
-		const result = [];
-		for (const {
-			rule,
-			ruleCard
-		} of collectAllRuleCards(rules)) {
-			for (const construction of ruleCard?.constructions ?? []) {
-				result.push({
-					rule,
-					ruleCard,
-					construction
-				});
-			}
-		}
-		return result;
-	}
-	function collectFilterConstructions(currentSettingsItems, excludedRuleCardId) {
-		return collectAllConstructions(currentSettingsItems).filter(item => item.ruleCard?.id !== excludedRuleCardId && item.construction?.type === CONSTRUCTION_TYPES.FILTER);
-	}
-	function getFilterReturnPropertiesSignature(currentSettingsItems, excludedRuleCardId) {
-		if (!(currentSettingsItems instanceof Map)) {
-			return '';
-		}
-		const signature = [];
-		for (const {
-			ruleCard,
-			construction
-		} of collectFilterConstructions(currentSettingsItems, excludedRuleCardId)) {
-			signature.push(`${ruleCard.id}:${construction.id}:${getActivitySignature(construction.expression?.activityData)}`);
-		}
-		return signature.join(';');
-	}
-	function collectSyntheticFilterReturnProperties(currentSettingsItems, excludedRuleCardId) {
-		if (!(currentSettingsItems instanceof Map)) {
-			return [];
-		}
-		let cache = filterReturnPropertiesCache.get(currentSettingsItems);
-		if (!cache) {
-			cache = new Map();
-			filterReturnPropertiesCache.set(currentSettingsItems, cache);
-		}
-		const cacheKey = excludedRuleCardId ?? '';
-		const signature = getFilterReturnPropertiesSignature(currentSettingsItems, excludedRuleCardId);
-		const cachedValue = cache.get(cacheKey);
-		if (cachedValue?.signature === signature) {
-			return cachedValue.value;
-		}
-		const filterReturnProperties = [];
-		const seenPropertyIds = new Set();
-		for (const {
-			construction
-		} of collectFilterConstructions(currentSettingsItems, excludedRuleCardId)) {
-			const activity = construction.expression?.activityData;
-			if (!main_core.Type.isPlainObject(activity)) {
-				continue;
-			}
-			const propertyId = main_core.Type.isStringFilled(activity.Name) ? activity.Name : construction.id;
-			if (!main_core.Type.isStringFilled(propertyId) || seenPropertyIds.has(propertyId)) {
-				continue;
-			}
-			const documentProperty = extractDocumentReturnProperty(activity);
-			if (!documentProperty) {
-				continue;
-			}
-			filterReturnProperties.push(createSyntheticFilterReturnProperty(activity, propertyId, documentProperty));
-			seenPropertyIds.add(propertyId);
-		}
-		cache.set(cacheKey, {
-			signature,
-			value: filterReturnProperties
-		});
-		return filterReturnProperties;
-	}
-	function getSyntheticSourceBlock(currentBlock, currentSettingsItems, currentRuleCardId) {
-		if (!currentBlock) {
-			return null;
-		}
-		const filterReturnProperties = collectSyntheticFilterReturnProperties(currentSettingsItems, currentRuleCardId);
-		return main_core.Type.isArrayFilled(filterReturnProperties) ? createSyntheticSourceBlock(currentBlock, filterReturnProperties) : null;
-	}
-	function getSiblingBlocksSignature(ruleCard, currentConstruction) {
-		if (!ruleCard || !currentConstruction) {
-			return '';
-		}
-		const currentPosition = ruleCard.constructions.findIndex(construction => construction.id === currentConstruction.id);
-		if (currentPosition <= 0) {
-			return '';
-		}
-		return ruleCard.constructions.slice(0, currentPosition).map(construction => {
-			return `${construction.id}:${construction.type}:${getActivitySignature(construction.expression?.activityData)}`;
-		}).join(';');
-	}
-	function collectSiblingBlocks(ruleCard, currentConstruction) {
-		if (!ruleCard || !currentConstruction) {
-			return [];
-		}
-		let cache = siblingBlocksCache.get(ruleCard);
-		if (!cache) {
-			cache = new Map();
-			siblingBlocksCache.set(ruleCard, cache);
-		}
-		const cacheKey = currentConstruction.id;
-		const signature = getSiblingBlocksSignature(ruleCard, currentConstruction);
-		const cachedValue = cache.get(cacheKey);
-		if (cachedValue?.signature === signature) {
-			return cachedValue.value;
-		}
-		const currentPosition = ruleCard.constructions.findIndex(construction => construction.id === currentConstruction.id);
-		if (currentPosition <= 0) {
-			cache.set(cacheKey, {
-				signature,
-				value: []
-			});
-			return [];
-		}
-		const siblingBlocks = ruleCard.constructions.slice(0, currentPosition).reduce((acc, construction) => {
-			if (!ACTIVITY_CONSTRUCTION_TYPES.has(construction.type)) {
-				return acc;
-			}
-			const activity = construction.expression?.activityData;
-			if (!main_core.Type.isPlainObject(activity) || !main_core.Type.isStringFilled(activity.Name)) {
-				return acc;
-			}
-			acc.push(createRuleConstructionBlock(activity));
-			return acc;
-		}, []);
-		cache.set(cacheKey, {
-			signature,
-			value: siblingBlocks
-		});
-		return siblingBlocks;
-	}
-	const getConnectedBlocksContextForConstruction = (currentBlock, currentPortId, ruleCard, currentConstruction, currentSettingsItems = null) => {
-		const store = diagramStore();
-		const ancestorBlocks = store.getAllBlockAncestors(currentBlock, currentPortId).reduce((acc, ancestor) => {
-			const block = main_core.Type.isPlainObject(ancestor?.block) ? ancestor.block : ancestor;
-			if (main_core.Type.isPlainObject(block)) {
-				acc.push(block);
-			}
-			return acc;
-		}, []);
-		const syntheticSourceBlock = getSyntheticSourceBlock(currentBlock, currentSettingsItems, ruleCard?.id ?? null);
-		const siblingBlocks = collectSiblingBlocks(ruleCard, currentConstruction);
-		const allBlocks = syntheticSourceBlock ? [syntheticSourceBlock, ...siblingBlocks, ...ancestorBlocks] : [...siblingBlocks, ...ancestorBlocks];
-		return {
-			syntheticSourceBlock,
-			siblingBlocks,
-			ancestorBlocks,
-			allBlocks
-		};
-	};
-
-	const PORT_POSITIONS = Object.freeze({
-		left: 'left',
-		right: 'right'
-	});
-	const useNodeSettingsStore = ui_vue3_pinia.defineStore('bizprocdesigner-editor-node-settings', {
-		state: () => ({
-			isLoading: false,
-			isSaving: false,
-			isShown: false,
-			currentRule: null,
-			prevSavedNodeSettings: null,
-			ports: null,
-			nodeSettings: null,
-			block: null,
-			lastFetchId: 0,
-			selectedTabId: NODE_SETTINGS_TABS.basic
-		}),
-		getters: {
-			currentSettingsItems: state => {
-				return state.currentRule.type === PORT_TYPES.input ? state.nodeSettings.rules : state.nodeSettings.relations;
-			},
-			inputPorts: state => {
-				return state.ports.filter(port => port.type === PORT_TYPES.input || port.type === PORT_TYPES.inputRelation);
-			}
-		},
-		actions: {
-			async fetchNodeSettings(block, defaultTitlePromise = Promise.resolve('')) {
-				const fetchId = ++this.lastFetchId;
-				this.nodeSettings = {
-					title: '',
-					description: '',
-					rules: new Map(),
-					relations: new Map(),
-					blockId: block.id,
-					filterSupported: false
-				};
-				this.isLoading = true;
-				const [loaded, defaultTitle] = await Promise.all([complexNodeApi.loadSettings(block.activity), defaultTitlePromise]);
-				const {
-					actions,
-					rules,
-					fixedDocumentType,
-					filterSupported,
-					title: loadedTitle,
-					description
-				} = loaded;
-				if (this.lastFetchId !== fetchId || !this.nodeSettings) {
-					return;
-				}
-				if (main_core.Type.isStringFilled(loadedTitle) && loadedTitle !== defaultTitle) {
-					this.nodeSettings.title = loadedTitle;
-				}
-				this.nodeSettings = {
-					...this.nodeSettings,
-					actions: new Map(Object.entries(actions)),
-					rules: new Map(Object.entries(rules).map(([id, rule]) => {
-						return [id, {
-							...rule,
-							isFilled: rule.ruleCards.some(ruleCard => {
-								return ruleCard.constructions?.length > 0;
-							})
-						}];
-					})),
-					fixedDocumentType,
-					description,
-					filterSupported
-				};
-				this.prevSavedNodeSettings = main_core.Runtime.clone(this.nodeSettings);
-				this.ports = block.ports.map(port => ({
-					...port
-				})).sort((a, b) => {
-					const {
-						id: aId
-					} = parsePortTitle(a.title);
-					const {
-						id: bId
-					} = parsePortTitle(b.title);
-					return aId - bId;
-				});
-				const rulesIds = new Set(this.nodeSettings.rules.keys());
-				let firstRulePort = null;
-				this.ports.forEach(port => {
-					if (port.type === PORT_TYPES.input) {
-						if (!rulesIds.has(port.id)) {
-							this.addRule(port.id);
-						}
-						if (!firstRulePort) {
-							firstRulePort = port;
-						}
-						return;
-					}
-					if (port.type === PORT_TYPES.inputRelation) {
-						this.addRelation(port.id);
-					}
-				});
-				this.setCurrentRule(firstRulePort);
-				this.block = block;
-				this.isLoading = false;
-			},
-			isCurrentBlock(blockId) {
-				return this.nodeSettings?.blockId === blockId;
-			},
-			reset() {
-				this.currentRule = null;
-				this.nodeSettings = null;
-				this.block = null;
-				this.ports = null;
-				this.selectedTabId = NODE_SETTINGS_TABS.basic;
-			},
-			toggleVisibility(isShown) {
-				this.isShown = isShown;
-			},
-			setCurrentRule(port) {
-				this.currentRule = port;
-			},
-			addRule(portId) {
-				const nextPortId = portId ?? generateNextInputPortId(this.inputPorts);
-				this.nodeSettings.rules.set(nextPortId, {
-					isFilled: false,
-					portId: nextPortId,
-					ruleCards: []
-				});
-				return nextPortId;
-			},
-			addRelation(portId) {
-				const nextPortId = portId ?? generateNextInputPortId(this.inputPorts);
-				this.nodeSettings.relations.set(nextPortId, {
-					isFilled: false,
-					portId: nextPortId,
-					ruleCards: []
-				});
-				return nextPortId;
-			},
-			addConstruction(ruleCard, constructionType) {
-				const newConstruction = {
-					id: createUniqueId(),
-					type: constructionType,
-					expression: {
-						title: '',
-						valueId: '',
-						value: ''
-					}
-				};
-				if (constructionType === CONSTRUCTION_TYPES.ACTION || constructionType === CONSTRUCTION_TYPES.FILTER) {
-					newConstruction.expression.value = {};
-					newConstruction.expression.actionId = constructionType === CONSTRUCTION_TYPES.FILTER ? CRM_FILTER_BACKING_ACTIVITY_TYPE : '';
-					newConstruction.expression.rawActivityData = null;
-					newConstruction.expression.activityData = null;
-					newConstruction.expression.document = null;
-				} else {
-					newConstruction.expression.operator = '';
-					newConstruction.expression.field = null;
-				}
-				if (constructionType === CONSTRUCTION_TYPES.OUTPUT) {
-					newConstruction.expression = {
-						portId: null,
-						title: null
-					};
-				}
-				const pos = ruleCard.constructions.length;
-				ruleCard.constructions.splice(pos, 0, newConstruction);
-			},
-			deleteConstruction(ruleCard, construction) {
-				ruleCard.constructions.splice(ruleCard.constructions.indexOf(construction), 1);
-				if (ruleCard.constructions.length === 0) {
-					this.deleteRuleCard(ruleCard);
-				}
-			},
-			deleteRuleSettings(ruleId) {
-				const isRule = this.nodeSettings.rules.has(ruleId);
-				const settingsItems = isRule ? this.nodeSettings.rules : this.nodeSettings.relations;
-				settingsItems.delete(ruleId);
-				const portType = isRule ? PORT_TYPES.input : PORT_TYPES.inputRelation;
-				return this.syncOutputPortsWithRules(portType);
-			},
-			selectBooleanType(construction, type) {
-				Object.assign(construction, {
-					type
-				});
-			},
-			changeRuleExpression(construction, props) {
-				Object.assign(construction.expression, props);
-			},
-			deleteRuleCard(ruleCard) {
-				const rule = this.currentSettingsItems.get(this.currentRule.id);
-				rule.ruleCards.splice(rule.ruleCards.indexOf(ruleCard), 1);
-			},
-			addRuleCard() {
-				const rule = this.currentSettingsItems.get(this.currentRule.id);
-				const ruleCard = {
-					id: createUniqueId(),
-					constructions: []
-				};
-				rule.ruleCards.push(ruleCard);
-				return ruleCard;
-			},
-			reorder(payload) {
-				const {
-					draggedId,
-					targetId,
-					insertion,
-					ruleCardId
-				} = payload;
-				const rule = this.currentSettingsItems.get(this.currentRule.id);
-				let collection = rule.ruleCards;
-				if (ruleCardId) {
-					const ruleCard = rule.ruleCards.find(currentRuleCard => currentRuleCard.id === ruleCardId);
-					collection = ruleCard.constructions;
-				}
-				const draggedItem = collection.find(item => item.id === draggedId);
-				const targetItem = collection.find(item => item.id === targetId);
-				const draggedIndex = collection.indexOf(draggedItem);
-				collection.splice(draggedIndex, 1);
-				const targetIndex = collection.indexOf(targetItem);
-				const newDraggedIndex = insertion === 'over' ? targetIndex : targetIndex + 1;
-				collection.splice(newDraggedIndex, 0, draggedItem);
-			},
-			async savePortRule(ruleId, documentType) {
-				const rule = this.nodeSettings.rules.get(ruleId);
-				if (!rule) {
-					return null;
-				}
-				const transformedPortRule = await complexNodeApi.saveRuleSettings(rule, documentType);
-				transformedPortRule.isFilled = transformedPortRule.ruleCards.some(ruleCard => {
-					return ruleCard.constructions?.length > 0;
-				});
-				this.nodeSettings.rules.set(ruleId, transformedPortRule);
-				this.prevSavedNodeSettings.rules.set(ruleId, main_core.Runtime.clone(transformedPortRule));
-				return this.syncOutputPortsWithRules(PORT_TYPES.input);
-			},
-			syncOutputPortsWithRules(portType) {
-				if (!this.block) {
-					return null;
-				}
-				const type = portType ?? this.currentRule?.type;
-				const settingsItems = type === PORT_TYPES.input ? this.nodeSettings.rules : this.nodeSettings.relations;
-				const outputConstructions = [...settingsItems.values()].flatMap(r => {
-					return r.ruleCards.flatMap(ruleCard => {
-						return ruleCard.constructions.filter(construction => construction.type === CONSTRUCTION_TYPES.OUTPUT);
-					});
-				});
-				const outputType = type === PORT_TYPES.input ? PORT_TYPES.output : PORT_TYPES.outputRelation;
-				const allExistingOutputPortIds = new Set(this.ports.filter(port => port.type === outputType).map(port => port.id));
-				const toDeletePortIds = new Set(allExistingOutputPortIds);
-				const toAddPortsMap = new Map();
-				outputConstructions.forEach(construction => {
-					const {
-						portId,
-						title
-					} = construction.expression;
-					if (!portId || !title) {
-						return;
-					}
-					const isPortExist = allExistingOutputPortIds.has(portId);
-					if (!isPortExist) {
-						toAddPortsMap.set(portId, {
-							portId,
-							title
-						});
-					}
-					toDeletePortIds.delete(portId);
-				});
-				return {
-					outputPortsToAdd: toAddPortsMap,
-					outputPortsToDelete: toDeletePortIds
-				};
-			},
-			async saveRule(ruleId, documentType) {
-				const {
-					outputPortsToAdd
-				} = await this.savePortRule(ruleId, documentType);
-				outputPortsToAdd.forEach(({
-					portId,
-					title
-				}) => {
-					this.addRulePort(portId, PORT_TYPES.output, title);
-				});
-				const auxSync = this.syncAuxPortsWithActions();
-				auxSync?.auxPortsToAdd.forEach(({
-					portId,
-					title
-				}) => {
-					this.addAuxPort(portId, title);
-				});
-				auxSync?.auxPortsToActivate?.forEach(portId => {
-					this.activatePort(portId);
-				});
-			},
-			async saveRelation(relationId) {
-				await new Promise(resolve => {
-					setTimeout(resolve, 2000);
-				});
-				const rule = this.nodeSettings.relations.get(relationId);
-				rule.isFilled = true;
-				const {
-					outputPortsToAdd
-				} = this.syncOutputPortsWithRules(PORT_TYPES.inputRelation);
-				outputPortsToAdd.forEach(({
-					portId,
-					title
-				}) => {
-					this.addRelationPort(portId, PORT_TYPES.outputRelation, title);
-				});
-			},
-			async saveForm(documentType, defaultTitle = '') {
-				try {
-					const nodeSettingsToSave = {
-						...this.nodeSettings,
-						title: main_core.Type.isStringFilled(this.nodeSettings.title) ? this.nodeSettings.title : defaultTitle
-					};
-					return await complexNodeApi.saveSettings(nodeSettingsToSave, this.block.activity, documentType);
-				} catch (e) {
-					console.error(e);
-					throw e;
-				}
-			},
-			discardFormSettings() {
-				this.nodeSettings = main_core.Runtime.clone(this.prevSavedNodeSettings);
-			},
-			createPort(ports, {
-				portId,
-				type,
-				label,
-				portTitle
-			}) {
-				const lastPort = ports[ports.length - 1] ?? null;
-				const [, count] = lastPort?.title?.split(label) ?? [];
-				const title = portTitle ?? `${label}${Number(count ?? 0) + 1}`;
-				const leftInputPortTypes = new Set([PORT_TYPES.input, PORT_TYPES.inputRelation]);
-				return {
-					id: portId,
-					title,
-					type,
-					position: leftInputPortTypes.has(type) ? PORT_POSITIONS.left : PORT_POSITIONS.right
-				};
-			},
-			addRulePort(portId, type, portTitle) {
-				if (![PORT_TYPES.input, PORT_TYPES.output].includes(type)) {
-					return;
-				}
-				const currentPorts = this.ports.filter(port => port.type === type);
-				const label = type === PORT_TYPES.input ? COMPLEX_NODE_PORT_LABELS.inputRule : COMPLEX_NODE_PORT_LABELS.outputRule;
-				const port = this.createPort(currentPorts, {
-					portId,
-					type,
-					label,
-					portTitle
-				});
-				const addedPortId = parsePortTitle(port.title).id;
-				for (let i = currentPorts.length - 1; i >= 0; i--) {
-					const currentPortId = parsePortTitle(currentPorts[i].title).id;
-					if (currentPortId < addedPortId) {
-						this.ports.splice(this.ports.indexOf(currentPorts[i]) + 1, 0, port);
-						return;
-					}
-				}
-				this.ports.unshift(port);
-			},
-			addRelationPort(portId, type) {
-				if (![PORT_TYPES.inputRelation, PORT_TYPES.outputRelation].includes(type)) {
-					return;
-				}
-				const relationPorts = type === PORT_TYPES.inputRelation ? this.ports.filter(port => port.type === PORT_TYPES.inputRelation) : this.ports.filter(port => port.type === PORT_TYPES.outputRelation);
-				const port = this.createPort(relationPorts, {
-					portId,
-					type,
-					label: COMPLEX_NODE_PORT_LABELS.relation
-				});
-				this.ports.push({
-					...port
-				});
-			},
-			deletePort(portId) {
-				const deletedPort = this.ports.find(port => port.id === portId);
-				if (!deletedPort) {
-					return;
-				}
-				if (deletedPort.type === PORT_TYPES.aux) {
-					deletedPort.isActive = false;
-					this.resetAuxPortReferencesInRules(portId);
-					return;
-				}
-				this.ports.splice(this.ports.indexOf(deletedPort), 1);
-				if (portId === this.currentRule.id) {
-					this.setCurrentRule(null);
-				}
-			},
-			activatePort(portId) {
-				const port = this.ports.find(p => p.id === portId);
-				if (port) {
-					port.isActive = true;
-				}
-			},
-			resetAuxPortReferencesInRules(portId) {
-				if (!this.nodeSettings?.rules) {
-					return;
-				}
-				this.nodeSettings.rules.forEach(rule => {
-					rule.ruleCards.forEach(ruleCard => {
-						ruleCard.constructions.forEach(construction => {
-							if (construction.type === CONSTRUCTION_TYPES.ACTION && construction.expression?.auxPortId === portId) {
-								Object.assign(construction.expression, {
-									auxPortId: null,
-									auxPortTitle: null
-								});
-							}
-						});
-					});
-				});
-			},
-			syncAuxPortsWithActions() {
-				if (!this.block) {
-					return null;
-				}
-				const actionConstructions = [...this.nodeSettings.rules.values()].flatMap(r => {
-					return r.ruleCards.flatMap(ruleCard => {
-						return ruleCard.constructions.filter(construction => construction.type === CONSTRUCTION_TYPES.ACTION && construction.expression.auxPortId);
-					});
-				});
-				const existingAuxPorts = new Map(this.ports.filter(port => port.type === PORT_TYPES.aux).map(port => [port.id, port]));
-				const toAddPortsMap = new Map();
-				const toActivatePortIds = new Set();
-				actionConstructions.forEach(construction => {
-					const {
-						auxPortId,
-						auxPortTitle
-					} = construction.expression;
-					if (!auxPortId || !auxPortTitle) {
-						return;
-					}
-					const existingPort = existingAuxPorts.get(auxPortId);
-					if (!existingPort) {
-						toAddPortsMap.set(auxPortId, {
-							portId: auxPortId,
-							title: auxPortTitle
-						});
-						return;
-					}
-					if (existingPort.isActive === false) {
-						toActivatePortIds.add(auxPortId);
-					}
-				});
-				return {
-					auxPortsToAdd: toAddPortsMap,
-					auxPortsToActivate: toActivatePortIds
-				};
-			},
-			addAuxPort(portId, portTitle) {
-				const auxPorts = this.ports.filter(port => port.type === PORT_TYPES.aux);
-				const label = COMPLEX_NODE_PORT_LABELS.aux;
-				const port = this.createPort(auxPorts, {
-					portId,
-					type: PORT_TYPES.aux,
-					label,
-					portTitle
-				});
-				this.ports.push(port);
-			}
-		}
-	});
 
 	// @vue/component
 	const NodeSettingsLayout = {
@@ -29289,7 +38244,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					if (!expression.actionId) {
 						return '';
 					}
-					return this.nodeSettings.actions.get(expression.actionId).title;
+					return this.nodeSettings.actions.get(expression.actionId)?.title ?? '';
 				}
 				if (type === CONSTRUCTION_TYPES.OUTPUT || !expression.field) {
 					return '';
@@ -29371,20 +38326,35 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_EMPTY') }}
 			</span>
 			<div class="editor-chart-node-settings-preview__actions">
-				<BIcon
-					:size="20"
-					class="editor-chart-node-settings-preview__edit-icon"
-					name="edit-m"
-					color="#c9ccd0"
-				/>
-				<BIcon
-					class="editor-chart-node-settings-preview__close-icon"
-					name="cross-m"
-					:size="20"
+				<button
+					type="button"
+					class="editor-chart-node-settings-preview__edit-btn"
+					:data-test-id="$testId('complexNodeSettingsPreview', port.id, 'edit')"
+					:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_PREVIEW_EDIT_ARIA_LABEL')"
+					@click.stop="onPreviewClick"
+				>
+					<BIcon
+						:size="20"
+						name="edit-m"
+						color="#c9ccd0"
+						aria-hidden="true"
+					/>
+				</button>
+				<button
+					type="button"
+					class="editor-chart-node-settings-preview__delete-btn"
+					:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_PREVIEW_DELETE_ARIA_LABEL')"
 					:data-test-id="$testId('complexNodeSettingsPreview', port.id, 'delete')"
-					color="#c9ccd0"
 					@click.stop="onDeletePreview"
-				/>
+				>
+					<BIcon
+						class="editor-chart-node-settings-preview__close-icon"
+						name="cross-m"
+						:size="20"
+						color="#c9ccd0"
+						aria-hidden="true"
+					/>
+				</button>
 			</div>
 		</div>
 	`
@@ -29488,7 +38458,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	const NodeSettingsRulesLayout = {
 		name: 'NodeSettingsRulesLayout',
 		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
+			BIcon: ui_iconSet_api_vue.BIcon,
+			CircuitBackdrop,
+			HeadlineMd: ui_system_typography_vue.HeadlineMd,
+			TextLg: ui_system_typography_vue.TextLg
 		},
 		directives: {
 			'drag-construction': DragRuleEntity
@@ -29515,7 +38488,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				getMessage
 			} = useLoc();
 			return {
-				getMessage
+				getMessage,
+				iconSet: ui_iconSet_api_vue.Outline
+			};
+		},
+		data() {
+			return {
+				pinned: false
 			};
 		},
 		computed: {
@@ -29524,19 +38503,100 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return store.get(this.currentRule.id).ruleCards;
 			}
 		},
+		watch: {
+			currentRule() {
+				// the rules card is re-created when the current rule toggles
+				this.$nextTick(() => this.observeRulesCard());
+			}
+		},
+		created() {
+			this.rulesCardResizeObserver = null;
+			this.stickyOffset = 0;
+			this.pinnedRafId = null;
+		},
+		mounted() {
+			this.observeRulesCard();
+		},
+		beforeUnmount() {
+			this.rulesCardResizeObserver?.disconnect();
+			this.rulesCardResizeObserver = null;
+			if (this.pinnedRafId !== null) {
+				cancelAnimationFrame(this.pinnedRafId);
+				this.pinnedRafId = null;
+			}
+		},
 		methods: {
 			onDrop(payload) {
 				this.$emit('drop', payload);
+			},
+			onScrollLayout() {
+				// coalesce scrollTop reads into one per frame to avoid layout thrash on fast scroll
+				if (this.pinnedRafId === null) {
+					this.pinnedRafId = requestAnimationFrame(() => {
+						this.pinnedRafId = null;
+						this.updatePinned();
+					});
+				}
+				this.$emit('scroll-layout');
+			},
+			updatePinned() {
+				// pinned once the card top part has scrolled past its negative sticky top
+				this.pinned = this.$el.scrollTop >= this.stickyOffset - 1;
+			},
+			observeRulesCard() {
+				this.rulesCardResizeObserver?.disconnect();
+				if (!this.$refs.rulesCard) {
+					return;
+				}
+				this.rulesCardResizeObserver ??= new ResizeObserver(() => this.updateStickyMetrics());
+				this.rulesCardResizeObserver.observe(this.$refs.rulesCard);
+				this.updateStickyMetrics();
+			},
+			updateStickyMetrics() {
+				const card = this.$refs.rulesCard;
+				const divider = this.$refs.rulesCardDivider;
+				if (!card || !divider) {
+					return;
+				}
+
+				// distance from the card top to its pinned bottom part (divider + chips toolbar)
+				const stickyOffset = Math.round(divider.getBoundingClientRect().top - card.getBoundingClientRect().top);
+				this.stickyOffset = stickyOffset;
+				card.style.setProperty('--editor-chart-rules-card-sticky-offset', `${stickyOffset}px`);
+				this.$el.style.setProperty('--editor-chart-rules-card-pinned-height', `${card.offsetHeight - stickyOffset}px`);
+				this.updatePinned();
 			}
 		},
 		template: `
 		<div
 			class="editor-chart-node-settings-rules-layout"
 			:class="{ '--saving': isSaving }"
-			@scroll="$emit('scroll-layout')"
+			:data-test-id="$testId('complexNodeRuleSettingsLayout')"
+			@scroll="onScrollLayout"
 		>
 			<template v-if="currentRule">
-				<slot name="addConstructionToolbar" />
+				<!-- Rules card per mockup 1383:21594: header → description → port select → divider → chips toolbar -->
+				<div
+					ref="rulesCard"
+					class="editor-chart-node-settings-rules-layout__rules-card"
+					:class="{ '--pinned': pinned }"
+				>
+					<div class="editor-chart-node-settings-rules-layout__rules-card-header">
+						<div class="editor-chart-node-settings-rules-layout__rules-card-title">
+							<BIcon :name="iconSet.DATA_READING" :size="24"/>
+							<span>{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_TITLE') }}</span>
+						</div>
+						<span class="editor-chart-node-settings-rules-layout__rules-card-description">
+							{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_DESCRIPTION_MSGVER_1') }}
+						</span>
+					</div>
+					<slot name="portSelector" />
+					<div
+						ref="rulesCardDivider"
+						class="editor-chart-node-settings-rules-layout__rules-card-divider"
+					></div>
+					<slot name="addConstructionToolbar" />
+				</div>
 				<div
 					class="editor-chart-node-settings-rules-layout__content"
 					v-drag-construction="onDrop"
@@ -29547,18 +38607,28 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						:ruleCard="ruleCard"
 						name="ruleCard"
 					/>
-					<template
-						v-if="ruleCards.length === 0"
-					>
-						<div class="editor-chart-node-settings-rules-layout__empty">
-							<h3 class="editor-chart-node-settings-rules-layout__empty_head">
-								{{ getMessage('BIZPROCDESIGNER_EDITOR_COMPLEX_NODE_SETTINGS_EMPTY_STATE_HEAD') }}
-							</h3>
-							<p class="editor-chart-node-settings-rules-layout__empty_text">
-								{{ getMessage('BIZPROCDESIGNER_EDITOR_COMPLEX_NODE_SETTINGS_EMPTY_STATE_TEXT') }}
-							</p>
-						</div>
-					</template>
+				</div>
+				<!-- Empty state per mockup 935:83190: centered head/text over the shared circuit backdrop -->
+				<div
+					v-if="ruleCards.length === 0"
+					class="editor-chart-node-settings-rules-layout__empty"
+					:data-test-id="$testId('complexNodeRuleSettingsEmptyState')"
+				>
+					<CircuitBackdrop />
+					<div class="editor-chart-node-settings-rules-layout__empty-content">
+						<HeadlineMd
+							align="center"
+							:className="'editor-chart-node-settings-rules-layout__empty-head'"
+						>
+							{{ getMessage('BIZPROCDESIGNER_EDITOR_COMPLEX_NODE_SETTINGS_EMPTY_STATE_HEAD') }}
+						</HeadlineMd>
+						<TextLg
+							align="center"
+							:className="'editor-chart-node-settings-rules-layout__empty-text'"
+						>
+							{{ getMessage('BIZPROCDESIGNER_EDITOR_COMPLEX_NODE_SETTINGS_EMPTY_STATE_TEXT') }}
+						</TextLg>
+					</div>
 				</div>
 			</template>
 		</div>
@@ -29578,7 +38648,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				required: true
 			}
 		},
-		emits: ['addConstruction'],
+		emits: ['addConstruction', 'renameRuleCard'],
 		setup() {
 			const {
 				getMessage
@@ -29589,12 +38659,26 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				iconSet: ui_iconSet_api_vue.Outline
 			};
 		},
+		data() {
+			return {
+				isRenaming: false,
+				draftTitle: ''
+			};
+		},
 		computed: {
 			conditionSet() {
 				return new Set(Object.values(CONSTRUCTION_TYPES.CONDITION));
 			},
 			groupedConstructions() {
 				return this.ruleCard.constructions.reduce((acc, construction) => {
+					// base-settings must appear first; it gets its own group so the
+					// slot name matches the CSS modifier and the add-button is suppressed.
+					if (construction.type === CONSTRUCTION_TYPES.BASE_SETTINGS) {
+						return {
+							...acc,
+							'base-settings': [...(acc['base-settings'] ?? []), construction]
+						};
+					}
 					if (this.conditionSet.has(construction.type)) {
 						return {
 							...acc,
@@ -29621,6 +38705,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					}
 					return acc;
 				}, {});
+			},
+			/**
+			 * Displayed group title: ruleCard.groupTitle if set, otherwise falls back to the localized default.
+			 */
+			displayTitle() {
+				return this.ruleCard.groupTitle || this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_CARD_TITLE');
 			}
 		},
 		methods: {
@@ -29631,13 +38721,47 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return groupName === CONSTRUCTION_GROUPS.conditions ? this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_TOOLBAR_ITEM') : this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_TOOLBAR_ITEM');
 			},
 			isNotOutputsGroup(groupName) {
-				return groupName !== CONSTRUCTION_GROUPS.outputs && groupName !== CONSTRUCTION_GROUPS.filters;
+				// Suppress the add-construction button for output, filter, and base-settings groups —
+				// none of these allow user-initiated additions from within the card.
+				return groupName !== CONSTRUCTION_GROUPS.outputs && groupName !== CONSTRUCTION_GROUPS.filters && groupName !== CONSTRUCTION_TYPES.BASE_SETTINGS;
+			},
+			/**
+			 * Activates the inline rename input.
+			 */
+			startRename() {
+				this.draftTitle = this.ruleCard.groupTitle || '';
+				this.isRenaming = true;
+				this.$nextTick(() => {
+					const input = this.$el?.querySelector('[data-role="group-title-input"]');
+					if (input) {
+						input.focus();
+						input.select();
+					}
+				});
+			},
+			/**
+			 * Confirms the rename and emits renameRuleCard event for the parent to persist via store.
+			 */
+			confirmRename() {
+				if (!this.isRenaming) {
+					return;
+				}
+				this.isRenaming = false;
+				this.$emit('renameRuleCard', this.ruleCard, this.draftTitle);
+			},
+			/**
+			 * Cancels rename without saving.
+			 */
+			cancelRename() {
+				this.isRenaming = false;
+				this.draftTitle = '';
 			}
 		},
 		template: `
 		<div
 			data-name="rule-card"
 			class="editor-chart-node-settings-rule-card"
+			:data-test-id="$testId('complexNodeRuleSettingsRuleCard', ruleCard.id)"
 			:data-id="ruleCard.id"
 		>
 			<div class="editor-chart-node-settings-rule-card__top">
@@ -29648,9 +38772,37 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					:color="iconColor"
 					:size="20"
 				/>
-				<span class="editor-chart-node-settings-rule-card__top_title">
-					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_CARD_TITLE') }}
-				</span>
+				<template v-if="isRenaming">
+					<input
+						class="editor-chart-node-settings-rule-card__top_title-input"
+						:data-test-id="$testId('complexNodeRuleSettingsRenameRuleCard')"
+						data-role="group-title-input"
+						:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GROUP_TITLE_INPUT_ARIA_LABEL')"
+						v-model="draftTitle"
+						@blur="confirmRename"
+						@keyup.enter="confirmRename"
+						@keyup.escape="cancelRename"
+					/>
+				</template>
+				<template v-else>
+					<span class="editor-chart-node-settings-rule-card__top_title">
+						{{ displayTitle }}
+					</span>
+					<button
+						type="button"
+						class="editor-chart-node-settings-rule-card__rename-btn"
+						:data-test-id="$testId('complexNodeRuleSettingsRenameRuleCardBtn', ruleCard.id)"
+						:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RENAME_GROUP_ARIA_LABEL')"
+						@click.stop="startRename"
+					>
+						<BIcon
+							:name="iconSet.EDIT_M"
+							:size="20"
+							:color="iconColor"
+							aria-hidden="true"
+						/>
+					</button>
+				</template>
 				<slot name="deleteRuleCard" />
 			</div>
 			<div
@@ -29665,19 +38817,22 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					:key="construction.id"
 					:construction="construction"
 				/>
-				<div
+				<button
 					v-if="isNotOutputsGroup(groupName)"
-					@click="onAddConstruction(groupName)"
+					type="button"
 					class="editor-chart-node-settings-rule-card__group_add-construction-btn"
+					:data-test-id="$testId('complexNodeRuleSettingsAddConstructionBtn', groupName)"
+					@click="onAddConstruction(groupName)"
 				>
 					<BIcon
 						:name="iconSet.PLUS_L"
 						:size="18"
+						aria-hidden="true"
 					/>
 					<span>
 						{{ getAddConstructionBtnTitle(groupName) }}
 					</span>
-				</div>
+				</button>
 			</div>
 			<slot name="addConstructionButton" />
 		</div>
@@ -29732,11 +38887,20 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					'--condition': this.conditionSet.has(this.construction.type),
 					'--action': CONSTRUCTION_TYPES.ACTION === this.construction.type,
 					'--filter': CONSTRUCTION_TYPES.FILTER === this.construction.type,
-					'--output': CONSTRUCTION_TYPES.OUTPUT === this.construction.type
+					'--output': CONSTRUCTION_TYPES.OUTPUT === this.construction.type,
+					'--base-settings': CONSTRUCTION_TYPES.BASE_SETTINGS === this.construction.type
 				};
 			},
 			expressionName() {
-				return this.conditionSet.has(this.construction.type) ? 'condition' : this.construction.type;
+				if (this.conditionSet.has(this.construction.type)) {
+					return 'condition';
+				}
+
+				// base-settings maps to its own named slot
+				if (this.construction.type === CONSTRUCTION_TYPES.BASE_SETTINGS) {
+					return 'base-settings';
+				}
+				return this.construction.type;
 			},
 			isBooleanType() {
 				return this.booleanTypes.includes(this.construction.type);
@@ -29748,7 +38912,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return this.selectedMode === RULE_CONSTRUCTION_MODES.expert;
 			},
 			parsedMessage() {
-				return this.construction.type === CONSTRUCTION_TYPES.action ? this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_THEN') : this.getMessage(CONSTRUCTION_LABELS[this.construction.type]);
+				if (this.construction.type === CONSTRUCTION_TYPES.action) {
+					return this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_THEN');
+				}
+				const labelKey = CONSTRUCTION_LABELS[this.construction.type];
+				if (labelKey) {
+					return this.getMessage(labelKey);
+				}
+				return this.construction.type;
 			},
 			description() {
 				if (this.conditionSet.has(this.construction.type)) {
@@ -29756,9 +38927,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 				const descriptions = {
 					[CONSTRUCTION_TYPES.ACTION]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_DESCRIPTION'),
-					[CONSTRUCTION_TYPES.OUTPUT]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OUTPUT_DESCRIPTION')
+					[CONSTRUCTION_TYPES.OUTPUT]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OUTPUT_DESCRIPTION'),
+					[CONSTRUCTION_TYPES.BASE_SETTINGS]: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BASE_SETTINGS_HINT')
 				};
-				return descriptions[this.construction.type];
+				return descriptions[this.construction.type] ?? '';
 			}
 		},
 		template: `
@@ -29766,6 +38938,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			data-name="rule-construction"
 			class="editor-chart-node-settings-rule-construction"
 			:class="constructionClassName"
+			:data-test-id="$testId('complexNodeRuleSettingsRuleConstruction', construction.id)"
 			:data-id="construction.id"
 			:data-rule-card-id="ruleCardId"
 		>
@@ -30172,6 +39345,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		#appStore = null;
 		#commonNodeSettingsStore = null;
 		#complexNodeSettingsStore = null;
+		#dataViewDefinitionStore = null;
 		#blockDiagram = null;
 		#nodeInspectorStore = null;
 		#diagramStore = null;
@@ -30187,6 +39361,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			this.#appStore = useAppStore();
 			this.#commonNodeSettingsStore = useCommonNodeSettingsStore();
 			this.#complexNodeSettingsStore = useNodeSettingsStore();
+			this.#dataViewDefinitionStore = useDataViewDefinitionStore();
 			this.#diagramStore = diagramStore();
 			this.#blockDiagram = ui_blockDiagram.useBlockDiagram();
 			this.#bufferStore = useBufferStore();
@@ -30236,23 +39411,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 			this.#isShowingSettings = true;
 			try {
-				const blockActivities = ['StateInitializationActivity', 'StateFinalizationActivity', 'EventDrivenActivity'];
-				if (blockActivities.includes(block.activity.Type)) {
-					await main_core.Runtime.loadExtension('sidepanel');
-					const url = `/bizprocdesigner/editor/?ID=${this.#diagramStore.templateId}&editBlock=${block.id}`;
-					window.BX.SidePanel.Instance.open(url, {
-						customLeftBoundary: 50,
-						allowChangeHistory: false,
-						cacheable: false
-					});
-					return;
-				}
-				const notReallyComplexBlock = ['ForEachActivity', 'WhileActivity', 'IfElseBranchActivity'];
-				if (block.type === BLOCK_TYPES$1.COMPLEX && !notReallyComplexBlock.includes(block.activity.Type)) {
+				if (block.type === BLOCK_TYPES$2.COMPLEX) {
 					await this.showComplexNodeSettings(block);
 					return;
 				}
-				await this.showCommonNodeSettings(block);
+				const isCommonNodeSettingsShown = await this.showCommonNodeSettings(block);
+				if (isCommonNodeSettingsShown) {
+					this.#nodeInspectorStore.setBlock(block);
+				}
 			} finally {
 				this.#isShowingSettings = false;
 			}
@@ -30288,20 +39454,31 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		#areComplexNodeSettingsDirty(block) {
 			const {
 				ports,
-				nodeSettings
+				nodeSettings,
+				prevSavedNodeSettings
 			} = this.#complexNodeSettingsStore;
-			const {
-				title,
-				description
-			} = nodeSettings;
-			const blockDescription = block.activity.Properties.EditorComment ?? '';
-			return ports.length !== block.ports.length || title.trim() !== block.node.title.trim() || description.trim() !== blockDescription.trim();
+			return areNodeSettingsDirty({
+				nodeSettings,
+				prevSavedNodeSettings,
+				ports,
+				blockPorts: block.ports
+			});
 		}
 		getCtxMenuItemShowSettings(block) {
 			return {
 				id: 'showSettings',
 				text: this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_OPEN'),
 				onclick: () => this.showNodeSettings(block)
+			};
+		}
+		getCtxMenuItemToggleActivation(block) {
+			const isActivated = isBlockActivated(block);
+			return {
+				id: 'toggleActivation',
+				text: isActivated ? this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_DEACTIVATE') : this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_ACTIVATE'),
+				onclick: () => {
+					this.#diagramStore.toggleBlockActivation(block.id);
+				}
 			};
 		}
 		getCtxMenuItemDeleteBlock(block) {
@@ -30316,12 +39493,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						this.resetComplexBlockSettings();
 					}
 					this.#blockDiagram.deleteBlockById(block.id);
-					this.#history.makeSnapshot();
 				}
 			};
 		}
 		getCommonBlockMenuOptions(block) {
-			return [this.getCtxMenuItemShowSettings(block), this.getCtxMenuItemCopyBlock(block), this.getCtxMenuItemDeleteBlock(block)];
+			return [this.getCtxMenuItemShowSettings(block), this.getCtxMenuItemToggleActivation(block), this.getCtxMenuItemCopyBlock(block), this.getCtxMenuItemDeleteBlock(block)];
 		}
 		getSettingsBlockMenuOptions(block) {
 			return [this.getCtxMenuItemCopyBlock(block), this.getCtxMenuItemDeleteBlock(block)];
@@ -30330,12 +39506,22 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			const itemId = 'copyBlock';
 			return {
 				id: itemId,
-				html: getContextMenuItemHtml(this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_COPY'), this.#isMac ? '⌘ С' : 'Ctrl-C'),
+				html: getContextMenuItemHtml(this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_COPY'), this.#isMac ? '⌘ C' : 'Ctrl-C'),
 				onclick: () => {
 					this.#bufferStore.setBufferContent({
 						blocks: [block],
 						connections: []
 					});
+				}
+			};
+		}
+		getCtxMenuItemEditFrameContent(blockId) {
+			const itemId = 'editFrameContent';
+			return {
+				id: itemId,
+				html: getContextMenuItemHtml(this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_FRAME_ITEM_EDIT'), this.#isMac ? '⌘ E' : 'Ctrl-E'),
+				onclick: () => {
+					textEditorServices.get(blockId).onEdit();
 				}
 			};
 		}
@@ -30358,7 +39544,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 			const isPortExists = block.ports.some(port => port.title === title);
 			if (isPortExists) {
-				return;
+				return block.ports.find(port => port.title === title)?.id ?? null;
 			}
 			this.#diagramStore.setPorts(block.id, [...block.ports, {
 				id: portId,
@@ -30366,6 +39552,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				type: portType,
 				position: 'left'
 			}]);
+			this.#history.makeSnapshot();
+			return portId;
 		}
 		addAuxPort(block, title) {
 			const isPortExists = block.ports.some(port => port.title === title);
@@ -30383,6 +39571,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				type: PORT_TYPES.aux,
 				position: 'bottom'
 			}]);
+			this.#history.makeSnapshot();
 		}
 		getComplexBlockPorts(block) {
 			const {
@@ -30434,6 +39623,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				messageBox.show();
 			});
 		}
+		#closeTableSettings() {
+			this.#dataViewDefinitionStore.close();
+		}
 		async #shouldSwitchToBlock() {
 			const {
 				block: complexBlock
@@ -30444,11 +39636,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			const areComplexNodeSettingsDirty = this.#areComplexNodeSettingsDirty(complexBlock);
 			if (!areComplexNodeSettingsDirty) {
 				this.resetComplexBlockSettings(false);
+				this.#closeTableSettings();
 				return true;
 			}
 			const shouldStay = await this.#showConfirm();
 			if (!shouldStay) {
 				this.resetComplexBlockSettings(false);
+				this.#closeTableSettings();
 			}
 			return !shouldStay;
 		}
@@ -30559,6 +39753,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	};
 	const SWITCHER_WIDTH = 17;
 
+	// mousedown on these elements must not close the settings panel (connection line / its delete button)
+	const CONNECTION_ELEMENT_SELECTOR = '.ui-block-diagram-connection, .ui-block-diagram-delete-connection-btn';
+
 	// @vue/component
 	const BlockDiagram = {
 		name: 'BlockDiagramWidget',
@@ -30578,8 +39775,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		// eslint-disable-next-line max-lines-per-function
 		setup() {
-			const showBlockSettings = ui_vue3.inject('showBlockSettings');
-			const animationQueue = ui_blockDiagram.useAnimationQueue();
 			const diagramStore$1 = diagramStore();
 			const bufferStore = useBufferStore();
 			const {
@@ -30611,7 +39806,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				} = DEFAULT_SELECTION_PADDING;
 				if (selectedBlocks.length > 0) {
 					const minX = Math.min(...selectedBlocks.map(b => b.position.x));
-					const hasTriggerOnLeft = selectedBlocks.some(b => b.type === BLOCK_TYPES$1.TRIGGER && Math.abs(b.position.x - minX) < 1);
+					const hasTriggerOnLeft = selectedBlocks.some(b => b.type === BLOCK_TYPES$2.TRIGGER && Math.abs(b.position.x - minX) < 1);
 					if (hasTriggerOnLeft) {
 						left += SWITCHER_WIDTH;
 					}
@@ -30718,7 +39913,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			const fetchUpdateDiagram = main_core.Runtime.debounce(updateDiagramData, 700);
 			const groupMenuItems = ui_vue3.computed(() => [{
 				id: 'copy-group',
-				html: getContextMenuItemHtml(getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_COPY'), IS_MAC ? '⌘ С' : 'Ctrl-C'),
+				html: getContextMenuItemHtml(getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_COPY'), IS_MAC ? '⌘ C' : 'Ctrl-C'),
 				onclick: handleCopy
 			}, {
 				id: 'delete-group',
@@ -30749,19 +39944,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 			function onDropNewBlock(block) {
 				diagramStore$1.updateBlockPublishStatus(block);
-			}
-			async function onBlockTransitionEnd(block) {
-				if (!block || !block.position) {
-					console.warn('Incorrect object for block transition end event', block);
-					return;
-				}
-				animationQueue.pause();
-				try {
-					// TODO: replace the method showBlockSettings with honey from slices app and settings
-					await showBlockSettings(block, true);
-				} finally {
-					animationQueue.play();
-				}
 			}
 			function onDeleteConnection(connectionId) {
 				diagramStore$1.setConnectionCurrentTimestamp(connectionId);
@@ -30810,6 +39992,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				if (event.button !== 0) {
 					return;
 				}
+				const target = event.target;
+				if (target instanceof Element && target.closest(CONNECTION_ELEMENT_SELECTOR)) {
+					return;
+				}
 				mediator.hideAllSettings();
 			}
 			return {
@@ -30817,7 +40003,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				connections,
 				blockSlotNames: BLOCK_SLOT_NAMES,
 				connectionSlotNames: CONNECTION_SLOT_NAMES,
-				onBlockTransitionEnd,
 				onDropNewBlock,
 				highlitedBlockIds,
 				isFeatureAvailable,
@@ -30875,7 +40060,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			:enableGrouping="enableGrouping"
 			:contextMenuItems="contextMenuItems"
 			@mousedown="onCanvasMouseDown"
-			@blockTransitionEnd="onBlockTransitionEnd"
 			@dropNewBlock="onDropNewBlock"
 			@createConnection="onCreateConnection"
 			@deleteConnection="onDeleteConnection"
@@ -30937,7 +40121,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		setup(props, {
 			emit
 		}) {
-			const history = ui_blockDiagram.useHistory();
 			const {
 				deleteBlockById
 			} = ui_blockDiagram.useBlockDiagram();
@@ -30958,7 +40141,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					return;
 				}
 				deleteBlockById(props.blockId);
-				history.makeSnapshot();
 				emit('deletedBlock', props.blockId);
 				tryPublicDraft();
 			}
@@ -31062,13 +40244,19 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		components: {
 			DropdownMenuButton
 		},
+		props: {
+			readonly: {
+				type: Boolean,
+				default: false
+			}
+		},
 		data() {
 			return {
 				isLoading: false
 			};
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(diagramStore, ['templatePublishStatus', 'blockCurrentTimestamps', 'blockSavedTimestamps', 'connectionCurrentTimestamps', 'connectionSavedTimestamps', 'connections']),
+			...ui_vue3_pinia.mapState(diagramStore, ['templatePublishStatus', 'blockCurrentTimestamps', 'blockSavedTimestamps', 'connectionCurrentTimestamps', 'connectionSavedTimestamps', 'connections', 'isEditorReadonly']),
 			icon() {
 				const icons = {
 					[TEMPLATE_PUBLISH_STATUSES.MAIN]: 'ui-btn-icon-workflow',
@@ -31089,6 +40277,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				clearAllToastOfType: 'clearAllOfType'
 			}),
 			publishTemplate() {
+				// A deleted template locks the editor: keep the publish action inert instead
+				// of round-tripping to a template that no longer exists.
+				if (this.readonly || this.isEditorReadonly) {
+					return;
+				}
 				({
 					[TEMPLATE_PUBLISH_STATUSES.MAIN]: this.fetchPublishMainTemplate,
 					[TEMPLATE_PUBLISH_STATUSES.USER]: this.fetchPublishUserTemplate,
@@ -31100,6 +40293,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.clearAllToastOfType(BLOCK_TOAST_TYPES.ACTIVITY_PUBLIC_ERROR);
 				try {
 					await this.publicTemplate();
+
+					// The template got deleted mid-publish: the store already surfaced the
+					// "template deleted" toast and locked the editor, so skip the success note.
+					if (this.isEditorReadonly) {
+						return;
+					}
 					ui_notification.UI.Notification.Center.notify({
 						content: this.$Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_MENU_SAVE_SUCCESS') ?? '',
 						autoHideDelay: 5000
@@ -31408,23 +40607,34 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				required: true
 			}
 		},
-		setup() {
+		setup(props) {
 			const {
 				updateBlock
 			} = ui_blockDiagram.useBlockDiagram();
 			return {
 				getContextMenuName,
-				updateBlock
+				updateBlock,
+				textEditorService: textEditorServices.get(props.block.id)
 			};
 		},
 		computed: {
 			textAlign() {
 				return this.block.node.frameTextAlign;
+			},
+			isEditFrameContent() {
+				return this.textEditorService.isEdit.value;
 			}
 		},
 		methods: {
 			...ui_vue3_pinia.mapActions(diagramStore, ['publicDraft', 'updateStatus']),
 			async onUpdateFrameTextAlign(frameTextAlign) {
+				if (this.isEditFrameContent && frameTextAlign === FRAME_TEXT_ALIGN_OPTIONS.NONE) {
+					try {
+						await this.textEditorService.onShowConfirmSave();
+					} catch {
+						return;
+					}
+				}
 				try {
 					this.updateBlock({
 						...this.block,
@@ -31521,6 +40731,191 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		<BlockSwitcher
 			:on="isBlockActivated"
 			@click="onChangeBlockActivation"
+		/>
+	`
+	};
+
+	//@vue/component
+	const EditFrameContent = {
+		name: 'EditFrameContent',
+		components: {
+			TextEditor,
+			ContentSeparator
+		},
+		props: {
+			/** @type Block */
+			block: {
+				type: Object,
+				required: true
+			},
+			width: {
+				type: Number,
+				default: 0
+			},
+			height: {
+				type: Number,
+				default: 0
+			},
+			readonly: {
+				type: Boolean,
+				default: true
+			},
+			resizing: {
+				type: Boolean,
+				default: false
+			}
+		},
+		setup(props) {
+			const {
+				updateBlock,
+				zoom
+			} = ui_blockDiagram.useBlockDiagram();
+			return {
+				zoom,
+				textEditorService: textEditorServices.get(props.block.id),
+				updateBlock
+			};
+		},
+		computed: {
+			isEditing() {
+				return this.textEditorService.isEdit.value;
+			},
+			frameTextAlign() {
+				return this.block?.node?.frameTextAlign ?? FRAME_TEXT_ALIGN_OPTIONS.NONE;
+			},
+			frameContent: {
+				get() {
+					return this.block.node.frameContent;
+				},
+				set(frameContent) {
+					this.updateBlock({
+						...this.block,
+						node: {
+							...this.block.node,
+							frameContent
+						}
+					});
+				}
+			},
+			frameContentFiles: {
+				get() {
+					return this.block.node.frameContentFiles;
+				},
+				set(frameContentFiles) {
+					this.updateBlock({
+						...this.block,
+						node: {
+							...this.block.node,
+							frameContentFiles
+						}
+					});
+				}
+			},
+			frameSeparatorPosition: {
+				get() {
+					return this.block.node.frameSeparatorPosition;
+				},
+				set(frameSeparatorPosition) {
+					this.updateBlock({
+						...this.block,
+						node: {
+							...this.block.node,
+							frameSeparatorPosition
+						}
+					});
+				}
+			}
+		},
+		template: `
+		<ContentSeparator
+			v-model:separatorPosition="frameSeparatorPosition"
+			:blockId="block.id"
+			:contentPosition="frameTextAlign"
+			:width="width"
+			:height="height"
+			:zoom="zoom"
+			:contentScrollable="isEditing"
+			:resizing="resizing"
+		>
+			<template #content="{ height }">
+				<!--<EditFrameContent
+					:block="block"
+					:height="height"
+				/>-->
+
+				<TextEditor
+					v-model:text="frameContent"
+					v-model:files="frameContentFiles"
+					:id="block.id"
+				/>
+			</template>
+		</ContentSeparator>
+	`
+	};
+
+	// @vue/component
+	const ChangeEditFrameContentTopBtn = {
+		name: 'ChangeEditFrameContentTopBtn',
+		components: {
+			IconButton
+		},
+		props: {
+			blockId: {
+				type: String,
+				required: true
+			},
+			textAlign: {
+				type: String,
+				required: true
+			}
+		},
+		setup(props) {
+			const {
+				updateBlock,
+				getBlockById
+			} = ui_blockDiagram.useBlockDiagram();
+			return {
+				iconSet: ui_iconSet_api_vue.Outline,
+				FRAME_TEXT_ALIGN_OPTIONS,
+				textEditorService: textEditorServices.get(props.blockId),
+				updateBlock,
+				getBlockById
+			};
+		},
+		computed: {
+			isEditing() {
+				return this.textEditorService.isEdit.value;
+			},
+			isTextAlignNone() {
+				return this.textAlign === this.FRAME_TEXT_ALIGN_OPTIONS.NONE;
+			}
+		},
+		methods: {
+			onChangeEditFrameContent() {
+				if (this.isEditing) {
+					return;
+				}
+				if (this.isTextAlignNone) {
+					const block = this.getBlockById(this.blockId);
+					this.updateBlock({
+						...block,
+						node: {
+							...block.node,
+							frameTextAlign: FRAME_TEXT_ALIGN_OPTIONS.LEFT
+						}
+					});
+				}
+				this.textEditorService.onEdit();
+			}
+		},
+		template: `
+		<IconButton
+			:icon-name="iconSet.EDIT_L"
+			:color="'var(--ui-color-palette-gray-40)'"
+			:data-test-id="$testId('blockFrameEdit', blockId)"
+			@click="onChangeEditFrameContent"
+			@mousedown.stop
+			@mouseup.stop
 		/>
 	`
 	};
@@ -31976,14 +41371,23 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			const {
 				getMessage
 			} = useLoc();
+			const {
+				addConnection
+			} = ui_blockDiagram.useBlockDiagram();
 			return {
 				blockMediator: new BlockMediator(),
+				// Stable prop references for the virtual input <Port> so it does not
+				// re-render on every BlockComplex render (both live outside reactive
+				// state: the rules array keeps its identity, the cache is per item.id).
+				virtualInputValidationRules: [validationInputOutputRule],
+				virtualInputPortCache: new Map(),
 				validationInputOutputRule,
 				normalyzeInputOutputConnection,
 				validationAuxRule,
 				normalyzeAuxConnection,
 				getMessage,
-				shouldAnimateBlock
+				shouldAnimateBlock,
+				addConnection
 			};
 		},
 		computed: {
@@ -32010,10 +41414,56 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		},
 		methods: {
-			onAddPort(title) {
+			onAddPort({
+				title
+			}) {
+				// Relation-placeholder drop keeps its prior behavior: create the port
+				// only. Input-rule slots go through the engine virtual-port drop and
+				// materialize + wire the connection in onMaterializeInputDrop().
 				this.blockMediator.addComplexBlockPort(this.block, title);
 			},
-			onAddAuxPort(title) {
+			onMaterializeInputDrop(item, connection) {
+				const portId = this.blockMediator.addComplexBlockPort(this.block, item.title);
+				if (!portId || !connection) {
+					return;
+				}
+				this.addConnection({
+					...this.normalyzeInputOutputConnection(connection),
+					targetBlockId: this.block.id,
+					targetPortId: portId
+				});
+			},
+			virtualInputPort(item) {
+				return this.getVirtualInputEntry(item).port;
+			},
+			virtualInputDrop(item) {
+				return this.getVirtualInputEntry(item).onDrop;
+			},
+			getVirtualInputEntry(item) {
+				const cached = this.virtualInputPortCache.get(item.id);
+				if (cached && cached.title === item.title) {
+					return cached;
+				}
+
+				// Only one input is droppable at a time; drop stale entries (the
+				// placeholder gets a fresh id whenever input rules recompute).
+				this.virtualInputPortCache.clear();
+				const entry = {
+					title: item.title,
+					port: {
+						id: item.id,
+						title: item.title,
+						type: PORT_TYPES.input,
+						position: 'left'
+					},
+					onDrop: connection => this.onMaterializeInputDrop(item, connection)
+				};
+				this.virtualInputPortCache.set(item.id, entry);
+				return entry;
+			},
+			onAddAuxPort({
+				title
+			}) {
 				if (this.auxPortsCount >= MAX_AUX_COUNT) {
 					return;
 				}
@@ -32091,10 +41541,27 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 								>
 									<template #header="{ title }">
 									</template>
-									<template #portPlaceholder="{ item, isOutput }">
+									<template #portPlaceholder="{ item, isOutput, isNextDroppable, isInputDroppable, index, disabled }">
+										<template v-if="isInputDroppable">
+											<Port
+												:block="block"
+												:port="virtualInputPort(item)"
+												:index="index"
+												:disabled="disabled"
+												:validationRules="virtualInputValidationRules"
+												:position="'left'"
+												:isVirtual="true"
+												:onVirtualDrop="virtualInputDrop(item)"
+											/>
+											<span class="complex-block-port-placeholder-title">
+												{{ item.title }}
+											</span>
+										</template>
 										<BlockComplexPortPlaceholder
+											v-else
 											:title="item.title"
 											:isOutput="isOutput"
+											:isNextDroppable="isNextDroppable"
 											@addPort="onAddPort($event)"
 										/>
 									</template>
@@ -32134,6 +41601,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 									<template #auxPortPlaceholder="{ item }">
 										<BlockComplexPortPlaceholder
 											:title="item.title"
+											:isNextDroppable="true"
 											@addPort="onAddAuxPort($event)"
 										/>
 									</template>
@@ -32297,6 +41765,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
+	const MIN_CONTENT_SIZE = 380;
 	const BlockFrame = {
 		name: 'BlockFrame',
 		components: {
@@ -32312,7 +41781,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			ColorMenuTopBtn,
 			ChangeFrameColorTopBtn,
 			ChangeFrameTextAlignTopBtn,
-			ContentSeparator
+			// ContentSeparator,
+			EditFrameContent,
+			ChangeEditFrameContentTopBtn
 		},
 		props: {
 			/** @type Block */
@@ -32322,6 +41793,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		},
 		setup(props) {
+			// const { zoom } = useBlockDiagram();
+
 			return {
 				iconSet: ui_iconSet_api_vue.Outline,
 				blockMediator: new BlockMediator(),
@@ -32329,15 +41802,41 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				frameBorderColors: FRAME_BORDER_COLORS,
 				getContextMenuName,
 				blockLayoutSlotNames: BLOCK_LAYOUT_SLOT_NAMES
+				// zoom,
 			};
 		},
 		computed: {
+			frameTextAlign() {
+				return this.block?.node?.frameTextAlign ?? FRAME_TEXT_ALIGN_OPTIONS.NONE;
+			},
+			isNoneTextAlign() {
+				return this.frameTextAlign === FRAME_TEXT_ALIGN_OPTIONS.NONE;
+			},
 			contextMenuItems() {
-				return [this.blockMediator.getCtxMenuItemCopyBlock(this.block), this.blockMediator.getCtxMenuItemDeleteBlock(this.block)];
+				if (this.isNoneTextAlign) {
+					return [this.blockMediator.getCtxMenuItemCopyBlock(this.block), this.blockMediator.getCtxMenuItemDeleteBlock(this.block)];
+				}
+				return [this.blockMediator.getCtxMenuItemEditFrameContent(this.block.id), this.blockMediator.getCtxMenuItemCopyBlock(this.block), this.blockMediator.getCtxMenuItemDeleteBlock(this.block)];
+			},
+			frameWidth() {
+				return this.block.dimensions.width;
+			},
+			frameHeight() {
+				return this.block.dimensions.height;
+			},
+			preparedFrameMinWith() {
+				return this.frameTextAlign === FRAME_TEXT_ALIGN_OPTIONS.LEFT || this.frameTextAlign === FRAME_TEXT_ALIGN_OPTIONS.RIGHT ? MIN_CONTENT_SIZE + SEPARATOR_SIZE : MIN_CONTENT_SIZE;
+			},
+			preparedFrameMinHeight() {
+				return this.frameTextAlign === FRAME_TEXT_ALIGN_OPTIONS.TOP || this.frameTextAlign === FRAME_TEXT_ALIGN_OPTIONS.BOTTOM ? MIN_CONTENT_SIZE + SEPARATOR_SIZE : MIN_CONTENT_SIZE;
 			}
 		},
 		template: `
-		<ResizableBlock :block="block">
+		<ResizableBlock
+			:block="block"
+			:minHeight="preparedFrameMinHeight"
+			:minWidth="preparedFrameMinWith"
+		>
 			<template #default="{ isHighlighted, isResize, isDragged, isDisabled, isMakeNewConnection, width, height }">
 				<BlockContainer
 					:highlighted="(isHighlighted || isResize) && !isDragged"
@@ -32368,21 +41867,37 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 								@deletedBlock="blockMediator.hideCurrentBlockSettings($event)"
 							/>
 							<IconDivider/>
+							<ChangeEditFrameContentTopBtn
+								:blockId="block.id"
+								:textAlign="frameTextAlign"
+							/>
 							<ChangeFrameTextAlignTopBtn :block="block"/>
 							<ChangeFrameColorTopBtn :block="block"/>
 						</template>
 
 						<template #[blockLayoutSlotNames.DEFAULT]>
-							<ContentSeparator
+							<!--<ContentSeparator
 								v-model:separatorPosition="block.node.frameSeparatorPosition"
 								:blockId="block.id"
-								:contentPosition="block.node.frameTextAlign"
+								:contentPosition="frameTextAlign"
 								:width="width"
 								:height="height"
+								:zoom="zoom"
 							>
-								<template #content>
+								<template #content="{ height }">
+									<EditFrameContent
+										:block="block"
+										:height="height"
+									/>
 								</template>
-							</ContentSeparator>
+							</ContentSeparator>-->
+
+							<EditFrameContent
+								:block="block"
+								:width="width"
+								:height="height"
+								:resizing="isResize"
+							/>
 						</template>
 
 						<template #[blockLayoutSlotNames.STATUS]>
@@ -32560,40 +42075,27 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			}
 		},
 		setup(props) {
-			const {
-				getMessage
-			} = useLoc();
 			return {
 				iconSet: ui_iconSet_api_vue.Outline,
 				portTypes: PORT_TYPES,
 				portPosition: ui_blockDiagram.PORT_POSITION,
 				blockMediator: new BlockMediator(),
 				blockLayoutSlotNames: BLOCK_LAYOUT_SLOT_NAMES,
-				getMessage,
 				shouldAnimateBlock
 			};
 		},
 		computed: {
+			...ui_vue3_pinia.mapState(diagramStore, ['contentBlockScope']),
+			...ui_vue3_pinia.mapState(useCatalogStore, ['contentBlockConsumers']),
 			contextMenuItems() {
 				return this.blockMediator.getCommonBlockMenuOptions(this.block);
 			},
 			isSetupTemplateActivity() {
 				return this.block.activity?.Type === SETUP_TEMPLATE_ACTIVITY;
 			},
-			constantsCount() {
-				if (!this.isSetupTemplateActivity) {
-					return 0;
-				}
-				const items = parseItemsFromBlocksJson(this.block.activity?.Properties?.blocks);
-				return items.filter(item => item?.itemType === 'constant').length;
-			},
-			hasConstants() {
-				return this.constantsCount > 0;
-			},
-			constantsLabel() {
-				return this.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_SERVICE_CONSTANTS_COUNT', {
-					'#count#': this.constantsCount
-				});
+			contentBlock() {
+				const resolved = resolveConsumerContentBlock(this.block, this.contentBlockScope, this.contentBlockConsumers);
+				return resolved ?? this.block.activity?.ContentBlock ?? null;
 			}
 		},
 		template: `
@@ -32684,10 +42186,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 									:class="{ 'editor-chart-block-service__content--large': isSetupTemplateActivity }"
 								>
 									<span
-										v-if="hasConstants"
-										class="editor-chart-block-service__constants-label"
+										v-if="contentBlock"
+										class="editor-chart-block-service__content-label"
 									>
-										{{ constantsLabel }}
+										{{ contentBlock.text }}
 									</span>
 								</BlockContent>
 							</template>
@@ -33359,7 +42861,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			sessionStatus() {
 				if (this.session.end_time) {
 					return this.Loc.getMessage(this.labels.SESSION_FINISHED, {
-						TIME: this.formatTimestamp(this.session.end_time)
+						'#TIME#': this.formatTimestamp(this.session.end_time)
 					});
 				}
 				return this.Loc.getMessage(this.labels.SESSION_ACTIVE);
@@ -33983,822 +43485,17 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
-	// @vue/component
-	const NodeDataInspectorLayout = {
-		name: 'NodeDataInspectorLayout',
-		template: `
-		<div class="node-data-inspector-layout">
-			<div class="node-data-inspector-layout__header">
-				<div class="node-data-inspector-layout__header-title">
-					<slot name="title"/>
-				</div>
-				<div class="node-data-inspector-layout__header-controls">
-					<slot name="header-controls"/>
-				</div>
-			</div>
-			<div class="node-data-inspector-layout__content">
-				<div class="node-data-inspector-layout__content-controls">
-					<slot name="filter"/>
-					<div class="node-data-inspector-layout__content-controls-search">
-						<slot name="search"/>
-					</div>
-					<div class="node-data-inspector-layout__content-controls-view-mode">
-						<slot name="view-mode"/>
-					</div>
-				</div>
-				<div class="node-data-inspector-layout__divider"></div>
-			</div>
-			<div class="node-data-inspector-layout__content__data-viewer">
-				<slot name="data-viewer"/>
-			</div>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const InspectorSearch = {
-		name: 'InspectorSearch',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		props: {
-			modelValue: {
-				type: String,
-				required: true
-			}
-		},
-		emits: ['update:modelValue'],
-		data() {
-			return {
-				isFocused: false
-			};
-		},
-		computed: {
-			iconColor() {
-				return this.isActive ? 'var(--ui-color-accent-main-primary)' : 'var(--ui-color-gray-50)';
-			},
-			isActive() {
-				return this.isFocused || this.modelValue.length > 0;
-			},
-			placeholderText() {
-				return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_SEARCH');
-			},
-			Outline: () => ui_iconSet_api_vue.Outline
-		},
-		methods: {
-			onFocus() {
-				this.isFocused = true;
-			},
-			onBlur() {
-				this.isFocused = false;
-			},
-			onClear() {
-				this.$emit('update:modelValue', '');
-			}
-		},
-		template: `
-		<div class='inspector-search-container' :class="{ '--active': isActive }">
-			<input
-				class="inspector-search__input"
-				:placeholder="placeholderText"
-				:value="modelValue"
-				@focus="onFocus"
-				@blur="onBlur"
-				@input="$emit('update:modelValue', $event.target.value)"
-			/>
-			<button
-				v-if="modelValue.length > 0"
-				type="button"
-				class="inspector-search__clear-btn"
-				@mousedown.prevent
-				@click="onClear"
-			>
-				<BIcon
-					:name="Outline.CROSS_L"
-					:size="20"
-					color="var(--ui-color-gray-50)"
-				/>
-			</button>
-			<div v-else class="inspector-search__icon">
-				<BIcon
-					:name="Outline.SEARCH"
-					:size="20"
-					:color='iconColor'
-				/>
-			</div>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const InspectorViewModeButton = {
-		name: 'InspectorViewModeButton',
-		components: {
-			Chip: ui_system_chip_vue.Chip
-		},
-		props: {
-			isActive: {
-				type: Boolean,
-				default: false
-			},
-			title: {
-				type: String,
-				required: true
-			}
-		},
-		computed: {
-			design() {
-				return this.isActive ? ui_system_chip_vue.ChipDesign.OutlineAccent2 : ui_system_chip_vue.ChipDesign.Outline;
-			},
-			ChipSize: () => ui_system_chip_vue.ChipSize
-		},
-		template: `
-		<Chip 
-			:text="title"
-			:size="ChipSize.Md"
-			:design="design"
-		/>
-	`
-	};
-
-	// @vue/component
-	const InspectorGridView = {
-		name: 'InspectorGridView',
-		props: {
-			countRowsOnPage: {
-				type: Number,
-				required: true
-			},
-			currentPageNumber: {
-				type: Number,
-				required: true
-			},
-			/** @type SelectedGridViewGroup */
-			selectedGridViewGroup: {
-				type: [null, Object],
-				required: true
-			}
-		},
-		setup() {
-			const {
-				getMessage
-			} = useLoc();
-			return {
-				getMessage
-			};
-		},
-		computed: {
-			heads() {
-				const headData = [['name', this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_NAME_COLUMN')], ['type', this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_TYPE_COLUMN')]];
-				return new Map(headData);
-			},
-			rows() {
-				if (!this.selectedGridViewGroup) {
-					return new Map();
-				}
-				const {
-					values
-				} = this.selectedGridViewGroup;
-				return new Map(values.map(({
-					text,
-					dataType
-				}, i) => {
-					return [`rowId_${i}`, {
-						id: `rowId_${i}`,
-						name: text,
-						type: dataType
-					}];
-				}));
-			},
-			renderedRowsIds() {
-				const rowsIds = [...this.rows.keys()];
-				const startIdx = (this.currentPageNumber - 1) * this.countRowsOnPage;
-				return rowsIds.slice(startIdx, startIdx + this.countRowsOnPage);
-			}
-		},
-		methods: {
-			getRowCellClass(headId) {
-				if (headId === 'name') {
-					return '--name';
-				}
-				if (headId === 'type') {
-					return '--type';
-				}
-				return '';
-			}
-		},
-		template: `
-		<div class="editor-chart-inspector-grid-view">
-			<div class="editor-chart-inspector-grid-view__table">
-				<div class="editor-chart-inspector-grid-view__heads">
-					<span
-						v-for="[id, label] in heads"
-						:key="id"
-						class="editor-chart-inspector-grid-view__cell"
-					>
-						{{ label }}
-					</span>
-				</div>
-				<div class="editor-chart-inspector-grid-view__rows">
-					<div
-						v-for="rowId in renderedRowsIds"
-						class="editor-chart-inspector-grid-view__row"
-					>
-						<span
-							v-for="[headId] in heads"
-							class="editor-chart-inspector-grid-view__cell"
-							:key="rowId + '-' + headId"
-							:class="getRowCellClass(headId)"
-						>
-							{{ rows.get(rowId)[headId] }}
-						</span>
-					</div>
-				</div>
-			</div>
-			<slot
-				name="navigate-grid-view"
-				:totalRowsCount="rows.size"
-			/>
-		</div>
-	`
-	};
-
-	const InspectorViewItemTypeDict = Object.freeze({
-		GROUP: 'group',
-		SECTION: 'section',
-		NODE: 'node',
-		DATA_GROUP: 'data-group',
-		DATA: 'data'
-	});
-	const DataTypeBaseType = Object.freeze({
-		BOOL: 'bool',
-		DATE: 'date',
-		DATETIME: 'datetime',
-		DOUBLE: 'double',
-		DOCUMENT: 'document',
-		FILE: 'file',
-		INT: 'int',
-		SELECT: 'select',
-		INTERNALSELECT: 'internalselect',
-		STRING: 'string',
-		TEXT: 'text',
-		USER: 'user',
-		TIME: 'time'
-	});
-	const DataTypeLabelMap = Object.freeze({
-		[DataTypeBaseType.BOOL]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_BOOL'),
-		[DataTypeBaseType.DATE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DATE'),
-		[DataTypeBaseType.DATETIME]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DATETIME'),
-		[DataTypeBaseType.DOUBLE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DOUBLE'),
-		[DataTypeBaseType.FILE]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_FILE'),
-		[DataTypeBaseType.INT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_INT'),
-		[DataTypeBaseType.SELECT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_SELECT'),
-		[DataTypeBaseType.INTERNALSELECT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_INTERNALSELECT'),
-		[DataTypeBaseType.STRING]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_STRING'),
-		[DataTypeBaseType.TEXT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_TEXT'),
-		[DataTypeBaseType.USER]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_USER'),
-		[DataTypeBaseType.TIME]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_TIME'),
-		[DataTypeBaseType.DOCUMENT]: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DOCUMENT')
-	});
-	const InspectorViewItemGroupColorDict = Object.freeze({
-		GREEN: 'green',
-		BLUE: 'blue',
-		ORANGE: 'orange',
-		GRAY: 'gray'
-	});
-
-	const InspectorSchemeCollapsibleItemView = {
-		name: 'InspectorSchemeCollapsibleItemView',
-		emits: ['toggle'],
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		props: {
-			item: {
-				/** @type InspectorViewItemBase */
-				type: Object,
-				required: true
-			},
-			itemType: {
-				/** @type InspectorViewItemType */
-				type: String,
-				default: ''
-			},
-			collapsed: {
-				type: Boolean,
-				default: false
-			},
-			hasChildren: {
-				type: Boolean,
-				default: false
-			}
-		},
-		computed: {
-			itemTitle() {
-				return this.item.text;
-			},
-			isGroup() {
-				return this.itemType === InspectorViewItemTypeDict.GROUP;
-			},
-			isSection() {
-				return this.itemType === InspectorViewItemTypeDict.SECTION;
-			},
-			isNode() {
-				return this.itemType === InspectorViewItemTypeDict.NODE;
-			},
-			hasNodeIcon() {
-				if (!main_core.Type.isStringFilled(this.item?.icon)) {
-					return false;
-				}
-				return ui_iconSet_api_vue.Outline[this.item.icon] ?? false;
-			},
-			hasGroupIcon() {
-				return main_core.Type.isStringFilled(this.item?.icon);
-			},
-			nodeIconName() {
-				if (main_core.Type.isStringFilled(this.item?.icon)) {
-					return ui_iconSet_api_vue.Outline[this.item.icon];
-				}
-				return ui_iconSet_api_vue.Outline.FILE;
-			},
-			collapseIconName() {
-				return this.collapsed ? ui_iconSet_api_vue.Outline.CHEVRON_RIGHT_L : ui_iconSet_api_vue.Outline.CHEVRON_DOWN_L;
-			},
-			typeClass() {
-				return `--${this.itemType}`;
-			}
-		},
-		template: `
-		<div class="inspector-scheme-view__collapsible-header" :class="typeClass">
-			<div
-				v-if="hasChildren"
-				class="inspector-scheme-view__collapsible-header__toggle-button"
-				@click="$emit('toggle')"
-			>
-				<BIcon :name="collapseIconName" :size="16" />
-			</div>
-			<template v-if="isGroup">
-				<div class="inspector-scheme-view__collapsible-item-group-title">
-					<BIcon v-if="hasGroupIcon" :name="item.icon" :size="24"/>
-					<span class="inspector-scheme-view__collapsible-group-item-title">{{ item.text }}</span>
-				</div>
-			</template>
-			<template v-else>
-				<div v-if="isNode" class="inspector-scheme-view__collapsible-header__icon">
-					<BIcon :name="nodeIconName" :size="20"/>
-				</div>
-				<span class="inspector-scheme-view__collapsible-item-title" :class="typeClass">{{ item.text }}</span>
-			</template>
-		</div>
-	`
-	};
-
-	const SupportedTags = new Set(['INPUT', 'TEXTAREA']);
-	const DragGhostClass = '--ghost';
-	const handlerState = new WeakMap();
-	function resolveDragText(binding) {
-		return main_core.Type.isStringFilled(binding?.value) ? binding.value : '';
-	}
-	function getInputTarget(target) {
-		if (SupportedTags.has(target.tagName)) {
-			return target;
-		}
-		return target.closest('input, textarea, [contenteditable="true"]');
-	}
-	function insertDraggedText(target, text) {
-		if (!SupportedTags.has(target.tagName)) {
-			return;
-		}
-		const input = target;
-		const start = input.selectionStart ?? input.value.length;
-		const end = input.selectionEnd ?? input.value.length;
-		input.focus();
-		input.setRangeText(text, start, end, 'end');
-	}
-	function createDragGhost(target) {
-		const ghost = target.cloneNode(true);
-		main_core.Dom.addClass(ghost, DragGhostClass);
-		main_core.Dom.style(ghost, {
-			position: 'fixed',
-			top: '-1000px',
-			left: '-1000px',
-			opacity: '0.85',
-			pointerEvents: 'none'
-		});
-		return ghost;
-	}
-	function cleanupDrag(el) {
-		const state = handlerState.get(el);
-		if (!state) {
-			return;
-		}
-		main_core.Event.unbind(document, 'dragover', state.onDocumentDragOver);
-		main_core.Event.unbind(document, 'drop', state.onDocumentDrop);
-		main_core.Event.unbind(document, 'dragend', state.onDocumentDragEnd);
-		if (state.dragGhost) {
-			main_core.Dom.remove(state.dragGhost);
-		}
-		handlerState.set(el, {
-			...state,
-			dragGhost: null
-		});
-	}
-	function attachHandlers(el, binding) {
-		const state = {
-			dragGhost: null,
-			getDragText: () => resolveDragText(binding),
-			onDragStart: null,
-			onDragEnd: null,
-			onDocumentDragOver: null,
-			onDocumentDrop: null,
-			onDocumentDragEnd: null
-		};
-		state.onDragStart = event => {
-			const dataTransfer = event?.dataTransfer;
-			if (!dataTransfer) {
-				return;
-			}
-			dataTransfer.effectAllowed = 'copyMove';
-			dataTransfer.setData('text/plain', state.getDragText());
-			state.dragGhost = createDragGhost(el);
-			if (state.dragGhost) {
-				main_core.Dom.append(state.dragGhost, document.body);
-				dataTransfer.setDragImage(state.dragGhost, 0, 0);
-			}
-			main_core.Event.bind(document, 'dragover', state.onDocumentDragOver);
-			main_core.Event.bind(document, 'drop', state.onDocumentDrop);
-			main_core.Event.bind(document, 'dragend', state.onDocumentDragEnd);
-		};
-		state.onDragEnd = () => cleanupDrag(el);
-		state.onDocumentDragEnd = () => cleanupDrag(el);
-		state.onDocumentDragOver = event => {
-			event.preventDefault();
-			const target = event?.target;
-			const inputTarget = main_core.Type.isElementNode(target) ? getInputTarget(target) : null;
-			event.dataTransfer.dropEffect = inputTarget ? 'copy' : 'move';
-		};
-		state.onDocumentDrop = event => {
-			const target = event?.target;
-			if (!main_core.Type.isElementNode(target)) {
-				return;
-			}
-			const inputTarget = getInputTarget(target);
-			if (!inputTarget) {
-				return;
-			}
-			event.preventDefault();
-			insertDraggedText(inputTarget, state.getDragText());
-			cleanupDrag(el);
-		};
-		main_core.Dom.attr(el, 'draggable', 'true');
-		main_core.Event.bind(el, 'dragstart', state.onDragStart);
-		main_core.Event.bind(el, 'dragend', state.onDragEnd);
-		handlerState.set(el, state);
-	}
-	function detachHandlers(el) {
-		const state = handlerState.get(el);
-		if (!state) {
-			return;
-		}
-		cleanupDrag(el);
-		main_core.Event.unbind(el, 'dragstart', state.onDragStart);
-		main_core.Event.unbind(el, 'dragend', state.onDragEnd);
-		handlerState.delete(el);
-	}
-	const dragInspectorSchemeDataItem = {
-		mounted(el, binding) {
-			attachHandlers(el, binding);
-		},
-		updated(el, binding) {
-			const state = handlerState.get(el);
-			if (state) {
-				state.getDragText = () => resolveDragText(binding);
-			}
-		},
-		beforeUnmount(el) {
-			detachHandlers(el);
-		}
-	};
-
-	// @vue/component
-	const InspectorSchemeDataItemView = {
-		name: 'InspectorSchemeDataItemView',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		directives: {
-			dragInspectorSchemeDataItem
-		},
-		props: {
-			item: {
-				/** @type InspectorViewItemData */
-				type: Object,
-				required: true
-			}
-		},
-		computed: {
-			itemTitle() {
-				return this.item.text;
-			},
-			exampleValue() {
-				return this.item.exampleValue ?? '';
-			},
-			hasExampleValue() {
-				return this.exampleValue !== undefined && this.exampleValue !== null && this.exampleValue !== '';
-			},
-			dataType() {
-				return this.item.dataType ?? '';
-			},
-			isClipboardCopyAvailable() {
-				return BX.clipboard?.isCopySupported() ?? false;
-			},
-			Outline: () => ui_iconSet_api_vue.Outline
-		},
-		methods: {
-			onCopyClick() {
-				BX.clipboard?.copy(this.item.value ?? '');
-				ui_notification.UI.Notification.Center.notify({
-					content: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_COPY_NOTIFICATION'),
-					autoHideDelay: 2000
-				});
-			}
-		},
-		template: `
-		<div class="inspector-scheme-view__data-item-row">
-			<div class="inspector-scheme-view__data-item-title-container">
-				<div
-					class="inspector-scheme-view__data-item-hoverable"
-					v-drag-inspector-scheme-data-item="item.value"
-				>
-					<div class="inspector-scheme-view__data-item-title"
-						 :title="itemTitle"
-					>
-						<BIcon
-							:name="Outline.DRAG_L"
-							:size="16"
-						/>
-						<span class="inspector-scheme-view__data-item-title-text">{{ itemTitle }}</span>
-					</div>
-				</div>
-				<div v-if="isClipboardCopyAvailable"
-					 class="inspector-scheme-view__data-item-copy-button"
-					 @click="onCopyClick"
-				>
-					<BIcon :name="Outline.COPY" :size="16"/>
-				</div>
-			</div>
-			<span class="inspector-scheme-view__data-item-example-value"
-					:title="exampleValue"
-			>
-				{{ exampleValue }}
-			</span>
-			<span 
-				class="inspector-scheme-view__data-item-type"
-				:title="dataType"
-			>
-				{{ dataType }}
-			</span>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const InspectorSchemeItemView = {
-		name: 'InspectorSchemeItemView',
-		components: {
-			InspectorSchemeCollapsibleItemView,
-			InspectorSchemeDataItemView
-		},
-		inject: {
-			loadDocumentFields: {
-				default: () => () => {}
-			}
-		},
-		props: {
-			item: {
-				/** @type InspectorViewItemBase */
-				type: Object,
-				required: true
-			}
-		},
-		data() {
-			return {
-				isCollapsed: this.item.type === 'document',
-				isLoading: false
-			};
-		},
-		computed: {
-			itemType() {
-				return this.item.type;
-			},
-			isData() {
-				return this.itemType === InspectorViewItemTypeDict.DATA;
-			},
-			isGroup() {
-				return this.itemType === InspectorViewItemTypeDict.GROUP;
-			},
-			isDocumentType() {
-				return this.itemType === 'document';
-			},
-			hasChildren() {
-				if (this.isDocumentType) {
-					return true;
-				}
-				return main_core.Type.isArray(this.item.items) && this.item.items.length > 0;
-			},
-			childItems() {
-				return this.item?.items ?? [];
-			},
-			rootClasses() {
-				const baseClass = this.isGroup ? 'inspector-scheme-view__group' : 'inspector-scheme-view__item';
-				return [baseClass, {
-					'--expanded': this.hasChildren && !this.isCollapsed
-				}];
-			}
-		},
-		watch: {
-			childItems(newItems) {
-				if (this.isLoading && newItems.length > 0) {
-					this.isLoading = false;
-				}
-			}
-		},
-		methods: {
-			toggle() {
-				if (!this.hasChildren) {
-					return;
-				}
-				if (this.isDocumentType && this.isCollapsed) {
-					this.isLoading = true;
-					if (this.childItems.length === 0) {
-						this.fetchDocumentFields();
-					} else {
-						cancelAnimationFrame(this.loadingRafId);
-						this.loadingRafId = requestAnimationFrame(() => {
-							this.isLoading = false;
-						});
-					}
-				}
-				this.isCollapsed = !this.isCollapsed;
-			},
-			async fetchDocumentFields() {
-				try {
-					const fields = await this.loadDocumentFields(this.item.documentType);
-					if (!fields || fields.length === 0) {
-						this.isLoading = false;
-					}
-				} catch {
-					this.isLoading = false;
-				}
-			}
-		},
-		template: `
-		<li :class="rootClasses">
-			<InspectorSchemeDataItemView v-if="isData" :item="item"/>
-			<template v-else>
-				<InspectorSchemeCollapsibleItemView
-					:item="item"
-					:item-type="itemType"
-					:collapsed="isCollapsed"
-					:has-children="hasChildren"
-					@toggle="toggle"
-				/>
-				<ul class="inspector-scheme-view__item-list" v-if="!isCollapsed">
-					<slot name="loading" v-if="isLoading"/>
-					<template v-else>
-						<InspectorSchemeItemView
-							v-for="(item, itemIndex) in childItems"
-							:key="item.text || itemIndex"
-							:item="item"
-						>
-							<template #loading><slot name="loading"/></template>
-						</InspectorSchemeItemView>
-					</template>
-				</ul>
-			</template>
-		</li>
-	`
-	};
-
-	// @vue/component
-	const InspectorSchemeView = {
-		name: 'InspectorSchemeView',
-		components: {
-			InspectorSchemeItemView
-		},
-		props: {
-			data: {
-				/** @type { groups: Array<InspectorViewItemBase> } */
-				type: Object,
-				required: true
-			}
-		},
-		computed: {
-			groupList() {
-				return this.data.groups;
-			}
-		},
-		methods: {
-			makeGroupColorName(color) {
-				if (!color) {
-					return '';
-				}
-				return `--${color}`;
-			}
-		},
-		template: `
-		<div class="inspector-scheme-view">
-			<template v-for="(group, groupIndex) in groupList">
-				<ul class="inspector-scheme-view__item-list" :class="makeGroupColorName(group.color)">
-					<InspectorSchemeItemView
-						:key="group.text || groupIndex"
-						:item="group"
-					>
-						<template #loading><slot name="loading"/></template>
-					</InspectorSchemeItemView>
-				</ul>
-				<div v-if="groupIndex + 1 < groupList.length"
-					 class="inspector-scheme-view__item-list-group-divider"
-				>
-				</div>
-			</template>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const InspectorSchemeLoadingView = {
-		name: 'InspectorSchemeLoadingView',
-		mounted() {
-			this.loader = new ui_loader.Loader({
-				target: this.$refs.container,
-				type: 'BULLET',
-				size: 'XS'
-			});
-			this.loader.render();
-			this.loader.show();
-		},
-		beforeUnmount() {
-			this.loader?.hide();
-			this.loader = null;
-		},
-		template: `
-		<li class="inspector-scheme-view__item">
-			<div ref="container"></div>
-		</li>
-	`
-	};
-
-	// @vue/component
-	const InspectorCloseButton = {
-		name: 'InspectorCloseButton',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		computed: {
-			iconName: () => ui_iconSet_api_vue.Outline.CROSS_L
-		},
-		template: `
-		<div class="node-data-inspector-close-button">
-			<BIcon :name="iconName" :size="20"/>
-		</div>
-	`
-	};
-
-	// @vue/component
-	const InspectorEmptyState = {
-		name: 'InspectorEmptyState',
-		components: {
-			HeadlineMd: ui_system_typography_vue.HeadlineMd,
-			TextLg: ui_system_typography_vue.TextLg
-		},
-		computed: {
-			title() {
-				return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_EMPTY_STATE_TITLE');
-			}
-		},
-		template: `
-		<div class="bizprocdesigner-inspector-empty-state">
-			<div class="bizprocdesigner-inspector-empty-state__image"></div>
-			<div class="bizprocdesigner-inspector-empty-state__text">
-				<HeadlineMd
-					align="center"
-					:className="'bizprocdesigner-inspector-empty-state__title'"
-				>
-					{{ title }}
-				</HeadlineMd>
-			</div>
-		</div>
-	`
-	};
-
 	const ROWS_COUNT_LIST = [10, 20];
 
+	/**
+	 * Store adapter over the shared {@see GridViewPagination}: binds the inspector grid's page and
+	 * page size from the node-data-inspector store.
+	 */
 	// @vue/component
 	const NavigateGridView = {
 		name: 'NavigateGridView',
 		components: {
-			BMenu: ui_system_menu_vue.BMenu
+			GridViewPagination
 		},
 		props: {
 			totalRowsCount: {
@@ -34806,122 +43503,31 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				required: true
 			}
 		},
-		setup() {
-			const {
-				getMessage
-			} = useLoc();
-			return {
-				getMessage
-			};
-		},
 		data() {
 			return {
-				isMenuShown: false
+				rowsCountList: ROWS_COUNT_LIST
 			};
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(useNodeDataInspectorStore, ['countRowsOnPage', 'currentPageNumber']),
-			menuOptions() {
-				return {
-					bindElement: this.$refs.pageCountDropdown,
-					cacheable: false,
-					items: ROWS_COUNT_LIST.map(count => {
-						return {
-							title: count,
-							onClick: () => {
-								this.setCountRowsOnPage(count);
-								this.setCurrentPageNumber(1);
-							}
-						};
-					})
-				};
-			},
-			lastPageNumber() {
-				return Math.ceil(this.totalRowsCount / this.countRowsOnPage) || 1;
-			},
-			isFirstPage() {
-				return this.currentPageNumber === 1;
-			},
-			isLastPage() {
-				return this.currentPageNumber === this.lastPageNumber;
-			}
+			...ui_vue3_pinia.mapState(useNodeDataInspectorStore, ['countRowsOnPage', 'currentPageNumber'])
 		},
 		methods: {
 			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['setCountRowsOnPage', 'setCurrentPageNumber']),
-			onMovePrevPage() {
-				if (!this.isFirstPage) {
-					this.setCurrentPageNumber(this.currentPageNumber - 1);
-				}
-			},
-			onMoveNextPage() {
-				if (!this.isLastPage) {
-					this.setCurrentPageNumber(this.currentPageNumber + 1);
-				}
-			},
-			onMoveLastPage() {
-				if (!this.isLastPage) {
-					this.setCurrentPageNumber(this.lastPageNumber);
-				}
+			onChangePageSize(count) {
+				this.setCountRowsOnPage(count);
+				this.setCurrentPageNumber(1);
 			}
 		},
 		template: `
-		<div class="editor-chart-inspector-grid-view-pagination">
-			<div class="editor-chart-inspector-grid-view-pagination__navigation">
-				<span class="editor-chart-inspector-grid-view-pagination__navigation_current-page">
-					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_CURRENT_PAGE') }}
-					<span class="editor-chart-inspector-grid-view-pagination__navigation_page-num">
-						{{ currentPageNumber }}
-					</span>
-				</span>
-				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
-				<span
-					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
-					:class="{ '--inactive': isFirstPage }"
-					@click="onMovePrevPage"
-				>
-					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_PREV_PAGE') }}
-				</span>
-				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
-				<span
-					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
-					:class="{ '--inactive': isLastPage }"
-					@click="onMoveNextPage"
-				>
-					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_NEXT_PAGE') }}
-				</span>
-				<div class="editor-chart-inspector-grid-view-pagination__navigation_delimeter"></div>
-				<span
-					class="editor-chart-inspector-grid-view-pagination__navigation_move-btn"
-					:class="{ '--inactive': isLastPage }"
-					@click="onMoveLastPage"
-				>
-					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_LAST_PAGE') }}
-				</span>
-			</div>
-			<div class="editor-chart-inspector-grid-view-pagination__rows-count">
-				<span class="editor-chart-inspector-grid-view-pagination__rows-count_label">
-					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_GRID_VIEW_PAGINATION_ROWS_COUNT') }}
-				</span>
-				<div
-					class="editor-chart-inspector-grid-view-pagination__rows-count_dropdown ui-system-input-container"
-					ref="pageCountDropdown"
-					@click="isMenuShown = true"
-				>
-					<input
-						:value="countRowsOnPage"
-						class="ui-system-input-value"
-						type="text"
-						readonly
-					/>
-					<div class="ui-icon-set --chevron-down-l ui-system-input-dropdown"></div>
-				</div>
-				<BMenu
-					v-if="isMenuShown"
-					:options="menuOptions"
-					@close="isMenuShown = false"
-				/>
-			</div>
-		</div>
+		<GridViewPagination
+			test-id="nodeDataInspectorPager"
+			:page="currentPageNumber"
+			:page-size="countRowsOnPage"
+			:total-rows-count="totalRowsCount"
+			:page-size-options="rowsCountList"
+			@change-page="setCurrentPageNumber"
+			@change-page-size="onChangePageSize"
+		/>
 	`
 	};
 
@@ -35056,6 +43662,19 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			this.#store = store;
 			this.setEventNamespace('BizprocDesigner.Editor.Chart.TemplateDataProvider');
 		}
+		async prepare(block, activityData = null, isCurrent = () => true) {
+			const draft = this.#buildSnapshot(block, activityData);
+			const documentTypes = this.#collectUniqueDocumentTypes(draft);
+			const missingDocumentTypes = [...documentTypes.values()].filter(documentType => !documentFieldsCache.has(documentType));
+			if (missingDocumentTypes.length === 0) {
+				return draft;
+			}
+			await Promise.all(missingDocumentTypes.map(documentType => documentFieldsCache.fetchFields(documentType)));
+			if (!isCurrent()) {
+				return null;
+			}
+			return this.#buildSnapshot(block, activityData);
+		}
 		getTemplateItems() {
 			const rawTemplateItems = [{
 				type: TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE.CONSTANT,
@@ -35105,7 +43724,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				Properties = {},
 				Children = []
 			} = activityData ?? block.activity ?? {};
-			if (block.type !== BLOCK_TYPES$1.COMPLEX && !isAncestorBlock) {
+			if (block.type !== BLOCK_TYPES$2.COMPLEX && !isAncestorBlock) {
 				const templateDataNodeGroup = this.#createTemplateDataNodeGroup(block, block.activity);
 				if (templateDataNodeGroup) {
 					return [{
@@ -35136,6 +43755,16 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 				return acc;
 			}, []);
+		}
+		getNodeFilterProperties(block) {
+			if (block.type !== BLOCK_TYPES$2.COMPLEX) {
+				return [];
+			}
+			const templateDataNodeGroup = this.#createTemplateDataNodeGroup(block, block.activity);
+			if (!templateDataNodeGroup) {
+				return [];
+			}
+			return [templateDataNodeGroup];
 		}
 		#createTemplateDataNodeGroup(block, activity) {
 			const properties = activity?.ReturnProperties ?? [];
@@ -35171,9 +43800,6 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		}
 		#processDocumentProperty(block, property, resolvedPropertyId, propertyName) {
 			const cachedFields = documentFieldsCache.get(property.Default);
-			if (!cachedFields) {
-				this.#prefetchDocumentFields(property.Default);
-			}
 			return {
 				name: propertyName,
 				type: PROPERTY_TYPES.DOCUMENT,
@@ -35188,13 +43814,37 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				})) : []
 			};
 		}
-		async #prefetchDocumentFields(documentType) {
-			try {
-				const fields = await documentFieldsCache.fetchFields(documentType);
-				if (fields.length > 0) {
-					this.emit('onDocumentFieldsLoaded');
-				}
-			} catch {/* empty */}
+		#buildSnapshot(block, activityData) {
+			return {
+				templateItems: this.getTemplateItems(),
+				incomingItems: this.getIncomingProperties(block),
+				filterItems: this.getNodeFilterProperties(block),
+				outgoingItems: this.getOutgoingProperties(block, {
+					activityData
+				})
+			};
+		}
+		#collectUniqueDocumentTypes(snapshot) {
+			const documentTypes = new Map();
+			const nodeGroups = [...(snapshot.incomingItems ?? []), ...(snapshot.filterItems ?? []), ...(snapshot.outgoingItems ?? [])];
+			const collectDocumentTypes = items => {
+				items.forEach(item => {
+					if (item.type === PROPERTY_TYPES.DOCUMENT) {
+						const documentType = item.documentType;
+						const key = getDocumentTypeKey(documentType);
+						if (!documentTypes.has(key)) {
+							documentTypes.set(key, documentType);
+						}
+					}
+					if (Array.isArray(item.items)) {
+						collectDocumentTypes(item.items);
+					}
+				});
+			};
+			nodeGroups.forEach(group => {
+				collectDocumentTypes(group.items);
+			});
+			return documentTypes;
 		}
 		#makeTemplateItemGroup(type, dataObject) {
 			const items = Object.entries(dataObject).map(([propertyId, propertyData]) => ({
@@ -35249,6 +43899,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	const SchemeViewGroupKey = Object.freeze({
 		GLOBAL: 'global',
 		INBOUND: 'inbound',
+		FILTER: 'filter',
 		OUTBOUND: 'outbound'
 	});
 	const ViewGroup = SchemeViewGroupKey;
@@ -35262,6 +43913,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_SCHEME_SECTION_INBOUND'),
 			color: InspectorViewItemGroupColorDict.GREEN,
 			icon: ui_iconSet_api_core.Outline.LOWER_RIGHT_ARROW
+		},
+		[ViewGroup.FILTER]: {
+			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_SCHEME_SECTION_FILTER'),
+			color: InspectorViewItemGroupColorDict.ORANGE,
+			icon: ui_iconSet_api_core.Outline.FILTER_2_L
 		},
 		[ViewGroup.OUTBOUND]: {
 			title: main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_SCHEME_SECTION_OUTBOUND'),
@@ -35283,9 +43939,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		const incomingNodes = (Array.isArray(items?.incomingItems) ? items.incomingItems : []).map(group => createNodeItem(group)).filter(Boolean);
 		const areUntitledPorts = ports.every(port => !port.title);
 		const groupedIncomingNodes = areUntitledPorts ? incomingNodes : groupNodesByPort(incomingNodes, ports, GroupPortLabels.INCOMING);
+		const filterNodes = (Array.isArray(items?.filterItems) ? items.filterItems : []).map(group => createNodeItem(group)).filter(Boolean);
 		const outgoingNodes = (Array.isArray(items?.outgoingItems) ? items.outgoingItems : []).map(group => createNodeItem(group)).filter(Boolean);
 		const groupedOutgoingNodes = areUntitledPorts ? outgoingNodes : groupNodesByPort(outgoingNodes, ports, GroupPortLabels.OUTGOING);
-		const groups = [createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.GLOBAL], templateSections, SchemeViewGroupKey.GLOBAL), createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.INBOUND], [...groupedIncomingNodes.values()], SchemeViewGroupKey.INBOUND), createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.OUTBOUND], [...groupedOutgoingNodes.values()], SchemeViewGroupKey.OUTBOUND)];
+		const groups = [createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.GLOBAL], templateSections, SchemeViewGroupKey.GLOBAL), createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.INBOUND], [...groupedIncomingNodes.values()], SchemeViewGroupKey.INBOUND), createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.FILTER], filterNodes, SchemeViewGroupKey.FILTER), createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.OUTBOUND], [...groupedOutgoingNodes.values()], SchemeViewGroupKey.OUTBOUND)];
 		return groups.filter(Boolean);
 	}
 	function groupNodesByPort(nodes, ports, label) {
@@ -35369,7 +44026,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return {
 					...item,
 					text: item.name,
-					items: item.items.map(i => createDataItem(i))
+					items: mapTemplateItems(item.items)
 				};
 			}
 			return createDataItem(item);
@@ -35388,6 +44045,67 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		};
 	}
 
+	function createPreparedItemsRequestState() {
+		return {
+			version: 0,
+			isDestroyed: false
+		};
+	}
+	function createPreparedItemsRequestVersion(state) {
+		Object.assign(state, {
+			version: state.version + 1
+		});
+		return state.version;
+	}
+	function destroyPreparedItemsRequestState(state) {
+		Object.assign(state, {
+			isDestroyed: true
+		});
+		createPreparedItemsRequestVersion(state);
+	}
+	async function prepareCurrentItems(provider, state, requestVersion, block, activityData) {
+		const preparedItems = await provider.prepare(block, activityData, () => !state.isDestroyed && requestVersion === state.version);
+		if (state.isDestroyed || requestVersion !== state.version) {
+			return null;
+		}
+		return preparedItems;
+	}
+	function filterWorkflowData(data, searchValue) {
+		const filteredGroups = (Array.isArray(data?.groups) ? data.groups : []).map(group => filterGroup(group, searchValue)).filter(Boolean);
+		return {
+			...data,
+			groups: filteredGroups
+		};
+	}
+	function filterGroup(group, searchValue) {
+		const filteredItems = filterItems(group?.items, searchValue);
+		if (filteredItems.length === 0) {
+			return null;
+		}
+		return {
+			...group,
+			items: filteredItems
+		};
+	}
+	function filterItems(items, searchValue) {
+		const normalizedItems = Array.isArray(items) ? items : [];
+		return normalizedItems.map(item => {
+			const itemText = main_core.Type.isStringFilled(item?.text) ? item.text.toLowerCase() : '';
+			const isTextMatch = itemText.includes(searchValue);
+			if (isTextMatch) {
+				return item;
+			}
+			const childItems = filterItems(item?.items, searchValue);
+			if (childItems.length > 0) {
+				return {
+					...item,
+					items: childItems
+				};
+			}
+			return null;
+		}).filter(Boolean);
+	}
+
 	// @vue/component
 	const NodeDataInspector = {
 		name: 'NodeDataInspector',
@@ -35398,22 +44116,19 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			InspectorViewModeButton,
 			InspectorSchemeView,
 			InspectorGridView,
-			InspectorSchemeLoadingView,
 			InspectorCloseButton,
 			InspectorEmptyState,
 			NavigateGridView,
 			FilterGridView
 		},
-		provide() {
-			return {
-				loadDocumentFields: documentType => this.loadDocumentFields(documentType)
-			};
-		},
 		data() {
 			return {
 				searchValue: '',
 				viewMode: ViewMode.SCHEME,
-				providedItems: null
+				providedItems: null,
+				providedItemsBlockId: null,
+				preparedItemsRequestState: createPreparedItemsRequestState(),
+				updateRafId: null
 			};
 		},
 		computed: {
@@ -35441,6 +44156,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			isEmpty() {
 				return !this.templateData?.groups?.length;
 			},
+			gridTemplateData() {
+				return {
+					groups: (this.templateData?.groups ?? []).filter(g => g.id !== SchemeViewGroupKey.FILTER)
+				};
+			},
 			Outline: () => ui_iconSet_api_vue.Outline,
 			ViewMode: () => ViewMode,
 			isGridVisible() {
@@ -35458,82 +44178,48 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.scheduleProvidedItemsUpdate();
 			}
 		},
-		created() {
-			const provider = getTemplateDataProvider();
-			this.onDocumentFieldsLoadedHandler = () => {
-				this.scheduleProvidedItemsUpdate();
-			};
-			provider.subscribe('onDocumentFieldsLoaded', this.onDocumentFieldsLoadedHandler);
-		},
 		beforeUnmount() {
-			cancelAnimationFrame(this.updateRafId);
-			const provider = getTemplateDataProvider();
-			provider.unsubscribe('onDocumentFieldsLoaded', this.onDocumentFieldsLoadedHandler);
+			destroyPreparedItemsRequestState(this.preparedItemsRequestState);
+			if (this.updateRafId !== null) {
+				cancelAnimationFrame(this.updateRafId);
+			}
 		},
 		methods: {
 			...ui_vue3_pinia.mapActions(useAppStore, ['toggleDataInspectorPanel']),
 			...ui_vue3_pinia.mapActions(useNodeDataInspectorStore, ['resetGridView']),
-			async loadDocumentFields(documentType) {
-				const fields = await documentFieldsCache.fetchFields(documentType);
-				if (fields.length > 0) {
-					this.scheduleProvidedItemsUpdate();
-				}
-				return fields;
-			},
 			scheduleProvidedItemsUpdate() {
-				cancelAnimationFrame(this.updateRafId);
-				this.updateRafId = requestAnimationFrame(() => {
-					this.updateProvidedItems();
-				});
-			},
-			updateProvidedItems() {
+				const requestVersion = createPreparedItemsRequestVersion(this.preparedItemsRequestState);
+				if (this.updateRafId !== null) {
+					cancelAnimationFrame(this.updateRafId);
+				}
 				if (!this.block) {
 					this.providedItems = null;
+					this.providedItemsBlockId = null;
+					this.updateRafId = null;
 					return;
 				}
+				const block = this.block;
+				const activityData = this.activityData;
+				if (this.providedItemsBlockId !== block.id) {
+					this.providedItems = null;
+					this.providedItemsBlockId = null;
+				}
+				this.updateRafId = requestAnimationFrame(() => {
+					this.updateRafId = null;
+					void this.updateProvidedItems(requestVersion, block, activityData);
+				});
+			},
+			async updateProvidedItems(requestVersion, block, activityData) {
 				const provider = getTemplateDataProvider();
-				this.providedItems = {
-					templateItems: provider.getTemplateItems(),
-					incomingItems: provider.getIncomingProperties(this.block),
-					outgoingItems: provider.getOutgoingProperties(this.block, {
-						activityData: this.activityData
-					})
-				};
+				const preparedItems = await prepareCurrentItems(provider, this.preparedItemsRequestState, requestVersion, block, activityData);
+				if (!preparedItems) {
+					return;
+				}
+				this.providedItems = preparedItems;
+				this.providedItemsBlockId = block.id;
 			},
 			filterWorkflowData(data, searchValue) {
-				const filteredGroups = (Array.isArray(data?.groups) ? data.groups : []).map(group => this.filterGroup(group, searchValue)).filter(Boolean);
-				return {
-					...data,
-					groups: filteredGroups
-				};
-			},
-			filterGroup(group, searchValue) {
-				const filteredItems = this.filterItems(group?.items, searchValue);
-				if (filteredItems.length === 0) {
-					return null;
-				}
-				return {
-					...group,
-					items: filteredItems
-				};
-			},
-			filterItems(items, searchValue) {
-				const normalizedItems = Array.isArray(items) ? items : [];
-				return normalizedItems.map(item => {
-					const itemText = main_core.Type.isStringFilled(item?.text) ? item.text.toLowerCase() : '';
-					const isTextMatch = itemText.includes(searchValue);
-					if (isTextMatch) {
-						return item;
-					}
-					const childItems = this.filterItems(item?.items, searchValue);
-					if (childItems.length > 0) {
-						return {
-							...item,
-							items: childItems
-						};
-					}
-					return null;
-				}).filter(Boolean);
+				return filterWorkflowData(data, searchValue);
 			},
 			onClose() {
 				this.toggleDataInspectorPanel();
@@ -35556,7 +44242,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			<template #filter>
 				<FilterGridView
 					v-if="viewMode === ViewMode.GRID"
-					:templateData="templateData"
+					:templateData="gridTemplateData"
 				/>
 			</template>
 			<template #search>
@@ -35579,11 +44265,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				<InspectorSchemeView
 					v-else-if="viewMode === ViewMode.SCHEME"
 					:data="templateData"
-				>
-					<template #loading>
-						<InspectorSchemeLoadingView/>
-					</template>
-				</InspectorSchemeView>
+				/>
 				<InspectorGridView
 					v-else-if="isGridVisible"
 					:countRowsOnPage="countRowsOnPage"
@@ -35635,6 +44317,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
+	let formIdCounter = 0;
+
 	// @vue/component
 	const EditNodeSettingsForm = {
 		name: 'EditNodeSettingsForm',
@@ -35645,28 +44329,21 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			const {
 				getMessage
 			} = useLoc();
-			const {
-				isFeatureAvailable
-			} = useFeature();
+			formIdCounter++;
 			return {
 				getMessage,
-				isFeatureAvailable,
-				iconSet: ui_iconSet_api_vue.Outline
+				iconSet: ui_iconSet_api_vue.Outline,
+				titleFieldId: `editor-chart-node-settings-form-title-${formIdCounter}`,
+				descriptionFieldId: `editor-chart-node-settings-form-description-${formIdCounter}`
 			};
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['block', 'ports', 'nodeSettings']),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['ports', 'nodeSettings']),
 			rulePorts() {
 				return this.ports.filter(port => port.type === PORT_TYPES.input);
 			},
-			relationPorts() {
-				return this.ports.filter(port => port.type === PORT_TYPES.inputRelation);
-			},
 			rulePortsLength() {
 				return this.rulePorts.length;
-			},
-			isRelationFeatureAvailable() {
-				return this.block.node?.shouldShowAuxPorts !== true && this.isFeatureAvailable(bizprocdesigner_feature.FeatureCode.complexNodeConnections);
 			}
 		},
 		watch: {
@@ -35703,7 +44380,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			<div class="editor-chart-node-settings-form__section">
 				<div class="editor-chart-node-settings-form__section-header">
 					<div class="editor-chart-node-settings-form__section-header-main">
-						<BIcon :name="iconSet.EDIT_M" :size="30"/>
+						<BIcon :name="iconSet.EDIT_M" :size="24"/>
 						<span class="editor-chart-node-settings-form__section-title">
 							{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_GENERAL_SECTION_TITLE') }}
 						</span>
@@ -35714,12 +44391,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				</div>
 				<div class="editor-chart-node-settings-form__fields">
 					<div>
-						<span class="editor-chart-node-settings-form__label">
+						<label class="editor-chart-node-settings-form__label" :for="titleFieldId">
 							{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_NODE_NAME_LABEL_MSGVER_1') }}
-						</span>
+						</label>
 						<div class="ui-ctl ui-ctl-textbox editor-chart-node-settings-form__node-name-input">
 							<input type="text"
 								class="ui-ctl-element"
+								:id="titleFieldId"
 								:placeholder="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_NODE_NAME_PLACEHOLDER_MSGVER_1')"
 								:value="nodeSettings.title"
 								:data-test-id="$testId('complexNodeName')"
@@ -35728,13 +44406,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						</div>
 					</div>
 					<div class="editor-chart-node-settings-form__node-description">
-						<span class="editor-chart-node-settings-form__label">
+						<label class="editor-chart-node-settings-form__label" :for="descriptionFieldId">
 							{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_NODE_DESCRIPTION_LABEL') }}
-						</span>
+						</label>
 						<div class="ui-ctl ui-ctl-textarea editor-chart-node-settings-form__node-description_textarea">
 							<textarea
 								rows="1"
 								class="ui-ctl-element"
+								:id="descriptionFieldId"
 								:placeholder="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_NODE_DESCRIPTION_PLACEHOLDER_MSGVER_1')"
 								:value="nodeSettings.description"
 								:data-test-id="$testId('complexNodeDescription')"
@@ -35744,10 +44423,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					</div>
 				</div>
 			</div>
+			<slot name="storages" />
 			<div class="editor-chart-node-settings-form__section --rules">
 				<div class="editor-chart-node-settings-form__section-header">
 					<div class="editor-chart-node-settings-form__section-header-main">
-						<BIcon :name="iconSet.DATA_READING" :size="26"/>
+						<BIcon :name="iconSet.DATA_READING" :size="24"/>
 						<span class="editor-chart-node-settings-form__section-title">
 							{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_SECTION_TITLE') }}
 						</span>
@@ -35762,26 +44442,15 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					:port="port"
 					name="preview"
 				/>
-				<slot
-					v-for="port in relationPorts"
-					:key="port.id"
-					:port="port"
-					name="preview"
-				/>
 				<div class="editor-chart-node-settings-form__add-buttons">
 					<slot
 						:itemType="'rule'"
-						:text="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_EDIT_RULES_BUTTON')"
-						name="addSettingsItem"
-					/>
-					<slot
-						v-if="isRelationFeatureAvailable"
-						:itemType="'relation'"
-						:text="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ADD_ENTRY_POINT_BUTTON')"
+						:text="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ADD_EXPERT_SETTINGS_BUTTON')"
 						name="addSettingsItem"
 					/>
 				</div>
 			</div>
+			<slot />
 		</div>
 	`
 	};
@@ -35824,7 +44493,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			};
 		},
 		template: `
-		<div
+		<button
+			type="button"
 			class="editor-chart-node-settings-add-item-button"
 			:data-test-id="$testId('complexNodeSettingsAdd', itemType)"
 			@click="actions[this.itemType]()"
@@ -35832,12 +44502,120 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			<BIcon
 				class="editor-chart-node-settings-add-item-button__plus"
 				:name="iconName"
-				:size="22"
-				color="#828b95"
+				:size="18"
+				color="var(--ui-color-base-3)"
+				aria-hidden="true"
 			/>
 			<span>
 				<slot />
 			</span>
+		</button>
+	`
+	};
+
+	// @vue/component
+	const RelationsBlock = {
+		name: 'RelationsBlock',
+		components: {
+			NodeSettingsPreview,
+			AddSettingsItem,
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			const {
+				makeSnapshot
+			} = ui_blockDiagram.useHistory();
+			return {
+				getMessage,
+				iconSet: ui_iconSet_api_vue.Outline,
+				makeSnapshot
+			};
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(diagramStore, ['connections']),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['block', 'ports', 'nodeSettings', 'isBlockAvailable']),
+			...ui_vue3_pinia.mapWritableState(useNodeSettingsStore, ['selectedTabId']),
+			/**
+			 * Gate for the Relations block — driven by the availableBlocks descriptor.
+			 * Constraint: node must not have aux ports (shouldShowAuxPorts !== true).
+			 * Legacy fallback is handled inside normalizeAvailableBlocks — already resolves to
+			 * complexNodeConnections when the server did not send an explicit descriptor.
+			 */
+			isVisible() {
+				return this.block?.node?.shouldShowAuxPorts !== true && this.isBlockAvailable('relations');
+			},
+			relationPorts() {
+				return this.ports ? this.ports.filter(port => port.type === PORT_TYPES.inputRelation) : [];
+			}
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['deletePort', 'deleteRuleSettings', 'setCurrentRule']),
+			...ui_vue3_pinia.mapActions(diagramStore, ['getBlockAncestorsByInputPortId', 'publicDraft', 'deleteConnectionByBlockIdAndPortId']),
+			onShowRelationConstructions(port) {
+				this.selectedTabId = NODE_SETTINGS_TABS.rules;
+				this.setCurrentRule(port);
+			},
+			async deleteRelation(relationId) {
+				const prevConnectionsCount = this.connections.length;
+				const prevPortsSignature = getPortsSignature(this.ports);
+				this.deletePort(relationId);
+				const {
+					outputPortsToDelete
+				} = this.deleteRuleSettings(relationId);
+				outputPortsToDelete.forEach(portId => {
+					this.deletePort(portId);
+					this.deleteConnectionByBlockIdAndPortId(this.block.id, portId);
+				});
+				this.deleteConnectionByBlockIdAndPortId(this.block.id, relationId);
+				const isConnectionRemoved = this.connections.length < prevConnectionsCount;
+				if (isConnectionRemoved) {
+					await this.publicDraft();
+				}
+				const isCanvasChanged = getPortsSignature(this.ports) !== prevPortsSignature || isConnectionRemoved;
+				if (isCanvasChanged) {
+					this.makeSnapshot();
+				}
+			}
+		},
+		template: `
+		<div
+			v-if="isVisible"
+			class="editor-chart-node-settings-form__section --relations"
+			:data-test-id="$testId('complexNodeSettingsRelationsBlock')"
+		>
+			<div class="editor-chart-node-settings-form__section-header">
+				<div class="editor-chart-node-settings-form__section-header-main">
+					<BIcon :name="iconSet.LINK" :size="24"/>
+					<span class="editor-chart-node-settings-form__section-title">
+						{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RELATIONS_SECTION_TITLE') }}
+					</span>
+				</div>
+				<span class="editor-chart-node-settings-form__section-description">
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RELATIONS_SECTION_DESCRIPTION') }}
+				</span>
+			</div>
+			<NodeSettingsPreview
+				v-for="port in relationPorts"
+				:key="port.id"
+				:port="port"
+				:nodeSettings="nodeSettings"
+				:connectedBlocks="getBlockAncestorsByInputPortId(block, port)"
+				@showConstructions="onShowRelationConstructions(port)"
+				@deletePreview="deleteRelation(port.id)"
+			>
+				{{ port.title }}
+			</NodeSettingsPreview>
+			<div class="editor-chart-node-settings-form__add-buttons">
+				<AddSettingsItem
+					itemType="relation"
+					iconName="plus-m"
+				>
+					{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ADD_ENTRY_POINT_BUTTON') }}
+				</AddSettingsItem>
+			</div>
 		</div>
 	`
 	};
@@ -36195,18 +44973,16 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				if (property.Type !== PROPERTY_TYPES.DOCUMENT) {
 					return false;
 				}
+				if (property.Multiple === true) {
+					return false;
+				}
 				if (!main_core.Type.isArrayFilled(property.Default)) {
 					return true;
 				}
 				if (!main_core.Type.isArrayFilled(this.#fixedDocumentType)) {
 					return true;
 				}
-				for (const key of this.#fixedDocumentType.keys()) {
-					if (property.Default?.[key] !== this.#fixedDocumentType[key]) {
-						return false;
-					}
-				}
-				return true;
+				return property.Default?.[0] === this.#fixedDocumentType[0];
 			}).forEach(property => {
 				const item = {
 					id: `{=${block.id}:${property.Id}}`,
@@ -36348,20 +45124,56 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		methods: {
 			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['changeRuleExpression']),
-			getMenuItems() {
-				return [...this.nodeSettings.actions.values()].map(({
+			makeActionItem(id, title) {
+				return {
 					id,
-					title
-				}) => {
-					return {
+					text: title,
+					dataset: {
+						testId: `actionSelectItem-${id}`
+					},
+					onclick: () => {
+						this.selectedActionId = id;
+						this.menu.close();
+					}
+				};
+			},
+			getGroupTitle(groupId) {
+				const key = `BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_GROUP_${groupId.toUpperCase()}`;
+				return this.getMessage(key) || groupId;
+			},
+			getMenuItems() {
+				const entries = [...this.nodeSettings.actions.values()];
+				const grouped = new Map();
+				for (const entry of entries) {
+					const key = entry.group ?? null;
+					if (!grouped.has(key)) {
+						grouped.set(key, []);
+					}
+					grouped.get(key).push(entry);
+				}
+				if (grouped.size === 1 && grouped.has(null)) {
+					return entries.map(({
 						id,
-						text: title,
-						onclick: () => {
-							this.selectedActionId = id;
-							this.menu.close();
-						}
-					};
-				});
+						title
+					}) => this.makeActionItem(id, title));
+				}
+				const items = [];
+				for (const [groupId, groupEntries] of grouped) {
+					if (groupId !== null) {
+						items.push({
+							id: `action-group-${groupId}`,
+							text: this.getGroupTitle(groupId),
+							disabled: true
+						});
+					}
+					for (const {
+						id,
+						title
+					} of groupEntries) {
+						items.push(this.makeActionItem(id, title));
+					}
+				}
+				return items;
 			},
 			onShowMenu({
 				currentTarget
@@ -36392,6 +45204,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				</span>
 				<div
 					class="ui-ctl ui-ctl-after-icon ui-ctl-dropdown editor-chart-node-settings-edit-action-expression-form__dropdown"
+					:data-test-id="$testId('actionSelect')"
 					@click="onShowMenu"
 				>
 					<div class="ui-ctl-after ui-ctl-icon-angle"></div>
@@ -36431,12 +45244,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						v-if="isExpanded"
 						name="minus-20"
 						color="#828b95"
+						:data-test-id="$testId('actionCollapseBtn')"
 						@click="isExpanded=false"
 					/>
 					<BIcon
 						v-else
 						name="plus-20"
 						color="#828b95"
+						:data-test-id="$testId('actionExpandBtn')"
 						@click="isExpanded=true"
 					/>
 				</div>
@@ -36511,13 +45326,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			store,
 			block,
 			portId,
+			connectedBlocks = null,
 			onChange
 		} = context;
 		const inputElement = findTargetInput(form, button);
 		if (!inputElement) {
 			return;
 		}
-		const selector = new ValueSelector(store, block, portId);
+		const selector = new ValueSelector(store, block, portId, connectedBlocks);
 		try {
 			const value = await selector.show(button);
 			const beforePart = inputElement.value.slice(0, inputElement.selectionEnd || 0);
@@ -36583,10 +45399,21 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				if (typeof BX.Bizproc.Selector !== 'undefined' && this.renderedNode) {
 					BX.Bizproc.Selector.initSelectors(this.renderedNode);
 				}
+				mountExpressionBuilders(this.$refs.form, {
+					block: this.block,
+					portId: this.currentRule?.id
+				});
 			};
 			main_core_events.EventEmitter.subscribe('BX.Bizproc.FieldType.onDesignerRenderControlFinished', this.renderFinishedHandler);
+			void this.$nextTick(() => {
+				mountExpressionBuilders(this.$refs.form, {
+					block: this.block,
+					portId: this.currentRule?.id
+				});
+			});
 		},
 		unmounted() {
+			closeExpressionBuilder();
 			if (this.renderFinishedHandler) {
 				main_core_events.EventEmitter.unsubscribe('BX.Bizproc.FieldType.onDesignerRenderControlFinished', this.renderFinishedHandler);
 			}
@@ -37143,76 +45970,204 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				iconSet: ui_iconSet_api_vue.Outline
 			};
 		},
+		data() {
+			return {
+				isMoreMenuOpen: false
+			};
+		},
+		created() {
+			// menu instance must stay non-reactive (main.popup Menu)
+			this.menu = null;
+		},
+		beforeUnmount() {
+			this.closeMoreMenu();
+		},
 		computed: {
-			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'currentRule', 'currentSettingsItems']),
-			actions() {
-				return [{
-					id: CONSTRUCTION_TYPES.CONDITION.IF_CONDITION,
-					text: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_CONDITION_TOOLBAR_ITEM'),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'currentRule', 'currentSettingsItems', 'hasBaseSettings']),
+			/**
+			 * All toolbar descriptors split into primary buttons (placement:'button')
+			 * and 'more' menu items (placement:'more').
+			 */
+			allActions() {
+				const availableBlocks = this.nodeSettings?.availableBlocks ?? {};
+				const currentRuleType = this.currentRule?.type ?? '';
+				const descriptors = getAvailableBlockDescriptors(availableBlocks, {
+					surface: 'rules',
+					currentRuleType
+				});
+				return descriptors.filter(d => d.toolbar).map(d => ({
+					id: d.toolbar.constructionType,
+					type: d.type,
+					text: this.getMessage(d.toolbar.labelMessageCode),
 					dataset: {
-						testId: 'complexNodeRuleSettingsToolbarItemConstructionIf'
+						testId: d.toolbar.testId
 					},
-					className: 'condition'
-				}, {
-					id: CONSTRUCTION_TYPES.ACTION,
-					text: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_ACTION_TOOLBAR_ITEM'),
-					dataset: {
-						testId: 'complexNodeRuleSettingsToolbarItemConstructionAction'
-					},
-					className: 'action'
-				}, ...(this.nodeSettings.filterSupported && this.currentRule?.type === PORT_TYPES.input ? [{
-					id: CONSTRUCTION_TYPES.FILTER,
-					text: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_TOOLBAR_ITEM'),
-					dataset: {
-						testId: 'complexNodeRuleSettingsToolbarItemConstructionFilter'
-					},
-					className: 'filter'
-				}] : []), {
-					id: CONSTRUCTION_TYPES.OUTPUT,
-					text: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_OUTPUT_TOOLBAR_ITEM'),
-					dataset: {
-						testId: 'complexNodeRuleSettingsToolbarItemConstructionOutput'
-					},
-					className: 'output'
-				}];
+					className: d.toolbar.className,
+					placement: d.toolbar.placement ?? 'button'
+				}));
 			},
-			conditionsTypes() {
-				return new Set(Object.values(CONSTRUCTION_TYPES.CONDITION));
+			/**
+			 * Primary toolbar buttons — placement:'button' (condition / action / filter / output),
+			 * plus the base-settings chip (last, truncated on the mockup 935:82879) when applicable.
+			 */
+			buttonActions() {
+				const items = this.allActions.filter(a => a.placement === 'button');
+
+				// Re-add chip is a primary chip per mockup 935:82879. Hidden when hasBaseSettings (uniqueness).
+				// Defense in depth: also require an active input port — base-settings lives only in
+				// input-port rules, never in relations. Without this check, switching to a relation
+				// port while base-settings exists in rules would still show the re-add item because
+				// currentSettingsItems would point to relations (a different collection).
+				const baseSettingsAvailable = this.nodeSettings?.availableBlocks?.[NODE_BLOCK_TYPES.BASE_SETTINGS]?.available === true;
+				const isInputPort = this.currentRule?.type === PORT_TYPES.input;
+				if (baseSettingsAvailable && isInputPort && !this.hasBaseSettings) {
+					items.push({
+						id: CONSTRUCTION_TYPES.BASE_SETTINGS,
+						type: CONSTRUCTION_TYPES.BASE_SETTINGS,
+						text: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BASE_SETTINGS_TOOLBAR_ITEM'),
+						dataset: {
+							testId: 'complexNodeRuleSettingsToolbarItemBaseSettings'
+						},
+						className: 'base-settings',
+						placement: 'button'
+					});
+				}
+				return items;
+			},
+			/**
+			 * Items for the three-dot 'more' menu — placement:'more' (e.g. group).
+			 */
+			moreActions() {
+				return this.allActions.filter(a => a.placement === 'more');
 			}
 		},
 		methods: {
 			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['addConstruction', 'addRuleCard']),
 			onAddConstruction(actionId) {
-				if (actionId === CONSTRUCTION_TYPES.CONDITION.IF_CONDITION || actionId === CONSTRUCTION_TYPES.FILTER) {
-					const ruleCard = this.addRuleCard();
-					this.addConstruction(ruleCard, actionId);
+				// Base-settings re-add: use the first existing rule card, or create one if needed.
+				// Uniqueness is enforced by addConstruction (hasBaseSettings guard).
+				if (actionId === CONSTRUCTION_TYPES.BASE_SETTINGS) {
+					const rule = this.currentSettingsItems.get(this.currentRule.id);
+					let ruleCard = rule?.ruleCards[0] ?? null;
+					if (!ruleCard) {
+						ruleCard = this.addRuleCard();
+					}
+					const construction = this.addConstruction(ruleCard, actionId);
+					this.scrollToConstruction(construction, ruleCard);
 					return;
 				}
+
+				// Target card = the LAST group in the list (even a non-empty one),
+				// so condition-action-output chains collect into one group via the toolbar chips.
+				// A new group is created only when there are none at all; explicit new groups
+				// come from the "..." menu "Group" item (onCreateGroup).
 				const rule = this.currentSettingsItems.get(this.currentRule.id);
-				const lastRuleCard = rule.ruleCards[rule.ruleCards.length - 1];
-				let isNotExists = false;
-				let isSiblingExists = false;
-				if (actionId === CONSTRUCTION_TYPES.ACTION) {
-					isSiblingExists = lastRuleCard?.constructions.some(c => {
-						return this.conditionsTypes.has(c.type);
-					});
-					isNotExists = lastRuleCard?.constructions.every(c => {
-						return c.type !== CONSTRUCTION_TYPES.ACTION;
-					});
-				} else {
-					isSiblingExists = lastRuleCard?.constructions.some(c => {
-						return c.type === CONSTRUCTION_TYPES.ACTION;
-					});
-					isNotExists = lastRuleCard?.constructions.every(c => {
-						return c.type !== CONSTRUCTION_TYPES.OUTPUT;
-					});
-				}
-				if (isSiblingExists && isNotExists) {
-					this.addConstruction(lastRuleCard, actionId);
+				const lastRuleCard = rule?.ruleCards[rule.ruleCards.length - 1] ?? null;
+				const targetCard = lastRuleCard ?? this.addRuleCard();
+				const construction = this.addConstruction(targetCard, actionId);
+				this.scrollToConstruction(construction, targetCard);
+			},
+			/**
+			 * Handles 'more' menu item click.
+			 * Group (type === 'group', no constructionType) calls addRuleCard() only.
+			 * Other 'more' items dispatch to onAddConstruction as fallback.
+			 */
+			onMoreAction(action) {
+				if (action.type === 'group') {
+					this.onCreateGroup();
 					return;
 				}
+				if (action.id) {
+					this.onAddConstruction(action.id);
+				}
+			},
+			/**
+			 * Creates a new empty group (RuleCard) — always a new empty one.
+			 */
+			onCreateGroup() {
 				const ruleCard = this.addRuleCard();
-				this.addConstruction(ruleCard, actionId);
+				this.scrollToRuleCard(ruleCard.id);
+			},
+			/**
+			 * Scrolls to the freshly added construction row so the user lands exactly on the new
+			 * block. Falls back to the whole card when there is no construction (e.g. the
+			 * base-settings uniqueness guard returned nothing).
+			 */
+			scrollToConstruction(construction, ruleCard) {
+				const constructionId = construction?.id ?? null;
+				if (!constructionId) {
+					this.scrollToRuleCard(ruleCard?.id);
+					return;
+				}
+				this.scrollIntoLayout(`.editor-chart-node-settings-rule-construction[data-id="${CSS.escape(constructionId)}"]`);
+			},
+			scrollToRuleCard(ruleCardId) {
+				if (!ruleCardId) {
+					return;
+				}
+				this.scrollIntoLayout(`.editor-chart-node-settings-rule-card[data-id="${CSS.escape(ruleCardId)}"]`);
+			},
+			scrollIntoLayout(selector) {
+				// 'start' + the layout's scroll-padding-top (measured to the pinned header height)
+				// lands the new block right below the sticky header, consistently — 'nearest' was
+				// unstable, aligning to top or bottom depending on block height vs. viewport.
+				this.$nextTick(() => {
+					const container = this.$el?.closest('.editor-chart-node-settings-rules-layout');
+					container?.querySelector(selector)?.scrollIntoView({
+						behavior: 'smooth',
+						block: 'start'
+					});
+				});
+			},
+			renderMoreMenuItemContent(action) {
+				const classes = ['editor-chart-node-settings-add-construction-menu-item'];
+				if (action.className) {
+					classes.push(`--${action.className}`);
+				}
+				const icon = new ui_iconSet_api_core.Icon({
+					icon: this.iconSet.PLUS_M,
+					size: 18
+				}).render();
+				return main_core.Tag.render`
+				<span class="${classes.join(' ')}">${icon}<span>${main_core.Text.encode(action.text)}</span></span>
+			`;
+			},
+			onShowMoreMenu({
+				currentTarget
+			}) {
+				if (this.menu) {
+					this.closeMoreMenu();
+					return;
+				}
+				this.menu = main_popup.MenuManager.create({
+					id: 'add-construction-more-menu',
+					bindElement: currentTarget,
+					items: this.moreActions.map(action => ({
+						id: String(action.type),
+						html: this.renderMoreMenuItemContent(action),
+						dataset: action.dataset?.testId ? {
+							testId: action.dataset.testId
+						} : null,
+						onclick: () => {
+							this.closeMoreMenu();
+							this.onMoreAction(action);
+						}
+					})),
+					closeByEsc: true,
+					autoHide: true,
+					cacheable: false,
+					events: {
+						onClose: () => {
+							this.isMoreMenuOpen = false;
+							this.menu = null;
+						}
+					}
+				});
+				this.isMoreMenuOpen = true;
+				this.menu.show();
+			},
+			closeMoreMenu() {
+				this.menu?.close();
 			}
 		},
 		template: `
@@ -37220,19 +46175,37 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			class="editor-chart-node-settings-add-construction-toolbar"
 			:data-test-id="$testId('complexNodeRuleSettingsAddConstructionToolbar')"
 		>
-			<div
-				v-for="action in actions"
+			<button
+				v-for="action in buttonActions"
+				type="button"
 				class="editor-chart-node-settings-add-construction-toolbar__item"
 				:class="'--' + action.className"
 				:key="action.id"
+				:data-test-id="action.dataset && action.dataset.testId"
 				@click="onAddConstruction(action.id)"
 			>
 				<BIcon
 					:name="iconSet.PLUS_M"
-					:size="20"
+					:size="16"
 				/>
 				<span>{{ action.text }}</span>
-			</div>
+			</button>
+
+			<button
+				v-if="moreActions.length > 0"
+				type="button"
+				class="editor-chart-node-settings-add-construction-toolbar__more-trigger"
+				:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_TOOLBAR_MORE_ARIA_LABEL')"
+				aria-haspopup="true"
+				:aria-expanded="isMoreMenuOpen"
+				:data-test-id="$testId('complexNodeRuleSettingsToolbarMoreTrigger')"
+				@click="onShowMoreMenu"
+			>
+				<BIcon
+					:name="iconSet.MORE_M"
+					:size="24"
+				/>
+			</button>
 		</div>
 	`
 	};
@@ -37325,6 +46298,139 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
+	let captionIdCounter = 0;
+
+	/**
+	 * SelectRulePort — input switcher inside the Rules card on the rules tab
+	 * (mockup 1383:21594): shows which input's rules are being edited and lets
+	 * the user switch between inputs of the same kind right in the card.
+	 *
+	 * Switching only calls the existing setCurrentRule() store action —
+	 * the domain model, payload and save flow stay untouched.
+	 */
+	// @vue/component
+	const SelectRulePort = {
+		name: 'SelectRulePort',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		setup() {
+			const {
+				getMessage
+			} = useLoc();
+			captionIdCounter++;
+			return {
+				getMessage,
+				iconSet: ui_iconSet_api_vue.Outline,
+				captionId: `editor-chart-select-rule-port-caption-${captionIdCounter}`
+			};
+		},
+		data() {
+			return {
+				isMenuOpen: false
+			};
+		},
+		created() {
+			// menu instance must stay non-reactive (main.popup Menu)
+			this.menu = null;
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['ports', 'currentRule']),
+			/**
+			 * Ports of the same kind as the current rule: input ports map to nodeSettings.rules,
+			 * relation ports map to nodeSettings.relations — mixing them in one list would
+			 * point the layout at a different collection on switch.
+			 */
+			selectablePorts() {
+				return (this.ports ?? []).filter(port => port.type === this.currentRule?.type);
+			},
+			currentPortTitle() {
+				return this.currentRule?.title || this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BLOCK_RULES_INPUT_TITLE');
+			}
+		},
+		beforeUnmount() {
+			this.closeMenu();
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['setCurrentRule']),
+			onShowMenu({
+				currentTarget
+			}) {
+				// toggle: a second click on the trigger closes the open menu
+				if (this.menu) {
+					this.closeMenu();
+					return;
+				}
+				this.menu = main_popup.MenuManager.create({
+					id: 'select-rule-port-menu',
+					bindElement: currentTarget,
+					items: this.selectablePorts.map(port => ({
+						id: port.id,
+						text: port.title,
+						dataset: {
+							testId: `complexNodeRuleSettingsPortSelectItem-${port.id}`
+						},
+						onclick: () => {
+							this.setCurrentRule(port);
+							this.closeMenu();
+						}
+					})),
+					maxHeight: 200,
+					closeByEsc: true,
+					autoHide: true,
+					cacheable: false,
+					events: {
+						onShow: () => {
+							this.isMenuOpen = true;
+						},
+						onClose: () => this.handleMenuClose()
+					}
+				});
+				this.menu.show();
+			},
+			handleMenuClose() {
+				this.isMenuOpen = false;
+				this.menu = null;
+				// return focus to the trigger unless the user moved it elsewhere
+				const active = document.activeElement;
+				if (!active || active === document.body) {
+					this.$refs.trigger?.focus();
+				}
+			},
+			closeMenu() {
+				this.menu?.close();
+			}
+		},
+		template: `
+		<div class="editor-chart-node-settings-select-rule-port">
+			<button
+				type="button"
+				ref="trigger"
+				class="editor-chart-node-settings-select-rule-port__control"
+				:data-test-id="$testId('complexNodeRuleSettingsPortSelect')"
+				aria-haspopup="true"
+				:aria-expanded="isMenuOpen ? 'true' : 'false'"
+				:aria-describedby="captionId"
+				@click="onShowMenu"
+			>
+				<span class="editor-chart-node-settings-select-rule-port__value">{{ currentPortTitle }}</span>
+				<BIcon
+					:name="iconSet.CHEVRON_DOWN_M"
+					:size="20"
+					color="var(--ui-color-base-3)"
+					aria-hidden="true"
+				/>
+			</button>
+			<span
+				:id="captionId"
+				class="editor-chart-node-settings-select-rule-port__caption"
+			>
+				{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_PORT_SELECT_CAPTION') }}
+			</span>
+		</div>
+	`
+	};
+
 	// @vue/component
 	const DeleteRuleCard = {
 		name: 'DeleteRuleCard',
@@ -37353,7 +46459,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	`
 	};
 
-	const Status$1 = Object.freeze({
+	const Status$2 = Object.freeze({
 		Loading: 'loading',
 		Loaded: 'loaded',
 		Error: 'error'
@@ -37431,7 +46537,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		computed: {
 			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['block', 'currentRule', 'nodeSettings', 'currentSettingsItems']),
-			Status: () => Status$1,
+			Status: () => Status$2,
 			action() {
 				return this.actionMeta ?? this.nodeSettings.actions.get(this.actionId);
 			},
@@ -37455,18 +46561,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 				this.init();
 			},
-			selectedDocument(newVal, oldVal) {
-				if (newVal === oldVal) {
-					return;
-				}
-				const newPropertyDialogDocumentType = this.getPropertyDialogDocumentType(newVal);
-				const oldPropertyDialogDocumentType = this.getPropertyDialogDocumentType(oldVal);
-				if (!deepEqual(newPropertyDialogDocumentType, oldPropertyDialogDocumentType)) {
+			propertiesDialogDocumentType(newVal, oldVal) {
+				if (!deepEqual(newVal, oldVal)) {
 					this.init();
 				}
 			},
 			status(newVal) {
-				this.isActionFormLoading = newVal === Status$1.Loading;
+				this.isActionFormLoading = newVal === Status$2.Loading;
 			}
 		},
 		mounted() {
@@ -37482,6 +46583,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			isRenderCancelled(requestId) {
 				return this.lastRenderRequestId !== requestId;
 			},
+			shouldShowRequiredMark(field) {
+				return Boolean(field.property.Required || field.property.RequiredMark) && field.fieldName !== TITLE_FIELD_NAME;
+			},
 			async init() {
 				if (!this.isPropertiesDialogDocumentTypeReady) {
 					this.isActionFormLoading = false;
@@ -37493,7 +46597,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					await this.loadForm();
 					this.subscribeOnBeforeSubmit();
 				} catch (error) {
-					this.status = Status$1.Error;
+					this.status = Status$2.Error;
 					console.error(error);
 				}
 			},
@@ -37510,7 +46614,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			async loadForm() {
 				const requestId = ++this.lastRenderRequestId;
 				this.clearForm();
-				this.status = Status$1.Loading;
+				this.status = Status$2.Loading;
 				let activity = this.activityData;
 				if (!activity) {
 					const defaultProps = main_core.Type.isPlainObject(this.action?.properties) ? {
@@ -37569,10 +46673,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						formData.append('options[hideEditorComment]', 'Y');
 						await this.renderPropertyDialog(formData);
 					}
-					this.status = Status$1.Loaded;
+					this.status = Status$2.Loaded;
 				} catch (e) {
 					if (!this.isRenderCancelled(requestId)) {
-						this.status = Status$1.Error;
+						this.status = Status$2.Error;
 						throw e;
 					}
 				}
@@ -37649,6 +46753,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 								this.rendererInstance.afterFormRender(this.$refs.settingsForm);
 							}
 							this.settingsForm = this.$refs.settingsForm;
+							mountExpressionBuilders(this.settingsForm, {
+								block: this.block,
+								portId: this.currentRule.id,
+								connectedBlocks: this.connectedBlocks
+							});
 						}
 						resolve();
 					};
@@ -37679,6 +46788,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				const form = await renderPropertyDialog(this.$refs.contentContainer, formData);
 				if (form) {
 					this.settingsForm = form;
+					mountExpressionBuilders(this.settingsForm, {
+						block: this.block,
+						portId: this.currentRule.id,
+						connectedBlocks: this.connectedBlocks
+					});
 				}
 			},
 			clearForm() {
@@ -37690,6 +46804,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				}
 			},
 			cleanupFormResources() {
+				closeExpressionBuilder();
 				this.cleanupRenderFinishedHandler();
 				if (this.rendererInstance && main_core.Type.isFunction(this.rendererInstance.destroy)) {
 					this.rendererInstance.destroy();
@@ -37741,6 +46856,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					store: this.store,
 					block: this.block,
 					portId: this.currentRule.id,
+					connectedBlocks: this.connectedBlocks,
 					onChange: () => this.onChange()
 				});
 			}
@@ -37761,7 +46877,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				:class="{ hidden: field.property.Hidden }"
 				:id="'row_' + field.fieldName"
 			>
-				<div class="edit-action-expression-form__label">{{ field.property.Name }}</div>
+				<div
+					class="edit-action-expression-form__label"
+					:class="{ '--required': shouldShowRequiredMark(field) }"
+				>
+					{{ field.property.Name }}
+				</div>
 				<div class="field-row" v-bx-control="renderedControlsMap[field.controlId]"></div>
 			</div>
 		</form>
@@ -38006,7 +47127,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 
 	const FILTER_DOCUMENT_PROPERTY_ID = 'Document';
 	const CorrectDocumentTypeLength = 3;
-	const Status = Object.freeze({
+	const Status$1 = Object.freeze({
 		Loading: 'loading',
 		Loaded: 'loaded',
 		Error: 'error'
@@ -38065,7 +47186,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		data() {
 			return {
-				status: Status.Loading,
+				status: Status$1.Loading,
 				entityTypeOptions: [],
 				filterFieldsMap: new Map(),
 				documentTypeMap: new Map(),
@@ -38085,9 +47206,15 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			};
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings']),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['nodeSettings', 'block', 'currentRule', 'currentSettingsItems']),
 			Status() {
-				return Status;
+				return Status$1;
+			},
+			connectedBlocks() {
+				if (!this.block || !this.currentRule) {
+					return [];
+				}
+				return getConnectedBlocksContextForConstruction(this.block, this.currentRule.id, this.ruleCard, this.construction, this.currentSettingsItems).allBlocks;
 			},
 			fixedEntityTypeId() {
 				const fixedDocumentType = this.nodeSettings?.fixedDocumentType ?? [];
@@ -38110,7 +47237,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return [];
 			},
 			isEntitySelectorVisible() {
-				return !this.fixedEntityTypeId && this.entityTypeOptions.length !== 1;
+				return this.entityTypeOptions.length >= 2;
 			},
 			hasSelectedEntityType() {
 				return main_core.Type.isStringFilled(this.currentEntityTypeId);
@@ -38159,9 +47286,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['changeRuleExpression']),
 			async init() {
 				const requestId = ++this.lastLoadId;
-				this.status = Status.Loading;
+				this.status = Status$1.Loading;
 				try {
-					this.initWorkflowGlobals();
 					const metadata = await this.loadMetadata();
 					if (requestId !== this.lastLoadId) {
 						return;
@@ -38172,7 +47298,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					this.currentEntityTypeId = this.resolveCurrentEntityTypeId();
 					this.isExpanded = this.getCurrentExpandedState();
 					this.initAutomationContext();
-					this.status = Status.Loaded;
+					this.status = Status$1.Loaded;
 					if (requestId !== this.lastLoadId) {
 						return;
 					}
@@ -38180,7 +47306,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					this.syncActivityData();
 				} catch (error) {
 					if (requestId === this.lastLoadId) {
-						this.status = Status.Error;
+						this.status = Status$1.Error;
 						console.error('Complex node filter direct UI init failed', error);
 					}
 				}
@@ -38190,7 +47316,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				const metadata = await editorAPI.getNodeFilterMetadata({
 					activityType: this.backingActivityType,
 					documentType,
-					onlyDynamicEntities: !this.fixedEntityTypeId
+					onlyDynamicEntities: !this.fixedEntityTypeId,
+					includeRelatedEntityTypes: true
 				});
 				if (!main_core.Type.isPlainObject(metadata)) {
 					throw new Error('Complex node filter metadata is not available.');
@@ -38218,12 +47345,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				return this.nodeSettings.fixedDocumentType.length < CorrectDocumentTypeLength ? this.documentType : this.nodeSettings.fixedDocumentType;
 			},
 			resolveCurrentEntityTypeId() {
-				if (this.fixedEntityTypeId) {
-					return String(this.fixedEntityTypeId);
-				}
 				const currentDynamicTypeId = this.getCurrentDynamicTypeId();
 				if (currentDynamicTypeId > 0) {
 					return String(currentDynamicTypeId);
+				}
+				if (this.fixedEntityTypeId) {
+					return String(this.fixedEntityTypeId);
 				}
 				if (this.entityTypeOptions.length === 1) {
 					return this.entityTypeOptions[0].value;
@@ -38280,8 +47407,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.conditionGroupSelector = ui_vue3.markRaw(new bizproc_automation.ConditionGroupSelector(this.conditionGroup, {
 					fields: this.filterFields,
 					fieldPrefix: this.filteringFieldsPrefix,
-					onOpenMenu: this.onOpenFilterFieldsMenu,
-					customSelector: main_core.Type.isFunction(window.BPAShowSelector) ? this.showFieldSelector : null,
+					customSelector: this.showFieldSelector.bind(this),
 					caption: {
 						head: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_FIELDS'),
 						collapsed: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_FIELDS_COLLAPSED')
@@ -38300,7 +47426,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			},
 			async syncConditionSelectorRendering() {
 				await this.$nextTick();
-				if (this.status !== Status.Loaded) {
+				if (this.status !== Status$1.Loaded) {
 					return;
 				}
 				if (!this.hasSelectedEntityType) {
@@ -38375,118 +47501,23 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				});
 			},
 			showFieldSelector(targetInputId) {
-				window.BPAShowSelector(targetInputId, 'string', '');
-			},
-			initWorkflowGlobals() {
-				window.arWorkflowParameters = this.template?.PARAMETERS ?? {};
-				window.arWorkflowVariables = this.template?.VARIABLES ?? {};
-				window.arWorkflowConstants = this.template?.CONSTANTS ?? {};
-			},
-			onOpenFilterFieldsMenu(event) {
-				this.addBPFields(event.getData().selector);
-			},
-			addBPFields(selector) {
-				const getSelectorProperties = ({
-					properties,
-					objectName,
-					expressionPrefix
-				}) => {
-					if (main_core.Type.isObject(properties)) {
-						return Object.entries(properties).map(([id, property]) => ({
-							id,
-							title: property.Name,
-							customData: {
-								field: {
-									Id: id,
-									Type: property.Type,
-									Name: property.Name,
-									ObjectName: objectName,
-									SystemExpression: `{=${objectName}:${id}}`,
-									Expression: expressionPrefix ? `{{${expressionPrefix}:${id}}}` : `{=${objectName}:${id}}`
-								}
-							}
-						}));
-					}
-					return [];
-				};
-				const getGlobalSelectorProperties = ({
-					properties,
-					visibilityNames,
-					objectName
-				}) => {
-					if (main_core.Type.isObject(properties)) {
-						return Object.entries(properties).map(([id, property]) => {
-							const field = {
-								id,
-								Type: property.Type,
-								title: property.Name,
-								ObjectName: objectName,
-								SystemExpression: `{=${objectName}:${id}}`,
-								Expression: `{=${objectName}:${id}}`
-							};
-							if (property.Visibility && visibilityNames[property.Visibility]) {
-								field.Expression = `{{${visibilityNames[property.Visibility]}: ${property.Name}}}`;
-							}
-							return {
-								id,
-								title: property.Name,
-								supertitle: visibilityNames[property.Visibility],
-								customData: {
-									field
-								}
-							};
-						});
-					}
-					return [];
-				};
-				selector.addGroup('workflowParameters', {
-					id: 'workflowParameters',
-					title: main_core.Loc.getMessage('BIZPROC_WFEDIT_MENU_PARAMS'),
-					children: [{
-						id: 'parameters',
-						title: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_PARAMETERS_LIST'),
-						children: getSelectorProperties({
-							properties: window.arWorkflowParameters || {},
-							objectName: 'Template',
-							expressionPrefix: '~*'
-						})
-					}, {
-						id: 'variables',
-						title: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_GLOB_VARIABLES_LIST_1'),
-						children: getSelectorProperties({
-							properties: window.arWorkflowVariables || {},
-							objectName: 'Variable'
-						})
-					}, {
-						id: 'constants',
-						title: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_CONSTANTS_LIST'),
-						children: getSelectorProperties({
-							properties: window.arWorkflowConstants || {},
-							objectName: 'Constant',
-							expressionPrefix: '~&'
-						})
-					}]
-				});
-				if (window.arWorkflowGlobalVariables && window.wfGVarVisibilityNames) {
-					selector.addGroup('globalVariables', {
-						id: 'globalVariables',
-						title: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_GLOB_VARIABLES_LIST'),
-						children: getGlobalSelectorProperties({
-							properties: window.arWorkflowGlobalVariables || {},
-							visibilityNames: window.wfGVarVisibilityNames || {},
-							objectName: 'GlobalVar'
-						})
-					});
+				const targetElement = document.getElementById(targetInputId);
+				if (!targetElement || !this.block) {
+					return;
 				}
-				selector.addGroup('globalConstants', {
-					id: 'globalConstants',
-					title: main_core.Loc.getMessage('BIZPROC_AUTOMATION_CMP_GLOB_CONSTANTS_LIST'),
-					children: getGlobalSelectorProperties({
-						properties: window.arWorkflowGlobalConstants || {},
-						visibilityNames: window.wfGConstVisibilityNames || {},
-						objectName: 'GlobalConst'
-					})
-				});
+				const selector = new ValueSelector(diagramStore(), this.block, this.currentRule?.id, this.connectedBlocks);
+				selector.show(targetElement).then(value => {
+					if (!main_core.Type.isStringFilled(value)) {
+						return;
+					}
+					const caretPosition = targetElement.selectionEnd ?? targetElement.value.length;
+					const beforePart = targetElement.value.slice(0, caretPosition);
+					const afterPart = targetElement.value.slice(caretPosition);
+					targetElement.value = beforePart + value + afterPart;
+					targetElement.selectionEnd = beforePart.length + value.length;
+					targetElement.focus();
+					targetElement.dispatchEvent(new window.Event('change'));
+				}).catch(error => console.error(error));
 			},
 			syncSelectorStateFromDom(force = false) {
 				const nextConditions = this.readConditionsFromSelectorDom();
@@ -38597,11 +47628,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						return documentProperty.Default;
 					}
 				}
-				if (this.nodeSettings?.fixedDocumentType?.length === CorrectDocumentTypeLength) {
-					return this.nodeSettings.fixedDocumentType;
-				}
 				if (this.documentTypeMap.has(String(dynamicTypeId))) {
 					return this.documentTypeMap.get(String(dynamicTypeId));
+				}
+				if (this.nodeSettings?.fixedDocumentType?.length === CorrectDocumentTypeLength) {
+					return this.nodeSettings.fixedDocumentType;
 				}
 				return main_core.Type.isArrayFilled(this.documentType) ? this.documentType : null;
 			},
@@ -38624,8 +47655,15 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			>
 				<Loader />
 			</div>
+			<!--
+				The legacy field layout of EditExtendedAction lives under .node-settings-panel: it is
+				what puts the selector button and the expression-builder trigger at the right edge of
+				the field and reserves the room for them. Same wrapper as the main path in
+				edit-action-expression.
+			-->
 			<div
 				v-else-if="status === Status.Error"
+				class="node-settings-panel"
 			>
 				<EditExtendedAction
 					:actionId="fallbackActionMeta.id"
@@ -38650,6 +47688,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						<select
 							v-model="currentEntityTypeId"
 							class="ui-ctl-element"
+							:data-test-id="$testId('filterEntityTypeSelect')"
 						>
 							<option value="">
 								{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_EXPRESSION_ITEM_NOT_SELECTED') }}
@@ -38668,16 +47707,520 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					v-if="hasSelectedEntityType"
 					class="editor-chart-node-settings-edit-filter-expression__item"
 				>
-					<div ref="filterFieldsContainer"></div>
+					<div ref="filterFieldsContainer" :data-test-id="$testId('filterFieldsContainer')"></div>
 				</div>
 			</template>
 		</div>
 	`
 	};
 
-	const ADD_ITEM_ICONS = {
-		rule: ui_iconSet_api_vue.Outline.EDIT_M,
-		relation: ui_iconSet_api_vue.Outline.PLUS_M
+	/**
+	 * EditBaseSettings — generic scaffold for the BASE_SETTINGS block (UX 935-82879).
+	 *
+	 * Renders: chip label + hint + a slot/container for node-specific fields.
+	 * Concrete fields (e.g. notification MVP) are provided by the owning node scenario
+	 * via the property-dialog controls mechanism (same as EditExtendedAction).
+	 *
+	 * Variant A invariant: base-settings is host-merged, so this component reuses
+	 * the same getNodeSettingsControls / renderPropertyDialog pipeline as action blocks.
+	 * The activityData.Properties are written back via changeRuleExpression.
+	 */
+
+	const Status = Object.freeze({
+		Loading: 'loading',
+		Loaded: 'loaded',
+		Error: 'error',
+		Empty: 'empty'
+	});
+	let baseSettingsIdCounter = 0;
+
+	// @vue/component
+	const EditBaseSettings = {
+		name: 'EditBaseSettings',
+		components: {
+			Loader
+		},
+		directives: {
+			FormInputTracker,
+			BxControl
+		},
+		props: {
+			/** @type Construction with type === 'base-settings' */
+			construction: {
+				type: Object,
+				required: true
+			},
+			documentType: {
+				type: Array,
+				required: true
+			},
+			/** @type DiagramTemplate | null */
+			template: {
+				type: [Object, null],
+				required: true
+			}
+		},
+		setup() {
+			const store = diagramStore();
+			const {
+				getMessage
+			} = useLoc();
+			baseSettingsIdCounter++;
+			return {
+				store,
+				getMessage,
+				fieldIdPrefix: `editor-chart-edit-base-settings-${baseSettingsIdCounter}`
+			};
+		},
+		data() {
+			return {
+				status: Status.Empty,
+				settingsForm: null,
+				nodeControls: null,
+				renderedControlsMap: null,
+				rendererInstance: null,
+				lastRenderRequestId: 0
+			};
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['block', 'currentRule', 'nodeSettings']),
+			Status: () => Status,
+			/** Resolved document type for property-dialog rendering (uses fixed or diagram type). */
+			propertiesDialogDocumentType() {
+				const fixed = this.nodeSettings?.fixedDocumentType;
+				if (Array.isArray(fixed) && fixed.length === 3) {
+					return fixed;
+				}
+				return this.documentType;
+			},
+			isDocumentTypeReady() {
+				return this.propertiesDialogDocumentType.length === 3;
+			},
+			activityData() {
+				return this.construction.expression?.activityData ?? null;
+			}
+		},
+		watch: {
+			propertiesDialogDocumentType(newVal, oldVal) {
+				if (!deepEqual(newVal, oldVal)) {
+					void this.init();
+				}
+			}
+		},
+		mounted() {
+			void this.init();
+		},
+		unmounted() {
+			this.lastRenderRequestId++;
+			this.unsubscribe();
+			this.cleanupFormResources();
+			this.cancelDebouncedOnChange();
+		},
+		methods: {
+			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['changeRuleExpression']),
+			isRenderCancelled(requestId) {
+				return this.lastRenderRequestId !== requestId;
+			},
+			/**
+			 * Resolves the backing activity type whose property-dialog the base-settings form renders.
+			 * Priority: the construction's node-action binding (actionId) → the persisted
+			 * activityData.Type → the owning node's own type. actionId wins so a node-action-backed
+			 * base-settings renders that action's fields deterministically instead of the node's.
+			 */
+			resolveBackingActivityType() {
+				return this.construction.expression?.actionId ?? this.activityData?.Type ?? this.block?.activity?.Type ?? null;
+			},
+			async init() {
+				if (!this.isDocumentTypeReady) {
+					this.status = Status.Empty;
+					this.clearForm();
+					// Immediate commit: document type not ready means no form data to persist.
+					this.commitOnChange();
+					return;
+				}
+
+				// Determine the backing activity type for the form.
+				const backingActivityType = this.resolveBackingActivityType();
+				if (!backingActivityType) {
+					// No backing activity type yet: show empty scaffold without controls.
+					this.status = Status.Empty;
+					return;
+				}
+				try {
+					await this.loadForm(backingActivityType);
+					this.subscribeOnBeforeSubmit();
+				} catch (error) {
+					this.status = Status.Error;
+					console.error(error);
+				}
+			},
+			subscribeOnBeforeSubmit() {
+				this.unsubscribe();
+				// Flush any pending debounced update immediately, then commit synchronously.
+				this.onChangeCallback = () => {
+					this.cancelDebouncedOnChange();
+					this.commitOnChange();
+				};
+				main_core_events.EventEmitter.subscribe(EVENT_NAMES.BEFORE_SUBMIT_EVENT, this.onChangeCallback);
+			},
+			unsubscribe() {
+				if (this.onChangeCallback) {
+					main_core_events.EventEmitter.unsubscribe(EVENT_NAMES.BEFORE_SUBMIT_EVENT, this.onChangeCallback);
+				}
+			},
+			/**
+			 * Cancels any pending debounced onChange invocation.
+			 * Called on unmount and before immediate flush.
+			 */
+			cancelDebouncedOnChange() {
+				if (this._debounceTimer !== undefined) {
+					clearTimeout(this._debounceTimer);
+					this._debounceTimer = undefined;
+				}
+			},
+			/**
+			 * Synchronously commits form data to the store.
+			 * Used both as the direct flush path (BEFORE_SUBMIT) and the debounce target.
+			 */
+			commitOnChange() {
+				this.changeRuleExpression(this.construction, {
+					rawActivityData: this.getFormData()
+				});
+			},
+			async loadForm(backingActivityType) {
+				const requestId = ++this.lastRenderRequestId;
+				this.clearForm();
+				this.status = Status.Loading;
+				let activity = this.activityData;
+				if (!activity) {
+					activity = {
+						Name: createUniqueId(),
+						Type: backingActivityType,
+						Activated: 'Y',
+						Properties: {}
+					};
+				}
+				const compatibleTemplate = [{
+					Type: 'NodeWorkflowActivity',
+					Children: [activity],
+					Name: 'Template'
+				}];
+				try {
+					const settingControls = await editorAPI.getNodeSettingsControls({
+						documentType: this.propertiesDialogDocumentType,
+						activity,
+						workflow: {
+							workflowParameters: JSON.stringify(this.template?.PARAMETERS ?? {}),
+							workflowVariables: JSON.stringify(this.template?.VARIABLES ?? {}),
+							workflowTemplate: JSON.stringify(compatibleTemplate),
+							workflowConstants: JSON.stringify(this.template?.CONSTANTS ?? {})
+						},
+						options: {
+							hideEditorComment: true
+						}
+					});
+					if (this.isRenderCancelled(requestId)) {
+						return;
+					}
+					if (main_core.Type.isArray(settingControls?.controls)) {
+						await this.renderNodeControls(settingControls.controls, requestId, activity);
+					} else {
+						const {
+							createFormData
+						} = usePropertyDialog();
+						const formData = createFormData({
+							id: activity.Name,
+							documentType: this.propertiesDialogDocumentType,
+							activity: backingActivityType,
+							workflow: {
+								parameters: this.template?.PARAMETERS ?? [],
+								variables: this.template?.VARIABLES ?? [],
+								template: compatibleTemplate,
+								constants: this.template?.CONSTANTS ?? []
+							}
+						});
+						formData.append('options[hideEditorComment]', 'Y');
+						await this.renderPropertyDialog(formData);
+					}
+					this.status = Status.Loaded;
+				} catch (e) {
+					if (!this.isRenderCancelled(requestId)) {
+						this.status = Status.Error;
+						throw e;
+					}
+				}
+			},
+			async renderNodeControls(controls, requestId, activity) {
+				this.nodeControls = this.prepareNodeControls(controls);
+				const renderedControls = this.getRenderedControlsCollection();
+				if (this.isRenderCancelled(requestId)) {
+					return;
+				}
+				const customRenderers = this.initRendererInstance();
+				this.renderedControlsMap = this.buildRenderedControlsMap(renderedControls, customRenderers);
+				await this.waitForRenderFinished(requestId, renderedControls);
+			},
+			prepareNodeControls(controls) {
+				const isNewActivity = !this.activityData;
+
+				// Filter out default controls not relevant to base-settings:
+				// - 'title' is the node title field shown on the main tab, not here.
+				// - Hidden controls are kept (they carry values like MessageType=4 for round-trip)
+				//   but are excluded from visible rendering via :class="{ hidden: field.property.Hidden }".
+				const BASE_SETTINGS_EXCLUDED_FIELD_NAMES = new Set(['title']);
+				return controls.filter(control => !BASE_SETTINGS_EXCLUDED_FIELD_NAMES.has(control.property?.FieldName)).map(control => {
+					const property = control.property || {};
+					let currentValue = control.value;
+					if (isNewActivity && property.Default !== undefined) {
+						const isEmpty = currentValue === undefined || currentValue === null || currentValue === '' || main_core.Type.isArray(currentValue) && currentValue.length === 0;
+						if (isEmpty) {
+							currentValue = property.Default;
+						}
+					}
+					return {
+						...control,
+						value: currentValue,
+						fieldName: property.FieldName || null,
+						controlId: property.FieldName || null
+					};
+				});
+			},
+			getRenderedControlsCollection() {
+				// Skip both 'custom' type (handled by initRendererInstance) and hidden fields
+				// (hidden fields are submitted via native <input type="hidden"> elements,
+				// so they do not need an async designer control rendered for them).
+				return BX.Bizproc.FieldType.renderControlCollection(this.propertiesDialogDocumentType, this.nodeControls.filter(f => f.property.Type !== 'custom' && !f.property.Hidden), 'designer');
+			},
+			initRendererInstance() {
+				const backingType = this.resolveBackingActivityType();
+				if (!backingType) {
+					return null;
+				}
+				const rendererName = `${backingType}Renderer`;
+				const RendererClass = main_core.Type.isFunction(window[rendererName]) ? window[rendererName] : null;
+				if (!RendererClass) {
+					return null;
+				}
+				this.rendererInstance = new RendererClass();
+				return main_core.Type.isFunction(this.rendererInstance.getControlRenderers) ? this.rendererInstance.getControlRenderers() : null;
+			},
+			buildRenderedControlsMap(renderedControls, customRenderers) {
+				const map = {};
+				this.nodeControls.forEach(field => {
+					let control = renderedControls[field.controlId];
+					if (field.property.Type === 'custom' && this.rendererInstance && customRenderers) {
+						const renderer = customRenderers[field.property.CustomType];
+						if (main_core.Type.isFunction(renderer)) {
+							control = renderer(field);
+						}
+					}
+					if (control) {
+						map[field.controlId] = control;
+					}
+				});
+				return map;
+			},
+			async waitForRenderFinished(requestId, renderedControls) {
+				this.cleanupRenderFinishedHandler();
+
+				// If, after excluding hidden/service fields, there are no controls left to render,
+				// BX.Bizproc.FieldType.renderControlCollection() returns {} synchronously and never
+				// emits onCollectionRenderControlFinished. Waiting for that event in this case would
+				// hang loadForm() in Status.Loading forever, so finish immediately via the same
+				// completion path used by the event handler below.
+				if (Object.keys(renderedControls).length === 0) {
+					await this.$nextTick();
+					if (!this.isRenderCancelled(requestId)) {
+						if (this.rendererInstance?.afterFormRender) {
+							this.rendererInstance.afterFormRender(this.$refs.settingsForm);
+						}
+						this.settingsForm = this.$refs.settingsForm;
+						this.mountFormExpressionBuilders();
+					}
+					return;
+				}
+				await new Promise(resolve => {
+					const eventName = 'BX.Bizproc.FieldType.onCollectionRenderControlFinished';
+					const handler = async () => {
+						if (!this.isCollectionRendered(renderedControls)) {
+							return;
+						}
+						this.cleanupRenderFinishedHandler();
+						await this.$nextTick();
+						if (!this.isRenderCancelled(requestId)) {
+							if (this.rendererInstance?.afterFormRender) {
+								this.rendererInstance.afterFormRender(this.$refs.settingsForm);
+							}
+							this.settingsForm = this.$refs.settingsForm;
+							this.mountFormExpressionBuilders();
+						}
+						resolve();
+					};
+					this.pendingRenderFinishedHandler = {
+						eventName,
+						handler
+					};
+					main_core.Event.EventEmitter.subscribe(eventName, handler);
+				});
+			},
+			isCollectionRendered(renderedControls) {
+				return Object.values(renderedControls).every(node => node.childElementCount > 0 || node.textContent !== '...');
+			},
+			cleanupRenderFinishedHandler() {
+				if (this.pendingRenderFinishedHandler) {
+					const {
+						eventName,
+						handler
+					} = this.pendingRenderFinishedHandler;
+					main_core.Event.EventEmitter.unsubscribe(eventName, handler);
+					this.pendingRenderFinishedHandler = null;
+				}
+			},
+			async renderPropertyDialog(formData) {
+				const {
+					renderPropertyDialog
+				} = usePropertyDialog();
+				const form = await renderPropertyDialog(this.$refs.contentContainer, formData);
+				if (form) {
+					this.settingsForm = form;
+					this.mountFormExpressionBuilders();
+				}
+			},
+			/**
+			 * Called from every branch that puts a form into settingsForm: the triggers are DOM
+			 * post-processing over the rendered controls, so there is nothing to mount them onto
+			 * earlier. The node context is the one onFormClick passes to the selector button, so
+			 * the builder offers the same sources as that button.
+			 */
+			mountFormExpressionBuilders() {
+				mountExpressionBuilders(this.settingsForm, {
+					block: this.block,
+					portId: this.currentRule?.id
+				});
+			},
+			clearForm() {
+				this.cleanupFormResources();
+				this.renderedControlsMap = null;
+				this.nodeControls = null;
+				if (this.$refs.contentContainer) {
+					this.$refs.contentContainer.innerHTML = '';
+				}
+			},
+			cleanupFormResources() {
+				closeExpressionBuilder();
+				this.cleanupRenderFinishedHandler();
+				if (this.rendererInstance && main_core.Type.isFunction(this.rendererInstance.destroy)) {
+					this.rendererInstance.destroy();
+				}
+				this.rendererInstance = null;
+				this.settingsForm = null;
+			},
+			getFormData() {
+				return this.extractFormData(this.settingsForm);
+			},
+			/**
+			 * Debounced handler for form input/change events (300 ms).
+			 * Prevents a full form scan + Pinia write on every keystroke.
+			 * Before submit, BEFORE_SUBMIT_EVENT flushes via commitOnChange() synchronously.
+			 */
+			onChange() {
+				this.cancelDebouncedOnChange();
+				this._debounceTimer = setTimeout(() => {
+					this._debounceTimer = undefined;
+					this.commitOnChange();
+				}, 300);
+			},
+			extractFormData(form) {
+				if (!form) {
+					return null;
+				}
+				const formData = main_core.ajax.prepareForm(form).data;
+				return {
+					...formData,
+					activityType: this.resolveBackingActivityType() ?? '',
+					documentType: this.propertiesDialogDocumentType,
+					id: main_core.Type.isStringFilled(formData.activity_id) ? formData.activity_id : createUniqueId()
+				};
+			},
+			onFormClick(event) {
+				handleBpSelectorButtonClick(event, {
+					form: this.settingsForm,
+					store: this.store,
+					block: this.block,
+					portId: this.currentRule?.id,
+					onChange: () => this.onChange()
+				});
+			}
+		},
+		template: `
+		<div
+			class="editor-chart-node-settings-edit-base-settings"
+			:data-test-id="$testId('complexNodeRuleSettingsBaseSettings')"
+		>
+			<div class="editor-chart-node-settings-edit-base-settings__content node-settings-panel">
+				<!-- Live region: announces loading/error status changes to screen readers -->
+				<div class="editor-chart-node-settings-edit-base-settings__status" aria-live="polite">
+					<Loader v-if="status === Status.Loading" />
+					<div
+						v-if="status === Status.Error"
+						class="editor-chart-node-settings-edit-base-settings__error"
+					>
+						{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BASE_SETTINGS_LOAD_ERROR') }}
+					</div>
+				</div>
+				<form
+					v-if="renderedControlsMap"
+					id="form-settings-base-settings"
+					ref="settingsForm"
+					@click.capture="onFormClick"
+					v-form-input-tracker="onChange"
+				>
+					<template v-for="field in nodeControls" :key="field.fieldName">
+						<!-- Hidden fields: submit their default/current value but render no visible control -->
+						<input
+							v-if="field.property.Hidden"
+							type="hidden"
+							:name="field.fieldName"
+							:value="field.value ?? ''"
+						/>
+						<!-- Visible fields: label + async BP control + optional caption below (mockup 935:29673).
+							The legacy control renders asynchronously, so the row is exposed as a named
+							group instead of a direct label/control link. -->
+						<div
+							v-else
+							class="node-settings-edit-box"
+							:id="'row_' + field.fieldName"
+							role="group"
+							:aria-labelledby="fieldIdPrefix + '-label-' + field.fieldName"
+							:aria-describedby="field.property.Description ? fieldIdPrefix + '-description-' + field.fieldName : null"
+						>
+							<div
+								class="edit-action-expression-form__label"
+								:id="fieldIdPrefix + '-label-' + field.fieldName"
+							>{{ field.property.Name }}</div>
+							<div class="field-row" v-bx-control="renderedControlsMap[field.controlId]"></div>
+							<div
+								v-if="field.property.Description"
+								class="editor-chart-node-settings-edit-base-settings__field-description"
+								:id="fieldIdPrefix + '-description-' + field.fieldName"
+							>
+								{{ field.property.Description }}
+							</div>
+						</div>
+					</template>
+				</form>
+				<!-- Rendered together with the Loader (as in edit-extended-action): the legacy
+					fallback of loadForm() writes into contentContainer while status is Loading,
+					so the ref must exist during the whole load. -->
+				<div
+					v-else
+					@click.capture="onFormClick"
+					v-form-input-tracker="onChange"
+					ref="contentContainer"
+				></div>
+			</div>
+		</div>
+	`
 	};
 
 	// @vue/component
@@ -38686,14 +48229,29 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		components: {
 			EditNodeSettingsForm,
 			NodeSettingsPreview,
-			AddSettingsItem
+			AddSettingsItem,
+			RelationsBlock,
+			DataViewsSection
+		},
+		setup() {
+			const {
+				makeSnapshot
+			} = ui_blockDiagram.useHistory();
+			return {
+				// '+ Add expert settings' link per mockup 935:82878 (node 935:82383)
+				ruleIcon: ui_iconSet_api_vue.Outline.PLUS_M,
+				makeSnapshot
+			};
 		},
 		computed: {
 			...ui_vue3_pinia.mapState(diagramStore, ['connections']),
-			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['block', 'nodeSettings']),
+			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['block', 'nodeSettings', 'ports']),
 			...ui_vue3_pinia.mapWritableState(useNodeSettingsStore, ['selectedTabId']),
-			addItemIcons() {
-				return ADD_ITEM_ICONS;
+			isDataViewsSectionShown() {
+				const {
+					isFeatureAvailable
+				} = useFeature();
+				return isDataViewsAllowedBlockType(this.block?.type) && isFeatureAvailable(bizprocdesigner_feature.FeatureCode.dataTables);
 			}
 		},
 		methods: {
@@ -38704,7 +48262,8 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				this.setCurrentRule(port);
 			},
 			async deleteRule(ruleId) {
-				const connections = [...this.connections];
+				const prevConnectionsCount = this.connections.length;
+				const prevPortsSignature = getPortsSignature(this.ports);
 				this.deletePort(ruleId);
 				const {
 					outputPortsToDelete
@@ -38714,12 +48273,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					this.deleteConnectionByBlockIdAndPortId(this.block.id, portId);
 				});
 				this.deleteConnectionByBlockIdAndPortId(this.block.id, ruleId);
-				if (this.connections.length < connections.length) {
+				const isConnectionRemoved = this.connections.length < prevConnectionsCount;
+				if (isConnectionRemoved) {
 					await this.publicDraft();
 				}
-			},
-			deleteRelation(relationId) {
-				this.deletePort(relationId);
+				const isCanvasChanged = getPortsSignature(this.ports) !== prevPortsSignature || isConnectionRemoved;
+				if (isCanvasChanged) {
+					this.makeSnapshot();
+				}
 			}
 		},
 		template: `
@@ -38736,14 +48297,19 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				</NodeSettingsPreview>
 			</template>
 
+			<template #storages>
+				<DataViewsSection v-if="isDataViewsSectionShown" :block="block"/>
+			</template>
+
 			<template #addSettingsItem="{ text, itemType }">
 				<AddSettingsItem
 					:itemType="itemType"
-					:iconName="addItemIcons[itemType]"
+					:iconName="ruleIcon"
 				>
 					{{ text }}
 				</AddSettingsItem>
 			</template>
+			<RelationsBlock />
 		</EditNodeSettingsForm>
 	`
 	};
@@ -38765,15 +48331,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			SelectBooleanType,
 			DeleteRuleCard,
 			EditExtendedAction,
-			EditFilterExpression
-		},
-		setup() {
-			const {
-				getMessage
-			} = useLoc();
-			return {
-				getMessage
-			};
+			EditFilterExpression,
+			EditBaseSettings,
+			SelectRulePort
 		},
 		data() {
 			return {
@@ -38786,7 +48346,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			...ui_vue3_pinia.mapState(diagramStore, ['documentType', 'template'])
 		},
 		methods: {
-			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['reorder', 'addConstruction']),
+			...ui_vue3_pinia.mapActions(useNodeSettingsStore, ['reorder', 'addConstruction', 'renameRuleCard']),
 			onScroll() {
 				this.isScrolling = true;
 				this.$nextTick(() => {
@@ -38799,6 +48359,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					return;
 				}
 				this.addConstruction(ruleCard, CONSTRUCTION_TYPES.ACTION);
+			},
+			onRenameRuleCard(ruleCard, title) {
+				this.renameRuleCard(ruleCard, title);
 			}
 		},
 		template: `
@@ -38809,6 +48372,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			@drop="reorder"
 			@scroll-layout="onScroll"
 		>
+			<template #portSelector>
+				<SelectRulePort />
+			</template>
+
 			<template #addConstructionToolbar>
 				<AddConstruction />
 			</template>
@@ -38817,6 +48384,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				<RuleCard
 					:ruleCard="ruleCard"
 					@addConstruction="(groupName) => onAddConstruction(groupName, ruleCard)"
+					@renameRuleCard="(rc, title) => onRenameRuleCard(rc, title)"
 				>
 					<template #deleteRuleCard>
 						<DeleteRuleCard :ruleCard="ruleCard" />
@@ -38832,6 +48400,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 									:iconColor="iconColor"
 									:ruleCard="ruleCard"
 									:construction="construction"
+								/>
+							</template>
+
+							<template #base-settings>
+								<EditBaseSettings
+									:construction="construction"
+									:documentType="documentType"
+									:template="template"
 								/>
 							</template>
 
@@ -38901,14 +48477,18 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			const {
 				getMessage
 			} = useLoc();
+			const {
+				makeSnapshot
+			} = ui_blockDiagram.useHistory();
 			return {
 				getMessage,
 				getBackgroundImage,
-				blockMediator: new BlockMediator()
+				blockMediator: new BlockMediator(),
+				makeSnapshot
 			};
 		},
 		computed: {
-			...ui_vue3_pinia.mapState(diagramStore, ['documentType']),
+			...ui_vue3_pinia.mapState(diagramStore, ['documentType', 'blocks']),
 			...ui_vue3_pinia.mapState(useNodeSettingsStore, ['isLoading', 'isShown', 'block', 'nodeSettings', 'ports']),
 			...ui_vue3_pinia.mapWritableState(useNodeSettingsStore, ['isSaving', 'selectedTabId']),
 			moreMenuItems() {
@@ -38958,8 +48538,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				await waitForCatalog();
 				const activityData = await this.saveForm(this.documentType, getDefaultTitle(this.block.activity));
 				this.updateBlockActivityField(this.block.id, activityData);
+				const prevBlock = this.blocks.find(block => block.id === this.block.id);
+				const prevPortsSignature = getPortsSignature(prevBlock?.ports);
 				this.setPorts(this.block.id, this.ports);
 				await this.publicDraft();
+				if (getPortsSignature(this.ports) !== prevPortsSignature) {
+					this.makeSnapshot();
+				}
 			},
 			async onSave() {
 				this.isSaving = true;
@@ -39062,17 +48647,17 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		computed: {
 			icon() {
-				if (this.block.node?.type === BLOCK_TYPES$1.TOOL) {
+				if (this.block.node?.type === BLOCK_TYPES$2.TOOL) {
 					const mcpLettersKey = 'MCP_LETTERS';
 					return ui_iconSet_api_vue.Outline[this.block.node.icon] === ui_iconSet_api_vue.Outline.DATABASE ? this.block.node.icon : mcpLettersKey;
 				}
 				return this.block.node?.icon;
 			},
 			colorIndex() {
-				return this.block.node?.type === BLOCK_TYPES$1.TOOL ? 0 : this.block.node?.colorIndex;
+				return this.block.node?.type === BLOCK_TYPES$2.TOOL ? 0 : this.block.node?.colorIndex;
 			},
 			isSubIcon() {
-				return this.block.node?.type === BLOCK_TYPES$1.TOOL && this.block.node?.icon && ui_iconSet_api_vue.Outline[this.block.node.icon] !== ui_iconSet_api_vue.Outline.DATABASE;
+				return this.block.node?.type === BLOCK_TYPES$2.TOOL && this.block.node?.icon && ui_iconSet_api_vue.Outline[this.block.node.icon] !== ui_iconSet_api_vue.Outline.DATABASE;
 			},
 			subIconExternal() {
 				const icon = this.block.node?.icon;
@@ -39150,6 +48735,44 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 	};
 
 	// @vue/component
+	const TemplateNotFoundState = {
+		name: 'TemplateNotFoundState',
+		components: {
+			HeadlineMd: ui_system_typography_vue.HeadlineMd,
+			TextLg: ui_system_typography_vue.TextLg
+		},
+		computed: {
+			title() {
+				return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_TEMPLATE_NOT_FOUND_STATE_TITLE');
+			},
+			description() {
+				return main_core.Loc.getMessage('BIZPROCDESIGNER_EDITOR_TEMPLATE_NOT_FOUND_STATE_DESCRIPTION');
+			}
+		},
+		template: `
+		<div class="bizprocdesigner-template-not-found-state">
+			<div class="bizprocdesigner-template-not-found-state__content">
+				<div class="bizprocdesigner-template-not-found-state__image"></div>
+				<div class="bizprocdesigner-template-not-found-state__text">
+					<HeadlineMd
+						align="center"
+						:className="'bizprocdesigner-template-not-found-state__title'"
+					>
+						{{ title }}
+					</HeadlineMd>
+					<TextLg
+						align="center"
+						:className="'bizprocdesigner-template-not-found-state__description'"
+					>
+						{{ description }}
+					</TextLg>
+				</div>
+			</div>
+		</div>
+	`
+	};
+
+	// @vue/component
 	const ToastWidget = {
 		name: 'ToastWidget',
 		computed: {
@@ -39157,7 +48780,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		},
 		template: `
 		<template v-if="current">
-			<slot :name="current.type" :message="current.message">
+			<slot :name="current.type" :message="current.message" :color-scheme="current.colorScheme">
 			</slot>
 		</template>
 	`
@@ -39169,6 +48792,7 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			AppLayout,
 			AppHeader,
 			AppSkeleton,
+			ConnectAgentButton,
 			BlockDiagram,
 			BlockSimple,
 			BlockTrigger,
@@ -39192,15 +48816,17 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			ConnectionAux,
 			ToastWidget,
 			ToastWarning,
+			ToastAgentNotice,
 			ToastErrorBlockNavigationButton,
 			NodeDataInspector,
 			ToggleInspectorControl,
-			NodeSettingsHeader
+			NodeSettingsHeader,
+			DataViewEditorWindow,
+			TemplateNotFoundState
 		},
 		provide() {
 			return {
 				onBlockClick: this.handleBlockClick,
-				showBlockSettings: this.showBlockSettings,
 				onToggleBlockActivation: this.handleToggleBlockActivation
 			};
 		},
@@ -39217,15 +48843,12 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			initStartTrigger: {
 				type: String,
 				default: null
-			},
-			initEditBlock: {
-				type: String,
-				default: null
 			}
 		},
 		setup(props) {
 			const catalogStore = useCatalogStore();
 			diagramStore().initEventListeners();
+			initDataViewEditorConnector();
 			const {
 				makeSnapshot,
 				setHandlers,
@@ -39250,13 +48873,26 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				revertHandler
 			});
 			const animationQueue = ui_blockDiagram.useAnimationQueue();
+			const {
+				isStopAnimation
+			} = ui_blockDiagram.useBlockDiagram();
+			const toastStore = useToastStore();
+			const {
+				getMessage
+			} = useLoc();
+
+			// One-shot watcher for completion of the current graph-apply animation.
+			// Keep a reference to its stop() so the next apply can cancel an
+			// unfinished watcher and prevent it from leaking.
+			const setupScope = ui_vue3.getCurrentScope();
+			let stopAnimationCompletionWatch = null;
+			init();
 			async function initApp() {
 				try {
 					await Promise.all([diagramStore().refreshDiagramData({
 						templateId: props.initTemplateId,
 						documentType: props.initDocumentType,
-						startTrigger: props.initStartTrigger,
-						editBlock: props.initEditBlock
+						startTrigger: props.initStartTrigger
 					}), catalogStore.init()]);
 					initAiUpdatePull(({
 						blocks,
@@ -39264,17 +48900,80 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						draftId,
 						templateId
 					}) => {
-						if (diagramStore().draftId === 0 && diagramStore().templateId === 0) {
+						// No available/unlocked external AI-agent feature — the update is
+						// ignored entirely: no graph apply, no animation, no notification.
+						// Without the feature the agent cannot even connect (the connect button
+						// is closed), so legitimate updates are unaffected, and on the client it is an extra safety margin.
+						const {
+							isFeatureAvailable,
+							isFeatureLocked
+						} = useFeature();
+						if (!isFeatureAvailable(bizprocdesigner_feature.FeatureCode.externalAiAgent) || isFeatureLocked(bizprocdesigner_feature.FeatureCode.externalAiAgent)) {
 							return;
 						}
-						if (draftId !== diagramStore().draftId || templateId !== diagramStore().templateId) {
+						const {
+							shouldApply,
+							draftIdToAdopt
+						} = resolveAgentDraftApply({
+							storeDraftId: diagramStore().draftId,
+							storeTemplateId: diagramStore().templateId,
+							incomingDraftId: draftId,
+							incomingTemplateId: templateId
+						});
+						if (!shouldApply) {
 							return;
+						}
+						if (draftIdToAdopt !== null) {
+							diagramStore().setDraftId(draftIdToAdopt);
 						}
 						diagramStore().updateExistedBlockProperties(blocks);
 						const animatedItems = makeAnimationQueue(diagramStore().blocks, diagramStore().connections, blocks, connections);
+
+						// Graph is unchanged — nothing to animate: show no toasts and
+						// set no highlight (there will be no isStopAnimation false→true transition).
+						if (animatedItems.length === 0) {
+							return;
+						}
+
+						// Cancel the previous apply's unfinished watcher before showing the
+						// new processing toast so it doesn't leak onto a different animation.
+						stopAnimationCompletionWatch?.();
+						stopAnimationCompletionWatch = null;
+
+						// Start with the blue "processing" toast.
+						toastStore.clearAllOfType(AI_AGENT_TOAST_TYPES.NOTICE);
+						toastStore.addCustom(getMessage(AI_AGENT_MESSAGE_KEYS.PROCESS_PROCESSING), AI_AGENT_TOAST_TYPES.NOTICE, {
+							colorScheme: ToastColorScheme.Processing
+						});
+
+						// start() synchronously sets isStopAnimation to false, so a watcher
+						// registered after the start reacts exactly to the false→true transition
+						// when this animation completes (we don't use immediate).
 						animationQueue.start({
 							items: animatedItems
 						});
+						onAgentAnimationStart();
+						const registerCompletionWatch = () => ui_vue3.watch(isStopAnimation, isStopped => {
+							if (!isStopped) {
+								return;
+							}
+
+							// One-shot: stop ourselves, then replace the toast with the green
+							// "completed" one.
+							stopAnimationCompletionWatch?.();
+							stopAnimationCompletionWatch = null;
+							toastStore.clearAllOfType(AI_AGENT_TOAST_TYPES.NOTICE);
+							toastStore.addCustom(getMessage(AI_AGENT_MESSAGE_KEYS.PROCESS_COMPLETED), AI_AGENT_TOAST_TYPES.NOTICE, {
+								colorScheme: ToastColorScheme.Completed
+							});
+						});
+
+						// Register the watcher in the setup() scope so it is guaranteed to be
+						// disposed when the editor unmounts, even if the animation never finished.
+						// Without a scope we don't register: a bare watch would leak outside the
+						// effect scope. In setup() the scope always exists, so the real path
+						// is unchanged.
+						stopAnimationCompletionWatch = setupScope ? setupScope.run(registerCompletionWatch) : null;
 					});
 				} catch (error) {
 					handleResponseError(error);
@@ -39293,18 +48992,32 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				dragItemSlotNames: DRAG_ITEM_SLOT_NAMES,
 				toast: {
 					blockToastTypes: BLOCK_TOAST_TYPES,
-					sharedTypes: SHARED_TOAST_TYPES
+					sharedTypes: SHARED_TOAST_TYPES,
+					aiAgentTypes: AI_AGENT_TOAST_TYPES
 				},
 				blockColors: ICON_BG_COLORS
 			};
 		},
 		computed: {
 			...ui_vue3_pinia.mapWritableState(diagramStore, ['documentTypeSigned', 'templateId']),
+			...ui_vue3_pinia.mapState(diagramStore, ['isTemplateNotFound', 'isEditorReadonly']),
 			isDebugBarAvailable() {
 				const {
 					isFeatureAvailable
 				} = useFeature();
 				return isFeatureAvailable('debugBar');
+			},
+			isExternalAiAgentAvailable() {
+				const {
+					isFeatureAvailable
+				} = useFeature();
+				return isFeatureAvailable(bizprocdesigner_feature.FeatureCode.externalAiAgent);
+			},
+			isExternalAiAgentLocked() {
+				const {
+					isFeatureLocked
+				} = useFeature();
+				return isFeatureLocked(bizprocdesigner_feature.FeatureCode.externalAiAgent);
 			}
 		},
 		watch: {
@@ -39312,6 +49025,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 				if (value > 0) {
 					updateIdUrl(value);
 				}
+			}
+		},
+		mounted() {
+			if (this.isExternalAiAgentAvailable && !this.isExternalAiAgentLocked) {
+				ConnectAgentOnboarding.show();
 			}
 		},
 		methods: {
@@ -39324,6 +49042,9 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			<template #skeleton>
 				<AppSkeleton
 					v-if="isDiagramDisabled"
+				/>
+				<TemplateNotFoundState
+					v-else-if="isTemplateNotFound"
 				/>
 			</template>
 
@@ -39342,13 +49063,13 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 					</template>
 
 					<template #publishButton>
-						<PublishDropdownButton/>
+						<PublishDropdownButton :readonly="isEditorReadonly || isTemplateNotFound"/>
 					</template>
 				</AppHeader>
 			</template>
 
 			<template #diagram>
-				<BlockDiagram :disabled="isDiagramDisabled" :enableGrouping="true">
+				<BlockDiagram :disabled="isDiagramDisabled || isEditorReadonly" :enableGrouping="true">
 					<template #[blockDiagramSlotNames.SIMPLE]="{ block }">
 						<BlockSimple :block="block"/>
 					</template>
@@ -39416,6 +49137,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			</template>
 
 			<template #top-right-toolbar>
+				<ConnectAgentButton
+					v-if="isExternalAiAgentAvailable"
+					:templateId="templateId"
+					:locked="isExternalAiAgentLocked"
+				/>
 				<HistoryBar/>
 				<SearchBar/>
 			</template>
@@ -39453,6 +49179,14 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 						</ToastWarning>
 					</template>
 
+					<template #[toast.aiAgentTypes.NOTICE]="{ message, colorScheme }">
+						<ToastAgentNotice
+							:message="message"
+							:color-scheme="colorScheme"
+							:closeable="true"
+						/>
+					</template>
+
 				</ToastWidget>
 			</template>
 
@@ -39487,6 +49221,10 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 			<template #settings-data-inspector>
 				<NodeDataInspector />
 			</template>
+
+			<template #settings-table-settings>
+				<DataViewEditorWindow/>
+			</template>
 		</AppLayout>
 	`
 	};
@@ -39509,8 +49247,11 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 		static mount(containerId, rootProps) {
 			const container = document.getElementById(containerId);
 			const app = ui_vue3.BitrixVue.createApp(Chart, rootProps);
-			const store = ui_vue3_pinia.createPinia();
+			// Kept reachable for the windows the editor mounts as applications of their own.
+			const store = ensureChartPinia();
+			// @chef-ignore
 			app.use(store);
+			// @chef-ignore
 			app.use(TestId);
 			app.provide('debug', false);
 			app.mount(container);
@@ -39519,5 +49260,5 @@ this.BX.Bizprocdesigner = this.BX.Bizprocdesigner || {};
 
 	exports.App = App;
 
-})(this.BX.Bizprocdesigner.Editor = this.BX.Bizprocdesigner.Editor || {}, BX.Vue3, BX.Vue3.Pinia, BX.UI, window, window, BX.Bizprocdesigner, BX, BX, BX.Event, BX.UI.Notification, BX.UI.System.Skeleton.Vue, BX.UI.System.Typography.Vue, BX.Vue3.Components, BX.UI.IconSet, BX.UI.IconSet, BX.UI, BX.UI.Vue3.Components, BX.UI, BX.Vue3.Directives, BX.UI.Feedback, BX.Main, BX.UI.Dialogs, BX, BX.UI.EntitySelector, BX.UI.System, BX.UI.System.Chip.Vue, BX.UI.System.Input, BX.UI.System.Menu, BX.UI.Vue3.Components, BX.Bizproc.Automation);
+})(this.BX.Bizprocdesigner.Editor = this.BX.Bizprocdesigner.Editor || {}, BX.Vue3, BX.UI, window, window, BX.Vue3.Pinia, BX.Bizprocdesigner, BX.Bizprocdesigner.Editor, BX, BX, BX.Bizproc, BX.UI.Notification, BX.Event, BX.Main, BX.UI.System.Skeleton.Vue, BX.UI.System.Typography.Vue, BX.UI.System.Input, BX.UI.IconSet, BX.UI, BX.Vue3.Components, BX.UI.Vue3.Components, BX.UI, BX.UI.BBCode.Formatter, BX.UI.TextEditor, BX.Disk.Uploader, BX.UI.Uploader, BX.UI.System, BX.UI.IconSet, BX.Vue3.Directives, BX.UI.Feedback, BX.Main, BX.UI.Accessibility, BX.UI.System.Chip.Vue, BX.UI.Dialogs, BX, BX.UI.EntitySelector, BX.UI.DatePicker, BX.UI, BX.UI, BX.UI.System.Input.Vue, BX.UI.System.Alert.Vue, BX.UI.System.Alert, BX.UI.Vue3.Components, BX.UI.Tour, BX.UI, BX, BX.Bizproc, BX.UI.System.Menu, BX.Bizproc.Automation);
 //# sourceMappingURL=chart.bundle.js.map

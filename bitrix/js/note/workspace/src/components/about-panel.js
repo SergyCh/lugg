@@ -19,7 +19,6 @@ export type NoteAboutState = {
 	isSaving: boolean,
 	isEmpty: boolean,
 	canEdit: boolean,
-	saveBlockedReason: ?string,
 };
 
 // Renders the collection's main document (the "About" description) inline, using the shared
@@ -58,9 +57,6 @@ export const AboutPanel = {
 			// Document-level editability reported by the embed. Null while unknown (editor not mounted
 			// or not yet reported); the collection-level `canManage` seeds the affordance until then.
 			embedCanEdit: null,
-			// Why saving is unavailable, or null when it is available. Reported by the embed and passed
-			// on to the top bar, which owns the "Done" button this panel does not render.
-			saveBlockedReason: null,
 		};
 	},
 	computed: {
@@ -157,7 +153,6 @@ export const AboutPanel = {
 			this.pendingEdit = false;
 			this.contentEmpty = !this.hasDescription;
 			this.embedCanEdit = null;
-			this.saveBlockedReason = null;
 			this.emitState();
 		},
 		emitState(): void
@@ -169,7 +164,6 @@ export const AboutPanel = {
 				isSaving: this.isSaving,
 				isEmpty: this.contentEmpty,
 				canEdit: this.canEdit,
-				saveBlockedReason: this.saveBlockedReason,
 			};
 
 			this.$emit('state-change', payload);
@@ -194,7 +188,6 @@ export const AboutPanel = {
 		{
 			this.isEditMode = Boolean(payload?.isEditMode);
 			this.isSaving = Boolean(payload?.isSaving);
-			this.saveBlockedReason = payload?.saveBlockedReason ?? null;
 			// Emptiness becomes authoritative only once the embed has loaded (the `ready` event
 			// delivers the first payload-based value). The embed also emits `state-change` mid-load
 			// when canEdit/isEditMode settle, and at that point its `contentEmpty` is still the stale

@@ -116,6 +116,7 @@ $MESS["EC_CALENDAR_DEL_ERROR"] = "Beim Löschen des Kalenders ist ein Fehler auf
 $MESS["EC_CALENDAR_ERROR_CHAT_USER_NOT_FOUND"] = "Fehler. Nur ein Teilnehmer des Ereignisses kann einen Chat erstellen.";
 $MESS["EC_CALENDAR_IM_NOT_FOUND"] = "Das Modul Instant Messenger ist nicht installiert.";
 $MESS["EC_CALENDAR_SAVE_ERROR"] = "Fehler beim Speichern des Kalenders.";
+$MESS["EC_CALENDAR_TIMEZONE_SETTINGS_HINT"] = "Öffnen Sie Ihr Nutzerprofil, um die Zeitzone zu ändern.";
 $MESS["EC_CALENDAR_TO_EXCH"] = "Kalender mit Microsoft Exchange synchronisieren";
 $MESS["EC_CALS_ARE_ABSENT"] = "Keine Kalender vorhanden";
 $MESS["EC_CAL_ACCESS_SETTINGS"] = "Zugriffsrechte";

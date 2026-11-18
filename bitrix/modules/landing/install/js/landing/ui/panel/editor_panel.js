@@ -25,6 +25,7 @@
 		this.position = "absolute";
 		this.currentElement = null;
 		this.outOfFrame = true;
+		this.hasManualPosition = false;
 
 		this.onKeydown = this.onKeydown.bind(this);
 		this.onTabDown = this.onTabDown.bind(this);
@@ -264,17 +265,48 @@
 	}
 
 
+	// Cache of the last applied position, shared by EditorPanel, CompactEditorPanel and SmallEditorPanel
+	// through the inherited adjustPosition(). It is only a no-op guard, never a source of truth for a
+	// particular panel: show() always calls adjustPosition() with force = true, so a value left here by
+	// another panel cannot suppress the first recalculation of the panel being shown.
 	var lastPosition = {top: 0, left: 0};
+
+	function getWindowScope(editor)
+	{
+		return editor.outOfFrame ? window.parent : window;
+	}
+
+	/**
+	 * Keeps the panel inside the visible area of the window
+	 * @param {BX.Landing.UI.Panel.EditorPanel} editor
+	 * @param {number} left
+	 * @return {number}
+	 */
+	function clampLeftToWindow(editor, left)
+	{
+		var windowScope = getWindowScope(editor);
+
+		if ((left + editor.rect.width) > (windowScope.innerWidth - 20))
+		{
+			left -= ((left + editor.rect.width) - (windowScope.innerWidth - 20));
+		}
+
+		return Math.max(20, left);
+	}
+
 	function adjustAbsolutePosition(editor, node, force)
 	{
+		if (editor.hasManualPosition)
+		{
+			return;
+		}
+
 		var nodeRect = node.getBoundingClientRect();
 
 		var left = nodeRect.left + (nodeRect.width / 2) - (editor.rect.width / 2);
 		var top = (nodeRect.top - editor.rect.height - 4);
 		var position = 'absolute';
-		var windowScope = editor.outOfFrame
-			? window.parent
-			: window;
+		var windowScope = getWindowScope(editor);
 		var bodyContent = node.closest('.landing-ui-panel-content-body-content');
 		if (bodyContent)
 		{
@@ -358,12 +390,7 @@
 			left += editor.contextDocument.defaultView.frameElement.getBoundingClientRect().left;
 		}
 
-		if ((left + editor.rect.width) > (windowScope.innerWidth - 20))
-		{
-			left -= ((left + editor.rect.width) - (windowScope.innerWidth - 20));
-		}
-
-		left = Math.max(20, left);
+		left = clampLeftToWindow(editor, left);
 
 		if (lastPosition.top !== top || lastPosition.left !== left || force)
 		{
@@ -502,6 +529,11 @@
 				this.showBaseButtons();
 			}
 
+			if (element !== this.currentElement)
+			{
+				this.resetManualPosition();
+			}
+
 			this.currentElement = element;
 			this.setContextDocument(this.currentElement ? this.currentElement.ownerDocument : document);
 
@@ -611,7 +643,58 @@
 			}
 
 			BX.Landing.UI.Panel.BaseButtonPanel.prototype.hide.call(this, arguments);
+			this.resetManualPosition();
 			this.onHide();
+		},
+
+		/**
+		 * Drops the position the user has dragged the panel to,
+		 * the panel follows the edited element again
+		 */
+		resetManualPosition: function()
+		{
+			this.hasManualPosition = false;
+		},
+
+		/**
+		 * Stores the position the panel was moved to bypassing adjustPosition,
+		 * so that the next automatic recalculation is not skipped as a no-op
+		 * @param {number} top
+		 * @param {number} left
+		 */
+		rememberPosition: function(top, left)
+		{
+			lastPosition.top = top;
+			lastPosition.left = left;
+		},
+
+		/**
+		 * Returns a manually placed panel into the visible area of the window.
+		 * Only the horizontal axis is clamped: "top" is written in viewport coordinates for a fixed
+		 * panel and in document coordinates otherwise, so a common vertical limit would need the
+		 * branch of adjustPosition() that produced the current position.
+		 * @param {number} [left] - Position the caller has just applied. Pass it whenever it is known:
+		 *   the styles are written through the deferred BX.DOM queue, so reading them back right after
+		 *   a write returns the position of the previous frame.
+		 */
+		clampManualPosition: function(left)
+		{
+			var currentLeft = (typeof left === "number") ? left : parseFloat(this.layout.style.left);
+			if (isNaN(currentLeft))
+			{
+				return;
+			}
+
+			var clampedLeft = clampLeftToWindow(this, currentLeft);
+			if (clampedLeft === currentLeft)
+			{
+				return;
+			}
+
+			BX.DOM.write(function() {
+				this.layout.style.left = clampedLeft + "px";
+				lastPosition.left = clampedLeft;
+			}.bind(this));
 		},
 
 		onHide: function()
@@ -773,8 +856,19 @@
 			return false;
 		},
 
-		onScroll: function()
+		onScroll: function(event)
 		{
+			if (this.hasManualPosition)
+			{
+				// The manual position is kept as is, but the panel must not stay out of the window
+				if (event && event.type === "resize")
+				{
+					this.clampManualPosition();
+				}
+
+				return;
+			}
+
 			this.adjustPosition(target);
 		},
 

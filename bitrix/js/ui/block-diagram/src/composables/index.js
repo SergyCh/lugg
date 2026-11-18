@@ -29,6 +29,7 @@ export * from './canvas-selection';
 export * from './group-drag-logic';
 export * from './group-selection-bounds';
 export * from './group-selection-logic';
+export * from './selection-modifier';
 export * from './keyboard-shortcuts';
 export * from './keyboard-pan';
 export * from './autoscroll';

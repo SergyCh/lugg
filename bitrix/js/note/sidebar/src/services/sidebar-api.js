@@ -134,6 +134,109 @@ export class SidebarApi
 		}
 	}
 
+	// [API-03] Pruned tree of documents reachable via document-level grants only (no collection VIEW),
+	// grouped by container collection. Flat keyset pagination over the whole accessible set; the
+	// cursor is {collectionId, id}, NOT per-parent — the client rebuilds the hierarchy from parentId.
+	async listAccessibleTree(
+		{ limit = PAGE_SIZE, afterCursor = null }: { limit?: number, afterCursor?: Object | null } = {},
+	): Promise<{ containers: Object[], nextCursor: Object | null }>
+	{
+		const params: Object = { limit };
+		if (afterCursor !== null && Type.isPlainObject(afterCursor))
+		{
+			params.afterCursor = afterCursor;
+		}
+
+		const data: mixed = await this.#client.run('note.infrastructure.DocumentController.listAccessibleTree', params);
+		if (!Type.isPlainObject(data) || !Array.isArray(data.containers))
+		{
+			return { containers: [], nextCursor: null };
+		}
+
+		const containers = data.containers
+			.map((container) => this.#normalizeAccessibleContainer(container))
+			.filter((container) => container !== null)
+		;
+		const nextCursor = this.#normalizeAccessibleCursor(data.nextCursor);
+
+		return { containers, nextCursor };
+	}
+
+	// [API-03b] Direct children of one node of the accessible tree. Separate from listByParent,
+	// which gates on collection VIEW — a right this section's users do not hold by definition.
+	// The cursor is per-parent {position, id}, exactly like the collection tree's.
+	async listAccessibleChildren(
+		collectionId: number,
+		parentId: number,
+		{ limit = PAGE_SIZE, cursor = null }: { limit?: number, cursor?: Object | null } = {},
+	): Promise<{ items: SidebarDocument[], hasNextPage: boolean, nextCursor: Object | null }>
+	{
+		const params: Object = { collectionId, parentId, limit };
+		if (cursor !== null && Type.isPlainObject(cursor))
+		{
+			params.afterCursor = cursor;
+		}
+
+		const data: mixed = await this.#client.run('note.infrastructure.DocumentController.listAccessibleChildren', params);
+		if (!Type.isPlainObject(data) || !Array.isArray(data.documents))
+		{
+			return { items: [], hasNextPage: false, nextCursor: null };
+		}
+
+		const nextCursor = Type.isPlainObject(data.nextCursor) ? data.nextCursor : null;
+
+		return {
+			items: data.documents
+				.map((item) => this.#normalizeDocument(item))
+				.filter((item) => item !== null),
+			hasNextPage: nextCursor !== null,
+			nextCursor,
+		};
+	}
+
+	#normalizeAccessibleContainer(row: mixed): { collectionId: number, title: string, nodes: SidebarDocument[] } | null
+	{
+		if (!Type.isPlainObject(row))
+		{
+			return null;
+		}
+
+		const collectionId = this.#toPositiveInt(row.collectionId);
+		if (collectionId === null)
+		{
+			return null;
+		}
+
+		const rawNodes = Array.isArray(row.nodes) ? row.nodes : [];
+		const nodes = rawNodes
+			.map((node) => this.#normalizeDocument({ ...node, collectionId }))
+			.filter((node) => node !== null)
+		;
+
+		return {
+			collectionId,
+			title: String(row.title ?? ''),
+			nodes,
+		};
+	}
+
+	#normalizeAccessibleCursor(cursor: mixed): { collectionId: number, id: number } | null
+	{
+		if (!Type.isPlainObject(cursor))
+		{
+			return null;
+		}
+
+		const collectionId = this.#toPositiveInt(cursor.collectionId);
+		const id = this.#toPositiveInt(cursor.id);
+		if (collectionId === null || id === null)
+		{
+			return null;
+		}
+
+		return { collectionId, id };
+	}
+
 	async createCollection(name: string): Promise<Collection>
 	{
 		const data: RawCollectionResponse = await this.#client.run('note.infrastructure.CollectionController.create', { name, position: 0 });
@@ -256,12 +359,18 @@ export class SidebarApi
 		return { items, hasMore: Boolean(data.hasMore) };
 	}
 
-	async createDocument(collectionId: number, title: string, parentId: number | null = null): Promise<SidebarDocument>
+	async createDocument(
+		collectionId: number,
+		title: string,
+		parentId: number | null = null,
+		markdown: string = '',
+	): Promise<SidebarDocument>
 	{
 		const data: RawDocumentResponse = await this.#client.run('note.infrastructure.DocumentController.create', {
 			collectionId,
 			parentId,
 			title,
+			markdown,
 		});
 
 		const normalized = this.#normalizeDocument(data);
@@ -288,14 +397,20 @@ export class SidebarApi
 		return this.#client.run('note.infrastructure.DocumentController.update', { id, title });
 	}
 
-	deleteDocument(id: number): Promise<mixed>
+	deleteDocument(id: number, withNested: boolean = true): Promise<mixed>
 	{
-		return this.#client.run('note.infrastructure.DocumentController.delete', { id });
+		return this.#client.run('note.infrastructure.DocumentController.delete', {
+			id,
+			withNested: withNested ? 1 : 0,
+		});
 	}
 
-	archiveDocument(id: number): Promise<mixed>
+	archiveDocument(id: number, withNested: boolean = true): Promise<mixed>
 	{
-		return this.#client.run('note.infrastructure.DocumentController.archive', { id });
+		return this.#client.run('note.infrastructure.DocumentController.archive', {
+			id,
+			withNested: withNested ? 1 : 0,
+		});
 	}
 
 	restoreDocument(id: number): Promise<mixed>

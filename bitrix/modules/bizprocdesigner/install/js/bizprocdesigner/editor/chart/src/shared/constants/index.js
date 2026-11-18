@@ -1,4 +1,4 @@
-import { type PortTypes } from '../types';
+import { type BlockType, type PortTypes } from '../types';
 
 export const BLOCK_TYPES: { [string]: string } = Object.freeze({
 
@@ -14,6 +14,15 @@ export const BLOCK_TYPES: { [string]: string } = Object.freeze({
 export const BLOCK_TYPES_WITHOUT_SETTINGS = [
 	BLOCK_TYPES.FRAME,
 ];
+
+export const DATA_VIEWS_ALLOWED_BLOCK_TYPES: Array<BlockType> = Object.freeze([
+	BLOCK_TYPES.COMPLEX,
+]);
+
+export function isDataViewsAllowedBlockType(type: ?BlockType): boolean
+{
+	return DATA_VIEWS_ALLOWED_BLOCK_TYPES.includes(type);
+}
 
 export const PORT_TYPES: Record<string, PortTypes> = Object.freeze({
 	input: 'input',
@@ -46,6 +55,8 @@ export const COMPLEX_NODE_PORT_LABELS: { [string]: string } = Object.freeze({
 
 export const BX_FLAG_YES = 'Y';
 export const BX_FLAG_NO = 'N';
+
+export const TITLE_FIELD_NAME = 'title';
 
 export const TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE = Object.freeze({
 	CONSTANT: 'template_constant',

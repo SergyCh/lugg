@@ -4,8 +4,7 @@ this.BX = this.BX || {};
 	'use strict';
 
 	class LightCalendarContext {
-		constructor() {
-			let options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+		constructor(options = {}) {
 			this.isCollabUser = options.isCollabUser || false;
 			this.roomsManager = options.roomsManager || null;
 			this.categoryManager = null;
@@ -28,6 +27,8 @@ this.BX = this.BX || {};
 				config: {
 					locationAccess: options.locationAccess || false,
 					isCollabFeatureEnabled: options.isCollabFeatureEnabled || false,
+					projectFeatureEnabled: options.projectFeatureEnabled || false,
+					isNewProjectsOn: options.isNewProjectsOn || false,
 					settings: options.settings || {},
 					perm: options.perm || {}
 				},
@@ -66,119 +67,122 @@ this.BX = this.BX || {};
 		}
 	}
 
-	function _classPrivateMethodInitSpec(e, a) { _checkPrivateRedeclaration(e, a), a.add(e); }
-	function _classPrivateFieldInitSpec(e, t, a) { _checkPrivateRedeclaration(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldSet(s, a, r) { return s.set(_assertClassBrand(s, a), r), r; }
-	function _classPrivateFieldGet(s, a) { return s.get(_assertClassBrand(s, a)); }
-	function _assertClassBrand(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
-	var _type = /*#__PURE__*/new WeakMap();
-	var _ownerId = /*#__PURE__*/new WeakMap();
-	var _userId = /*#__PURE__*/new WeakMap();
-	var _data = /*#__PURE__*/new WeakMap();
-	var _formInstance = /*#__PURE__*/new WeakMap();
-	var _lightContext = /*#__PURE__*/new WeakMap();
-	var _CompactFormLauncher_brand = /*#__PURE__*/new WeakSet();
 	class CompactFormLauncher {
-		constructor() {
-			_classPrivateMethodInitSpec(this, _CompactFormLauncher_brand);
-			_classPrivateFieldInitSpec(this, _type, void 0);
-			_classPrivateFieldInitSpec(this, _ownerId, void 0);
-			_classPrivateFieldInitSpec(this, _userId, void 0);
-			_classPrivateFieldInitSpec(this, _data, null);
-			_classPrivateFieldInitSpec(this, _formInstance, null);
-			_classPrivateFieldInitSpec(this, _lightContext, null);
-		}
-		async showNewEventForm() {
-			let params = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
-			await _assertClassBrand(_CompactFormLauncher_brand, this, _loadData).call(this);
-			_assertClassBrand(_CompactFormLauncher_brand, this, _showForm).call(this, 'edit', {
+		#type;
+		#ownerId;
+		#userId;
+		#data = null;
+		#formInstance = null;
+		#lightContext = null;
+		async showNewEventForm(params = {}) {
+			await this.#loadData();
+			return this.#showForm('edit', {
 				...params,
 				entry: null
 			});
 		}
-		async showEventForm(entryData) {
-			let params = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
-			await _assertClassBrand(_CompactFormLauncher_brand, this, _loadData).call(this);
-			_assertClassBrand(_CompactFormLauncher_brand, this, _showForm).call(this, 'view', {
+		async showEventForm(entryData, params = {}) {
+			await this.#loadData();
+			return this.#showForm('view', {
 				...params,
 				entry: entryData
 			});
 		}
 		destroy() {
-			if (_classPrivateFieldGet(_formInstance, this)) {
-				_classPrivateFieldGet(_formInstance, this).close();
-				_classPrivateFieldSet(_formInstance, this, null);
+			if (this.#formInstance) {
+				this.#formInstance.close();
+				this.#formInstance = null;
 			}
-			_classPrivateFieldSet(_data, this, null);
+			this.#data = null;
 		}
-	}
-	async function _loadData() {
-		if (_classPrivateFieldGet(_formInstance, this)) {
-			return;
+		async #loadData() {
+			if (this.#formInstance) {
+				return;
+			}
+			const response = await main_core.ajax.runAction('calendar.api.calendarajax.getStandaloneCompactFormData');
+			if (!response?.data) {
+				throw new Error('Failed to load compact form data');
+			}
+			this.#data = response.data;
+			this.#userId = this.#data.userId || this.#userId;
+			if (!this.#ownerId) {
+				this.#ownerId = this.#userId;
+			}
+			this.#applyData();
 		}
-		const response = await main_core.ajax.runAction('calendar.api.calendarajax.getStandaloneCompactFormData');
-		if (!(response !== null && response !== void 0 && response.data)) {
-			throw new Error('Failed to load compact form data');
-		}
-		_classPrivateFieldSet(_data, this, response.data);
-		_classPrivateFieldSet(_userId, this, _classPrivateFieldGet(_data, this).userId || _classPrivateFieldGet(_userId, this));
-		if (!_classPrivateFieldGet(_ownerId, this)) {
-			_classPrivateFieldSet(_ownerId, this, _classPrivateFieldGet(_userId, this));
-		}
-		_assertClassBrand(_CompactFormLauncher_brand, this, _applyData).call(this);
-	}
-	function _applyData() {
-		// 1. Set user settings
-		calendar_util.Util.setUserSettings(_classPrivateFieldGet(_data, this).userSettings);
-		calendar_util.Util.setEventWithEmailGuestEnabled(_classPrivateFieldGet(_data, this).eventWithEmailGuestEnabled);
+		#applyData() {
+			// 1. Set user settings
+			calendar_util.Util.setUserSettings(this.#data.userSettings);
+			calendar_util.Util.setEventWithEmailGuestEnabled(this.#data.eventWithEmailGuestEnabled);
 
-		// 2. Set user index
-		calendar_entry.EntryManager.setUserIndex(_classPrivateFieldGet(_data, this).userIndex);
+			// 2. Set user index
+			calendar_entry.EntryManager.setUserIndex(this.#data.userIndex);
 
-		// 3. Create and set light context (only if no context exists)
-		if (calendar_util.Util.getCalendarContext()) {
-			_classPrivateFieldSet(_lightContext, this, calendar_util.Util.getCalendarContext());
-		} else {
-			_classPrivateFieldSet(_lightContext, this, new LightCalendarContext({
-				type: _classPrivateFieldGet(_type, this),
-				ownerId: _classPrivateFieldGet(_ownerId, this),
-				userId: _classPrivateFieldGet(_userId, this),
-				isCollabUser: _classPrivateFieldGet(_data, this).isCollabUser || false,
-				hiddenSections: _classPrivateFieldGet(_data, this).hiddenSections || [],
-				sections: _classPrivateFieldGet(_data, this).sections || [],
-				roomsManager: null,
-				locationAccess: _classPrivateFieldGet(_data, this).locationAccess || false,
-				isCollabFeatureEnabled: _classPrivateFieldGet(_data, this).isCollabFeatureEnabled || false,
-				settings: _classPrivateFieldGet(_data, this).userSettings || {},
-				perm: _classPrivateFieldGet(_data, this).perm || {}
-			}));
-			calendar_util.Util.setCalendarContext(_classPrivateFieldGet(_lightContext, this));
+			// 3. Reuse the calendar context of the page, or set a light one of our own
+			if (calendar_util.Util.getCalendarContext()) {
+				this.#lightContext = calendar_util.Util.getCalendarContext();
+				this.#refreshLightContext();
+			} else {
+				this.#lightContext = new LightCalendarContext({
+					type: this.#type,
+					ownerId: this.#ownerId,
+					userId: this.#userId,
+					isCollabUser: this.#data.isCollabUser || false,
+					hiddenSections: this.#data.hiddenSections || [],
+					sections: this.#data.sections || [],
+					roomsManager: null,
+					locationAccess: this.#data.locationAccess || false,
+					isCollabFeatureEnabled: this.#data.isCollabFeatureEnabled || false,
+					projectFeatureEnabled: this.#data.projectFeatureEnabled || false,
+					isNewProjectsOn: this.#data.isNewProjectsOn || false,
+					settings: this.#data.userSettings || {},
+					perm: this.#data.perm || {}
+				});
+				calendar_util.Util.setCalendarContext(this.#lightContext);
+			}
 		}
-	}
-	function _showForm(mode, params) {
-		var _classPrivateFieldGet2;
-		(_classPrivateFieldGet2 = _classPrivateFieldGet(_formInstance, this)) !== null && _classPrivateFieldGet2 !== void 0 ? _classPrivateFieldGet2 : _classPrivateFieldSet(_formInstance, this, new calendar_compacteventform.CompactEventForm({
-			type: _classPrivateFieldGet(_type, this),
-			ownerId: _classPrivateFieldGet(_ownerId, this),
-			userId: _classPrivateFieldGet(_userId, this)
-		}));
-		const showParams = {
-			type: _classPrivateFieldGet(_type, this),
-			ownerId: _classPrivateFieldGet(_ownerId, this),
-			userId: _classPrivateFieldGet(_userId, this),
-			sections: _classPrivateFieldGet(_lightContext, this).sectionManager.getSections(),
-			trackingUserList: _classPrivateFieldGet(_data, this).trackingUsersList || [],
-			userSettings: _classPrivateFieldGet(_data, this).userSettings,
-			locationFeatureEnabled: _classPrivateFieldGet(_data, this).locationFeatureEnabled || false,
-			locationList: _classPrivateFieldGet(_data, this).locationList || [],
-			plannerFeatureEnabled: _classPrivateFieldGet(_data, this).plannerFeatureEnabled || false,
-			...params
-		};
-		if (main_core.Type.isString(mode) && mode === 'view') {
-			_classPrivateFieldGet(_formInstance, this).show(calendar_compacteventform.CompactEventForm.VIEW_MODE, showParams);
-		} else {
-			_classPrivateFieldGet(_formInstance, this).show(calendar_compacteventform.CompactEventForm.EDIT_MODE, showParams);
+
+		// the light context of an earlier bootstrap keeps the data it was built with; a context
+		// of the calendar itself maintains its own and is left alone
+		#refreshLightContext() {
+			if (!(this.#lightContext instanceof LightCalendarContext)) {
+				return;
+			}
+			this.#lightContext.isCollabUser = this.#data.isCollabUser || false;
+			this.#lightContext.sectionManager.setSections(this.#data.sections || []);
+			this.#lightContext.sectionManager.sortSections();
+		}
+		#showForm(mode, params) {
+			const sections = this.#lightContext.sectionManager.getSections();
+			if (sections.length === 0) {
+				throw new Error('CompactFormLauncher: no calendar section is available for the current user');
+			}
+			this.#formInstance ??= new calendar_compacteventform.CompactEventForm({
+				type: this.#type,
+				ownerId: this.#ownerId,
+				userId: this.#userId
+			});
+			const showParams = {
+				type: this.#type,
+				ownerId: this.#ownerId,
+				userId: this.#userId,
+				sections,
+				trackingUserList: this.#data.trackingUsersList || [],
+				userSettings: this.#data.userSettings,
+				locationFeatureEnabled: this.#data.locationFeatureEnabled || false,
+				locationList: this.#data.locationList || [],
+				plannerFeatureEnabled: this.#data.plannerFeatureEnabled || false,
+				...params
+			};
+			const formMode = main_core.Type.isString(mode) && mode === 'view' ? calendar_compacteventform.CompactEventForm.VIEW_MODE : calendar_compacteventform.CompactEventForm.EDIT_MODE;
+
+			// a form that failed to open is already torn down, so the next call starts over from a fresh
+			// bootstrap instead of reusing the data the failure was seen with
+			return this.#formInstance.show(formMode, showParams).catch(error => {
+				this.#formInstance = null;
+				this.#data = null;
+				throw error;
+			});
 		}
 	}
 

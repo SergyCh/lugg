@@ -90,11 +90,13 @@ export const SidebarSearchRow = {
 				{
 					text: Loc.getMessage('NOTE_SIDEBAR_CREATE_DOCUMENT_MENU') || '',
 					iconModifier: 'o-document-sign',
+					testId: 'note-create-menu-document',
 					onClick: () => { void this.actions?.createDocumentFromSidebar?.(); },
 				},
 				{
 					text: Loc.getMessage('NOTE_SIDEBAR_CREATE_COLLECTION_MENU') || '',
 					iconElement: collectionIcon,
+					testId: 'note-create-menu-collection',
 					onClick: () => { void this.actions?.createCollection?.(); },
 				},
 			];
@@ -116,6 +118,7 @@ export const SidebarSearchRow = {
 				class="sidebar-search-row__create"
 				:title="createButtonLabel"
 				:aria-label="createButtonLabel"
+				data-testid="note-sidebar-create"
 				@click="onCreateClick($event)"
 			>
 				<BIcon class="sidebar-search-row__create-icon" name="plus-l" :size="28" color="var(--ui-color-accent-main-primary)" />

@@ -23,14 +23,14 @@ function findTargetInput(form: ?HTMLElement, button: HTMLElement): ?HTMLElement
 
 async function insertSelectedValue(button: HTMLElement, context): Promise<void>
 {
-	const { form, store, block, portId, onChange } = context;
+	const { form, store, block, portId, connectedBlocks = null, onChange } = context;
 	const inputElement = findTargetInput(form, button);
 	if (!inputElement)
 	{
 		return;
 	}
 
-	const selector = new ValueSelector(store, block, portId);
+	const selector = new ValueSelector(store, block, portId, connectedBlocks);
 	try
 	{
 		const value = await selector.show(button);

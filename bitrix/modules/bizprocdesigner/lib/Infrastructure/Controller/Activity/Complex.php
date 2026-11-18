@@ -7,6 +7,8 @@ namespace Bitrix\BizprocDesigner\Infrastructure\Controller\Activity;
 use Bitrix\Bizproc\Api\Enum\ErrorMessage;
 use Bitrix\Bizproc\Internal\Service\Container;
 use Bitrix\Bizproc\Public\Activity\Configurator;
+use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\AvailableBlocksDto;
+use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\CapabilityCatalogResponseDto;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\SaveSettingsRequestDto;
 use Bitrix\BizprocDesigner\Internal\Exception\CommandValidateException;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\ActionDictionaryEntryDto;
@@ -72,6 +74,12 @@ class Complex extends \Bitrix\Main\Engine\JsonController
 		$fixedDocumentType = $complexActivityService->getFixedDocumentTypeForNodeAction($activity->type);
 
 		$complexActivityName = strtolower($activity->type);
+
+		// Resolve description once; reuse for both nodeSettings and getCorrespondingNodeActionActivityByName
+		// to avoid a duplicate getActivityDescriptionByCode lookup.
+		$nodeDescription = $complexActivityService->getActivityDescriptionByCode($complexActivityName);
+		$nodeSettings = $nodeDescription?->getComplexActivitySettings();
+
 		$nodeActionCollection = $complexActivityService
 			->getCorrespondingNodeActionActivityByName($complexActivityName)
 		;
@@ -83,17 +91,41 @@ class Complex extends \Bitrix\Main\Engine\JsonController
 			return null;
 		}
 
+		$searcher = Container::instance()->getActivitySearcherService();
+
 		$actionDictionary = [];
 		foreach ($nodeActionCollection as $nodeAction)
 		{
 			$properties = $nodeAction->get('PROPERTIES');
+			$normalizedCode = $searcher->normalizeActivityCode($nodeAction->getClass());
+			$group = $nodeSettings?->actionDictionary->get($normalizedCode)?->group?->value;
 			$actionDictionary[$nodeAction->getClass()] = new ActionDictionaryEntryDto(
 				id: $nodeAction->getClass(),
 				title: $nodeAction->getName(),
 				handlesDocument: $nodeAction->getNodeActionSettings()['HANDLES_DOCUMENT'] ?? false,
+				group: $group,
 				properties: is_array($properties) ? $properties : null,
 			);
 		}
+
+		$filterModuleSupported = Container::instance()
+			->getFilterResultPropertyResolverRegistry()
+			->supportsModule((string)($fixedDocumentType[0] ?? ''))
+		;
+		$filterSupported = Feature::instance()->isNodeFilterAvailable() && $filterModuleSupported;
+
+		// getAvailableBlocksForNode() avoids a second getCorrespondingNodeActionActivityByName() traversal.
+		$availableBlocks = Container::instance()->getCapabilityCatalogService()->getAvailableBlocksForNode(
+			activityType: $activity->type,
+			filterModuleSupported: $filterModuleSupported,
+			filterAvailable: $filterSupported,
+			relationsAvailable: Feature::instance()->areComplexNodeConnectionsAvailable(),
+		);
+
+		$availableBlocksDto = $availableBlocks !== null
+			? AvailableBlocksDto::fromBlockAvailability($availableBlocks)
+			: null
+		;
 
 		return new LoadSettingsResponseDto(
 			title: $activity->properties['Title'] ?? '',
@@ -101,12 +133,60 @@ class Complex extends \Bitrix\Main\Engine\JsonController
 			portRuleDtoDictionary: $portRuleDtoDictionary,
 			actionEntryDtoDictionary: $actionDictionary,
 			fixedDocumentType: $fixedDocumentType,
-			filterSupported: Feature::instance()->isNodeFilterAvailable()
-				&& Container::instance()
-					->getFilterResultPropertyResolverRegistry()
-					->supportsModule((string)($fixedDocumentType[0] ?? ''))
-			,
+			filterSupported: $filterSupported,
+			availableBlocks: $availableBlocksDto,
 		);
+	}
+
+	public function getCapabilityCatalogAction(
+		ActivityData $activity,
+		array $documentType,
+	): ?CapabilityCatalogResponseDto
+	{
+		$result = $this->validateCurrentUserOperateDocument(
+			operation: CBPCanUserOperateOperation::CreateWorkflow,
+			documentType: $documentType,
+		);
+		if (!$result->isSuccess())
+		{
+			$this->addErrors($result->getErrors());
+			return null;
+		}
+
+		if (empty($activity->type))
+		{
+			$this->addError(ErrorMessage::ACTIVITY_NOT_FOUND->getError());
+			return null;
+		}
+
+		$fixedDocumentType = Container::instance()
+			->getComplexActivityService()
+			->getFixedDocumentTypeForNodeAction($activity->type)
+		;
+
+		// Fall back to documentType[0] when the node has no fixed document type.
+		$moduleId = (string)($fixedDocumentType[0] ?? ($documentType[0] ?? ''));
+		$filterModuleSupported = Container::instance()
+			->getFilterResultPropertyResolverRegistry()
+			->supportsModule($moduleId)
+		;
+		$filterAvailable = Feature::instance()->isNodeFilterAvailable() && $filterModuleSupported;
+		$relationsAvailable = Feature::instance()->areComplexNodeConnectionsAvailable();
+
+		$catalog = Container::instance()->getCapabilityCatalogService()->getCatalogForNode(
+			activityType: $activity->type,
+			filterModuleSupported: $filterModuleSupported,
+			filterAvailable: $filterAvailable,
+			relationsAvailable: $relationsAvailable,
+		);
+
+		if ($catalog === null)
+		{
+			$this->addError(ErrorMessage::ACTIVITY_NOT_FOUND->getError());
+			return null;
+		}
+
+		return CapabilityCatalogResponseDto::fromNodeCapabilityCatalog($catalog);
 	}
 
 	public function saveSettingsAction(

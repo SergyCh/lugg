@@ -53,6 +53,7 @@ this.BX.Note = this.BX.Note || {};
 		data() {
 			return {
 				brandMeasureRaf: 0,
+				brandWidth: 0,
 				onWindowResize: null,
 				mobileSidebarOpen: false,
 				headerCompact: false,
@@ -181,13 +182,15 @@ this.BX.Note = this.BX.Note || {};
 					const intrinsicWidth = Math.ceil(brand.getBoundingClientRect().width);
 					// Account for the -1px divider compensation in CSS.
 					this.actions.setSidebarMinWidth(intrinsicWidth + 1);
+					// Collapsed brand shrinks to exactly the logo width (px, so it animates).
+					this.brandWidth = intrinsicWidth;
 				} finally {
 					brand.style.width = previousWidth;
 				}
 			}
 		},
 		template: `
-		<div class="note-page" :style="{ '--note-sidebar-width': \`\${state.sidebarWidth}px\` }">
+		<div class="note-page" :style="{ '--note-sidebar-width': \`\${state.sidebarWidth}px\`, '--note-brand-width': brandWidth ? \`\${brandWidth}px\` : null }">
 			<header
 				class="note-page-header"
 				:class="{ 'is-compact': state.isMobile && headerCompact }"
@@ -200,7 +203,7 @@ this.BX.Note = this.BX.Note || {};
 				>
 					<BIcon name="menu" :size="22" />
 				</button>
-				<button ref="brand" type="button" class="note-page-brand" @click="handleBrandClick">
+				<button ref="brand" type="button" class="note-page-brand" :class="{ 'is-collapsed': state.sidebarCollapsed }" @click="handleBrandClick">
 					<span class="note-page-brand-logo">
 						<span class="note-page-brand-logo-text">{{ messages.brandName }}</span>
 						<span class="note-page-brand-logo-number">{{ messages.brandSuffix }}</span>
@@ -224,6 +227,11 @@ this.BX.Note = this.BX.Note || {};
 				<main class="content">
 					<RouterView />
 				</main>
+				<!-- Right rail slot: the document history timeline teleports here so it sits as a
+						 true sibling of \`.content\` (like \`.sidebar\` on the left), not inside the
+						 scrolling content. \`display: contents\` keeps the teleported panel itself the
+						 flex child. -->
+				<div id="note-page-history-slot" class="note-page-history-slot"></div>
 			</div>
 			<button
 				v-if="state.isMobile && mobileSidebarOpen"
@@ -740,6 +748,10 @@ this.BX.Note = this.BX.Note || {};
 				...row,
 				id,
 				collectionId: collectionId ?? 0,
+				// Container id of a shared document: keys its branch in the accessible-tree namespace.
+				// Reported apart from collectionId, which stays absent so the breadcrumb container is
+				// rendered as plain text.
+				sharedCollectionId: this.#toPositiveInt(row.sharedCollectionId) ?? 0,
 				collectionTitle: String(row.collectionTitle ?? ''),
 				ancestors: this.#normalizeAncestors(row.ancestors),
 				canEdit: Boolean(row.canEdit),
@@ -754,7 +766,92 @@ this.BX.Note = this.BX.Note || {};
 				isTrashed,
 				trashedAt: typeof row.trashedAt === 'string' && row.trashedAt !== '' ? row.trashedAt : null,
 				isOrphan: Boolean(row.isOrphan),
-				canRestore: Boolean(row.canRestore)
+				canRestore: Boolean(row.canRestore),
+				views: this.#normalizeViews(row.views),
+				lastChange: this.#normalizeLastChange(row.lastChange),
+				subscription: this.#normalizeSubscription(row.subscription)
+			};
+		}
+
+		// Bell state bundled with the bootstrap payload (see DocumentSubscriptionStateResolver) — the
+		// subscription bell adopts this instead of its own getState request on mount.
+		#normalizeSubscription(value) {
+			if (!main_core.Type.isPlainObject(value)) {
+				return null;
+			}
+			return {
+				subscribed: Boolean(value.subscribed),
+				mode: typeof value.mode === 'string' ? value.mode : null,
+				muted: Boolean(value.muted),
+				inherited: Boolean(value.inherited),
+				inheritedSource: typeof value.inheritedSource === 'string' ? value.inheritedSource : null,
+				inheritedTitle: typeof value.inheritedTitle === 'string' ? value.inheritedTitle : ''
+			};
+		}
+
+		// [#2] `{ authors: [{id,name,avatar}], time: <ISO 8601 string> } | null` — feeds
+		// note.ui.document-history's ActivityLineComponent chip (see note.editor's `lastChange`
+		// state/prop). Missing authors or an unparsable time both collapse to null: the chip's own
+		// `hasChipInfo` check treats a partial snapshot the same as "nothing to show yet".
+		#normalizeLastChange(value) {
+			if (!main_core.Type.isPlainObject(value)) {
+				return null;
+			}
+			const rawAuthors = Array.isArray(value.authors) ? value.authors : [];
+			const authors = [];
+			for (const author of rawAuthors) {
+				if (!main_core.Type.isPlainObject(author)) {
+					continue;
+				}
+				const id = this.#toPositiveInt(author.id);
+				if (id === null) {
+					continue;
+				}
+				authors.push({
+					id,
+					name: String(author.name ?? ''),
+					avatar: author.avatar || null,
+					// Server identity color (matches the caret / timeline) — keep it so the bootstrap chip
+					// avatar isn't the palette fallback.
+					color: author.color || null
+				});
+			}
+			const time = typeof value.time === 'string' ? value.time : '';
+			if (authors.length === 0 || time === '') {
+				return null;
+			}
+			return {
+				authors,
+				time
+			};
+		}
+		#normalizeViews(value) {
+			if (!main_core.Type.isPlainObject(value)) {
+				return null;
+			}
+			const viewers = Array.isArray(value.viewers) ? value.viewers : [];
+			const normalizedViewers = [];
+			for (const viewer of viewers) {
+				if (!main_core.Type.isPlainObject(viewer)) {
+					continue;
+				}
+				const userId = this.#toPositiveInt(viewer.userId);
+				if (userId === null) {
+					continue;
+				}
+				normalizedViewers.push({
+					userId,
+					name: String(viewer.name ?? ''),
+					avatar: viewer.avatar || null,
+					// Server identity color (matches the caret / avatar stack) — keep it so bootstrap
+					// viewers aren't palette-colored while live/paginated rows use the real color.
+					color: viewer.color || null,
+					viewedAt: typeof viewer.viewedAt === 'string' ? viewer.viewedAt : ''
+				});
+			}
+			return {
+				uniqueCount: Number.isInteger(value.uniqueCount) ? value.uniqueCount : normalizedViewers.length,
+				viewers: normalizedViewers
 			};
 		}
 		#normalizeAncestors(value) {
@@ -809,6 +906,12 @@ this.BX.Note = this.BX.Note || {};
 		#hasInitialCollectionsHydration = false;
 		#initialSidebarContext = null;
 		#hasInitialSidebarHydration = false;
+		// Bootstrap-level UI feature flags (server-fed, one per mount, not per-document). Default off.
+		#features = {
+			historyEnabled: false,
+			notificationsEnabled: false,
+			sharedTreeEnabled: false
+		};
 		#isInitialRouteContextConsumed = false;
 		#basePageTitle = '';
 		#handleDocRenamed = null;
@@ -823,15 +926,22 @@ this.BX.Note = this.BX.Note || {};
 		#themeState = null;
 		#themeActions = null;
 		#themeRoot = null;
+		#tariffBlocked = false;
 		mount(target, options) {
 			if (!main_core.Type.isStringFilled(target)) {
 				throw new Error('Target selector is required');
 			}
 			this.destroy();
 			this.#options = main_core.Type.isPlainObject(options) ? options : {};
+			this.#tariffBlocked = Boolean(this.#options.tariffBlocked);
 			this.#basePageTitle = this.#resolveCurrentPageTitle();
 			this.#initialCollections = this.#extractInitialCollections(this.#options.initialCollections);
 			this.#initialSidebarContext = this.#extractInitialSidebarContext(this.#options.initialSidebarContext);
+			this.#features = {
+				historyEnabled: Boolean(this.#options.historyEnabled),
+				notificationsEnabled: Boolean(this.#options.notificationsEnabled),
+				sharedTreeEnabled: Boolean(this.#options.sharedTreeEnabled)
+			};
 			const sidebarOptions = this.#extractSidebarOptions(this.#options.sidebarOptions);
 			this.#themeState = ui_vue3.reactive({
 				theme: this.#extractTheme(this.#options.theme)
@@ -861,7 +971,10 @@ this.BX.Note = this.BX.Note || {};
 					workspace: ROUTE_NAME_WORKSPACE
 				},
 				sidebarOptions,
-				isMobile: Boolean(this.#options.isMobile)
+				isMobile: Boolean(this.#options.isMobile),
+				historyEnabled: this.#features.historyEnabled,
+				notificationsEnabled: this.#features.notificationsEnabled,
+				sharedTreeEnabled: this.#features.sharedTreeEnabled
 			});
 			this.#documentActions = this.#createDocumentActions();
 
@@ -874,14 +987,18 @@ this.BX.Note = this.BX.Note || {};
 					return;
 				}
 				const docId = Number(ctx.docId);
-				const collectionId = Number(ctx.document?.collectionId);
+				const shared = ctx.document?.sharedAccess === true;
+				const collectionId = this.#branchCollectionId(ctx.document);
 				if (!Number.isInteger(docId) || docId <= 0 || !Number.isInteger(collectionId) || collectionId <= 0) {
 					ctx.children = [];
 					ctx.childrenHasMore = false;
 					return;
 				}
-				ctx.children = this.#sidebarFeature.state.getChildren(collectionId, docId);
-				ctx.childrenHasMore = this.#sidebarFeature.hasNextChildren(collectionId, docId);
+
+				// A shared document keeps its children in the accessible-tree namespace: the collection
+				// branch is empty for this user by definition (no collection access).
+				ctx.children = shared ? this.#sidebarFeature.state.getSharedChildren(collectionId, docId) : this.#sidebarFeature.state.getChildren(collectionId, docId);
+				ctx.childrenHasMore = shared ? this.#sidebarFeature.state.hasNextSharedChildren(collectionId, docId) : this.#sidebarFeature.hasNextChildren(collectionId, docId);
 			});
 			this.#app = ui_vue3.BitrixVue.createApp(NoteLayout, {
 				state: this.#sidebarFeature.state,
@@ -892,6 +1009,12 @@ this.BX.Note = this.BX.Note || {};
 				documentActions: this.#documentActions,
 				themeActions: this.#themeActions
 			});
+			// Feature flag reaches the deep editor menu via provide/inject instead of threading a prop
+			// through every router level; the document page reads it to gate the download/upload .md items.
+			this.#app.provide('markdownIoEnabled', Boolean(this.#options.markdownIoEnabled));
+			// Same reason: the document page gates the shortcuts-help surfaces (button, `?`/`Cmd+/`
+			// listener, panel) on this flag. The editor keymap itself stays on regardless.
+			this.#app.provide('hotkeysEnabled', Boolean(this.#options.hotkeysEnabled));
 			// @chef-ignore
 			this.#app.use(this.#router);
 			this.#app.mount(target);
@@ -1027,6 +1150,7 @@ this.BX.Note = this.BX.Note || {};
 			this.#themeState = null;
 			this.#themeActions = null;
 			this.#themeRoot = null;
+			this.#tariffBlocked = false;
 		}
 		#extractTheme(theme) {
 			return theme === note_ui_themeContext.NoteTheme.DARK ? note_ui_themeContext.NoteTheme.DARK : note_ui_themeContext.NoteTheme.LIGHT;
@@ -1067,6 +1191,19 @@ this.BX.Note = this.BX.Note || {};
 		async #bootstrap() {
 			try {
 				await this.#router.isReady();
+
+				// Tariff/tool block: the interface stays mounted behind the tariff slider
+				// (template opens it and redirects away on close). Hydrate the sidebar from
+				// server data (no AJAX) so it renders, but skip the welcome redirect, sidebar
+				// bootstrap and route auto-select — otherwise the HOME->WORKSPACE fallback fires
+				// a listByCollection bootstrap AJAX that the server tariff gate rejects, surfacing
+				// an error toast on top of the slider. The slider is the only UX under a block.
+				if (this.#tariffBlocked) {
+					this.#hydrateFromInitialCollections();
+					this.#hydrateFromInitialSidebarContext();
+					return;
+				}
+
 				// After the router settled its initial navigation: scrubbing earlier races with
 				// vue-router rewriting history state from the URL it captured at boot (?source would return).
 				this.#scrubWelcomeSourceFromUrl();
@@ -1527,15 +1664,27 @@ this.BX.Note = this.BX.Note || {};
 				canEditCollection: Boolean(document.canEditCollection)
 			};
 		}
+
+		// Branch namespace key: a shared document is keyed by its container id, which the read payload
+		// reports separately from collectionId (that one stays absent so the breadcrumb container is
+		// not clickable).
+		#branchCollectionId(document) {
+			const raw = document?.sharedAccess === true ? document?.sharedCollectionId : document?.collectionId;
+			return Number(raw);
+		}
 		async #loadChildDocuments(docId, document) {
 			if (!this.#sidebarFeature || !document) {
 				return;
 			}
-			const collectionId = Number(document.collectionId);
+			const shared = document.sharedAccess === true;
+			const collectionId = this.#branchCollectionId(document);
 			if (!Number.isInteger(collectionId) || collectionId <= 0) {
 				return;
 			}
-			const sidebarDoc = this.#sidebarFeature.findLoadedDocument(collectionId, docId);
+
+			// Shared documents are usually opened by URL, without the section ever being expanded, so
+			// there is no loaded node to read hasChildren from — the fetch itself decides.
+			const sidebarDoc = shared ? null : this.#sidebarFeature.findLoadedDocument(collectionId, docId);
 			if (sidebarDoc && !sidebarDoc.hasChildren) {
 				// Nothing to fetch; the watchEffect already reflects the empty branch.
 				this.#syncChildDocumentsState(docId, collectionId);
@@ -1545,7 +1694,7 @@ this.BX.Note = this.BX.Note || {};
 				this.#routeDocumentContext.childrenLoading = true;
 			}
 			try {
-				await this.#sidebarFeature.ensureChildrenLoaded(collectionId, docId);
+				await (shared ? this.#sidebarFeature.ensureSharedChildrenLoaded(collectionId, docId) : this.#sidebarFeature.ensureChildrenLoaded(collectionId, docId));
 			} catch {
 				if (this.#routeDocumentContext && Number(this.#routeDocumentContext.docId) === docId) {
 					this.#routeDocumentContext.childrenLoading = false;
@@ -1569,14 +1718,15 @@ this.BX.Note = this.BX.Note || {};
 			if (!this.#sidebarFeature || !this.#routeDocumentContext || Number(this.#routeDocumentContext.docId) !== docId || this.#routeDocumentContext.childrenLoading) {
 				return;
 			}
-			const storeChildren = this.#sidebarFeature.state.getChildren(collectionId, docId);
+			const shared = this.#routeDocumentContext.document?.sharedAccess === true;
+			const storeChildren = shared ? this.#sidebarFeature.state.getSharedChildren(collectionId, docId) : this.#sidebarFeature.state.getChildren(collectionId, docId);
 			if (storeChildren.length > this.#routeDocumentContext.children.length) {
 				this.#syncChildDocumentsState(docId, collectionId);
 				return;
 			}
 			this.#routeDocumentContext.childrenLoading = true;
 			try {
-				await this.#sidebarFeature.loadMoreChildren(collectionId, docId);
+				await (shared ? this.#sidebarFeature.loadMoreSharedChildren(collectionId, docId) : this.#sidebarFeature.loadMoreChildren(collectionId, docId));
 			} catch {
 				if (this.#routeDocumentContext && Number(this.#routeDocumentContext.docId) === docId) {
 					this.#routeDocumentContext.childrenLoading = false;
@@ -1601,16 +1751,13 @@ this.BX.Note = this.BX.Note || {};
 		}
 		#createDocumentActions() {
 			return {
-				archive: async documentId => {
+				archive: documentId => {
+					// Confirm (with the optional "with nested" checkbox) lives in the sidebar
+					// archiveDocument use-case, mirroring the delete action below.
 					const doc = this.#resolveLoadedDocument(documentId);
-					if (!doc || !this.#sidebarFeature) {
-						return;
+					if (doc && this.#sidebarFeature) {
+						void this.#sidebarFeature.actions.archiveDocument(doc);
 					}
-					const confirmed = await this.#dialogService.confirm(main_core.Loc.getMessage('NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT') || '', main_core.Loc.getMessage('NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT_TITLE') || '', main_core.Loc.getMessage('NOTE_APP_ARCHIVE') || '');
-					if (!confirmed) {
-						return;
-					}
-					void this.#sidebarFeature.actions.archiveDocument(doc);
 				},
 				restore: documentId => {
 					const doc = this.#resolveLoadedDocument(documentId);
@@ -1732,6 +1879,9 @@ this.BX.Note = this.BX.Note || {};
 						size: ui_buttons.ButtonSize.LARGE,
 						style: ui_buttons.AirButtonStyle.FILLED,
 						useAirDesign: true,
+						dataset: {
+							testid: 'note-dialog-cancel'
+						},
 						onclick: () => {
 							finish(false);
 							dialog.hide();
@@ -1741,6 +1891,9 @@ this.BX.Note = this.BX.Note || {};
 						size: ui_buttons.ButtonSize.LARGE,
 						style: ui_buttons.AirButtonStyle.PLAIN,
 						useAirDesign: true,
+						dataset: {
+							testid: 'note-dialog-confirm'
+						},
 						onclick: () => {
 							finish(true);
 							dialog.hide();

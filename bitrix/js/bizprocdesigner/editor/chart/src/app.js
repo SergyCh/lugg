@@ -3,16 +3,20 @@ import {
 	HistoryBar,
 	useHistory,
 	useAnimationQueue,
+	useBlockDiagram,
 } from 'ui.block-diagram';
 import 'ui.design-tokens';
 import 'ui.icon-set.outline';
-import { markRaw, ref } from 'ui.vue3';
-import { mapWritableState } from 'ui.vue3.pinia';
+import { markRaw, ref, watch, getCurrentScope } from 'ui.vue3';
+import { mapState, mapWritableState } from 'ui.vue3.pinia';
 
 import { FeatureCode } from 'bizprocdesigner.feature';
 
+import { AI_AGENT_TOAST_TYPES, AI_AGENT_MESSAGE_KEYS } from './entities/ai-assistant';
 import { initAiUpdatePull } from './entities/ai-assistant/api/pull';
 import { makeAnimationQueue } from './entities/ai-assistant/util/animation';
+import { resolveAgentDraftApply } from './entities/ai-assistant/util/resolve-draft-apply';
+import * as TabHighlight from './entities/ai-assistant/util/tab-highlight';
 import { AppSkeleton } from './entities/app';
 import {
 	diagramStore,
@@ -24,9 +28,14 @@ import {
 	type BlockId,
 } from './entities/blocks';
 import { useCatalogStore, DRAG_ITEM_SLOT_NAMES } from './entities/catalog';
-import { ToastWarning } from './entities/toast';
-import { useFeature } from './shared/composables';
+import { ToastWarning, ToastAgentNotice, ToastColorScheme } from './entities/toast';
+import { initDataViewEditorConnector } from './features/data-view-editor/connector';
+import { DataViewEditorWindow } from './features/data-view-editor/ui/editor-window';
+import { useFeature, useLoc } from './shared/composables';
 import { SHARED_TOAST_TYPES } from './shared/constants';
+import { useToastStore } from './shared/stores';
+import { ConnectAgentButton } from './shared/ui/connect-agent-button/connect-agent-button';
+import { ConnectAgentOnboarding } from './entities/onboarding';
 import { DebugButton } from './shared/ui/debug-button';
 import { SearchBar } from './shared/ui/search-bar/search-bar';
 import { updateIdUrl, handleResponseError } from './shared/utils';
@@ -52,6 +61,7 @@ import { CommonNodeSettings } from './widgets/common-node-settings';
 import { NodeDataInspector, ToggleInspectorControl } from './widgets/node-data-inspector';
 import { NodeSettings as ComplexNodeSettings } from './widgets/node-settings';
 import { NodeSettingsHeader } from './widgets/node-settings-header';
+import { TemplateNotFoundState } from './widgets/template-not-found-state/template-not-found-state';
 import { ToastWidget } from './widgets/toast';
 
 import './design-tokens.css';
@@ -62,6 +72,7 @@ export const Chart = {
 		AppLayout,
 		AppHeader,
 		AppSkeleton,
+		ConnectAgentButton,
 		BlockDiagram,
 		BlockSimple,
 		BlockTrigger,
@@ -85,16 +96,18 @@ export const Chart = {
 		ConnectionAux,
 		ToastWidget,
 		ToastWarning,
+		ToastAgentNotice,
 		ToastErrorBlockNavigationButton,
 		NodeDataInspector,
 		ToggleInspectorControl,
 		NodeSettingsHeader,
+		DataViewEditorWindow,
+		TemplateNotFoundState,
 	},
 	provide(): {onBlockClick: (event: Event) => void}
 	{
 		return {
 			onBlockClick: this.handleBlockClick,
-			showBlockSettings: this.showBlockSettings,
 			onToggleBlockActivation: this.handleToggleBlockActivation,
 		};
 	},
@@ -111,15 +124,12 @@ export const Chart = {
 			type: String,
 			default: null,
 		},
-		initEditBlock: {
-			type: String,
-			default: null,
-		},
 	},
 	setup(props): {...}
 	{
 		const catalogStore = useCatalogStore();
 		diagramStore().initEventListeners();
+		initDataViewEditorConnector();
 		const { makeSnapshot, setHandlers, commonSnapshotHandler, commonRevertHandler } = useHistory();
 		const isDiagramDisabled = ref(true);
 		const snapshotHandler = (newState) => {
@@ -138,6 +148,17 @@ export const Chart = {
 		setHandlers({ snapshotHandler, revertHandler });
 
 		const animationQueue = useAnimationQueue();
+		const { isStopAnimation } = useBlockDiagram();
+		const toastStore = useToastStore();
+		const { getMessage } = useLoc();
+
+		// One-shot watcher for completion of the current graph-apply animation.
+		// Keep a reference to its stop() so the next apply can cancel an
+		// unfinished watcher and prevent it from leaking.
+		const setupScope = getCurrentScope();
+		let stopAnimationCompletionWatch = null;
+
+		TabHighlight.init();
 
 		async function initApp()
 		{
@@ -149,21 +170,37 @@ export const Chart = {
 							templateId: props.initTemplateId,
 							documentType: props.initDocumentType,
 							startTrigger: props.initStartTrigger,
-							editBlock: props.initEditBlock,
 						},
 					),
 					catalogStore.init(),
 				]);
 
 				initAiUpdatePull(({ blocks, connections, draftId, templateId }) => {
-					if (diagramStore().draftId === 0 && diagramStore().templateId === 0)
+					// No available/unlocked external AI-agent feature — the update is
+					// ignored entirely: no graph apply, no animation, no notification.
+					// Without the feature the agent cannot even connect (the connect button
+					// is closed), so legitimate updates are unaffected, and on the client it is an extra safety margin.
+					const { isFeatureAvailable, isFeatureLocked } = useFeature();
+					if (!isFeatureAvailable(FeatureCode.externalAiAgent) || isFeatureLocked(FeatureCode.externalAiAgent))
 					{
 						return;
 					}
 
-					if (draftId !== diagramStore().draftId || templateId !== diagramStore().templateId)
+					const { shouldApply, draftIdToAdopt } = resolveAgentDraftApply({
+						storeDraftId: diagramStore().draftId,
+						storeTemplateId: diagramStore().templateId,
+						incomingDraftId: draftId,
+						incomingTemplateId: templateId,
+					});
+
+					if (!shouldApply)
 					{
 						return;
+					}
+
+					if (draftIdToAdopt !== null)
+					{
+						diagramStore().setDraftId(draftIdToAdopt);
 					}
 
 					diagramStore().updateExistedBlockProperties(blocks);
@@ -174,7 +211,60 @@ export const Chart = {
 						connections,
 					);
 
+					// Graph is unchanged — nothing to animate: show no toasts and
+					// set no highlight (there will be no isStopAnimation false→true transition).
+					if (animatedItems.length === 0)
+					{
+						return;
+					}
+
+					// Cancel the previous apply's unfinished watcher before showing the
+					// new processing toast so it doesn't leak onto a different animation.
+					stopAnimationCompletionWatch?.();
+					stopAnimationCompletionWatch = null;
+
+					// Start with the blue "processing" toast.
+					toastStore.clearAllOfType(AI_AGENT_TOAST_TYPES.NOTICE);
+					toastStore.addCustom(
+						getMessage(AI_AGENT_MESSAGE_KEYS.PROCESS_PROCESSING),
+						AI_AGENT_TOAST_TYPES.NOTICE,
+						{ colorScheme: ToastColorScheme.Processing },
+					);
+
+					// start() synchronously sets isStopAnimation to false, so a watcher
+					// registered after the start reacts exactly to the false→true transition
+					// when this animation completes (we don't use immediate).
 					animationQueue.start({ items: animatedItems });
+
+					TabHighlight.onAgentAnimationStart();
+
+					const registerCompletionWatch = () => watch(isStopAnimation, (isStopped: boolean): void => {
+						if (!isStopped)
+						{
+							return;
+						}
+
+						// One-shot: stop ourselves, then replace the toast with the green
+						// "completed" one.
+						stopAnimationCompletionWatch?.();
+						stopAnimationCompletionWatch = null;
+
+						toastStore.clearAllOfType(AI_AGENT_TOAST_TYPES.NOTICE);
+						toastStore.addCustom(
+							getMessage(AI_AGENT_MESSAGE_KEYS.PROCESS_COMPLETED),
+							AI_AGENT_TOAST_TYPES.NOTICE,
+							{ colorScheme: ToastColorScheme.Completed },
+						);
+					});
+
+					// Register the watcher in the setup() scope so it is guaranteed to be
+					// disposed when the editor unmounts, even if the animation never finished.
+					// Without a scope we don't register: a bare watch would leak outside the
+					// effect scope. In setup() the scope always exists, so the real path
+					// is unchanged.
+					stopAnimationCompletionWatch = setupScope
+						? setupScope.run(registerCompletionWatch)
+						: null;
 				});
 			}
 			catch (error)
@@ -201,6 +291,7 @@ export const Chart = {
 			toast: {
 				blockToastTypes: BLOCK_TOAST_TYPES,
 				sharedTypes: SHARED_TOAST_TYPES,
+				aiAgentTypes: AI_AGENT_TOAST_TYPES,
 			},
 			blockColors: ICON_BG_COLORS,
 		};
@@ -214,11 +305,30 @@ export const Chart = {
 				'templateId',
 			],
 		),
+		...mapState(
+			diagramStore,
+			[
+				'isTemplateNotFound',
+				'isEditorReadonly',
+			],
+		),
 		isDebugBarAvailable(): boolean
 		{
 			const { isFeatureAvailable } = useFeature();
 
 			return isFeatureAvailable('debugBar');
+		},
+		isExternalAiAgentAvailable(): boolean
+		{
+			const { isFeatureAvailable } = useFeature();
+
+			return isFeatureAvailable(FeatureCode.externalAiAgent);
+		},
+		isExternalAiAgentLocked(): boolean
+		{
+			const { isFeatureLocked } = useFeature();
+
+			return isFeatureLocked(FeatureCode.externalAiAgent);
 		},
 	},
 	watch: {
@@ -229,6 +339,13 @@ export const Chart = {
 				updateIdUrl(value);
 			}
 		},
+	},
+	mounted(): void
+	{
+		if (this.isExternalAiAgentAvailable && !this.isExternalAiAgentLocked)
+		{
+			ConnectAgentOnboarding.show();
+		}
 	},
 	methods: {
 		handleToggleBlockActivation(blockId: BlockId): void
@@ -241,6 +358,9 @@ export const Chart = {
 			<template #skeleton>
 				<AppSkeleton
 					v-if="isDiagramDisabled"
+				/>
+				<TemplateNotFoundState
+					v-else-if="isTemplateNotFound"
 				/>
 			</template>
 
@@ -259,13 +379,13 @@ export const Chart = {
 					</template>
 
 					<template #publishButton>
-						<PublishDropdownButton/>
+						<PublishDropdownButton :readonly="isEditorReadonly || isTemplateNotFound"/>
 					</template>
 				</AppHeader>
 			</template>
 
 			<template #diagram>
-				<BlockDiagram :disabled="isDiagramDisabled" :enableGrouping="true">
+				<BlockDiagram :disabled="isDiagramDisabled || isEditorReadonly" :enableGrouping="true">
 					<template #[blockDiagramSlotNames.SIMPLE]="{ block }">
 						<BlockSimple :block="block"/>
 					</template>
@@ -333,6 +453,11 @@ export const Chart = {
 			</template>
 
 			<template #top-right-toolbar>
+				<ConnectAgentButton
+					v-if="isExternalAiAgentAvailable"
+					:templateId="templateId"
+					:locked="isExternalAiAgentLocked"
+				/>
 				<HistoryBar/>
 				<SearchBar/>
 			</template>
@@ -370,6 +495,14 @@ export const Chart = {
 						</ToastWarning>
 					</template>
 
+					<template #[toast.aiAgentTypes.NOTICE]="{ message, colorScheme }">
+						<ToastAgentNotice
+							:message="message"
+							:color-scheme="colorScheme"
+							:closeable="true"
+						/>
+					</template>
+
 				</ToastWidget>
 			</template>
 
@@ -403,6 +536,10 @@ export const Chart = {
 
 			<template #settings-data-inspector>
 				<NodeDataInspector />
+			</template>
+
+			<template #settings-table-settings>
+				<DataViewEditorWindow/>
 			</template>
 		</AppLayout>
 	`,

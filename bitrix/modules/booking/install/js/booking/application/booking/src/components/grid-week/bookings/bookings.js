@@ -2,26 +2,26 @@ import { createNamespacedHelpers } from 'ui.vue3.vuex';
 
 import { Model } from 'booking.const';
 import { busySlots } from 'booking.lib.busy-slots';
-import { gridFactory } from 'booking.lib.grid';
+import { GridFactory, type GridBase } from 'booking.lib.grid';
 import { bookingService } from 'booking.lib.booking';
 import { Duration } from 'booking.lib.duration';
 
-import type { DatePeriodTs } from 'booking.lib.date-period';
-import type { BookingModel } from 'booking.model.bookings';
-import type { Cell } from 'booking.model.interface';
+import { type DatePeriodTs } from 'booking.lib.date-period';
+import { type BookingModel } from 'booking.model.bookings';
+import { type Cell } from 'booking.model.interface';
 
 import {
 	createBookingModelUi,
 	splitBookingsByResourceId,
 	getResourceBookingUiGroups,
 } from '../../grid/bookings/libs';
-import { MinVisibleBookingDurationMs } from '../const';
+import { InsufficientZoomMinVisibleDurationMs, InsufficientZoomThreshold } from '../const';
 import { weekCellService } from '../lib/cell';
 import { WeekBusySlot } from './busy-slot/busy-slot';
 import { BookingWeek } from './booking/booking';
 import { WeekPlacementSlot } from './placement-slot/placement-slot';
 
-import type { BookingUiGroup, BookingModelUi } from '../../grid/booking-base/types';
+import { type BookingUiGroup, type BookingModelUi } from '../../grid/booking-base/types';
 
 import './bookings.css';
 
@@ -53,6 +53,7 @@ export const Bookings = {
 			hoveredPlacementSlot: 'hoveredPlacementSlot',
 			busySlots: 'busySlots',
 			selectedPlacementSlots: 'selectedPlacementSlots',
+			zoom: 'zoom',
 		}),
 		...mapFilterGetters({
 			filteredBookingsIds: 'filteredBookingsIds',
@@ -60,7 +61,7 @@ export const Bookings = {
 		}),
 		grid(): GridBase
 		{
-			return gridFactory.getGrid();
+			return GridFactory.getGrid();
 		},
 		resourcesHash(): string
 		{
@@ -134,11 +135,14 @@ export const Bookings = {
 
 			for (const booking of this.bookings)
 			{
-				if (!bookingService.isVisibleByMinDuration(
-					booking,
-					this.visiblePeriod,
-					MinVisibleBookingDurationMs,
-				))
+				if (
+					this.shouldFilterByMinVisibleBookingDuration
+					&& !bookingService.isVisibleByMinDuration(
+						booking,
+						this.visiblePeriod,
+						InsufficientZoomMinVisibleDurationMs,
+					)
+				)
 				{
 					continue;
 				}
@@ -147,6 +151,10 @@ export const Bookings = {
 			}
 
 			return visibleBookingsMap;
+		},
+		shouldFilterByMinVisibleBookingDuration(): boolean
+		{
+			return this.zoom < InsufficientZoomThreshold;
 		},
 		resourceBookingsUiGroupsMap(): Map<number, BookingUiGroup[]>
 		{

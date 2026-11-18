@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bitrix\BizprocDesigner\Internal\Service;
 
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AgentDraftService;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AgentWorkflowResolverService;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AiAssistantDraftConverterService;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AiAssistantDraftCreatorService;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AiAssistantWorkflowTemplateConverterService;
@@ -108,6 +110,16 @@ class Container
 	public static function getAiAssistantLastWorkflowService(): LastWorkflowService
 	{
 		return self::getService('bizprocdesigner.ai.assistant.last.workflow.service');
+	}
+
+	public static function getAgentWorkflowResolverService(): AgentWorkflowResolverService
+	{
+		return self::getService('bizprocdesigner.ai.assistant.agent.workflow.resolver.service');
+	}
+
+	public static function getAgentDraftService(): AgentDraftService
+	{
+		return self::getService('bizprocdesigner.ai.assistant.agent.draft.service');
 	}
 
 	public static function getAiAssistantUserBlockService(): UserBlockService

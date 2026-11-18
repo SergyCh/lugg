@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Note = this.BX.Note || {};
-(function (exports, ui_iconSet_api_vue, ui_iconSet_outline, note_analytics, note_ui_loader, ui_vue3, main_core, note_ui_actionMenu, main_sidepanel, note_import, note_permissions, main_core_events, ui_buttons, ui_entitySelector, ui_system_dialog, note_ui_themeContext, pull_client, ui_dialogs_messagebox) {
+(function (exports, ui_iconSet_api_vue, ui_iconSet_outline, note_analytics, note_ui_loader, ui_vue3, main_core, note_ui_actionMenu, main_sidepanel, note_import, note_permissions, main_core_events, ui_notification, note_ui_collectionPicker, pull_client, ui_buttons, ui_dialogs_messagebox, ui_system_dialog, note_ui_themeContext) {
 	'use strict';
 
 	const SidebarLoader = {
@@ -280,9 +280,19 @@ this.BX.Note = this.BX.Note || {};
 				type: Object,
 				default: null
 			},
+			fileDropTarget: {
+				type: Object,
+				default: null
+			},
 			renamingDocId: {
 				type: Number,
 				default: null
+			},
+			// Which tree this node belongs to. Only the load-more sentinel reads it: the sidebar
+			// scroll handler routes a sentinel to the matching branch loader (collection vs shared).
+			treeNamespace: {
+				type: String,
+				default: 'collection'
 			}
 		},
 		data() {
@@ -290,7 +300,7 @@ this.BX.Note = this.BX.Note || {};
 				renameCancelled: false
 			};
 		},
-		emits: ['toggle', 'open', 'prefetch-children', 'load-more', 'start-drag', 'branch-drag-enter', 'branch-drag-over', 'branch-drop', 'end-drag', 'create-child', 'rename-doc', 'delete-doc', 'confirm-rename-doc', 'cancel-rename-doc'],
+		emits: ['toggle', 'open', 'prefetch-children', 'load-more', 'start-drag', 'branch-drag-enter', 'branch-drag-over', 'branch-drop', 'end-drag', 'create-child', 'rename-doc', 'delete-doc', 'confirm-rename-doc', 'cancel-rename-doc', 'file-drag-over', 'file-drop'],
 		computed: {
 			isExpanded() {
 				return Boolean(this.expandedDocs[this.doc.id]);
@@ -301,7 +311,7 @@ this.BX.Note = this.BX.Note || {};
 			dropClass() {
 				const target = this.docDropTarget;
 				if (!target || Number(target.targetId) !== Number(this.doc.id)) {
-					return '';
+					return this.isFileDropTarget ? 'is-drop-inside' : '';
 				}
 				if (target.placement === 'before') {
 					return 'is-drop-before';
@@ -316,6 +326,9 @@ this.BX.Note = this.BX.Note || {};
 					return 'is-drop-inside';
 				}
 				return '';
+			},
+			isFileDropTarget() {
+				return Boolean(this.fileDropTarget) && Number(this.fileDropTarget.parentId) === Number(this.doc.id);
 			},
 			isDropAfterExpanded() {
 				const target = this.docDropTarget;
@@ -419,6 +432,27 @@ this.BX.Note = this.BX.Note || {};
 			onDragEnd() {
 				this.$emit('end-drag');
 			},
+			onFileDragOver(event) {
+				if (!event.dataTransfer?.types?.includes('Files')) {
+					return;
+				}
+				event.preventDefault();
+				this.$emit('file-drag-over', {
+					doc: this.doc,
+					nativeEvent: event
+				});
+			},
+			onFileDrop(event) {
+				if (!event.dataTransfer?.types?.includes('Files')) {
+					return;
+				}
+				event.preventDefault();
+				event.stopPropagation();
+				this.$emit('file-drop', {
+					doc: this.doc,
+					nativeEvent: event
+				});
+			},
 			onChildrenDragEnter(event) {
 				this.$emit('branch-drag-enter', {
 					branchElement: event.currentTarget,
@@ -482,6 +516,8 @@ this.BX.Note = this.BX.Note || {};
 				@mouseenter="onPrefetchChildren"
 				@dragstart="onDragStart"
 				@dragend="onDragEnd"
+				@dragover="onFileDragOver($event)"
+				@drop="onFileDrop($event)"
 			>
 				<span
 					class="tree-item tree-button"
@@ -542,7 +578,9 @@ this.BX.Note = this.BX.Note || {};
 					:messages="messages"
 					:doc-drag-item="docDragItem"
 					:doc-drop-target="docDropTarget"
+					:file-drop-target="fileDropTarget"
 					:renaming-doc-id="renamingDocId"
+					:tree-namespace="treeNamespace"
 					@toggle="$emit('toggle', $event)"
 					@open="$emit('open', $event)"
 					@prefetch-children="$emit('prefetch-children', $event)"
@@ -557,6 +595,8 @@ this.BX.Note = this.BX.Note || {};
 					@delete-doc="$emit('delete-doc', $event)"
 					@confirm-rename-doc="$emit('confirm-rename-doc', $event)"
 					@cancel-rename-doc="$emit('cancel-rename-doc')"
+					@file-drag-over="$emit('file-drag-over', $event)"
+					@file-drop="$emit('file-drop', $event)"
 				/>
 				<li v-if="isLoadingChildren(doc.collectionId, doc.id)" class="sidebar-muted">
 					<SidebarLoader :level="level + 1" />
@@ -566,6 +606,7 @@ this.BX.Note = this.BX.Note || {};
 					class="doc-load-more-sentinel js-doc-load-more-sentinel"
 					:data-collection-id="doc.collectionId"
 					:data-parent-id="doc.id"
+					:data-tree-namespace="treeNamespace"
 					aria-hidden="true"
 				/>
 			</ul>
@@ -843,7 +884,7 @@ this.BX.Note = this.BX.Note || {};
 					...
 				</div>
 				<div v-else-if="status === 'empty'" class="note-kb-search-empty">
-					<img class="note-kb-search-empty-mascot" src="/bitrix/js/note/sidebar/src/images/empty-search.png" alt="" />
+					<img class="note-kb-search-empty-mascot" src="/bitrix/js/note/sidebar/src/images/empty-search.webp" srcset="/bitrix/js/note/sidebar/src/images/empty-search.webp 1x, /bitrix/js/note/sidebar/src/images/empty-search@2x.webp 2x" alt="" />
 					<div class="note-kb-search-empty-caption">{{ emptyText }}</div>
 				</div>
 				<div v-else-if="status === 'error'" class="note-kb-search-status note-kb-search-status--error">
@@ -948,12 +989,14 @@ this.BX.Note = this.BX.Note || {};
 				const items = [{
 					text: main_core.Loc.getMessage('NOTE_SIDEBAR_CREATE_DOCUMENT_MENU') || '',
 					iconModifier: 'o-document-sign',
+					testId: 'note-create-menu-document',
 					onClick: () => {
 						void this.actions?.createDocumentFromSidebar?.();
 					}
 				}, {
 					text: main_core.Loc.getMessage('NOTE_SIDEBAR_CREATE_COLLECTION_MENU') || '',
 					iconElement: collectionIcon,
+					testId: 'note-create-menu-collection',
 					onClick: () => {
 						void this.actions?.createCollection?.();
 					}
@@ -975,6 +1018,7 @@ this.BX.Note = this.BX.Note || {};
 				class="sidebar-search-row__create"
 				:title="createButtonLabel"
 				:aria-label="createButtonLabel"
+				data-testid="note-sidebar-create"
 				@click="onCreateClick($event)"
 			>
 				<BIcon class="sidebar-search-row__create-icon" name="plus-l" :size="28" color="var(--ui-color-accent-main-primary)" />
@@ -1105,6 +1149,7 @@ this.BX.Note = this.BX.Note || {};
 				:title="recycleBinLabel"
 				:aria-label="recycleBinLabel"
 				:aria-pressed="isRecycleBinActive.toString()"
+				data-testid="note-sidebar-recyclebin"
 				@click="onRecycleBin"
 			>
 				<BIcon class="sidebar-footer__icon" name="o-trashcan" :size="26" />
@@ -1115,6 +1160,7 @@ this.BX.Note = this.BX.Note || {};
 				class="sidebar-footer__btn"
 				:title="permissionsLabel"
 				:aria-label="permissionsLabel"
+				data-testid="note-sidebar-permissions"
 				@click="onOpenPermissions"
 			>
 				<BIcon class="sidebar-footer__icon" name="o-settings" :size="26" />
@@ -1125,6 +1171,7 @@ this.BX.Note = this.BX.Note || {};
 				class="sidebar-footer__btn"
 				:title="importLabel"
 				:aria-label="importLabel"
+				data-testid="note-sidebar-import"
 				@click="openImportDialog"
 			>
 				<BIcon class="sidebar-footer__icon" name="o-share" :size="26" />
@@ -1136,6 +1183,7 @@ this.BX.Note = this.BX.Note || {};
 				:title="themeLabel"
 				:aria-label="themeLabel"
 				:aria-pressed="isDarkTheme.toString()"
+				data-testid="note-sidebar-theme"
 				@click="onToggleTheme"
 			>
 				<BIcon class="sidebar-footer__icon" :name="themeIconName" :size="26" />
@@ -1147,6 +1195,7 @@ this.BX.Note = this.BX.Note || {};
 				:title="toggleLabel"
 				:aria-label="toggleLabel"
 				:aria-pressed="isCollapsed.toString()"
+				data-testid="note-sidebar-collapse"
 				@click="onToggleCollapsed"
 			>
 				<BIcon class="sidebar-footer__icon" :name="toggleIconName" :size="26" />
@@ -1195,7 +1244,12 @@ this.BX.Note = this.BX.Note || {};
 				dragLastClientY: 0,
 				dragOverCaptureHandler: null,
 				dragScrollDuringDrag: null,
-				dispatchingSyntheticDragOver: false
+				dispatchingSyntheticDragOver: false,
+				sidebarScrollRaf: 0,
+				sharedSentinelObserver: null,
+				observedSharedSentinel: null,
+				sharedSentinelVisible: false,
+				sharedPumpRunning: false
 			};
 		},
 		mounted() {
@@ -1207,17 +1261,60 @@ this.BX.Note = this.BX.Note || {};
 				content.addEventListener('scroll', this.dragScrollDuringDrag, {
 					passive: true
 				});
+
+				// The accessible-tree section can page through windows that yield nothing showable (rows
+				// the user is denied, or nodes deep inside an already-shared subtree). While that lasts
+				// the section renders empty, so it never scrolls and the scroll-driven sentinel check can
+				// never fire — paging would stop with a live cursor. Visibility, unlike scrolling, still
+				// reports the sentinel, so an empty section keeps paging exactly while it is on screen.
+				if (typeof IntersectionObserver === 'function') {
+					this.sharedSentinelObserver = new IntersectionObserver(entries => {
+						this.sharedSentinelVisible = entries.some(entry => entry.isIntersecting);
+						void this.pumpSharedSection();
+					}, {
+						root: content,
+						rootMargin: '24px'
+					});
+					this.syncSharedSentinelObserver();
+				}
 			}
+		},
+		updated() {
+			// The sentinel is v-if'd on sharedHasNextPage and re-created with the section, so the
+			// observed node has to be re-pointed after a render. Cheap: one querySelector and an
+			// identity check.
+			this.syncSharedSentinelObserver();
 		},
 		beforeUnmount() {
 			this.clearSidebarResizeState();
 			this.stopDragAutoScroll();
+			if (this.sidebarScrollRaf) {
+				cancelAnimationFrame(this.sidebarScrollRaf);
+				this.sidebarScrollRaf = 0;
+			}
+			if (this.sharedSentinelObserver) {
+				this.sharedSentinelObserver.disconnect();
+				this.sharedSentinelObserver = null;
+				this.observedSharedSentinel = null;
+				this.sharedSentinelVisible = false;
+			}
 			const content = this.$refs.sidebarContent;
 			if (content && this.dragOverCaptureHandler) {
 				content.removeEventListener('dragover', this.dragOverCaptureHandler, true);
 			}
 			if (content && this.dragScrollDuringDrag) {
 				content.removeEventListener('scroll', this.dragScrollDuringDrag);
+			}
+		},
+		computed: {
+			displayedCollections() {
+				return this.state.collections;
+			},
+			displayedLoading() {
+				return this.state.collectionsLoading;
+			},
+			childrenGetter() {
+				return this.state.getChildren;
 			}
 		},
 		watch: {
@@ -1232,6 +1329,13 @@ this.BX.Note = this.BX.Note || {};
 							el.select();
 						}
 					});
+				}
+			},
+			// A load already in flight makes the pump a no-op, and the sentinel stays visible without
+			// changing state, so nothing would re-arm it. Its completion is that re-arm.
+			'state.sharedLoading': function (value) {
+				if (!value) {
+					void this.pumpSharedSection();
 				}
 			}
 		},
@@ -1320,21 +1424,36 @@ this.BX.Note = this.BX.Note || {};
 				return this.state.sidebarCollapsed ? main_core.Loc.getMessage('NOTE_SIDEBAR_TOGGLE_EXPAND') : main_core.Loc.getMessage('NOTE_SIDEBAR_TOGGLE_COLLAPSE');
 			},
 			onSidebarScroll(event) {
-				if (!this.state.collectionsSectionExpanded) {
-					return;
-				}
 				const target = event.target;
 				if (!(target instanceof HTMLElement)) {
 					return;
 				}
+
+				// Scroll fires several times per frame, and the sentinel walk below measures every
+				// sentinel — each measurement forces a layout flush. One pass per frame is as often as
+				// the answer can change, so extra events are dropped rather than queued.
+				if (this.sidebarScrollRaf) {
+					return;
+				}
+				this.sidebarScrollRaf = requestAnimationFrame(() => {
+					this.sidebarScrollRaf = 0;
+					this.processSidebarScroll(target);
+				});
+			},
+			processSidebarScroll(target) {
+				if (!target.isConnected) {
+					return;
+				}
 				const offsetToBottom = target.scrollHeight - (target.scrollTop + target.clientHeight);
-				if (offsetToBottom <= 64) {
+				if (offsetToBottom <= 64 && this.state.collectionsSectionExpanded) {
 					void this.actions.loadMoreCollections();
 				}
 				this.tryAutoLoadDocuments(target);
+				this.tryAutoLoadShared(target);
+				this.tryAutoLoadSharedChildren(target);
 			},
 			tryAutoLoadDocuments(container) {
-				const sentinels = container.querySelectorAll('.js-doc-load-more-sentinel');
+				const sentinels = container.querySelectorAll('.js-doc-load-more-sentinel:not([data-tree-namespace="shared"])');
 				if (sentinels.length === 0) {
 					return;
 				}
@@ -1392,16 +1511,23 @@ this.BX.Note = this.BX.Note || {};
 				return target.placement === 'after' && this.actions.isCollectionExpanded(collection.id);
 			},
 			onContentDragOver(event) {
+				this.actions.onSidebarFileDragOver(event);
 				this.actions.onCollectionViewportDragOver(event);
 				this.actions.onDocViewportDragOver(event);
 			},
 			onContentDrop(event) {
 				this.stopDragAutoScroll();
+				// Unconditional: a drop on background/between rows must not leave fileDragItem stuck.
+				this.actions.clearFileDrag();
 				this.actions.onCollectionViewportDrop(event);
 				this.actions.onDocViewportDrop(event);
 			},
 			isAnyDragActive() {
-				return Boolean(this.state.docDragItem) || Boolean(this.state.collectionDragItem);
+				return Boolean(this.state.docDragItem) || Boolean(this.state.collectionDragItem) || Boolean(this.state.fileDragItem);
+			},
+			isFileDropInsideCollection(collection) {
+				const target = this.state.fileDropTarget;
+				return Boolean(target && Number(target.collectionId) === Number(collection.id) && target.parentId === null);
 			},
 			onDragOverCapture(event) {
 				if (this.dispatchingSyntheticDragOver) {
@@ -1491,13 +1617,23 @@ this.BX.Note = this.BX.Note || {};
 				}
 			},
 			onCollectionRowDragOver(collection, event) {
+				if (event.dataTransfer?.types?.includes('Files')) {
+					event.preventDefault();
+					this.actions.onFileDragOverCollection(collection);
+					return;
+				}
 				if (this.state.docDragItem) {
 					this.actions.onDocCollectionDragOver(collection, event);
 					return;
 				}
 				this.actions.onCollectionDragOver(collection, event);
 			},
-			onCollectionRowDrop(collection, event) {
+			async onCollectionRowDrop(collection, event) {
+				if (event.dataTransfer?.types?.includes('Files')) {
+					event.preventDefault();
+					await this.actions.onFileDropOnCollection(collection, event);
+					return;
+				}
 				if (this.state.docDragItem) {
 					this.actions.onDocCollectionDrop(collection, event);
 					return;
@@ -1632,6 +1768,120 @@ this.BX.Note = this.BX.Note || {};
 				}
 				event.preventDefault();
 				this.onCollectionPlateClick(collection);
+			},
+			rootDocsFor(collection) {
+				return this.state.getRootDocs(Number(collection?.id));
+			},
+			onToggleSharedSection() {
+				void this.actions.toggleSharedSection();
+			},
+			sharedRootDocsFor(container) {
+				return this.state.getSharedRootDocs(Number(container?.collectionId));
+			},
+			// Global flat pagination of the accessible tree: pull the next page when the section
+			// sentinel scrolls into view (the section can sit above the collections list, so the
+			// bottom-of-scroll trigger used for collections would never reach it).
+			tryAutoLoadShared(container) {
+				if (!this.state.sharedTreeEnabled || !this.state.sharedSectionExpanded || !this.state.sharedHasNextPage || this.state.sharedLoading) {
+					return;
+				}
+				const sentinel = container.querySelector('.js-shared-load-more-sentinel');
+				if (!(sentinel instanceof HTMLElement)) {
+					return;
+				}
+				const containerRect = container.getBoundingClientRect();
+				const rect = sentinel.getBoundingClientRect();
+				if (rect.bottom < containerRect.top - 24 || rect.top > containerRect.bottom + 24) {
+					return;
+				}
+				void this.actions.loadMoreSharedTree();
+			},
+			syncSharedSentinelObserver() {
+				const observer = this.sharedSentinelObserver;
+				if (!observer) {
+					return;
+				}
+
+				// updated() runs on every render of a busy sidebar; skip the DOM query outright whenever
+				// the sentinel provably cannot be there.
+				const content = this.$refs.sidebarContent;
+				const mayExist = content && this.state.sharedTreeEnabled && this.state.sharedHasNextPage;
+				const sentinel = mayExist ? content.querySelector('.js-shared-load-more-sentinel') : null;
+				if (sentinel === this.observedSharedSentinel) {
+					return;
+				}
+				if (this.observedSharedSentinel) {
+					observer.unobserve(this.observedSharedSentinel);
+				}
+				this.observedSharedSentinel = sentinel instanceof HTMLElement ? sentinel : null;
+				if (this.observedSharedSentinel) {
+					observer.observe(this.observedSharedSentinel);
+				} else {
+					this.sharedSentinelVisible = false;
+				}
+			},
+			// Keeps paging the section while its sentinel stays on screen and nothing showable has
+			// arrived yet. One request at a time, and it stops the moment the section shows something,
+			// runs out of cursor, gets collapsed, or is scrolled out of view — so an empty section
+			// reaches its first visible branch without ever putting a burst on the wire.
+			async pumpSharedSection() {
+				if (this.sharedPumpRunning) {
+					return;
+				}
+				this.sharedPumpRunning = true;
+				try {
+					while (this.sharedSentinelVisible && this.state.sharedTreeEnabled && this.state.sharedSectionExpanded && this.state.sharedHasNextPage && this.state.sharedContainers.length === 0) {
+						const cursorBefore = this.state.sharedCursor;
+						// eslint-disable-next-line no-await-in-loop
+						await this.actions.loadMoreSharedTree();
+						// eslint-disable-next-line no-await-in-loop
+						await this.$nextTick();
+						this.syncSharedSentinelObserver();
+
+						// No movement means the call declined to run — a load was already in flight. Its
+						// completion re-arms the pump through the sharedLoading watcher; spinning here
+						// would just burn frames.
+						if (this.state.sharedCursor === cursorBefore) {
+							break;
+						}
+					}
+				} finally {
+					this.sharedPumpRunning = false;
+				}
+			},
+			// Per-branch pagination inside the accessible tree. Root branches paginate through the
+			// section sentinel above, so only nested (data-parent-id numeric) sentinels are handled.
+			tryAutoLoadSharedChildren(container) {
+				if (!this.state.sharedTreeEnabled || !this.state.sharedSectionExpanded) {
+					return;
+				}
+				const sentinels = container.querySelectorAll('.js-doc-load-more-sentinel[data-tree-namespace="shared"]');
+				if (sentinels.length === 0) {
+					return;
+				}
+				const containerRect = container.getBoundingClientRect();
+				for (const sentinel of sentinels) {
+					if (!(sentinel instanceof HTMLElement)) {
+						continue;
+					}
+					const rect = sentinel.getBoundingClientRect();
+					if (rect.bottom < containerRect.top - 24 || rect.top > containerRect.bottom + 24) {
+						continue;
+					}
+					const collectionId = Number(sentinel.dataset.collectionId);
+					const parentId = Number(sentinel.dataset.parentId);
+					if (!Number.isFinite(collectionId) || collectionId <= 0 || !Number.isFinite(parentId) || parentId <= 0) {
+						continue;
+					}
+					if (!this.state.hasNextSharedChildren(collectionId, parentId) || this.state.isSharedChildrenLoading(collectionId, parentId)) {
+						continue;
+					}
+					void this.actions.loadMoreSharedChildren({
+						collectionId,
+						id: parentId
+					});
+					break;
+				}
 			}
 		},
 		template: `
@@ -1648,6 +1898,8 @@ this.BX.Note = this.BX.Note || {};
 			/>
 			<div
 				class="sidebar-layout"
+				@dragenter="actions.onSidebarFileDragEnter($event)"
+				@dragleave="actions.onSidebarFileDragLeave($event)"
 				@dragover="onContentDragOver($event)"
 				@drop="onContentDrop($event)"
 			>
@@ -1657,10 +1909,101 @@ this.BX.Note = this.BX.Note || {};
 					@scroll.passive="onSidebarScroll"
 				>
 					<div class="sidebar-sections">
+						<template v-if="state.sharedTreeEnabled">
+							<button
+								type="button"
+								class="sidebar-section-header"
+								:title="state.sharedSectionExpanded ? messages.collapseShared : messages.expandShared"
+								data-testid="note-sidebar-shared-section"
+								@click="onToggleSharedSection()"
+							>
+								<span class="sidebar-section-header__icon sidebar-section-header__icon--shared" aria-hidden="true">
+									<BIcon name="o-forward" :size="30" color="var(--ui-color-accent-main-primary)" />
+								</span>
+								<span class="sidebar-section-header__title">{{ messages.sharedWithMe }}</span>
+								<span
+									class="sidebar-section-header__chevron"
+									:class="{ 'is-expanded': state.sharedSectionExpanded }"
+								>
+									<BIcon name="chevron-right-l" :size="16" color="var(--ui-color-accent-main-primary)" />
+								</span>
+							</button>
+							<ExpandTransition :loading="state.sharedLoading && !state.sharedContainers.length">
+							<div
+								v-if="state.sharedSectionExpanded"
+								class="collection-list shared-list"
+							>
+								<div v-if="state.sharedLoading && !state.sharedContainers.length" class="sidebar-muted">
+									<SidebarLoader :level="0" />
+								</div>
+								<div
+									v-else-if="!state.sharedContainers.length && !state.sharedHasNextPage"
+									class="sidebar-muted"
+								>{{ messages.emptyShared }}</div>
+								<div v-if="state.sharedContainers.length">
+									<div
+										v-for="container in state.sharedContainers"
+										:key="container.collectionId"
+									>
+										<div
+											class="collection-row is-shared-group"
+											@click="actions.toggleSharedContainer(container.collectionId)"
+										>
+											<span class="collection-link" :title="container.title">
+												<button
+													type="button"
+													class="collection-disclosure"
+													:class="{ 'is-expanded': state.isSharedContainerExpanded(container.collectionId) }"
+													:title="state.isSharedContainerExpanded(container.collectionId) ? messages.collapseSharedContainer : messages.expandSharedContainer"
+													:aria-expanded="state.isSharedContainerExpanded(container.collectionId)"
+													@click.stop="actions.toggleSharedContainer(container.collectionId)"
+												>
+													<BIcon name="chevron-right-l" :size="16" color="var(--ui-color-accent-main-primary)" />
+												</button>
+												<span class="collection-title">{{ container.title }}</span>
+											</span>
+										</div>
+										<ExpandTransition>
+										<div v-if="state.isSharedContainerExpanded(container.collectionId)" class="collection-tree">
+											<ul class="tree-branch">
+												<tree-node
+													v-for="doc in sharedRootDocsFor(container)"
+													:key="doc.id"
+													:doc="doc"
+													:level="1"
+													:selected-doc-id="state.selectedDocId"
+													:expanded-docs="state.expandedDocs"
+													:get-children="state.getSharedChildren"
+													:is-loading-children="state.isSharedChildrenLoading"
+													:has-next-children="state.hasNextSharedChildren"
+													:can-edit-document="actions.canEditSharedDocument"
+													:can-manage-document="actions.canManageSharedDocument"
+													:messages="messages"
+													tree-namespace="shared"
+													@toggle="actions.toggleSharedDoc"
+													@open="actions.openDocument"
+													@prefetch-children="actions.prefetchSharedDocumentChildren"
+													@load-more="actions.loadMoreSharedChildren"
+												/>
+											</ul>
+										</div>
+										</ExpandTransition>
+									</div>
+								</div>
+								<div
+									v-if="state.sharedHasNextPage"
+									class="doc-load-more-sentinel js-shared-load-more-sentinel"
+									aria-hidden="true"
+								/>
+							</div>
+							</ExpandTransition>
+						</template>
 						<button
+							v-else
 							type="button"
 							class="sidebar-fixed-row"
 							:class="{ 'is-active': state.selectedSharedView }"
+							data-testid="note-sidebar-shared"
 							@click="actions.navigateToShared()"
 						>
 							<BIcon class="sidebar-fixed-row__icon" name="o-forward" :size="30" color="var(--ui-color-accent-main-primary)" />
@@ -1670,6 +2013,7 @@ this.BX.Note = this.BX.Note || {};
 							type="button"
 							class="sidebar-section-header"
 							:title="state.collectionsSectionExpanded ? messages.collapseCollections : messages.expandCollections"
+							data-testid="note-sidebar-collections-section"
 							@click="actions.toggleCollectionsSection()"
 						>
 							<span class="sidebar-section-header__icon" aria-hidden="true"></span>
@@ -1681,19 +2025,19 @@ this.BX.Note = this.BX.Note || {};
 								<BIcon name="chevron-right-l" :size="16" color="var(--ui-color-accent-main-primary)" />
 							</span>
 						</button>
-						<ExpandTransition :loading="state.collectionsLoading && !state.collections.length">
+						<ExpandTransition :loading="displayedLoading && !displayedCollections.length">
 						<div
 							v-if="state.collectionsSectionExpanded"
 							class="collection-list"
 							@dragover="actions.onCollectionListDragOver($event)"
 							@drop="actions.onCollectionListDrop($event)"
 						>
-							<div v-if="state.collectionsLoading && !state.collections.length" class="sidebar-muted">
+							<div v-if="displayedLoading && !displayedCollections.length" class="sidebar-muted">
 								<SidebarLoader :level="0" />
 							</div>
-							<template v-else>
+							<div v-else>
 								<div
-									v-for="collection in state.collections"
+									v-for="collection in displayedCollections"
 									:key="collection.id"
 									:class="{ 'is-collection-drop-after': isCollectionDropAfterExpanded(collection) }"
 								>
@@ -1703,7 +2047,7 @@ this.BX.Note = this.BX.Note || {};
 										:class="[
 										{ 'is-active': state.selectedCollectionId === Number(collection.id) && !state.selectedDocId },
 										collectionDropClass(collection),
-										{ 'is-drop-inside': isDocDropInsideCollection(collection) },
+										{ 'is-drop-inside': isDocDropInsideCollection(collection) || isFileDropInsideCollection(collection) },
 										{ 'is-drag-source': state.collectionDragItem && state.collectionDragItem.id === Number(collection.id) },
 										{ 'has-actions': canEditCollection(collection) && !isRenamingCollection(collection) }
 										]"
@@ -1758,7 +2102,7 @@ this.BX.Note = this.BX.Note || {};
 											<BIcon name="plus-l" :size="24" color="var(--ui-color-accent-main-primary)" />
 										</button>
 									</div>
-										<span v-if="isDocDropInsideCollection(collection)"
+										<span v-if="isDocDropInsideCollection(collection) || isFileDropInsideCollection(collection)"
 												class="collection-drop-overlay"/>
 									</div>
 									<ExpandTransition :loading="state.isRootLoading(collection.id)">
@@ -1773,13 +2117,13 @@ this.BX.Note = this.BX.Note || {};
 											@drop.stop="onRootBranchDrop(collection, $event)"
 										>
 											<tree-node
-												v-for="doc in state.getRootDocs(collection.id)"
+												v-for="doc in rootDocsFor(collection)"
 												:key="doc.id"
 												:doc="doc"
 												:level="1"
 												:selected-doc-id="state.selectedDocId"
 												:expanded-docs="state.expandedDocs"
-												:get-children="state.getChildren"
+												:get-children="childrenGetter"
 												:is-loading-children="state.isLoadingChildren"
 												:has-next-children="state.hasNextChildren"
 												:can-edit-document="actions.canEditDocument"
@@ -1787,6 +2131,7 @@ this.BX.Note = this.BX.Note || {};
 												:messages="messages"
 												:doc-drag-item="state.docDragItem"
 												:doc-drop-target="state.docDropTarget"
+												:file-drop-target="state.fileDropTarget"
 												:renaming-doc-id="state.renamingDocId"
 												@toggle="actions.toggleDoc"
 												@open="actions.openDocument"
@@ -1802,6 +2147,8 @@ this.BX.Note = this.BX.Note || {};
 												@end-drag="actions.endDocDrag"
 												@confirm-rename-doc="actions.confirmRenameDocument($event.doc.id, $event.title, $event.doc.collectionId)"
 												@cancel-rename-doc="actions.cancelRenameDocument()"
+												@file-drag-over="actions.onFileDragOverDocument($event.doc)"
+												@file-drop="actions.onFileDropOnDocument($event.doc, $event.nativeEvent)"
 											/>
 											<li v-if="state.isRootLoading(collection.id)" class="sidebar-muted">
 												<SidebarLoader :level="1" />
@@ -1817,19 +2164,20 @@ this.BX.Note = this.BX.Note || {};
 									</div>
 									</ExpandTransition>
 								</div>
-								<div v-if="!state.collections.length"
+								<div v-if="!displayedCollections.length"
 									 class="sidebar-muted">{{ messages.emptyCollections }}
 								</div>
-								<div v-if="state.collectionsLoading && state.collections.length" class="sidebar-muted">
+								<div v-if="displayedLoading && displayedCollections.length" class="sidebar-muted">
 									<SidebarLoader :level="0" />
 								</div>
-							</template>
+							</div>
 						</div>
 						</ExpandTransition>
 						<button
 							type="button"
 							class="sidebar-fixed-row"
 							:class="{ 'is-active': state.selectedArchiveView }"
+							data-testid="note-sidebar-archive"
 							@click="actions.navigateToArchive()"
 						>
 							<BIcon class="sidebar-fixed-row__icon" name="o-box-with-lid" :size="30" color="var(--ui-color-accent-main-primary)" />
@@ -1897,11 +2245,26 @@ this.BX.Note = this.BX.Note || {};
 			}
 		};
 	}
+	function createFileDropActions({
+		fileDropService
+	}) {
+		return {
+			onSidebarFileDragEnter: event => fileDropService.onSidebarDragEnter(event),
+			onSidebarFileDragOver: event => fileDropService.onSidebarDragOver(event),
+			onSidebarFileDragLeave: event => fileDropService.onSidebarDragLeave(event),
+			clearFileDrag: () => fileDropService.clearFileDrag(),
+			onFileDragOverCollection: collection => fileDropService.resolveCollectionTarget(collection),
+			onFileDropOnCollection: async (collection, event) => fileDropService.handleCollectionDrop(collection, event.dataTransfer.files),
+			onFileDragOverDocument: doc => fileDropService.resolveDocumentTarget(doc),
+			onFileDropOnDocument: async (doc, event) => fileDropService.handleDocumentDrop(doc, event.dataTransfer.files)
+		};
+	}
 	function createSidebarActions({
 		collectionUseCases,
 		documentUseCases,
 		collectionDndService,
 		documentDndService,
+		fileDropService,
 		messages,
 		router,
 		routeNames = {},
@@ -1922,6 +2285,16 @@ this.BX.Note = this.BX.Note || {};
 			isCollectionExpanded: collectionId => collectionUseCases.isCollectionExpanded(collectionId),
 			toggleCollectionExpanded: async collection => collectionUseCases.toggleCollectionExpanded(collection),
 			toggleCollectionsSection: () => collectionUseCases.toggleCollectionsSection(),
+			toggleSharedSection: () => documentUseCases.toggleSharedSection(),
+			ensureSharedLoaded: () => documentUseCases.ensureSharedLoaded(),
+			loadMoreSharedTree: () => documentUseCases.loadMoreSharedTree(),
+			toggleSharedDoc: doc => documentUseCases.toggleSharedDoc(doc),
+			toggleSharedContainer: collectionId => documentUseCases.toggleSharedContainer(collectionId),
+			prefetchSharedDocumentChildren: doc => documentUseCases.prefetchSharedDocumentChildren(doc),
+			loadMoreSharedChildren: async doc => documentUseCases.loadMoreSharedChildren(doc),
+			// Accessible-tree section forces DnD off; editing keeps its own per-doc gate.
+			canManageSharedDocument: () => false,
+			canEditSharedDocument: doc => documentUseCases.canEditDocument(doc),
 			loadMoreCollections: async () => collectionUseCases.loadMoreCollections(),
 			refreshCollections: async () => collectionUseCases.refreshCollections(),
 			openDocument: async doc => documentUseCases.openDocument(doc),
@@ -1942,6 +2315,9 @@ this.BX.Note = this.BX.Note || {};
 			...createDndActions({
 				collectionDndService,
 				documentDndService
+			}),
+			...createFileDropActions({
+				fileDropService
 			}),
 			...createInlineEditActions({
 				collectionUseCases,
@@ -2262,13 +2638,20 @@ this.BX.Note = this.BX.Note || {};
 		COLLECTION_RENAMED: 'Note:collectionRenamed',
 		DOCUMENT_CHILDREN_CHANGED: 'Note:documentChildrenChanged',
 		DOCUMENTS_BULK_RESTORED: 'Note:documentsBulkRestored',
+		// Workspace → sidebar: a bulk archive/delete/move ran on the current page. The
+		// initiator is excluded from the pull fan-out, so the sidebar tree must be
+		// refreshed locally the same way a bulk restore refreshes it.
+		DOCUMENTS_BULK_CHANGED: 'Note:documentsBulkChanged',
 		// Cross-route bus: sidebar re-emits selected pull commands so other pages
 		// (e.g. /shared/) can react without subscribing to BX.PULL directly.
 		PULL_EVENT: 'Note:pullEvent',
 		// Editor → app: after a push-driven capability refetch, app-level
 		// routeDocumentContext.document needs the new recycleBinId/canRestore/etc
 		// so menu actions (restoreFromTrash, hardDelete) can read them.
-		DOCUMENT_ACCESS_SYNCED: 'Note:documentAccessSynced'
+		DOCUMENT_ACCESS_SYNCED: 'Note:documentAccessSynced',
+		// Bell (editor) / collection toggle (workspace) → app bus: a subscription was added or
+		// removed. Retained as a general event; no in-app listener at present.
+		SUBSCRIPTION_CHANGED: 'Note:subscriptionChanged'
 	};
 
 	class DocumentDndService {
@@ -2780,6 +3163,207 @@ this.BX.Note = this.BX.Note || {};
 				return null;
 			}
 			return Number(value);
+		}
+	}
+
+	const MAX_FILE_SIZE_BYTES = 1048576;
+	const MARKDOWN_EXTENSION = '.md';
+	// One OS drop can carry an unbounded number of files, and each valid one becomes its own sequential
+	// create request; cap how many a single drop turns into documents. Bulk migration goes through the
+	// import flow, not drag-and-drop. Overflow is reported through the same "skipped" notice.
+	const MAX_DROP_FILES = 50;
+	// Isolated from DocumentDndService/CollectionDndService: this drag originates outside the
+	// browser (OS file drag), so there is no startDrag on our side and the target shape differs
+	// from docTarget/collectionTarget ({ collectionId, parentId } instead of before/after/inside).
+	class FileDropService {
+		#dragState;
+		#store;
+		#documentUseCases;
+		#onFail;
+		#messages;
+		constructor({
+			dragState,
+			store,
+			documentUseCases,
+			onFail,
+			messages
+		}) {
+			this.#dragState = dragState;
+			this.#store = store;
+			this.#documentUseCases = documentUseCases;
+			this.#onFail = onFail;
+			this.#messages = messages;
+		}
+		resolveCollectionTarget(collection) {
+			if (collection && Boolean(collection.canEditCollection)) {
+				this.#setFileDropTarget(Number(collection.id), null);
+				return;
+			}
+			this.#clearFileDropTarget();
+		}
+		resolveDocumentTarget(doc) {
+			if (doc && this.#canDropOnDocument(doc)) {
+				this.#setFileDropTarget(Number(doc.collectionId), Number(doc.id));
+				return;
+			}
+			this.#clearFileDropTarget();
+		}
+
+		// dragover fires continuously; only swap the reactive target when its identity actually changes,
+		// so the recursive TreeNode subtree doesn't re-render (and findCollection doesn't rerun) per event.
+		#setFileDropTarget(collectionId, parentId) {
+			const current = this.#dragState.fileDropTarget;
+			if (current && Number(current.collectionId) === collectionId && current.parentId === parentId) {
+				return;
+			}
+			this.#dragState.fileDropTarget = {
+				collectionId,
+				parentId
+			};
+		}
+		#clearFileDropTarget() {
+			if (this.#dragState.fileDropTarget !== null) {
+				this.#dragState.fileDropTarget = null;
+			}
+		}
+		onSidebarDragEnter(event) {
+			this.#trackFileDragIfPresent(event);
+		}
+		onSidebarDragOver(event) {
+			this.#trackFileDragIfPresent(event);
+		}
+		onSidebarDragLeave(event) {
+			const container = event.currentTarget;
+			const nextTarget = event.relatedTarget;
+			if (container instanceof HTMLElement && nextTarget instanceof Node && container.contains(nextTarget)) {
+				// Still inside the sidebar container (moved to a child element) — not a real leave.
+				return;
+			}
+			this.clearFileDrag();
+		}
+		clearFileDrag() {
+			this.#dragState.fileDragItem = false;
+			this.#dragState.fileDropTarget = null;
+		}
+		extractMarkdownFiles(fileList) {
+			const valid = [];
+			let skipped = 0;
+			for (const file of Array.from(fileList || [])) {
+				const title = this.#extractMarkdownTitle(file.name);
+				if (title === null || file.size > MAX_FILE_SIZE_BYTES) {
+					skipped += 1;
+					continue;
+				}
+
+				// Beyond the per-drop cap: count as skipped so the user gets the "N skipped" notice rather
+				// than silently spawning an unbounded number of sequential create requests.
+				if (valid.length >= MAX_DROP_FILES) {
+					skipped += 1;
+					continue;
+				}
+				valid.push({
+					file,
+					title
+				});
+			}
+			return {
+				valid,
+				skipped
+			};
+		}
+		async handleCollectionDrop(collection, fileList) {
+			if (!Boolean(collection?.canEditCollection)) {
+				this.clearFileDrag();
+				return;
+			}
+			await this.#handleDrop({
+				collectionId: Number(collection.id),
+				parentId: null
+			}, fileList);
+		}
+		async handleDocumentDrop(doc, fileList) {
+			if (!doc || !this.#canDropOnDocument(doc)) {
+				this.clearFileDrag();
+				return;
+			}
+			await this.#handleDrop({
+				collectionId: Number(doc.collectionId),
+				parentId: Number(doc.id)
+			}, fileList);
+		}
+		async #handleDrop(target, fileList) {
+			try {
+				const {
+					valid,
+					skipped
+				} = this.extractMarkdownFiles(fileList);
+				if (skipped > 0) {
+					this.#notify(this.#messages.fileDropWarningSkipped.replace('#COUNT#', String(skipped)));
+				}
+				if (valid.length === 0) {
+					this.#notify(this.#messages.fileDropWarningNoMarkdown);
+					return;
+				}
+				if (valid.length === 1) {
+					await this.#handleSingleFile(target, valid[0]);
+					return;
+				}
+				await this.#handleMultipleFiles(target, valid);
+			} finally {
+				this.clearFileDrag();
+			}
+		}
+		async #handleSingleFile(target, entry) {
+			try {
+				const text = await entry.file.text();
+				await this.#documentUseCases.createDocumentFromMarkdownFile(target.collectionId, target.parentId, entry.title, text, {
+					open: true
+				});
+			} catch (error) {
+				this.#onFail(error);
+			}
+		}
+		async #handleMultipleFiles(target, entries) {
+			let created = 0;
+			for (const entry of entries) {
+				try {
+					const text = await entry.file.text();
+					await this.#documentUseCases.createDocumentFromMarkdownFile(target.collectionId, target.parentId, entry.title, text, {
+						open: false
+					});
+					created += 1;
+				} catch {
+					// A single file failure must not roll back documents already created — keep going.
+				}
+			}
+
+			// Full success shows a clean count; the "N of M" form is kept only when some files failed,
+			// where the discrepancy is the useful signal.
+			this.#notify(created === entries.length ? this.#messages.fileDropSummary.replace('#COUNT#', String(created)) : this.#messages.fileDropSummaryPartial.replace('#CREATED#', String(created)).replace('#TOTAL#', String(entries.length)));
+		}
+		#canDropOnDocument(doc) {
+			return Boolean(this.#store.queries.findCollection(Number(doc.collectionId))?.canEditCollection) || Boolean(doc?.canEditCollection);
+		}
+		#extractMarkdownTitle(fileName) {
+			const name = String(fileName || '');
+			if (name.length <= MARKDOWN_EXTENSION.length || !name.toLowerCase().endsWith(MARKDOWN_EXTENSION)) {
+				return null;
+			}
+			const title = name.slice(0, -MARKDOWN_EXTENSION.length);
+			return title === '' ? null : title;
+		}
+		#trackFileDragIfPresent(event) {
+			if (!event.dataTransfer?.types?.includes('Files')) {
+				return;
+			}
+			event.preventDefault();
+			this.#dragState.fileDragItem = true;
+		}
+		#notify(content) {
+			BX.UI.Notification.Center.notify({
+				content,
+				position: 'top-right'
+			});
 		}
 	}
 
@@ -3330,191 +3914,46 @@ this.BX.Note = this.BX.Note || {};
 		}
 	}
 
-	const ENTITY_ID = 'note-collection';
 	function openPickCollectionPopup(options) {
 		const api = options?.api;
 		const store = options?.store;
 		const canCreateCollection = Boolean(options?.canCreateCollection);
 		const onFail = main_core.Type.isFunction(options?.onFail) ? options.onFail : () => {};
-		return new Promise(resolve => {
-			let isResolved = false;
-			let primaryButton = null;
-			let selector = null;
-			const finish = value => {
-				if (isResolved) {
-					return;
-				}
-				isResolved = true;
-				resolve(value);
-			};
-			const textNode = main_core.Tag.render`
-			<div class="note-sidebar-pick-collection-popup-text"></div>
-		`;
-			textNode.textContent = canCreateCollection ? main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_TEXT_WITH_CREATE') || '' : main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_TEXT') || '';
-			const selectorContainer = main_core.Tag.render`
-			<div class="note-sidebar-pick-collection-popup-selector"></div>
-		`;
-			const content = main_core.Tag.render`
-			<div class="note-sidebar-pick-collection-popup-content">
-				${textNode}
-				${selectorContainer}
-			</div>
-		`;
-			const updatePrimaryState = () => {
-				if (!primaryButton || !selector) {
-					return;
-				}
-				const tags = main_core.Type.isFunction(selector.getTags) ? selector.getTags() : [];
-				primaryButton.setDisabled(!Array.isArray(tags) || tags.length !== 1);
-			};
-			const getSelectedTag = () => {
-				if (!selector || !main_core.Type.isFunction(selector.getTags)) {
-					return null;
-				}
-				const tags = selector.getTags();
-				if (!Array.isArray(tags) || tags.length !== 1) {
-					return null;
-				}
-				const tag = tags[0];
-				const id = Number(tag?.id ?? tag?.entityId ?? 0);
-				if (!Number.isInteger(id) || id <= 0) {
-					return null;
-				}
-				return {
-					collectionId: id,
-					collectionTitle: String(tag?.title || tag?.searchable || '')
-				};
-			};
-			primaryButton = new ui_buttons.Button({
-				text: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_PRIMARY') || '',
-				size: ui_buttons.ButtonSize.LARGE,
-				style: ui_buttons.AirButtonStyle.FILLED,
-				useAirDesign: true,
-				disabled: true,
-				onclick: () => {
-					const selected = getSelectedTag();
-					if (!selected) {
-						return;
+		return note_ui_collectionPicker.openCollectionPicker({
+			title: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_TITLE') || '',
+			description: canCreateCollection ? main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_TEXT_WITH_CREATE') || '' : main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_TEXT') || '',
+			placeholder: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_PLACEHOLDER') || '',
+			primaryLabel: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_PRIMARY') || '',
+			cancelLabel: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_CANCEL') || '',
+			canCreateCollection,
+			createFooterLabel: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_FOOTER_CREATE') || '',
+			onCreateCollection: async name => {
+				try {
+					const created = await api.createCollection(name);
+					const id = Number(created?.id);
+					if (!Number.isInteger(id) || id <= 0) {
+						return null;
 					}
-					finish(selected);
-					dialog.hide();
-				}
-			});
-			const cancelButton = new ui_buttons.Button({
-				text: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_CANCEL') || '',
-				size: ui_buttons.ButtonSize.LARGE,
-				style: ui_buttons.AirButtonStyle.PLAIN,
-				useAirDesign: true,
-				onclick: () => {
-					finish(null);
-					dialog.hide();
-				}
-			});
-
-			// Inline create via SearchTabFooter — backend auto-assigns LEVEL_MODERATE to creator.
-			const dialogEvents = {};
-			if (canCreateCollection) {
-				dialogEvents['Search:onItemCreateAsync'] = event => {
-					const name = String(event?.getData()?.searchQuery?.getQuery?.() || '').trim();
-					if (name === '') {
-						return Promise.resolve();
-					}
-					return api.createCollection(name).then(created => {
-						const id = Number(created?.id);
-						if (!Number.isInteger(id) || id <= 0) {
-							return;
-						}
-						const collectionName = String(created?.name || name);
-						if (store && store.actions && main_core.Type.isFunction(store.actions.insertCollectionLocal)) {
-							const maxPosition = (store.state?.collections?.value || []).reduce((max, item) => Math.max(max, Number(item?.position || 0)), 0);
-							store.actions.insertCollectionLocal({
-								id,
-								name: collectionName,
-								position: Number(created?.position || maxPosition + 1),
-								canEditCollection: true,
-								canManagePermissions: true
-							});
-						}
-
-						// Defer hide so SearchTabFooter's post-emit chain (clearSearch + selectFirstTab) can run first.
-						setTimeout(() => {
-							finish({
-								collectionId: id,
-								collectionTitle: collectionName
-							});
-							dialog.hide();
-						}, 0);
-					}).catch(error => {
-						onFail(error);
-					});
-				};
-			}
-			const dialog = new ui_system_dialog.Dialog({
-				title: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_TITLE') || '',
-				content,
-				hasOverlay: true,
-				overlay: true,
-				width: 480,
-				centerButtons: [primaryButton, cancelButton],
-				events: {
-					onAfterShow: () => {
-						const targetWidth = selectorContainer.offsetWidth || 432;
-						const isMobile = document.documentElement.classList.contains('note-mobile');
-						selector = new ui_entitySelector.TagSelector({
-							multiple: false,
-							tagLimit: 1,
-							placeholder: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_PLACEHOLDER') || '',
-							dialogOptions: {
-								width: targetWidth,
-								height: isMobile ? 280 : 340,
-								showAvatars: false,
-								popupOptions: {
-									className: note_ui_themeContext.NoteThemeContext.getDesignSystemContext()
-								},
-								entities: [{
-									id: ENTITY_ID,
-									dynamicLoad: true,
-									dynamicSearch: true,
-									options: {}
-								}],
-								searchOptions: canCreateCollection ? {
-									allowCreateItem: true,
-									footerOptions: {
-										label: main_core.Loc.getMessage('NOTE_SIDEBAR_PICK_COLLECTION_FOOTER_CREATE') || ''
-									}
-								} : undefined,
-								events: dialogEvents
-							},
-							events: {
-								onAfterTagAdd: () => updatePrimaryState(),
-								onAfterTagRemove: () => updatePrimaryState(),
-								onAfterTagsClear: () => updatePrimaryState()
-							}
+					const collectionName = String(created?.name || name);
+					if (store && store.actions && main_core.Type.isFunction(store.actions.insertCollectionLocal)) {
+						const maxPosition = (store.state?.collections?.value || []).reduce((max, item) => Math.max(max, Number(item?.position || 0)), 0);
+						store.actions.insertCollectionLocal({
+							id,
+							name: collectionName,
+							position: Number(created?.position || maxPosition + 1),
+							canEditCollection: true,
+							canManagePermissions: true
 						});
-						note_ui_themeContext.NoteThemeContext.applyToTagSelector(selector);
-						selector.renderTo(selectorContainer);
-						const entityDialog = typeof selector.getDialog === 'function' ? selector.getDialog() : null;
-						if (entityDialog) {
-							note_ui_themeContext.NoteThemeContext.themeEntitySelector(entityDialog);
-						}
-						updatePrimaryState();
-					},
-					onHide: () => {
-						const entityDialog = selector && main_core.Type.isFunction(selector.getDialog) ? selector.getDialog() : null;
-						if (entityDialog && main_core.Type.isFunction(entityDialog.hide)) {
-							entityDialog.hide();
-						}
-						finish(null);
-					},
-					onDestroy: () => {
-						if (selector && main_core.Type.isFunction(selector.destroy)) {
-							selector.destroy();
-						}
 					}
+					return {
+						id,
+						title: collectionName
+					};
+				} catch (error) {
+					onFail(error);
+					return null;
 				}
-			});
-			note_ui_themeContext.NoteThemeContext.themeDialog(dialog, content);
-			dialog.show();
+			}
 		});
 	}
 
@@ -3535,6 +3974,7 @@ this.BX.Note = this.BX.Note || {};
 		#openingDocumentId = 0;
 		#handleExternalDocRenamed;
 		#handleBulkDocumentsRestored;
+		#handleBulkDocumentsChanged;
 		#prefetchTimer = null;
 		constructor({
 			api,
@@ -3579,18 +4019,23 @@ this.BX.Note = this.BX.Note || {};
 				const data = event.getData() || {};
 				const restoredCollections = Array.isArray(data.restoredCollections) ? data.restoredCollections : [];
 				restoredCollections.forEach(collection => this.#ensureCollectionInStore(collection));
-
-				// Restored docs may belong to collections whose branches are still hydrated locally
-				// (e.g. user archived documents one by one — collection was kept in store with empty branch).
-				// Invalidate every loaded branch so the next access refetches fresh data.
-				this.#store.actions.invalidateAllChildren();
-
-				// Currently-expanded collections won't trigger hover/click; reload them eagerly so the
-				// user sees restored documents without having to interact.
-				const expandedCollectionIds = Object.keys(this.#uiState.expandedCollections).filter(id => this.#uiState.expandedCollections[id]).map(id => Number(id)).filter(id => Number.isInteger(id) && id > 0);
-				await Promise.all(expandedCollectionIds.map(id => this.#store.actions.ensureChildrenLoaded(id, null)));
+				await this.#refreshLoadedBranches();
 			};
 			main_core_events.EventEmitter.subscribe(NoteEvent.DOCUMENTS_BULK_RESTORED, this.#handleBulkDocumentsRestored);
+			this.#handleBulkDocumentsChanged = async () => {
+				// Bulk archive/delete/move on the workspace page: same broad refresh as a
+				// restore — the initiator never receives the corresponding pull payload.
+				await this.#refreshLoadedBranches();
+			};
+			main_core_events.EventEmitter.subscribe(NoteEvent.DOCUMENTS_BULK_CHANGED, this.#handleBulkDocumentsChanged);
+		}
+
+		// Invalidate every hydrated branch and eagerly reload the expanded collections so the
+		// user sees the new tree state without having to re-interact.
+		async #refreshLoadedBranches() {
+			this.#store.actions.invalidateAllChildren();
+			const expandedCollectionIds = Object.keys(this.#uiState.expandedCollections).filter(id => this.#uiState.expandedCollections[id]).map(id => Number(id)).filter(id => Number.isInteger(id) && id > 0);
+			await Promise.all(expandedCollectionIds.map(id => this.#store.actions.ensureChildrenLoaded(id, null)));
 		}
 		canEditDocument(doc) {
 			const collectionId = Number(doc?.collectionId);
@@ -3608,6 +4053,46 @@ this.BX.Note = this.BX.Note || {};
 		canManageDocumentPermissions(doc) {
 			const collectionId = Number(doc?.collectionId);
 			return this.#canManagePermissionsInCollection(collectionId);
+		}
+
+		// [P2] Accessible-tree ("Shared with me") section. DnD is forced off here; TreeNode couples the
+		// create-child affordance to the same canManage gate, so with DnD off create-child is off in this
+		// section too — a deliberate trade-off since TreeNode must stay untouched (only props change).
+		async toggleSharedSection() {
+			await this.#store.actions.toggleSharedSection();
+		}
+		async ensureSharedLoaded() {
+			await this.#store.actions.ensureSharedLoaded();
+		}
+		async loadMoreSharedTree() {
+			await this.#store.actions.loadMoreSharedTree();
+		}
+		toggleSharedDoc(doc) {
+			this.#store.actions.toggleSharedDocExpanded(doc);
+		}
+		toggleSharedContainer(collectionId) {
+			this.#store.actions.toggleSharedContainer(collectionId);
+		}
+
+		// Same debounce as prefetchDocumentChildren: a hover across the tree must not fire a request
+		// per row, and an already-loaded branch is served from the namespace.
+		prefetchSharedDocumentChildren(doc) {
+			clearTimeout(this.#prefetchTimer);
+			if (!doc) {
+				return;
+			}
+			const collectionId = Number(doc.collectionId);
+			const parentId = Number(doc.id);
+			const hasLoadedChildren = this.#store.queries.getSharedChildren(collectionId, parentId).length > 0;
+			if (!doc.hasChildren && !hasLoadedChildren) {
+				return;
+			}
+			this.#prefetchTimer = setTimeout(() => {
+				void this.#store.actions.prefetchSharedChildren(doc);
+			}, 300);
+		}
+		async loadMoreSharedChildren(doc) {
+			await this.#store.actions.loadMoreSharedChildren(doc);
 		}
 		async openDocument(doc) {
 			const documentId = Number(doc.id);
@@ -3764,6 +4249,53 @@ this.BX.Note = this.BX.Note || {};
 				this.#onFail(error);
 			}
 		}
+
+		// Standalone from confirmCreateDocument: throws on failure so the caller (file drop
+		// service) can keep processing the rest of a multi-file set without a shared onFail.
+		async createDocumentFromMarkdownFile(collectionId, parentId, title, markdown, {
+			open = false
+		} = {}) {
+			if (parentId !== null) {
+				this.#store.state.expandedDocs[parentId] = true;
+			} else {
+				this.#uiState.expandedCollections[collectionId] = true;
+			}
+			const doc = await this.#api.createDocument(collectionId, title, parentId, markdown);
+			const nextPosition = this.#store.queries.getChildren(collectionId, parentId).length + 1;
+			const insertedDoc = this.#store.actions.insertDocumentLocal({
+				...doc,
+				collectionId,
+				parentId,
+				title,
+				position: Number(doc?.position || nextPosition),
+				hasChildren: Boolean(doc?.hasChildren ?? false)
+			}, {
+				forceCreateBranch: true
+			});
+			main_core_events.EventEmitter.emit(NoteEvent.DOCUMENT_RENAMED, new main_core_events.BaseEvent({
+				data: {
+					id: Number(insertedDoc?.id || doc?.id),
+					title,
+					collectionId
+				}
+			}));
+			if (parentId !== null) {
+				main_core_events.EventEmitter.emit(NoteEvent.DOCUMENT_CHILDREN_CHANGED, new main_core_events.BaseEvent({
+					data: {
+						parentId,
+						collectionId
+					}
+				}));
+			}
+			if (open && Number(insertedDoc?.id) > 0) {
+				await this.openDocument(insertedDoc);
+				const routeContext = this.#getRouteDocumentContext();
+				if (routeContext) {
+					routeContext.autoEdit = true;
+				}
+			}
+			return insertedDoc;
+		}
 		renameDocument(doc) {
 			if (!this.canEditDocument(doc)) {
 				return;
@@ -3863,12 +4395,37 @@ this.BX.Note = this.BX.Note || {};
 			if (!this.canManageDocument(doc)) {
 				return;
 			}
+
+			// Offer the "with nested" choice only when the node actually has children; the
+			// checkbox defaults to ON (cascade), unchecking it lifts the children one level up.
+			const hasChildren = this.#resolveHasChildren(doc);
+			const {
+				confirmed,
+				withNested
+			} = await this.#dialog.confirmArchive({
+				message: this.#messages.confirmArchiveDocument,
+				title: this.#messages.confirmArchiveDocumentTitle,
+				confirmText: this.#messages.archiveConfirm,
+				offerNested: hasChildren,
+				nestedLabel: this.#messages.archiveWithNested,
+				nestedDefault: true
+			});
+			if (!confirmed) {
+				return;
+			}
 			try {
-				await this.#api.archiveDocument(Number(doc.id));
+				await this.#api.archiveDocument(Number(doc.id), withNested);
 				const collectionId = Number(doc.collectionId);
 				const parentId = this.#toNullableInt(doc.parentId);
 				const shouldLeaveDocumentPage = this.#isRouteDocumentInSubtree(Number(doc.id), collectionId);
 				this.#store.actions.removeDocumentLocal(collectionId, parentId, Number(doc.id));
+
+				// Without cascade the direct children were re-hung onto this node's parent
+				// (grandparent, or root when parentId is null) — refetch that branch so they resurface.
+				if (!withNested && hasChildren) {
+					this.#store.actions.invalidateBranch(collectionId, parentId);
+					await this.#store.actions.loadDocuments(collectionId, parentId, false);
+				}
 				if (parentId !== null) {
 					main_core_events.EventEmitter.emit(NoteEvent.DOCUMENT_CHILDREN_CHANGED, new main_core_events.BaseEvent({
 						data: {
@@ -3888,16 +4445,37 @@ this.BX.Note = this.BX.Note || {};
 			if (!this.canManageDocument(doc)) {
 				return;
 			}
-			const confirmed = await this.#dialog.confirm(this.#messages.confirmDeleteDocument, this.#messages.confirmDeleteDocumentTitle, this.#messages.delete);
+
+			// Offer the "with nested" choice only when the node actually has children; the
+			// checkbox defaults to ON (cascade), unchecking it lifts the children one level up.
+			const hasChildren = this.#resolveHasChildren(doc);
+			const {
+				confirmed,
+				withNested
+			} = await this.#dialog.confirmDelete({
+				message: this.#messages.confirmDeleteDocument,
+				title: this.#messages.confirmDeleteDocumentTitle,
+				confirmText: this.#messages.delete,
+				offerNested: hasChildren,
+				nestedLabel: this.#messages.deleteWithNested,
+				nestedDefault: true
+			});
 			if (!confirmed) {
 				return;
 			}
 			try {
-				await this.#api.deleteDocument(Number(doc.id));
+				await this.#api.deleteDocument(Number(doc.id), withNested);
 				const collectionId = Number(doc.collectionId);
 				const parentId = this.#toNullableInt(doc.parentId);
 				const shouldLeaveDocumentPage = this.#isRouteDocumentInSubtree(Number(doc.id), collectionId);
 				this.#store.actions.removeDocumentLocal(collectionId, parentId, Number(doc.id));
+
+				// Without cascade the direct children were re-hung onto this node's parent
+				// (grandparent, or root when parentId is null) — refetch that branch so they resurface.
+				if (!withNested && hasChildren) {
+					this.#store.actions.invalidateBranch(collectionId, parentId);
+					await this.#store.actions.loadDocuments(collectionId, parentId, false);
+				}
 				if (parentId !== null) {
 					main_core_events.EventEmitter.emit(NoteEvent.DOCUMENT_CHILDREN_CHANGED, new main_core_events.BaseEvent({
 						data: {
@@ -3930,6 +4508,17 @@ this.BX.Note = this.BX.Note || {};
 				return null;
 			}
 			return Number(value);
+		}
+
+		// The `get` bootstrap payload (a document already loaded in the sidebar tree) omits
+		// hasChildren, while getOpenContext includes it. Trust an explicit boolean on the doc,
+		// otherwise fall back to the sidebar store, which carries the flag from list/tree responses.
+		#resolveHasChildren(doc) {
+			if (typeof doc?.hasChildren === 'boolean') {
+				return doc.hasChildren;
+			}
+			const stored = this.#store.queries.findLoadedDocumentAnywhere(Number(doc?.id));
+			return Boolean(stored?.hasChildren);
 		}
 		#getRouteDocumentId() {
 			const route = this.#router?.currentRoute?.value;
@@ -4004,7 +4593,564 @@ this.BX.Note = this.BX.Note || {};
 		}
 	}
 
+	function sortDocuments(docs) {
+		return [...docs].sort((a, b) => {
+			const leftPos = Number(a?.position || 0);
+			const rightPos = Number(b?.position || 0);
+			if (leftPos !== rightPos) {
+				return rightPos - leftPos;
+			}
+			return Number(b?.id || 0) - Number(a?.id || 0);
+		});
+	}
+	function normalizeDocumentForStore(doc, normalizeParentId, fallback = {}) {
+		const id = Number(doc?.id ?? fallback.id ?? 0);
+		const collectionId = Number(doc?.collectionId ?? fallback.collectionId ?? 0);
+		const parentIdValue = doc?.parentId ?? fallback.parentId;
+		const parentId = normalizeParentId(parentIdValue);
+		if (!Number.isFinite(id) || id <= 0 || !Number.isFinite(collectionId) || collectionId <= 0) {
+			return null;
+		}
+		return {
+			...doc,
+			id,
+			collectionId,
+			parentId,
+			title: String(doc?.title ?? fallback.title ?? ''),
+			position: Number.isFinite(Number(doc?.position)) ? Number(doc.position) : Number.isFinite(Number(fallback.position)) ? Number(fallback.position) : 0,
+			hasChildren: Boolean(doc?.hasChildren ?? fallback.hasChildren ?? false),
+			isArchived: Boolean(doc?.isArchived ?? fallback.isArchived ?? false)
+		};
+	}
+
 	const PAGE_SIZE$1 = 50;
+
+	// Safety net for a page that came back empty with a live cursor: the section renders nothing then,
+	// so the scroll sentinel can never come into view and paging would stop for good. The server already
+	// walks such pages itself; this bounds the walk on the client for whatever is left past its cap.
+	const EMPTY_PAGE_WALK_LIMIT = 10;
+
+	// The SECTION walk is short because it is no longer the only way forward: its sentinel is watched
+	// for visibility, so an empty section keeps paging by itself, one request at a time, for as long as
+	// it is on screen. Reaching a distant first branch is therefore a matter of time rather than of this
+	// limit — and each round here multiplies with the server's own page cap, so a burst is pure cost.
+	const SECTION_EMPTY_PAGE_WALK_LIMIT = 2;
+
+	// [P2] Accessible-tree ("Shared with me") section: lazy-loaded, pull-refreshed pruned tree of
+	// documents reachable via document-level grants only. Lives in its own branch namespace
+	// (sharedDocsByParent, keyed via sharedKey/sharedRootKey) so TreeNode.getChildren reads the
+	// accessible branch without ever mixing with the regular collection tree.
+	class SidebarAccessibleTreeActions {
+		#api;
+		#state;
+		#sharedKey;
+		#sharedRootKey;
+		#setError;
+		constructor({
+			api,
+			state,
+			sharedKey,
+			sharedRootKey,
+			setError
+		}) {
+			this.#api = api;
+			this.#state = state;
+			this.#sharedKey = sharedKey;
+			this.#sharedRootKey = sharedRootKey;
+			this.#setError = setError;
+		}
+		getSharedChildren(collectionId, parentId = null) {
+			const key = this.#sharedKey(collectionId, parentId);
+			return this.#state.sharedDocsByParent[key] || [];
+		}
+
+		// Per-container disclosure — collapsed by default, mirroring the regular collection list.
+		isSharedContainerExpanded(collectionId) {
+			return this.#state.sharedExpandedContainers[Number(collectionId)] === true;
+		}
+		toggleSharedContainer(collectionId) {
+			const id = Number(collectionId);
+			this.#state.sharedExpandedContainers[id] = !this.#state.sharedExpandedContainers[id];
+		}
+
+		// Nested branches load per parent, exactly like the collection tree; root branches arrive with
+		// the section page and paginate globally, so they never report their own loading/next state.
+		isSharedChildrenLoading(collectionId, parentId = null) {
+			if (parentId === null) {
+				return false;
+			}
+			return this.#state.sharedDocsLoadingByParent[this.#sharedKey(collectionId, parentId)] === true;
+		}
+		hasNextSharedChildren(collectionId, parentId = null) {
+			if (parentId === null) {
+				return false;
+			}
+			return this.#state.sharedDocsHasNextPageByParent[this.#sharedKey(collectionId, parentId)] === true;
+		}
+		toggleSharedDocExpanded(doc) {
+			const docId = Number(doc?.id);
+			if (!Number.isFinite(docId) || docId <= 0) {
+				return;
+			}
+			const isNextExpanded = !this.#state.expandedDocs[docId];
+			this.#state.expandedDocs[docId] = isNextExpanded;
+			if (isNextExpanded) {
+				void this.prefetchSharedChildren(doc);
+				return;
+			}
+			this.#clearExpandedBranch(Number(doc?.collectionId), docId);
+		}
+
+		// Hover/expand entry point — one request per branch, then served from the namespace.
+		async prefetchSharedChildren(doc) {
+			const collectionId = Number(doc?.collectionId);
+			const parentId = Number(doc?.id);
+			if (!Number.isFinite(collectionId) || collectionId <= 0 || !Number.isFinite(parentId) || parentId <= 0) {
+				return;
+			}
+			if (this.#state.sharedDocsHydratedByParent[this.#sharedKey(collectionId, parentId)] === true) {
+				return;
+			}
+			await this.loadSharedChildren(collectionId, parentId, false);
+		}
+		async loadMoreSharedChildren(doc) {
+			const collectionId = Number(doc?.collectionId);
+			const parentId = Number(doc?.id);
+			if (!Number.isFinite(collectionId) || collectionId <= 0 || !Number.isFinite(parentId) || parentId <= 0) {
+				return;
+			}
+			const key = this.#sharedKey(collectionId, parentId);
+			if (this.#state.sharedDocsLoadingByParent[key] === true || this.#state.sharedDocsHasNextPageByParent[key] !== true) {
+				return;
+			}
+			await this.loadSharedChildren(collectionId, parentId, true);
+		}
+		async loadSharedChildren(collectionId, parentId, append = false) {
+			const key = this.#sharedKey(collectionId, parentId);
+			// Coalesce concurrent first loads (hover + expand fire together on a click).
+			if (!append && this.#state.sharedDocsRequestByParent[key]) {
+				await this.#state.sharedDocsRequestByParent[key];
+				return;
+			}
+			const request = this.#loadSharedChildrenRequest(collectionId, parentId, append, key);
+			if (append) {
+				await request;
+				return;
+			}
+			this.#state.sharedDocsRequestByParent[key] = request;
+			try {
+				await request;
+			} finally {
+				if (this.#state.sharedDocsRequestByParent[key] === request) {
+					delete this.#state.sharedDocsRequestByParent[key];
+				}
+			}
+		}
+		async #loadSharedChildrenRequest(collectionId, parentId, append, key) {
+			this.#state.sharedDocsLoadingByParent[key] = true;
+			try {
+				let cursor = append ? this.#state.sharedDocsCursorByParent[key] || null : null;
+				let appendPage = append;
+				let walked = 0;
+
+				// Same trap as the section page: a child window emptied by the access filter comes back
+				// with a live cursor, and an expanded branch showing nothing produces no scroll, so the
+				// sentinel would never fire. Walk it here instead of leaving the branch look childless.
+				do {
+					const response = await this.#api.listAccessibleChildren(collectionId, parentId, {
+						limit: PAGE_SIZE$1,
+						cursor
+					});
+					const merged = appendPage ? this.#mergeSharedDocs(this.#state.sharedDocsByParent[key] || [], response.items) : response.items;
+					this.#state.sharedDocsByParent[key] = sortDocuments(merged);
+					cursor = response.nextCursor || null;
+					this.#state.sharedDocsCursorByParent[key] = cursor;
+					this.#state.sharedDocsHasNextPageByParent[key] = response.hasNextPage;
+					this.#state.sharedDocsHydratedByParent[key] = true;
+					appendPage = true;
+					walked++;
+				} while (cursor !== null && (this.#state.sharedDocsByParent[key] || []).length === 0 && walked < EMPTY_PAGE_WALK_LIMIT);
+
+				// Detached on purpose: the branch is filled and must stop showing a spinner, its expanded
+				// descendants refill behind it.
+				void this.#refetchExpandedBranches(this.#state.sharedDocsByParent[key]);
+			} catch (error) {
+				this.#setError(error?.message || 'Accessible children loading failed');
+			} finally {
+				this.#state.sharedDocsLoadingByParent[key] = false;
+			}
+		}
+
+		// A branch that stays expanded across a section reload (pull cascade) must fill itself again:
+		// the reload drops every nested branch, and without this the user would stare at an empty
+		// disclosure until hovering it. Recursion happens naturally — each restored level restores its
+		// own expanded children.
+		//
+		// One branch at a time: a wide expanded tree would otherwise put every branch on the wire at
+		// once on every cascade, and each of those requests can itself walk several server pages.
+		async #refetchExpandedBranches(docs) {
+			for (const doc of docs) {
+				if (this.#state.expandedDocs[Number(doc?.id)] === true) {
+					// eslint-disable-next-line no-await-in-loop
+					await this.prefetchSharedChildren(doc);
+				}
+			}
+		}
+		#mergeSharedDocs(current, incoming) {
+			const merged = [...current];
+			for (const doc of incoming) {
+				const index = merged.findIndex(item => Number(item.id) === Number(doc.id));
+				if (index >= 0) {
+					merged[index] = {
+						...merged[index],
+						...doc
+					};
+					continue;
+				}
+				merged.push(doc);
+			}
+			return merged;
+		}
+		#clearExpandedBranch(collectionId, parentDocId) {
+			const children = this.getSharedChildren(collectionId, parentDocId);
+			for (const child of children) {
+				const childId = Number(child.id);
+				delete this.#state.expandedDocs[childId];
+				this.#clearExpandedBranch(collectionId, childId);
+			}
+		}
+		async toggleSharedSection() {
+			const nextExpanded = !this.#state.sharedSectionExpanded.value;
+			this.#state.sharedSectionExpanded.value = nextExpanded;
+			if (nextExpanded) {
+				await this.ensureSharedLoaded();
+			}
+		}
+
+		// Lazy entry point: the first expand (or the next expand after a pull marked the set stale)
+		// triggers the API-03 request; a collapsed section never touches the network.
+		async ensureSharedLoaded() {
+			if (this.#state.sharedHydrated.value && !this.#state.sharedStale.value) {
+				return;
+			}
+			await this.loadSharedTree(false);
+		}
+		async loadMoreSharedTree() {
+			if (this.#state.sharedLoading.value || !this.#state.sharedHasNextPage.value || this.#state.sharedCursor.value === null) {
+				return;
+			}
+			await this.loadSharedTree(true);
+		}
+		async loadSharedTree(append = false) {
+			// Coalesce concurrent (re)loads — this is what keeps a double-delivered documentAccessCascade
+			// (personal channel path 1 + path 2) from firing two overlapping refetches.
+			while (!append && this.#state.sharedRequest) {
+				await this.#state.sharedRequest;
+				if (!this.#state.sharedStale.value) {
+					return;
+				}
+
+				// Still stale: the read we waited on had already started when the invalidation landed, so
+				// its result is out of date. Loop instead of falling through — with several callers parked
+				// here they would otherwise each start a read of their own; this way the first one to wake
+				// issues it and the rest park on that one.
+			}
+			const request = this.#loadSharedTreeRequest(append);
+			if (append) {
+				await request;
+				return;
+			}
+			this.#state.sharedRequest = request;
+			try {
+				await request;
+			} finally {
+				if (this.#state.sharedRequest === request) {
+					this.#state.sharedRequest = null;
+				}
+			}
+		}
+		async #loadSharedTreeRequest(append) {
+			this.#state.sharedLoading.value = true;
+			// Snapshotted before the first request goes out: an invalidation that lands while it is in
+			// flight makes the response obsolete on arrival, and clearing the flag then would swallow the
+			// cascade for good.
+			const staleToken = this.#state.sharedStaleToken;
+			try {
+				let afterCursor = append ? this.#state.sharedCursor.value : null;
+				let appendPage = append;
+				let walked = 0;
+				do {
+					const response = await this.#api.listAccessibleTree({
+						limit: PAGE_SIZE$1,
+						afterCursor
+					});
+					this.#hydrateAccessibleTree(response, appendPage);
+					afterCursor = response.nextCursor || null;
+					this.#state.sharedCursor.value = afterCursor;
+					this.#state.sharedHasNextPage.value = afterCursor !== null;
+					if (walked === 0) {
+						// Cleared by the first response only, and only when nothing invalidated the section
+						// meanwhile: a pull cascade that lands during the walk must keep the set stale, so
+						// the next expand refetches it.
+						this.#state.sharedHydrated.value = true;
+						if (this.#state.sharedStaleToken === staleToken) {
+							this.#state.sharedStale.value = false;
+						}
+					}
+					// Pages after the first one extend the section instead of replacing it, otherwise the
+					// walk would wipe the rows it just found.
+					appendPage = true;
+					walked++;
+				} while (afterCursor !== null && this.#state.sharedContainers.value.length === 0 && walked < SECTION_EMPTY_PAGE_WALK_LIMIT);
+			} catch (error) {
+				this.#setError(error?.message || 'Accessible tree loading failed');
+			} finally {
+				this.#state.sharedLoading.value = false;
+			}
+		}
+
+		// ALG-F1 (NORMATIVE): lay the API-03 response into the branch namespace. The endpoint returns
+		// branch roots (parentId===null → sharedRootKey); the sharedKey path stays as a safety net for
+		// a node that still arrives with a parent.
+		#hydrateAccessibleTree(response, append) {
+			if (!append) {
+				for (const key of Object.keys(this.#state.sharedDocsByParent)) {
+					delete this.#state.sharedDocsByParent[key];
+				}
+				// Nested branches are dropped together with the page: their hydration flags must go
+				// too, otherwise a re-expand would keep serving children from the previous read.
+				for (const map of [this.#state.sharedDocsHydratedByParent, this.#state.sharedDocsHasNextPageByParent, this.#state.sharedDocsCursorByParent]) {
+					for (const key of Object.keys(map)) {
+						delete map[key];
+					}
+				}
+				this.#state.sharedContainers.value = [];
+			}
+			const containers = Array.isArray(response?.containers) ? response.containers : [];
+			const seenContainers = new Set(this.#state.sharedContainers.value.map(container => Number(container.collectionId)));
+			const nextContainers = [...this.#state.sharedContainers.value];
+			const touchedKeys = new Set();
+			for (const container of containers) {
+				const collectionId = Number(container?.collectionId);
+				if (!Number.isFinite(collectionId) || collectionId <= 0) {
+					continue;
+				}
+				if (!seenContainers.has(collectionId)) {
+					seenContainers.add(collectionId);
+					nextContainers.push({
+						collectionId,
+						title: String(container?.title ?? '')
+					});
+				}
+				const nodes = Array.isArray(container?.nodes) ? container.nodes : [];
+				for (const node of nodes) {
+					const parentId = node?.parentId ?? null;
+					const parentKey = parentId === null ? this.#sharedRootKey(collectionId) : this.#sharedKey(collectionId, Number(parentId));
+					if (!touchedKeys.has(parentKey)) {
+						touchedKeys.add(parentKey);
+						if (!append || !Array.isArray(this.#state.sharedDocsByParent[parentKey])) {
+							this.#state.sharedDocsByParent[parentKey] = [];
+						}
+					}
+					const bucket = this.#state.sharedDocsByParent[parentKey];
+					if (!bucket.some(item => Number(item.id) === Number(node.id))) {
+						bucket.push(node);
+					}
+				}
+			}
+			const expandedCandidates = [];
+			for (const key of touchedKeys) {
+				this.#state.sharedDocsByParent[key] = sortDocuments(this.#state.sharedDocsByParent[key]);
+				expandedCandidates.push(...(this.#state.sharedDocsByParent[key] || []));
+			}
+			this.#state.sharedContainers.value = nextContainers;
+
+			// One serial chain over every touched branch, not one per branch: a cascade on a wide tree
+			// would otherwise put the whole section on the wire at once.
+			void this.#refetchExpandedBranches(expandedCandidates);
+		}
+
+		// [P2.T3 / EVENT-01] Pull cascade of a document-level ACL change. Arrives on the personal
+		// channel (the receiver has no collection VIEW, so no NOTE_COLLECTION_* watch). A collapsed
+		// section only marks itself stale — the refetch is deferred to the next expand (lazy). Both
+		// the documentIds and requestRefetch shapes reload just the section, never the whole sidebar:
+		// API-03 is a single flat-paginated endpoint, so a surgical per-branch refetch is not possible.
+		applyDocumentAccessCascade(params) {
+			if (!params || typeof params !== 'object') {
+				return;
+			}
+			const collectionId = Number(params.collectionId);
+			if (!Number.isFinite(collectionId) || collectionId <= 0) {
+				return;
+			}
+			this.#invalidateSection();
+		}
+
+		// Tree events that arrive on the personal channel carry sharedScope and are applied in place,
+		// exactly like the collection tree applies its own pull events — a rename or a new child must
+		// not cost a section reload. Only changes that can move a branch ROOT in or out of the
+		// accessible set fall back to a refetch: roots are derived server-side (a granted node whose
+		// parent is outside the set), so no local patch can place them correctly.
+		applySharedDocumentUpdate(params) {
+			const documentId = Number(params?.documentId);
+			const title = typeof params?.title === 'string' ? params.title : '';
+			if (!Number.isFinite(documentId) || documentId <= 0 || title === '') {
+				return false;
+			}
+			let patched = false;
+			for (const docs of Object.values(this.#state.sharedDocsByParent)) {
+				const index = docs.findIndex(doc => Number(doc.id) === documentId);
+				if (index < 0) {
+					continue;
+				}
+
+				// Title never affects ordering (position does), so the branch keeps its sort.
+				docs[index] = {
+					...docs[index],
+					title
+				};
+				patched = true;
+			}
+			return patched;
+		}
+
+		// documentCreate / documentRestore: a node appears inside an already granted subtree.
+		applySharedDocumentUpsert(params) {
+			const documentId = Number(params?.documentId);
+			const collectionId = Number(params?.collectionId);
+			if (!Number.isFinite(documentId) || documentId <= 0 || !Number.isFinite(collectionId) || collectionId <= 0) {
+				return false;
+			}
+			const parentId = params?.parentId == null ? null : Number(params.parentId);
+			if (parentId === null || !Number.isFinite(parentId) || parentId <= 0) {
+				this.#invalidateSection();
+				return true;
+			}
+
+			// The parent's disclosure must appear even when its branch has never been opened.
+			this.#patchSharedDocument(parentId, {
+				hasChildren: true
+			});
+			const key = this.#sharedKey(collectionId, parentId);
+			if (this.#state.sharedDocsHydratedByParent[key] !== true) {
+				// Branch not opened yet — the fetch happens on expand, the disclosure above is enough.
+				return true;
+			}
+			const bucket = this.#state.sharedDocsByParent[key] || [];
+			const node = {
+				id: documentId,
+				collectionId,
+				parentId,
+				position: Number.isFinite(Number(params?.position)) ? Number(params.position) : 0,
+				title: typeof params?.title === 'string' ? params.title : '',
+				hasChildren: params?.hasChildren === true
+			};
+			const index = bucket.findIndex(item => Number(item.id) === documentId);
+			const merged = [...bucket];
+			if (index >= 0) {
+				merged[index] = {
+					...merged[index],
+					...node
+				};
+			} else {
+				merged.push(node);
+			}
+			this.#state.sharedDocsByParent[key] = sortDocuments(merged);
+			return true;
+		}
+
+		// documentArchive / documentDelete / collectionArchive / collectionDelete: the ids leave the
+		// accessible tree. The payload carries whole subtrees, so descendants arrive with their root.
+		applySharedDocumentRemoval(params) {
+			const collectionId = Number(params?.collectionId);
+			if (!Number.isFinite(collectionId) || collectionId <= 0) {
+				return false;
+			}
+			if (params?.requestRefetch === true) {
+				this.#invalidateSection();
+				return true;
+			}
+			const documentIds = Array.isArray(params?.documentIds) ? params.documentIds : [];
+			if (documentIds.length === 0) {
+				return false;
+			}
+			const orphanedParents = new Set();
+			let removed = false;
+			let rootRemoved = false;
+			const rootKey = this.#sharedRootKey(collectionId);
+			for (const rawId of documentIds) {
+				const documentId = Number(rawId);
+				if (!Number.isFinite(documentId) || documentId <= 0) {
+					continue;
+				}
+				for (const [key, docs] of Object.entries(this.#state.sharedDocsByParent)) {
+					const index = docs.findIndex(doc => Number(doc.id) === documentId);
+					if (index < 0) {
+						continue;
+					}
+					const parentId = docs[index].parentId == null ? null : Number(docs[index].parentId);
+					this.#state.sharedDocsByParent[key] = docs.filter(doc => Number(doc.id) !== documentId);
+					removed = true;
+					if (key === rootKey) {
+						rootRemoved = true;
+					} else if (parentId !== null && parentId > 0) {
+						orphanedParents.add(parentId);
+					}
+				}
+
+				// The removed node may have parented a hydrated branch — drop it so a later expand of a
+				// restored node does not render children swept together with it.
+				this.#dropSharedBranch(collectionId, documentId);
+				delete this.#state.expandedDocs[documentId];
+			}
+
+			// A parent that just lost its last visible child must lose its disclosure too.
+			for (const parentId of orphanedParents) {
+				const key = this.#sharedKey(collectionId, parentId);
+				if ((this.#state.sharedDocsByParent[key] || []).length === 0) {
+					this.#patchSharedDocument(parentId, {
+						hasChildren: false
+					});
+				}
+			}
+			if (rootRemoved && (this.#state.sharedDocsByParent[rootKey] || []).length === 0) {
+				// Container with no accessible roots left is no longer a container.
+				this.#state.sharedContainers.value = this.#state.sharedContainers.value.filter(container => Number(container.collectionId) !== collectionId);
+				delete this.#state.sharedDocsByParent[rootKey];
+			}
+			return removed;
+		}
+		#patchSharedDocument(documentId, patch) {
+			for (const docs of Object.values(this.#state.sharedDocsByParent)) {
+				const index = docs.findIndex(doc => Number(doc.id) === documentId);
+				if (index >= 0) {
+					docs[index] = {
+						...docs[index],
+						...patch
+					};
+				}
+			}
+		}
+		#dropSharedBranch(collectionId, parentId) {
+			const key = this.#sharedKey(collectionId, parentId);
+			delete this.#state.sharedDocsByParent[key];
+			delete this.#state.sharedDocsHydratedByParent[key];
+			delete this.#state.sharedDocsHasNextPageByParent[key];
+			delete this.#state.sharedDocsCursorByParent[key];
+		}
+		#invalidateSection() {
+			this.markSharedStale();
+			if (!this.#state.sharedSectionExpanded.value || !this.#state.sharedHydrated.value) {
+				// Collapsed or never hydrated — the refetch is deferred to the next expand (lazy).
+				return;
+			}
+			void this.loadSharedTree(false);
+		}
+		markSharedStale() {
+			this.#state.sharedStale.value = true;
+			this.#state.sharedStaleToken++;
+		}
+	}
 
 	// Debounce window for capability and list refresh — collapses bursts of ACL
 	// updates on the same collection (or list-invalidations during a multi-step
@@ -4367,36 +5513,6 @@ this.BX.Note = this.BX.Note || {};
 				this.#state.collectionsLoading.value = false;
 			}
 		}
-	}
-
-	function sortDocuments(docs) {
-		return [...docs].sort((a, b) => {
-			const leftPos = Number(a?.position || 0);
-			const rightPos = Number(b?.position || 0);
-			if (leftPos !== rightPos) {
-				return rightPos - leftPos;
-			}
-			return Number(b?.id || 0) - Number(a?.id || 0);
-		});
-	}
-	function normalizeDocumentForStore(doc, normalizeParentId, fallback = {}) {
-		const id = Number(doc?.id ?? fallback.id ?? 0);
-		const collectionId = Number(doc?.collectionId ?? fallback.collectionId ?? 0);
-		const parentIdValue = doc?.parentId ?? fallback.parentId;
-		const parentId = normalizeParentId(parentIdValue);
-		if (!Number.isFinite(id) || id <= 0 || !Number.isFinite(collectionId) || collectionId <= 0) {
-			return null;
-		}
-		return {
-			...doc,
-			id,
-			collectionId,
-			parentId,
-			title: String(doc?.title ?? fallback.title ?? ''),
-			position: Number.isFinite(Number(doc?.position)) ? Number(doc.position) : Number.isFinite(Number(fallback.position)) ? Number(fallback.position) : 0,
-			hasChildren: Boolean(doc?.hasChildren ?? fallback.hasChildren ?? false),
-			isArchived: Boolean(doc?.isArchived ?? fallback.isArchived ?? false)
-		};
 	}
 
 	class SidebarDocumentActions {
@@ -5220,7 +6336,9 @@ this.BX.Note = this.BX.Note || {};
 				name: name === '' ? `#${id}` : name,
 				position: Number.isFinite(Number(rawCollection.position)) ? Number(rawCollection.position) : 0,
 				canEditCollection: Boolean(rawCollection.canEditCollection),
-				canManagePermissions: Boolean(rawCollection.canManagePermissions)
+				canManagePermissions: Boolean(rawCollection.canManagePermissions),
+				hasDescription: Boolean(rawCollection.hasDescription),
+				mainDocumentId: Number(rawCollection.mainDocumentId) || 0
 			};
 		}
 		#normalizeDocument(rawDocument) {
@@ -5286,7 +6404,8 @@ this.BX.Note = this.BX.Note || {};
 		COLLECTION_RESTORE: 'collectionRestore',
 		COLLECTION_DELETE: 'collectionDelete',
 		COLLECTION_CAPABILITIES: 'collectionCapabilities',
-		COLLECTION_LIST_INVALIDATED: 'collectionListInvalidated'
+		COLLECTION_LIST_INVALIDATED: 'collectionListInvalidated',
+		DOCUMENT_ACCESS_CASCADE: 'documentAccessCascade'
 	});
 	class SidebarPullActions {
 		#state;
@@ -5611,6 +6730,17 @@ this.BX.Note = this.BX.Note || {};
 		return `${normalizedCollectionId}:${normalizedParentId === null ? 'root' : normalizedParentId}`;
 	}
 
+	// Accessible-tree ("Shared with me") branch namespace. The `shared:` prefix keeps these keys from
+	// ever colliding with the regular collection branches living in the parallel docsByParent store.
+	function sharedKey(collectionId, parentId = null) {
+		const normalizedCollectionId = Number(collectionId);
+		const normalizedParentId = normalizeParentId(parentId);
+		return `shared:${normalizedCollectionId}:${normalizedParentId === null ? 'root' : normalizedParentId}`;
+	}
+	function sharedRootKey(collectionId) {
+		return sharedKey(collectionId, null);
+	}
+
 	class SidebarStoreState {
 		constructor() {
 			this.collections = ui_vue3.ref([]);
@@ -5638,6 +6768,33 @@ this.BX.Note = this.BX.Note || {};
 			this.docsHydratedByParent = ui_vue3.reactive({});
 			this.docsStaleByParent = ui_vue3.reactive({});
 			this.docsRequestByParent = {};
+
+			// Accessible-tree ("Shared with me") section — a branch namespace parallel to docsByParent,
+			// keyed via sharedKey/sharedRootKey. The expanded flag lives here (not in feature uiState)
+			// because the pull handler must read it to honour the lazy-load / mark-stale contract.
+			this.sharedSectionExpanded = ui_vue3.ref(false);
+			this.sharedLoading = ui_vue3.ref(false);
+			this.sharedHydrated = ui_vue3.ref(false);
+			this.sharedStale = ui_vue3.ref(false);
+			// Bumped by every invalidation. A read that started before the bump must not report the
+			// section fresh: its response predates the change that marked it stale. Plain counter —
+			// nothing renders it.
+			this.sharedStaleToken = 0;
+			this.sharedHasNextPage = ui_vue3.ref(false);
+			this.sharedCursor = ui_vue3.ref(null);
+			this.sharedContainers = ui_vue3.ref([]);
+			this.sharedDocsByParent = ui_vue3.reactive({});
+			// Per-branch loading/cursor bookkeeping for the nested levels, mirroring docs*ByParent.
+			// Root branches are excluded: they arrive with the section page and paginate globally.
+			this.sharedDocsLoadingByParent = ui_vue3.reactive({});
+			this.sharedDocsHasNextPageByParent = ui_vue3.reactive({});
+			this.sharedDocsCursorByParent = ui_vue3.reactive({});
+			this.sharedDocsHydratedByParent = ui_vue3.reactive({});
+			this.sharedDocsRequestByParent = {};
+			// Per-container disclosure, keyed by collectionId. Empty = every container collapsed by
+			// default (mirrors the regular collection list), so the branch is revealed on demand.
+			this.sharedExpandedContainers = ui_vue3.reactive({});
+			this.sharedRequest = null;
 		}
 	}
 
@@ -5672,6 +6829,14 @@ this.BX.Note = this.BX.Note || {};
 				keyOf,
 				normalizeParentId
 			});
+			const accessibleTreeActions = new SidebarAccessibleTreeActions({
+				api,
+				state: internalState,
+				sharedKey,
+				sharedRootKey,
+				setError
+			});
+			const applyDocumentAccessCascade = bind(accessibleTreeActions, 'applyDocumentAccessCascade');
 
 			// Late-bound: pullActions is constructed below after the dispatch table is built.
 			let pullActionsRef = null;
@@ -5764,22 +6929,32 @@ this.BX.Note = this.BX.Note || {};
 				}
 				return result;
 			};
+
+			// Tree events reach a document-grant recipient on their personal channel, marked with
+			// sharedScope: the collection namespace is not theirs to touch (they have no collection
+			// access), so those payloads are applied to the accessible-tree namespace instead.
+			const sharedScoped = params => params?.sharedScope === true;
+			const applySharedUpsert = bind(accessibleTreeActions, 'applySharedDocumentUpsert');
+			const applySharedUpdate = bind(accessibleTreeActions, 'applySharedDocumentUpdate');
+			const applySharedRemoval = bind(accessibleTreeActions, 'applySharedDocumentRemoval');
+			const routeByScope = (sharedHandler, collectionHandler) => params => sharedScoped(params) ? sharedHandler(params) : collectionHandler(params);
 			const handlers = {
-				[PullCommand.DOCUMENT_CREATE]: pullDocumentCreate,
-				[PullCommand.DOCUMENT_UPDATE]: applyDocumentUpdate,
+				[PullCommand.DOCUMENT_CREATE]: routeByScope(applySharedUpsert, pullDocumentCreate),
+				[PullCommand.DOCUMENT_UPDATE]: routeByScope(applySharedUpdate, applyDocumentUpdate),
 				[PullCommand.DOCUMENT_MOVE]: pullDocumentMove,
-				[PullCommand.DOCUMENT_ARCHIVE]: pullDocumentRemoval,
-				[PullCommand.DOCUMENT_RESTORE]: pullDocumentActive,
-				[PullCommand.DOCUMENT_DELETE]: pullDocumentRemoval,
+				[PullCommand.DOCUMENT_ARCHIVE]: routeByScope(applySharedRemoval, pullDocumentRemoval),
+				[PullCommand.DOCUMENT_RESTORE]: routeByScope(applySharedUpsert, pullDocumentActive),
+				[PullCommand.DOCUMENT_DELETE]: routeByScope(applySharedRemoval, pullDocumentRemoval),
 				[PullCommand.DOCUMENT_HARD_DELETE]: noop,
 				[PullCommand.COLLECTION_CREATE]: applyCollectionCreate,
 				[PullCommand.COLLECTION_UPDATE]: applyCollectionUpdate,
 				[PullCommand.COLLECTION_MOVE]: applyCollectionMove,
-				[PullCommand.COLLECTION_ARCHIVE]: applyCollectionArchive,
+				[PullCommand.COLLECTION_ARCHIVE]: routeByScope(applySharedRemoval, applyCollectionArchive),
 				[PullCommand.COLLECTION_RESTORE]: applyCollectionRestore,
-				[PullCommand.COLLECTION_DELETE]: applyCollectionDelete,
+				[PullCommand.COLLECTION_DELETE]: routeByScope(applySharedRemoval, applyCollectionDelete),
 				[PullCommand.COLLECTION_CAPABILITIES]: applyCollectionCapabilities,
-				[PullCommand.COLLECTION_LIST_INVALIDATED]: applyCollectionListInvalidated
+				[PullCommand.COLLECTION_LIST_INVALIDATED]: applyCollectionListInvalidated,
+				[PullCommand.DOCUMENT_ACCESS_CASCADE]: applyDocumentAccessCascade
 			};
 			const pullActions = new SidebarPullActions({
 				state: internalState,
@@ -5797,7 +6972,13 @@ this.BX.Note = this.BX.Note || {};
 				selectedArchiveView: internalState.selectedArchiveView,
 				selectedRecycleBinView: internalState.selectedRecycleBinView,
 				expandedDocs: internalState.expandedDocs,
-				currentRootDocs: queryService.currentRootDocs
+				currentRootDocs: queryService.currentRootDocs,
+				sharedSectionExpanded: internalState.sharedSectionExpanded,
+				sharedLoading: internalState.sharedLoading,
+				sharedHydrated: internalState.sharedHydrated,
+				sharedHasNextPage: internalState.sharedHasNextPage,
+				sharedCursor: internalState.sharedCursor,
+				sharedContainers: internalState.sharedContainers
 			};
 			this.actions = {
 				setError,
@@ -5846,7 +7027,15 @@ this.BX.Note = this.BX.Note || {};
 				toggleDocExpanded: bind(expansionActions, 'toggleDocExpanded'),
 				clearCollectionExpandedDocs: bind(expansionActions, 'clearCollectionExpandedDocs'),
 				subscribeToPullEvents: bind(pullActions, 'subscribeToPullEvents'),
-				unsubscribeFromPullEvents: bind(pullActions, 'unsubscribeFromPullEvents')
+				unsubscribeFromPullEvents: bind(pullActions, 'unsubscribeFromPullEvents'),
+				toggleSharedSection: bind(accessibleTreeActions, 'toggleSharedSection'),
+				ensureSharedLoaded: bind(accessibleTreeActions, 'ensureSharedLoaded'),
+				loadMoreSharedTree: bind(accessibleTreeActions, 'loadMoreSharedTree'),
+				toggleSharedDocExpanded: bind(accessibleTreeActions, 'toggleSharedDocExpanded'),
+				toggleSharedContainer: bind(accessibleTreeActions, 'toggleSharedContainer'),
+				prefetchSharedChildren: bind(accessibleTreeActions, 'prefetchSharedChildren'),
+				loadMoreSharedChildren: bind(accessibleTreeActions, 'loadMoreSharedChildren'),
+				applyDocumentAccessCascade
 			};
 			this.queries = {
 				getChildren: bind(queryService, 'getChildren'),
@@ -5858,7 +7047,11 @@ this.BX.Note = this.BX.Note || {};
 				isLoadingChildren: bind(queryService, 'isLoadingChildren'),
 				hasNextChildren: bind(queryService, 'hasNextChildren'),
 				isChildrenHydrated: bind(queryService, 'isChildrenHydrated'),
-				isBranchLoaded: bind(queryService, 'isBranchLoaded')
+				isBranchLoaded: bind(queryService, 'isBranchLoaded'),
+				getSharedChildren: bind(accessibleTreeActions, 'getSharedChildren'),
+				isSharedChildrenLoading: bind(accessibleTreeActions, 'isSharedChildrenLoading'),
+				hasNextSharedChildren: bind(accessibleTreeActions, 'hasNextSharedChildren'),
+				isSharedContainerExpanded: bind(accessibleTreeActions, 'isSharedContainerExpanded')
 			};
 		}
 	}
@@ -5878,20 +7071,35 @@ this.BX.Note = this.BX.Note || {};
 			emptyDocuments: msg('NOTE_SIDEBAR_EMPTY_DOCUMENTS'),
 			createDocument: msg('NOTE_SIDEBAR_CREATE_DOCUMENT'),
 			delete: msg('NOTE_SIDEBAR_DELETE'),
+			deleteWithNested: msg('NOTE_SIDEBAR_DELETE_WITH_NESTED'),
 			confirmDeleteCollection: msg('NOTE_SIDEBAR_CONFIRM_DELETE_COLLECTION'),
 			confirmDeleteCollectionTitle: msg('NOTE_SIDEBAR_CONFIRM_DELETE_COLLECTION_TITLE'),
 			confirmDeleteDocument: msg('NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT'),
 			confirmDeleteDocumentTitle: msg('NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT_TITLE'),
+			archiveConfirm: msg('NOTE_APP_ARCHIVE'),
+			archiveWithNested: msg('NOTE_SIDEBAR_ARCHIVE_WITH_NESTED'),
+			confirmArchiveDocument: msg('NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT'),
+			confirmArchiveDocumentTitle: msg('NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT_TITLE'),
 			promptCollectionName: msg('NOTE_SIDEBAR_PROMPT_COLLECTION_NAME'),
 			promptDocumentName: msg('NOTE_SIDEBAR_PROMPT_DOCUMENT_NAME'),
 			errorGeneric: msg('NOTE_SIDEBAR_ERROR_GENERIC'),
+			moveAccessEscalation: msg('NOTE_SIDEBAR_MOVE_ACCESS_ESCALATION'),
 			errorDocumentNotFound: msg('NOTE_SIDEBAR_ERROR_DOCUMENT_NOT_FOUND'),
 			openPermissions: msg('NOTE_SIDEBAR_OPEN_PERMISSIONS'),
 			sharedWithMe: msg('NOTE_SIDEBAR_SHARED_WITH_ME'),
+			expandShared: msg('NOTE_SIDEBAR_SHARED_EXPAND'),
+			collapseShared: msg('NOTE_SIDEBAR_SHARED_COLLAPSE'),
+			expandSharedContainer: msg('NOTE_SIDEBAR_SHARED_CONTAINER_EXPAND'),
+			collapseSharedContainer: msg('NOTE_SIDEBAR_SHARED_CONTAINER_COLLAPSE'),
+			emptyShared: msg('NOTE_SIDEBAR_SHARED_EMPTY'),
 			archive: msg('NOTE_SIDEBAR_ARCHIVE'),
 			recycleBin: msg('NOTE_SIDEBAR_RECYCLE_BIN'),
 			expandCollections: msg('NOTE_SIDEBAR_COLLECTIONS_EXPAND'),
-			collapseCollections: msg('NOTE_SIDEBAR_COLLECTIONS_COLLAPSE')
+			collapseCollections: msg('NOTE_SIDEBAR_COLLECTIONS_COLLAPSE'),
+			fileDropWarningSkipped: msg('NOTE_SIDEBAR_FILE_DROP_WARNING_SKIPPED'),
+			fileDropWarningNoMarkdown: msg('NOTE_SIDEBAR_FILE_DROP_WARNING_NO_MARKDOWN'),
+			fileDropSummary: msg('NOTE_SIDEBAR_FILE_DROP_SUMMARY'),
+			fileDropSummaryPartial: msg('NOTE_SIDEBAR_FILE_DROP_SUMMARY_PARTIAL')
 		};
 	}
 
@@ -5953,6 +7161,27 @@ this.BX.Note = this.BX.Note || {};
 			get collectionsSectionExpanded() {
 				return uiState.collectionsSectionExpanded;
 			},
+			get sharedTreeEnabled() {
+				return Boolean(uiState.sharedTreeEnabled);
+			},
+			get sharedSectionExpanded() {
+				return store.state.sharedSectionExpanded.value;
+			},
+			get sharedLoading() {
+				return store.state.sharedLoading.value;
+			},
+			get sharedHydrated() {
+				return store.state.sharedHydrated.value;
+			},
+			get sharedHasNextPage() {
+				return store.state.sharedHasNextPage.value;
+			},
+			get sharedCursor() {
+				return store.state.sharedCursor.value;
+			},
+			get sharedContainers() {
+				return store.state.sharedContainers.value;
+			},
 			get sidebarWidth() {
 				return uiState.sidebarWidth;
 			},
@@ -5961,6 +7190,12 @@ this.BX.Note = this.BX.Note || {};
 			},
 			get isMobile() {
 				return Boolean(uiState.isMobile);
+			},
+			get historyEnabled() {
+				return Boolean(uiState.historyEnabled);
+			},
+			get notificationsEnabled() {
+				return Boolean(uiState.notificationsEnabled);
 			},
 			get sidebarEffectiveWidth() {
 				return uiState.sidebarCollapsed ? SIDEBAR_COLLAPSED_WIDTH : uiState.sidebarWidth;
@@ -5981,6 +7216,12 @@ this.BX.Note = this.BX.Note || {};
 			get collectionDropTarget() {
 				return dragState.collectionTarget;
 			},
+			get fileDragItem() {
+				return dragState.fileDragItem;
+			},
+			get fileDropTarget() {
+				return dragState.fileDropTarget;
+			},
 			get renamingDocId() {
 				return uiState.renamingDocId;
 			},
@@ -5992,7 +7233,12 @@ this.BX.Note = this.BX.Note || {};
 			hasNextChildren: store.queries.hasNextChildren,
 			getRootDocs: collectionId => store.queries.getChildren(collectionId, null),
 			isRootLoading: collectionId => store.queries.isLoadingChildren(collectionId, null),
-			hasRootNextPage: collectionId => store.queries.hasNextChildren(collectionId, null)
+			hasRootNextPage: collectionId => store.queries.hasNextChildren(collectionId, null),
+			getSharedChildren: store.queries.getSharedChildren,
+			isSharedChildrenLoading: store.queries.isSharedChildrenLoading,
+			hasNextSharedChildren: store.queries.hasNextSharedChildren,
+			getSharedRootDocs: collectionId => store.queries.getSharedChildren(collectionId, null),
+			isSharedContainerExpanded: collectionId => store.queries.isSharedContainerExpanded(collectionId)
 		};
 	}
 
@@ -6001,7 +7247,11 @@ this.BX.Note = this.BX.Note || {};
 			return main_core.ajax.runAction(action, {
 				data
 			}).then(response => response?.data).catch(error => {
-				throw new Error(this.#extractErrorMessage(error));
+				const failure = new Error(this.#extractErrorMessage(error));
+				// Preserve the server error code (e.g. NOTE_MOVE_ACCESS_ESCALATION) so callers can
+				// tell a typed failure apart from a generic one instead of matching on text.
+				failure.code = this.#extractErrorCode(error);
+				throw failure;
 			});
 		}
 		#extractErrorMessage(error) {
@@ -6015,6 +7265,15 @@ this.BX.Note = this.BX.Note || {};
 				}
 			}
 			return 'Request failed';
+		}
+		#extractErrorCode(error) {
+			if (main_core.Type.isPlainObject(error)) {
+				const firstCode = error?.errors?.[0]?.code;
+				if (main_core.Type.isStringFilled(firstCode)) {
+					return firstCode;
+				}
+			}
+			return '';
 		}
 	}
 
@@ -6045,6 +7304,9 @@ this.BX.Note = this.BX.Note || {};
 						size: ui_buttons.ButtonSize.LARGE,
 						style: ui_buttons.AirButtonStyle.FILLED,
 						useAirDesign: true,
+						dataset: {
+							testid: 'note-dialog-cancel'
+						},
 						onclick: () => {
 							finish(false);
 							dialog.hide();
@@ -6054,6 +7316,101 @@ this.BX.Note = this.BX.Note || {};
 						size: ui_buttons.ButtonSize.LARGE,
 						style: ui_buttons.AirButtonStyle.PLAIN,
 						useAirDesign: true,
+						dataset: {
+							testid: 'note-dialog-confirm'
+						},
+						onclick: () => {
+							finish(true);
+							dialog.hide();
+						}
+					})],
+					events: {
+						onHide: () => {
+							finish(false);
+						}
+					}
+				});
+				note_ui_themeContext.NoteThemeContext.themeDialog(dialog, content);
+				dialog.show();
+			});
+		}
+
+		// Same layout as confirm(), plus an optional "with nested" checkbox. Resolves with
+		// { confirmed, withNested }. When offerNested is false the checkbox is hidden and
+		// withNested defaults to true (the backend cascades by default anyway).
+		confirmDelete(options) {
+			return this.#confirmWithNested(options);
+		}
+
+		// Archive counterpart of confirmDelete — same checkbox mechanics, no destructive styling
+		// (archiving isn't destructive). Resolves with { confirmed, withNested }.
+		confirmArchive(options) {
+			return this.#confirmWithNested(options);
+		}
+		#confirmWithNested({
+			message = '',
+			title = '',
+			confirmText = '',
+			offerNested = false,
+			nestedLabel = '',
+			nestedDefault = true
+		}) {
+			return new Promise(resolve => {
+				let isResolved = false;
+				let checkbox = null;
+				const finish = confirmed => {
+					if (isResolved) {
+						return;
+					}
+					isResolved = true;
+					const withNested = offerNested ? Boolean(checkbox?.checked) : true;
+					resolve({
+						confirmed,
+						withNested
+					});
+				};
+				const content = main_core.Tag.render`
+				<div class="note-sidebar-confirm-content">
+					${String(message || '')}
+				</div>
+			`;
+				if (offerNested) {
+					checkbox = main_core.Tag.render`<input type="checkbox" class="note-sidebar-confirm-checkbox-input" />`;
+					checkbox.checked = Boolean(nestedDefault);
+					const nestedRow = main_core.Tag.render`
+					<label class="note-sidebar-confirm-checkbox">
+						${checkbox}
+						<span>${String(nestedLabel || '')}</span>
+					</label>
+				`;
+					content.appendChild(nestedRow);
+				}
+				const dialog = new ui_system_dialog.Dialog({
+					title,
+					content,
+					width: 420,
+					hasOverlay: true,
+					overlay: true,
+					centerButtons: [new ui_buttons.Button({
+						text: String(main_core.Loc.getMessage('NOTE_SIDEBAR_CANCEL') || 'Cancel'),
+						size: ui_buttons.ButtonSize.LARGE,
+						style: ui_buttons.AirButtonStyle.FILLED,
+						useAirDesign: true,
+						dataset: {
+							testid: 'note-dialog-cancel'
+						},
+						onclick: () => {
+							finish(false);
+							dialog.hide();
+						}
+					}), new ui_buttons.Button({
+						text: String(confirmText || title || main_core.Loc.getMessage('NOTE_SIDEBAR_DELETE') || 'OK'),
+						size: ui_buttons.ButtonSize.LARGE,
+						style: ui_buttons.AirButtonStyle.PLAIN,
+						useAirDesign: true,
+						dataset: {
+							testid: 'note-dialog-confirm'
+						},
 						onclick: () => {
 							finish(true);
 							dialog.hide();
@@ -6170,6 +7527,98 @@ this.BX.Note = this.BX.Note || {};
 				};
 			}
 		}
+
+		// [API-03] Pruned tree of documents reachable via document-level grants only (no collection VIEW),
+		// grouped by container collection. Flat keyset pagination over the whole accessible set; the
+		// cursor is {collectionId, id}, NOT per-parent — the client rebuilds the hierarchy from parentId.
+		async listAccessibleTree({
+			limit = PAGE_SIZE,
+			afterCursor = null
+		} = {}) {
+			const params = {
+				limit
+			};
+			if (afterCursor !== null && main_core.Type.isPlainObject(afterCursor)) {
+				params.afterCursor = afterCursor;
+			}
+			const data = await this.#client.run('note.infrastructure.DocumentController.listAccessibleTree', params);
+			if (!main_core.Type.isPlainObject(data) || !Array.isArray(data.containers)) {
+				return {
+					containers: [],
+					nextCursor: null
+				};
+			}
+			const containers = data.containers.map(container => this.#normalizeAccessibleContainer(container)).filter(container => container !== null);
+			const nextCursor = this.#normalizeAccessibleCursor(data.nextCursor);
+			return {
+				containers,
+				nextCursor
+			};
+		}
+
+		// [API-03b] Direct children of one node of the accessible tree. Separate from listByParent,
+		// which gates on collection VIEW — a right this section's users do not hold by definition.
+		// The cursor is per-parent {position, id}, exactly like the collection tree's.
+		async listAccessibleChildren(collectionId, parentId, {
+			limit = PAGE_SIZE,
+			cursor = null
+		} = {}) {
+			const params = {
+				collectionId,
+				parentId,
+				limit
+			};
+			if (cursor !== null && main_core.Type.isPlainObject(cursor)) {
+				params.afterCursor = cursor;
+			}
+			const data = await this.#client.run('note.infrastructure.DocumentController.listAccessibleChildren', params);
+			if (!main_core.Type.isPlainObject(data) || !Array.isArray(data.documents)) {
+				return {
+					items: [],
+					hasNextPage: false,
+					nextCursor: null
+				};
+			}
+			const nextCursor = main_core.Type.isPlainObject(data.nextCursor) ? data.nextCursor : null;
+			return {
+				items: data.documents.map(item => this.#normalizeDocument(item)).filter(item => item !== null),
+				hasNextPage: nextCursor !== null,
+				nextCursor
+			};
+		}
+		#normalizeAccessibleContainer(row) {
+			if (!main_core.Type.isPlainObject(row)) {
+				return null;
+			}
+			const collectionId = this.#toPositiveInt(row.collectionId);
+			if (collectionId === null) {
+				return null;
+			}
+			const rawNodes = Array.isArray(row.nodes) ? row.nodes : [];
+			const nodes = rawNodes.map(node => this.#normalizeDocument({
+				...node,
+				collectionId
+			})).filter(node => node !== null);
+			return {
+				collectionId,
+				title: String(row.title ?? ''),
+				nodes
+			};
+		}
+		#normalizeAccessibleCursor(cursor) {
+			if (!main_core.Type.isPlainObject(cursor)) {
+				return null;
+			}
+			const collectionId = this.#toPositiveInt(cursor.collectionId);
+			const id = this.#toPositiveInt(cursor.id);
+			if (collectionId === null || id === null) {
+				return null;
+			}
+			return {
+				collectionId,
+				id
+			};
+		}
 		async createCollection(name) {
 			const data = await this.#client.run('note.infrastructure.CollectionController.create', {
 				name,
@@ -6277,11 +7726,12 @@ this.BX.Note = this.BX.Note || {};
 				hasMore: Boolean(data.hasMore)
 			};
 		}
-		async createDocument(collectionId, title, parentId = null) {
+		async createDocument(collectionId, title, parentId = null, markdown = '') {
 			const data = await this.#client.run('note.infrastructure.DocumentController.create', {
 				collectionId,
 				parentId,
-				title
+				title,
+				markdown
 			});
 			const normalized = this.#normalizeDocument(data);
 			if (normalized) {
@@ -6304,14 +7754,16 @@ this.BX.Note = this.BX.Note || {};
 				title
 			});
 		}
-		deleteDocument(id) {
+		deleteDocument(id, withNested = true) {
 			return this.#client.run('note.infrastructure.DocumentController.delete', {
-				id
+				id,
+				withNested: withNested ? 1 : 0
 			});
 		}
-		archiveDocument(id) {
+		archiveDocument(id, withNested = true) {
 			return this.#client.run('note.infrastructure.DocumentController.archive', {
-				id
+				id,
+				withNested: withNested ? 1 : 0
 			});
 		}
 		restoreDocument(id) {
@@ -6491,7 +7943,10 @@ this.BX.Note = this.BX.Note || {};
 			docItem: null,
 			docTarget: null,
 			collectionItem: null,
-			collectionTarget: null
+			collectionTarget: null,
+			// External OS-driven file drag (no local startDrag) has its own target shape { collectionId, parentId }.
+			fileDragItem: false,
+			fileDropTarget: null
 		});
 	}
 	function normalizeSidebarMinWidth(minWidth) {
@@ -6512,14 +7967,21 @@ this.BX.Note = this.BX.Note || {};
 	function normalizeSidebarCollapsed(collapsed) {
 		return Boolean(collapsed);
 	}
-	function createUiState(sidebarWidth = SIDEBAR_DEFAULT_WIDTH, sidebarCollapsed = false, isMobile = false) {
+	function createUiState(sidebarWidth = SIDEBAR_DEFAULT_WIDTH, sidebarCollapsed = false, isMobile = false, historyEnabled = false, notificationsEnabled = false, sharedTreeEnabled = false) {
 		return ui_vue3.reactive({
 			expandedCollections: {},
 			collectionsSectionExpanded: true,
+			// [P2] Backend-owned flag: when on, the flat note.shared page/button is replaced by the
+			// collapsible "Shared with me" sidebar section. Default off = safe rollback.
+			sharedTreeEnabled: Boolean(sharedTreeEnabled),
 			sidebarMinWidth: SIDEBAR_MIN_WIDTH,
 			sidebarWidth: normalizeSidebarWidth(sidebarWidth, SIDEBAR_MIN_WIDTH),
 			sidebarCollapsed: normalizeSidebarCollapsed(sidebarCollapsed),
 			isMobile: Boolean(isMobile),
+			// Bootstrap-level UI feature flags — surfaced on the sidebar root state so the pages that
+			// inject it (document / workspace) can gate their history + notifications affordances.
+			historyEnabled: Boolean(historyEnabled),
+			notificationsEnabled: Boolean(notificationsEnabled),
 			renamingDocId: null,
 			renamingCollectionId: null
 		});
@@ -6650,11 +8112,22 @@ this.BX.Note = this.BX.Note || {};
 			getAncestorsForDocument: docId => store.queries.getAncestorsForDocument(docId),
 			hasNextChildren: (collectionId, parentId) => store.queries.hasNextChildren(collectionId, parentId),
 			loadMoreChildren: (collectionId, parentId) => store.actions.loadDocuments(collectionId, parentId, true),
+			// Shared counterparts: a document reached through a document-level grant has no collection
+			// branch to read, its children live in the accessible-tree namespace.
+			ensureSharedChildrenLoaded: (collectionId, parentId) => store.actions.prefetchSharedChildren({
+				collectionId,
+				id: parentId
+			}),
+			loadMoreSharedChildren: (collectionId, parentId) => store.actions.loadMoreSharedChildren({
+				collectionId,
+				id: parentId
+			}),
 			isDocumentLoaded: docId => store.queries.isDocumentLoadedAnywhere(docId),
 			setSharedView: active => store.actions.setSharedView(active),
 			setArchiveView: active => store.actions.setArchiveView(active),
 			setRecycleBinView: active => store.actions.setRecycleBinView(active),
 			insertCollectionLocal: collection => store.actions.insertCollectionLocal(collection),
+			updateCollectionLocal: (collectionId, patch) => store.actions.updateCollectionLocal(Number(collectionId), patch),
 			removeCollectionLocal: collectionId => store.actions.removeCollectionLocal(Number(collectionId)),
 			isCollectionSelected: collectionId => Number(store.state.selectedCollectionId.value) === Number(collectionId),
 			clearCollectionSelection: () => store.actions.clearSelection()
@@ -6748,12 +8221,20 @@ this.BX.Note = this.BX.Note || {};
 			uiState,
 			autoExpandDelayMs: AUTO_EXPAND_DELAY_MS
 		});
+		const fileDropService = new FileDropService({
+			dragState,
+			store,
+			documentUseCases,
+			onFail,
+			messages
+		});
 		const persistenceHandlers = createSidebarPersistenceHandlers(uiState);
 		const actions = createSidebarActions({
 			collectionUseCases,
 			documentUseCases,
 			collectionDndService,
 			documentDndService,
+			fileDropService,
 			messages,
 			router,
 			routeNames,
@@ -6795,17 +8276,26 @@ this.BX.Note = this.BX.Note || {};
 			recyclebin: 'recyclebin'
 		},
 		sidebarOptions = null,
-		isMobile = false
+		isMobile = false,
+		historyEnabled = false,
+		notificationsEnabled = false,
+		sharedTreeEnabled = false
 	}) {
 		const api = new SidebarApi(new AjaxControllerClient());
 		const dialog = new DialogService();
 		const dragState = createDragState();
 		const initialSidebarWidth = normalizeSidebarWidth(main_core.Type.isPlainObject(sidebarOptions) ? sidebarOptions.width : SIDEBAR_DEFAULT_WIDTH);
 		const initialSidebarCollapsed = normalizeSidebarCollapsed(main_core.Type.isPlainObject(sidebarOptions) ? sidebarOptions.collapsed : false);
-		const uiState = createUiState(initialSidebarWidth, initialSidebarCollapsed, Boolean(isMobile));
+		const uiState = createUiState(initialSidebarWidth, initialSidebarCollapsed, Boolean(isMobile), Boolean(historyEnabled), Boolean(notificationsEnabled), Boolean(sharedTreeEnabled));
 		const store = createSidebarStore(api);
 		const messages = buildSidebarMessages();
 		const onFail = error => {
+			// A move blocked because it would escalate subtree access gets its own "needs moderator"
+			// message; everything else falls back to the server text or a generic error.
+			if (error?.code === 'NOTE_MOVE_ACCESS_ESCALATION') {
+				store.actions.setError(messages.moveAccessEscalation);
+				return;
+			}
 			store.actions.setError(error?.message || messages.errorGeneric);
 		};
 		return createSidebarRuntime({
@@ -6829,5 +8319,5 @@ this.BX.Note = this.BX.Note || {};
 	exports.SidebarRootComponent = SidebarRootComponent;
 	exports.createSidebarFeature = createSidebarFeature;
 
-})(this.BX.Note.Sidebar = this.BX.Note.Sidebar || {}, BX.UI.IconSet, window, BX.Note, BX.Note.Ui, BX.Vue3, BX, BX.Note.Ui, BX.SidePanel, BX.Note.Import, BX.Note.Permissions, BX.Event, BX.UI, BX.UI.EntitySelector, BX.UI.System, BX.Note.Ui, BX, BX.UI.Dialogs);
+})(this.BX.Note.Sidebar = this.BX.Note.Sidebar || {}, BX.UI.IconSet, window, BX.Note, BX.Note.Ui, BX.Vue3, BX, BX.Note.Ui, BX.SidePanel, BX.Note.Import, BX.Note.Permissions, BX.Event, BX.UI.Notification, BX.Note.Ui, BX, BX.UI, BX.UI.Dialogs, BX.UI.System, BX.Note.Ui);
 //# sourceMappingURL=sidebar.bundle.js.map

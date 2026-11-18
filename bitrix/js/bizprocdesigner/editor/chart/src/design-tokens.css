@@ -41,4 +41,10 @@
 
 	--designer-bp-frame-pink-bg: rgba(255, 232, 232, 1);
 	--designer-bp-frame-pink-br: rgba(250, 174, 174, 1);
+
+	/* Action = purple: no ui-color-designer-bp-rules-* DS token for "action";
+	   hex from Figma 8XCy8X0vuiOkAPneMEOLJV, node 935:29616 (+ ACTION chip palette) */
+	--designer-bp-rules-action-stroke: #decaff;
+	--designer-bp-rules-action-bg: #f8f4ff;
+	--designer-bp-rules-action-text: #aa74ff;
 }

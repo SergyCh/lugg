@@ -3,16 +3,11 @@ import { mapState, mapWritableState, mapActions } from 'ui.vue3.pinia';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 
 import { diagramStore as useDiagramStore } from '../../../../entities/blocks';
-import {
-	useNodeSettingsStore,
-	NodeSettingsPreview,
-	getAllAncestorBlocks,
-	getPortsSignature,
-} from '../../../../entities/node-settings';
+import { useNodeSettingsStore, NodeSettingsPreview, getPortsSignature } from '../../../../entities/node-settings';
 import { AddSettingsItem } from '../add-settings-item/add-settings-item';
 import { useLoc } from '../../../../shared/composables';
 import { PORT_TYPES, NODE_SETTINGS_TABS } from '../../../../shared/constants';
-import { type Block, type Port } from '../../../../shared/types';
+import { type Port } from '../../../../shared/types';
 
 import './style.css';
 
@@ -57,19 +52,12 @@ export const RelationsBlock = {
 				? this.ports.filter((port) => port.type === PORT_TYPES.inputRelation)
 				: [];
 		},
-		// Same reason as in BasicNodeSettings: the preview watches this prop, so its value must keep
-		// its identity between renders of this block.
-		ancestorBlocksByPortId(): { [string]: Array<Block> }
-		{
-			return Object.fromEntries(
-				this.relationPorts.map((port: Port) => [port.id, getAllAncestorBlocks(this.block, port.id)]),
-			);
-		},
 	},
 	methods:
 	{
 		...mapActions(useNodeSettingsStore, ['deletePort', 'deleteRuleSettings', 'setCurrentRule']),
 		...mapActions(useDiagramStore, [
+			'getBlockAncestorsByInputPortId',
 			'publicDraft',
 			'deleteConnectionByBlockIdAndPortId',
 		]),
@@ -123,9 +111,8 @@ export const RelationsBlock = {
 				v-for="port in relationPorts"
 				:key="port.id"
 				:port="port"
-				:block="block"
 				:nodeSettings="nodeSettings"
-				:connectedBlocks="ancestorBlocksByPortId[port.id] ?? []"
+				:connectedBlocks="getBlockAncestorsByInputPortId(block, port)"
 				@showConstructions="onShowRelationConstructions(port)"
 				@deletePreview="deleteRelation(port.id)"
 			>

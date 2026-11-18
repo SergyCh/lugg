@@ -1,18 +1,11 @@
 import { Type } from 'main.core';
 import { NoteAvatarStack } from 'note.ui.avatar-stack';
 import { ViewsWidgetComponent } from './views-widget';
-import { BacklinksWidgetComponent } from 'note.ui.backlinks';
 import { SubscriptionBellComponent } from './subscription-bell';
-import { hasSubscriptionSurface, SUBSCRIPTION_SCOPE_DOCUMENT } from './subscription-api';
-import { FavoriteStarComponent } from './favorite-star';
 import { subscribeDocumentHistory } from './history-pull';
-import { ActivityDayKind, describeActivityTimestamp } from './format-date';
+import { formatActivityTimestamp } from './format-date';
 
-// One raw #DATE# / #TIME# template per calendar branch, keyed by ActivityDayKind. A value is null
-// on a locale whose translation of that phrase has not shipped yet.
-type ChipPhrases = { [kind: string]: ?string };
-
-// Activity line hub under the document title: three slots - last-change chip
+// [P1.T5] Activity line hub under the document title: three slots — last-change chip
 // (opens the history sidebar), views eye and subscription bell. The chip's payload is `lastChange`
 // (`{ authors, time }`, bundled into the document bootstrap payload by the backend) — `null` falls
 // back to a generic "open history" label instead of inventing an author/time.
@@ -24,14 +17,14 @@ type ChipPhrases = { [kind: string]: ?string };
 // `#eyeCtl,#bellLine{display:none}`) — those read live-document state that doesn't apply to a
 // past version.
 //
-// The eye slot is the working ViewsWidgetComponent. It needs `documentId` and the
+// [P3.T4] The eye slot is the working ViewsWidgetComponent. It needs `documentId` and the
 // live-collaboration `provider` (for the real-time overlay, reusing AwarenessManager per Block
 // 5 — see views-widget.js) — both are explicit props on this component now, handed down by the
 // caller (note.editor's DocumentEditorComponent). Previously read via `this.$parent` back when
 // this component still lived inside note.editor itself; that coupling is gone now that this
 // component is its own extension.
 //
-// The bell slot is the working SubscriptionBellComponent (self-contained - it loads its
+// [P6.T4] The bell slot is the working SubscriptionBellComponent (self-contained — it loads its
 // own subscribed/mode state from SubscriptionController.getState, same pattern as the eye).
 // Subscribing only requires document VIEW rights (see SubscriptionController::assertTargetViewAccess),
 // not edit — the bell is NOT gated by `canEdit`.
@@ -40,9 +33,7 @@ export const ActivityLineComponent = {
 	components: {
 		NoteAvatarStack,
 		ViewsWidgetComponent,
-		BacklinksWidgetComponent,
 		SubscriptionBellComponent,
-		FavoriteStarComponent,
 	},
 	props: {
 		documentId: {
@@ -64,8 +55,7 @@ export const ActivityLineComponent = {
 		},
 		// Handed down to SubscriptionBellComponent — optional (the server falls back to the
 		// document's own collection when it's 0/omitted), passed through when the caller
-		// already has it (see note-editor.js's own `collectionId` prop). Also read by
-		// BacklinksWidgetComponent, which labels only the sources living in another knowledge base.
+		// already has it (see note-editor.js's own `collectionId` prop).
 		collectionId: {
 			type: Number,
 			default: 0,
@@ -80,20 +70,19 @@ export const ActivityLineComponent = {
 			type: Object,
 			default: null,
 		},
-		// ISO-8601 creation timestamp of the document. When there is no last-change info to
+		// [P8.T5] ISO-8601 creation timestamp of the document. When there is no last-change info to
 		// show, the chip falls back to "Created <date>" instead of the generic "open history" label.
 		createdAt: {
 			type: String,
 			default: null,
 		},
-		// history_enabled UI flag. When false the chip still renders and live-updates, but it
+		// [P8.T2] history_enabled UI flag. When false the chip still renders and live-updates, but it
 		// is NOT interactive: no history-open click, no title/hover/cursor affordance.
 		historyEnabled: {
 			type: Boolean,
 			default: false,
 		},
-		// notifications_enabled UI flag. When false the bell is not drawn at all - the feature is
-		// hidden whole, and nothing is delivered behind it either (NotificationDrainAgent).
+		// [P8.T3] notifications_enabled UI flag — gates the subscription bell only.
 		notificationsEnabled: {
 			type: Boolean,
 			default: false,
@@ -112,30 +101,11 @@ export const ActivityLineComponent = {
 			type: Object,
 			default: null,
 		},
-		// Backlinks counter bundled with the document bootstrap - passed straight through
-		// to BacklinksWidgetComponent, which adopts it instead of reading the count itself. See that
-		// component's own prop doc.
-		initialBacklinks: {
-			type: Object,
-			default: null,
-		},
 		// Bell state bundled with the document bootstrap — passed straight through to
 		// SubscriptionBellComponent, which adopts it instead of its own getState call on mount.
 		initialSubscription: {
 			type: Object,
 			default: null,
-		},
-		// "In favorites" flag from the document bootstrap - passed straight through to
-		// FavoriteStarComponent. `null` leaves the star to the sidebar's own state (see its prop doc).
-		initialFavorite: {
-			type: Boolean,
-			default: null,
-		},
-		// Title of the open document - handed to FavoriteStarComponent, which reports it with the star's
-		// announcement so the sidebar can draw the row of the block at once (see its prop doc).
-		documentTitle: {
-			type: String,
-			default: '',
 		},
 		// [own-view bug fix] `{ id, name, avatar, ... }` — passed straight through to
 		// ViewsWidgetComponent, which uses it to add the current user to the viewers list on
@@ -157,8 +127,7 @@ export const ActivityLineComponent = {
 			default: null,
 		},
 	},
-	// open-internal-link is relayed from the backlinks widget: only the host has a router.
-	emits: ['open-history', 'open-internal-link'],
+	emits: ['open-history'],
 	data()
 	{
 		return {
@@ -167,10 +136,6 @@ export const ActivityLineComponent = {
 			// once a `content_changed` event arrives, overrides it so the chip updates in place
 			// without a reload. Same `{ authors, time }` shape as `lastChange`.
 			liveLastChange: null,
-			// Effective "in favorites" flag as the star reports it (bootstrap, sidebar store or
-			// the user's own press). The bell is gated by it, so it has to be the star's value and not a
-			// second reading of the same fact.
-			starFavorite: null,
 		};
 	},
 	created()
@@ -200,17 +165,6 @@ export const ActivityLineComponent = {
 		{
 			return this.previewInfo !== null;
 		},
-		isFavorite(): boolean
-		{
-			return this.starFavorite ?? Boolean(this.initialFavorite);
-		},
-		// An article is followed with `self`, and that is shipped, so the line carries a bell wherever
-		// the option leaves the feature on. Asked of the policy rather than stated here, so neither
-		// narrowing the shipping nor switching the option is an edit of this line.
-		hasSubscriptionBell(): boolean
-		{
-			return hasSubscriptionSurface(SUBSCRIPTION_SCOPE_DOCUMENT, this.notificationsEnabled);
-		},
 		effectiveChipInfo(): Object | null
 		{
 			// A version preview wins over everything; otherwise the freshest live content-change
@@ -229,23 +183,14 @@ export const ActivityLineComponent = {
 		{
 			return this.chipAuthors.length > 0 && Type.isStringFilled(this.effectiveChipInfo?.time);
 		},
-		// [#2, date-format fix] The signature is one whole phrase per calendar branch instead of a prefix
-		// glued to a formatted date — the reason, and the shared day+time convention, live in format-date.js.
-		chipChangedText(): string
+		// [#2, date-format fix] Shared day+time convention — see format-date.js.
+		chipTimeText(): string
 		{
 			const ts = this.toTimestampSeconds(this.effectiveChipInfo?.time);
-			if (ts === null)
-			{
-				return '';
-			}
 
-			return this.buildChipText(ts, {
-				[ActivityDayKind.Today]: this.messages.activityChangedToday,
-				[ActivityDayKind.Yesterday]: this.messages.activityChangedYesterday,
-				[ActivityDayKind.Date]: this.messages.activityChangedAtDate,
-			});
+			return ts === null ? '' : formatActivityTimestamp(ts);
 		},
-		// No last-change info: show "Created <date>" when we have a valid creation timestamp,
+		// [P8.T5] No last-change info: show "Created <date>" when we have a valid creation timestamp,
 		// otherwise keep the generic "open history" label (no crash on a missing/invalid createdAt).
 		chipFallbackText(): string
 		{
@@ -255,11 +200,7 @@ export const ActivityLineComponent = {
 				return this.messages.activityOpenHistory;
 			}
 
-			return this.buildChipText(ts, {
-				[ActivityDayKind.Today]: this.messages.activityCreatedToday,
-				[ActivityDayKind.Yesterday]: this.messages.activityCreatedYesterday,
-				[ActivityDayKind.Date]: this.messages.activityCreatedAtDate,
-			});
+			return `${this.messages.activityCreated} ${formatActivityTimestamp(ts)}`;
 		},
 	},
 	methods: {
@@ -273,20 +214,6 @@ export const ActivityLineComponent = {
 			const ms = Date.parse(value);
 
 			return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
-		},
-		// A phrase may legitimately be absent: the new keys ship in ru first, and Loc.getMessage() returns
-		// null on a locale whose translation has not arrived yet. An empty signature is the accepted
-		// outcome there — never a TypeError on a missing template, never a literal "undefined" in the chip.
-		buildChipText(ts: number, phrases: ChipPhrases): string
-		{
-			const { kind, date, time } = describeActivityTimestamp(ts);
-			const phrase = phrases[kind];
-			if (!Type.isStringFilled(phrase))
-			{
-				return '';
-			}
-
-			return phrase.replace('#DATE#', date).replace('#TIME#', time);
 		},
 		// [NEW-C, live chip] Subscribe to the same pushed history stream the sidebar feed reads, but
 		// only to keep the chip's "last change" fresh. `content_changed` is visible to every role
@@ -336,7 +263,7 @@ export const ActivityLineComponent = {
 		},
 		handleChipClick(): void
 		{
-			// history_enabled off -> the chip is a passive label, no history-open.
+			// [P8.T2] history_enabled off → the chip is a passive label, no history-open.
 			if (!this.historyEnabled)
 			{
 				return;
@@ -355,41 +282,20 @@ export const ActivityLineComponent = {
 	},
 	// language=Vue
 	template: `
-		<div class="note-activity-line" data-testid="note-activity-line">
+		<div class="note-activity-line">
 			<button
 				v-if="historyEnabled"
 				type="button"
 				class="note-activity-line__chip"
 				:title="messages.activityOpenHistory"
-				data-testid="note-activity-chip"
 				@click="handleChipClick"
 			>
-				<span
-					v-if="hasChipInfo"
-					class="note-activity-line__chip-text"
-					data-testid="note-activity-chip-text"
-				>{{ chipChangedText }}</span>
-				<span
-					v-else
-					class="note-activity-line__chip-text"
-					data-testid="note-activity-chip-text"
-				>{{ chipFallbackText }}</span>
+				<span v-if="hasChipInfo" class="note-activity-line__chip-text">{{ messages.activityChanged }} {{ chipTimeText }}</span>
+				<span v-else class="note-activity-line__chip-text">{{ chipFallbackText }}</span>
 			</button>
-			<span
-				v-else
-				class="note-activity-line__chip note-activity-line__chip--static"
-				data-testid="note-activity-chip-static"
-			>
-				<span
-					v-if="hasChipInfo"
-					class="note-activity-line__chip-text"
-					data-testid="note-activity-chip-text"
-				>{{ chipChangedText }}</span>
-				<span
-					v-else
-					class="note-activity-line__chip-text"
-					data-testid="note-activity-chip-text"
-				>{{ chipFallbackText }}</span>
+			<span v-else class="note-activity-line__chip note-activity-line__chip--static">
+				<span v-if="hasChipInfo" class="note-activity-line__chip-text">{{ messages.activityChanged }} {{ chipTimeText }}</span>
+				<span v-else class="note-activity-line__chip-text">{{ chipFallbackText }}</span>
 			</span>
 			<template v-if="hasChipInfo">
 				<span class="note-activity-line__chip-sep" aria-hidden="true">·</span>
@@ -401,7 +307,7 @@ export const ActivityLineComponent = {
 					@avatar-click="handleAvatarClick"
 				/>
 			</template>
-			<span v-if="!isPreviewMode" class="note-activity-line__actions" data-testid="note-activity-actions">
+			<span v-if="!isPreviewMode" class="note-activity-line__actions">
 				<ViewsWidgetComponent
 					:document-id="documentId"
 					:provider="provider"
@@ -410,30 +316,11 @@ export const ActivityLineComponent = {
 					:messages="messages"
 					:open-user-profile="openUserProfile"
 				/>
-				<!-- Slot order is fixed by the product: last change, views, incoming links,
-				     favorites, subscription. -->
-				<BacklinksWidgetComponent
-					:document-id="documentId"
-					:initial-backlinks="initialBacklinks"
-					@open-internal-link="$emit('open-internal-link', $event)"
-				/>
-				<!-- The star is not gated by the subscription shipping: the favorites list exists
-				     independently of the bell. In "meta" mode (a version preview) it is hidden along
-				     with the eye and the bell - see the wrapper above. -->
-				<FavoriteStarComponent
-					:document-id="documentId"
-					:initial-favorite="initialFavorite"
-					:document-title="documentTitle"
-					:collection-id="collectionId"
-					:messages="messages"
-					@favorite-change="starFavorite = $event"
-				/>
 				<SubscriptionBellComponent
-					v-if="hasSubscriptionBell"
+					v-if="notificationsEnabled"
 					:document-id="documentId"
 					:collection-id="collectionId"
 					:initial-state="initialSubscription"
-					:is-favorite="isFavorite"
 					:messages="messages"
 				/>
 			</span>

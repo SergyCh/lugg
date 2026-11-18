@@ -15,7 +15,8 @@ class LoadSettingsResponseDto implements JsonSerializable
 	 * @param array<string, PortRuleDto> $portRuleDtoDictionary
 	 * @param array<string, ActionDictionaryEntryDto> $actionEntryDtoDictionary
 	 * @param array|null $fixedDocumentType
-	 * @param bool $filterSupported
+	 * @param bool $filterSupported Kept for backward compatibility. Mirrors availableBlocks.filter.available.
+	 * @param AvailableBlocksDto|null $availableBlocks Descriptor of available blocks.
 	 */
 	public function __construct(
 		public string $title,
@@ -24,6 +25,7 @@ class LoadSettingsResponseDto implements JsonSerializable
 		public array $actionEntryDtoDictionary,
 		public ?array $fixedDocumentType = null,
 		public bool $filterSupported = false,
+		public ?AvailableBlocksDto $availableBlocks = null,
 	)
 	{
 
@@ -38,6 +40,7 @@ class LoadSettingsResponseDto implements JsonSerializable
 			'actions' => $this->actionEntryDtoDictionary,
 			'fixedDocumentType' => $this->fixedDocumentType,
 			'filterSupported' => $this->filterSupported,
+			'availableBlocks' => $this->availableBlocks,
 		];
 	}
 }

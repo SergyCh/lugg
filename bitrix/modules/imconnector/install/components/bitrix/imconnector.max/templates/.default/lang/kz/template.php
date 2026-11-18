@@ -20,3 +20,5 @@ $MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_SUBTITLE_LINK"] = "МАХ Битрикс2
 $MESS["IMCONNECTOR_COMPONENT_MAX_INDEX_TITLE"] = "MAX-те клиенттермен байланысыңыз";
 $MESS["IMCONNECTOR_COMPONENT_MAX_INFO"] = "Ақпарат";
 $MESS["IMCONNECTOR_COMPONENT_MAX_INSTRUCTION_TITLE"] = "MAX қосылу бойынша <span class=\"imconnector-field-box-text-bold\">Нұсқаулық</span>:";
+$MESS["IMCONNECTOR_COMPONENT_MAX_LEGAL_DOCS"] = "#LICENCE_LINK_START#Жалпы лицензия шарттары#LICENCE_LINK_END#, #TERMS_LINK_START#Пайдаланушы келісімі#TERMS_LINK_END#, #PRIVACY_LINK_START#Құпиялылық саясаты#PRIVACY_LINK_END#";
+$MESS["IMCONNECTOR_COMPONENT_MAX_LEGAL_DOCS_TITLE"] = "MAX құжаттармен танысыңыз:";

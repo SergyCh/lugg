@@ -1,6 +1,5 @@
 import { mapState, mapWritableState, mapActions } from 'ui.vue3.pinia';
 
-import { useLoc } from '../../../shared/composables';
 import { SaveSettingsButton, CancelSettingsButton } from '../../../shared/ui';
 
 import { diagramStore as useDiagramStore } from '../../../entities/blocks';
@@ -23,6 +22,8 @@ import {
 	EditExtendedAction,
 	EditOutputExpression,
 	EditFilterExpression,
+	EditBaseSettings,
+	SelectRulePort,
 } from '../../../features/node-settings';
 
 // @vue/component
@@ -43,14 +44,8 @@ export const NodeSettingsRules = {
 		DeleteRuleCard,
 		EditExtendedAction,
 		EditFilterExpression,
-	},
-	setup(): { getMessage: () => string; }
-	{
-		const { getMessage } = useLoc();
-
-		return {
-			getMessage,
-		};
+		EditBaseSettings,
+		SelectRulePort,
 	},
 	data(): { isScrolling: boolean }
 	{
@@ -66,7 +61,7 @@ export const NodeSettingsRules = {
 	},
 	methods:
 	{
-		...mapActions(useNodeSettingsStore, ['reorder', 'addConstruction']),
+		...mapActions(useNodeSettingsStore, ['reorder', 'addConstruction', 'renameRuleCard']),
 		onScroll(): void
 		{
 			this.isScrolling = true;
@@ -85,6 +80,10 @@ export const NodeSettingsRules = {
 
 			this.addConstruction(ruleCard, CONSTRUCTION_TYPES.ACTION);
 		},
+		onRenameRuleCard(ruleCard: TRuleCard, title: string): void
+		{
+			this.renameRuleCard(ruleCard, title);
+		},
 	},
 	template: `
 		<NodeSettingsRulesLayout
@@ -94,6 +93,10 @@ export const NodeSettingsRules = {
 			@drop="reorder"
 			@scroll-layout="onScroll"
 		>
+			<template #portSelector>
+				<SelectRulePort />
+			</template>
+
 			<template #addConstructionToolbar>
 				<AddConstruction />
 			</template>
@@ -102,6 +105,7 @@ export const NodeSettingsRules = {
 				<RuleCard
 					:ruleCard="ruleCard"
 					@addConstruction="(groupName) => onAddConstruction(groupName, ruleCard)"
+					@renameRuleCard="(rc, title) => onRenameRuleCard(rc, title)"
 				>
 					<template #deleteRuleCard>
 						<DeleteRuleCard :ruleCard="ruleCard" />
@@ -117,6 +121,14 @@ export const NodeSettingsRules = {
 									:iconColor="iconColor"
 									:ruleCard="ruleCard"
 									:construction="construction"
+								/>
+							</template>
+
+							<template #base-settings>
+								<EditBaseSettings
+									:construction="construction"
+									:documentType="documentType"
+									:template="template"
 								/>
 							</template>
 

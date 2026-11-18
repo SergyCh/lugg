@@ -1,4 +1,5 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_CONTENT_BLOCK_EMPTY"] = "KI-Anbieter nicht ausgewählt";
 $MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Maximale Anzahl der Anfragen überschritten. Versuchen Sie es später erneut.";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "KI-Anbieter ist nicht ausgewählt.";
 $MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "KI-Prompt ist nicht angegeben.";
@@ -17,7 +18,7 @@ $MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_STATUS_INVALID"] = "Fehler: ungültige
 $MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_STATUS_VALID"] = "Das Schema ist gültig.";
 $MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Vorlage anwenden";
 $MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_CONFIRM_OVERWRITE"] = "Das aktuelle Schema durch die Vorlage ersetzen?";
-$MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "Das Modul \"AI\" ist nicht installiert.";
+$MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "Das Modul \"AI-Integration\" ist nicht installiert.";
 $MESS["AI_PROCESSING_ACTIVITY_QUEUE_ERROR"] = "Die Aufgabe konnte nicht in die Warteschlange eingereiht werden. Fehler: #ERROR#.";
 $MESS["AI_PROCESSING_ACTIVITY_QUEUE_FAIL"] = "Die Aufgabe in der Warteschlange konnte nicht verarbeitet werden: #MESSAGE# (#CODE#).";
 $MESS["AI_PROCESSING_ACTIVITY_QUEUE_RESULT"] = "KI-Prompt wurde verarbeitet. Ergebnis: #RESULT#.";

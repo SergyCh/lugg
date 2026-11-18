@@ -79,8 +79,42 @@
 	pointer-events: auto;
 }
 
+/*
+ * Edit-mode enter/leave animation. The toolbar fades (opacity) and, in fixed mode,
+ * the placeholder eases its height so the content slides instead of jumping. It is
+ * driven by an `.is-visible` class toggle + CSS transition (see note-editor.js
+ * animateToolbar), NOT a Vue <Transition>: the latter calls an internal
+ * forceReflow() (reads document.body.offsetHeight) on every enter/leave, which on
+ * this heavy editor page costs ~30ms and stacks into visible jank when edit mode is
+ * toggled rapidly. The toolbar keeps its inline translateX(-50%) in fixed mode, so
+ * only opacity is animated — a transform animation would fight it.
+ *
+ * The 200ms here is mirrored by the unmount delay in note-editor.js animateToolbar.
+ */
+.note-editor-toolbar-wrap {
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+.note-editor-toolbar-wrap.is-visible {
+	opacity: 1;
+}
+
 .note-editor-toolbar-placeholder {
+	height: 0;
+	overflow: hidden;
+	transition: height 200ms ease;
+}
+
+.note-editor-toolbar-placeholder.is-visible {
 	height: var(--note-editor-toolbar-height);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.note-editor-toolbar-wrap,
+	.note-editor-toolbar-placeholder {
+		transition: none;
+	}
 }
 
 .note-editor-toolbar-group {
@@ -288,6 +322,84 @@
 	position: relative;
 	flex: 1;
 	min-height: 0;
+}
+
+/* [#11/NEW-A rework] Version preview — the nested read-only NoteDocumentEditor instance (see
+ * note-editor.js's `contentOnly` prop) renders in place of the live content while a version is
+ * open; the loader/error states below cover the window before that instance is mounted. */
+.note-editor-content-wrapper--preview {
+	display: flex;
+	flex-direction: column;
+	min-height: 100%;
+}
+
+.note-editor-preview-error {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	justify-content: center;
+	min-height: 240px;
+	padding: 24px;
+	color: var(--ui-color-base-3);
+	font-size: 13.5px;
+	text-align: center;
+}
+
+/* [version-diff] The diff is baked into the merged preview doc (version N + spliced-in removed N-1
+   slices): text carries the `diffChange` mark (span[data-diff]) and atoms (image / file / video /
+   mention) carry a `note-version-diff-node--*` class from their NodeView. Removed content is always
+   present in the doc but only SHOWN when the wrapper has `--diff` (the "выделить изменения" toggle);
+   with the toggle off it collapses to display:none, leaving exactly version N. No decorations, no
+   transactions on toggle — a pure CSS flip. */
+
+/* Toggle OFF: hide every removed span/atom so the preview reads as a clean version N. !important is
+   deliberate — the atom nodes carry their own display (flow-root / inline-block) at equal specificity,
+   so a plain rule would tie and lose on source order; hide must win unconditionally. */
+.note-editor-content-wrapper--preview:not(.note-editor-content-wrapper--diff) .note-version-diff-mark[data-diff="removed"],
+.note-editor-content-wrapper--preview:not(.note-editor-content-wrapper--diff) .note-version-diff-node--removed {
+	display: none !important;
+}
+
+/* Toggle ON: tint text runs. Added green, removed red-and-struck. */
+.note-editor-content-wrapper--diff .note-version-diff-mark[data-diff="added"] {
+	background: var(--ui-color-accent-soft-green, rgba(157, 207, 0, 0.18));
+	color: var(--ui-color-accent-text-green, #4a9500);
+	border-radius: 2px;
+	box-decoration-break: clone;
+}
+
+.note-editor-content-wrapper--diff .note-version-diff-mark[data-diff="removed"] {
+	background: var(--ui-color-accent-soft-red, rgba(240, 65, 52, 0.12));
+	color: var(--ui-color-accent-main-alert, #f04134);
+	text-decoration: line-through;
+	text-decoration-thickness: 1px;
+	border-radius: 2px;
+	box-decoration-break: clone;
+}
+
+/* Toggle ON: translucent wash straight over the real atom node (image/file/video/mention).
+   border-radius: inherit hugs the node's own rounding (e.g. the 10px image wrapper) instead of a
+   square tint over a round card; pointer-events: none keeps the viewer/link underneath clickable. */
+.note-editor-content-wrapper--diff .note-version-diff-node--added,
+.note-editor-content-wrapper--diff .note-version-diff-node--removed {
+	position: relative;
+}
+
+.note-editor-content-wrapper--diff .note-version-diff-node--added::after,
+.note-editor-content-wrapper--diff .note-version-diff-node--removed::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	border-radius: inherit;
+}
+
+.note-editor-content-wrapper--diff .note-version-diff-node--added::after {
+	background: var(--ui-color-accent-soft-green, rgba(157, 207, 0, 0.28));
+}
+
+.note-editor-content-wrapper--diff .note-version-diff-node--removed::after {
+	background: var(--ui-color-accent-soft-red, rgba(240, 65, 52, 0.24));
 }
 
 .ProseMirror.note-editor-prose {
@@ -563,7 +675,10 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 .ProseMirror.note-editor-prose div[data-callout-type="zefir"] {
 	border-left-color: var(--ui-color-accent-soft-blue-1);
 	background-color: var(--ui-color-accent-soft-blue-3);
-	background-image: url('/bitrix/js/note/ui/assets/images/zefir-decoration.png');
+	/* fallback for browsers without image-set */
+	background-image: url(/bitrix/js/note/ui/assets/images/zefir-decoration.webp);
+	background-image: -webkit-image-set(url(/bitrix/js/note/ui/assets/images/zefir-decoration.webp) 1x, url(/bitrix/js/note/ui/assets/images/zefir-decoration@2x.webp) 2x);
+	background-image: image-set(url(/bitrix/js/note/ui/assets/images/zefir-decoration.webp) 1x, url(/bitrix/js/note/ui/assets/images/zefir-decoration@2x.webp) 2x);
 	background-repeat: no-repeat;
 	background-position: right 16px top -27px;
 	background-size: 170px 165px;
@@ -659,12 +774,13 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 .ProseMirror.note-editor-prose pre {
 	background-color: var(--ui-color-accent-soft-grey-2);
 	color: var(--ui-color-base-1);
-	border: 1px solid var(--ui-color-divider-accent);
 	margin-top: 1.5em;
 	margin-bottom: 1.5em;
 	padding: 1em;
 	font-size: 1rem;
-	border-radius: 6px;
+	/* Code never wraps: long lines scroll horizontally (line numbers stay aligned).
+	 * Overrides ProseMirror's default pre-wrap. Border/radius live on the wrapper. */
+	white-space: pre;
 	overflow-x: auto;
 	-moz-tab-size: 4;
 	tab-size: 4;
@@ -794,15 +910,97 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 	position: relative;
 	margin-top: 1.5em;
 	margin-bottom: 1.5em;
-	/* Own BFC: next to a floated image the box shrinks beside the float instead of flowing under
-	   it. Without this the full-width div overlaps the image (steals clicks) and the absolutely
-	   positioned overlay anchors to the wrong (full-width) edge. */
-	display: flow-root;
+	/* Flex row [gutter][scrolling pre]. A block-level flex container is its own
+	   formatting context, so (like the former flow-root) it shrinks beside a
+	   floated image instead of overlapping it and mis-anchoring the overlay.
+	   Border/radius/surface live here so the gutter and pre share one rounded box;
+	   overflow:hidden clips the corners (the language popup portals to body). */
+	display: flex;
+	border: 1px solid var(--ui-color-divider-accent);
+	border-radius: 6px;
+	background-color: var(--ui-color-accent-soft-grey-2);
+	overflow: hidden;
+	/* Fixed px (not unitless): pre is 16px and code 14px, so a unitless value would
+	   give the two different struts and the gutter would drift line by line. One px
+	   value on pre, code and the gutter keeps every line box identical. */
+	--note-code-line-height: 22px;
+	/* Pin against mobile font-boosting so declared sizes always hold (inherited by
+	   pre/code/gutter). Hygiene, not the drift fix — the gutter alignment is handled
+	   by matching pre's font to code's below. */
+	text-size-adjust: 100%;
+	-webkit-text-size-adjust: 100%;
 }
 
 .ProseMirror.note-editor-prose .note-editor-code-block > pre {
+	flex: 1 1 auto;
+	min-width: 0;
 	margin-top: 0;
 	margin-bottom: 0;
+	border-radius: 0;
+	/* pre carries no text of its own (all of it lives in `code`), but its font builds
+	   the line-box strut. A 16px sans strut and the 14px monospace `code` box have
+	   different ascent/descent, so their union is a hair taller than line-height and
+	   drifts against the single-font gutter (visible on mobile at fractional DPI).
+	   Match pre's font to code so strut and text box are identical → one exact box. */
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 0.875rem;
+	/* rem, not the base `1em`: pre's font-size is now 14px, so an em padding would
+	   shrink to 14px and offset the first line against the gutter's 1rem top. */
+	padding: 1rem;
+	line-height: var(--note-code-line-height);
+}
+
+.ProseMirror.note-editor-prose .note-editor-code-block > pre code {
+	font-size: 0.875rem;
+	line-height: var(--note-code-line-height);
+}
+
+/* Line-number gutter: rendered by CodeBlockNodeView, one number per code line.
+   Sits outside the pre's horizontal scroll so it stays pinned while code scrolls.
+   Font metrics (family, size, line-height) and top padding match `pre code` so
+   numbers align 1:1 with lines — code does not wrap, so the mapping is exact. */
+.ProseMirror.note-editor-prose .note-editor-code-block-gutter {
+	flex: 0 0 auto;
+	padding: 1rem 8px 1rem 12px;
+	border-right: 1px solid var(--ui-color-divider-accent);
+	background-color: var(--ui-color-accent-soft-grey-2);
+	color: var(--ui-color-base-1);
+	opacity: 0.4;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	/* Same font-size as code (0.875em → matches glyph baseline in the shared line
+	   box). The step stays aligned because --note-code-line-height is set above
+	   both fonts' intrinsic line box, so every element honors it exactly. */
+	font-size: 0.875rem;
+	line-height: var(--note-code-line-height);
+	text-align: right;
+	white-space: pre;
+	user-select: none;
+	-webkit-user-select: none;
+	pointer-events: none;
+}
+
+/* Thin horizontal scrollbar for the wide-content scroll containers (tables and
+   code blocks) — the default bar is chunky on desktop. */
+.ProseMirror.note-editor-prose .tableWrapper,
+.ProseMirror.note-editor-prose .note-editor-code-block > pre {
+	scrollbar-width: thin;
+	scrollbar-color: var(--ui-color-divider-accent) transparent;
+}
+
+.ProseMirror.note-editor-prose .tableWrapper::-webkit-scrollbar,
+.ProseMirror.note-editor-prose .note-editor-code-block > pre::-webkit-scrollbar {
+	height: 8px;
+}
+
+.ProseMirror.note-editor-prose .tableWrapper::-webkit-scrollbar-track,
+.ProseMirror.note-editor-prose .note-editor-code-block > pre::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.ProseMirror.note-editor-prose .tableWrapper::-webkit-scrollbar-thumb,
+.ProseMirror.note-editor-prose .note-editor-code-block > pre::-webkit-scrollbar-thumb {
+	background-color: var(--ui-color-divider-accent);
+	border-radius: 4px;
 }
 
 .note-editor-code-block-overlay-host {
@@ -1412,7 +1610,7 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 	cursor: zoom-in;
 }
 
-/* Loading skeleton shown while the resolver fetches the file URL (avoids the "Без названия" flash). */
+/* Loading skeleton shown while the resolver fetches the file URL (avoids the untitled-placeholder flash). */
 .ProseMirror.note-editor-prose .note-editor-attachment-skeleton {
 	border-radius: 6px;
 	background: var(--ui-color-bg-content-secondary);
@@ -1466,6 +1664,14 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 	margin: 0;
 	overflow: hidden;
 	table-layout: fixed;
+	/* prosemirror-tables sets an inline width = sum of column widths (every column
+	   carries one, see the colwidth backfill plugin), so the table sizes to that sum:
+	   widening a column grows the table (the wrapper scrolls), shrinking one leaves a
+	   gap — neither redistributes width across the others. NO min-width here: a
+	   min-width of 100% would raise the used width to the wrapper whenever the sum is
+	   smaller, and the fixed layout would spread that surplus across the columns —
+	   stealing width from the neighbours on every resize. width:100% only covers the
+	   frame before the backfill plugin fills a fresh table to the wrapper width. */
 	width: 100%;
 }
 
@@ -1602,9 +1808,29 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 	}
 }
 
+/* [#6, note.ui.document-history independent scroll] `height` (not `min-height`) so this row has
+ * a real, bounded size matching its scroll ancestor (.content) instead of growing without limit
+ * to match the document column's (arbitrarily tall) content. The document column itself keeps
+ * reading via the outer page scroll exactly as before — it has no overflow clipping here, so its
+ * content still visually extends past this row and .content still measures/scrolls all of it.
+ * What changes is the history sidebar (a sticky, align-self: flex-start sibling — see
+ * note.ui.document-history's style.css): it now sizes against THIS bounded height instead of
+ * being stretched to the document's full length. */
+/* Document column. The history timeline is no longer a child here — it teleports out to
+   `#note-page-history-slot` and lives as a `.content` sibling (see note-layout.js), so the
+   shell grows with content (min-height) and `.content` keeps its own document scroll, which
+   is what preserves the content column's trailing 80px margin. */
 .note-editor-document-shell {
 	display: flex;
 	flex-direction: column;
+	min-height: 100%;
+}
+
+.note-editor-document-main {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-width: 0;
 	min-height: 100%;
 }
 
@@ -1650,52 +1876,11 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 	flex: 0 0 auto;
 }
 
-.note-page-document-members {
-	display: flex;
-	align-items: center;
-	gap: 0;
-}
-
-.note-page-document-member {
-	display: inline-block;
-	width: 28px;
-	height: 28px;
-	margin-right: -2px;
-	border-radius: var(--ui-border-radius-circle, 50%);
-	background-color: var(--ui-color-base-7);
-	background-position: center;
-	background-size: cover;
-	background-repeat: no-repeat;
-	box-shadow: 0 0 0 2px var(--ui-color-bg-content-primary);
-}
-
-.note-page-document-member-extra {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 28px;
-	height: 28px;
-	border-radius: var(--ui-border-radius-circle, 50%);
-	background: var(--ui-color-design-tinted-a1-bg, #58B1FF);
-	color: var(--ui-color-design-filled-content, #FFFFFF);
-	font-family: 'Inter', sans-serif;
-	font-size: 9px;
-	line-height: 1;
-	text-transform: uppercase;
-	box-shadow: 0 0 0 2px var(--ui-color-bg-content-primary);
-}
-
 .note-page-document-actions {
-	position: sticky;
-	top: 0;
-	z-index: 2;
 	display: flex;
 	align-items: center;
-	justify-content: flex-end;
 	gap: var(--ui-space-inline-md, 16px);
-	padding: var(--ui-space-stack-md, 16px) var(--ui-space-inline-lg, 20px) var(--ui-space-stack-xs, 8px);
 	flex: 0 0 auto;
-	background: var(--ui-color-bg-content-primary);
 }
 
 .note-page-document-action-icon {
@@ -1709,10 +1894,16 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 	border: 0;
 	cursor: pointer;
 	color: var(--ui-color-base-3);
+	/* The glyph is a raw `.ui-icon-set` div — make it follow the button's own color (base-3
+	   base, dim on hover) so it matches the views/subscription controls in the activity line,
+	   whose icons do the same. Without this the glyph keeps ui-icon-set's default color and the
+	   hover has no visible effect. */
+	--ui-icon-set__icon-color: currentColor;
 }
 
+/* Dim-only hover, same as the activity line's eye/bell (.note-activity-line__control:hover). */
 .note-page-document-action-icon:hover {
-	color: var(--ui-color-base-1);
+	opacity: .8;
 }
 
 .note-page-document-action-icon:focus-visible {
@@ -1784,6 +1975,63 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 
 .note-editor-document-host .ProseMirror.note-editor-prose > * + * {
 	margin-top: 0.75em;
+}
+
+/* Inline embed surface (NoteDocumentEmbedComponent): the same editor mounted outside the full
+   document page (e.g. the workspace "About" tab). It self-styles here so it doesn't depend on
+   the host extension's CSS. */
+/* flex: 1 1 auto down the whole chain, so the editor grows into whatever height the embedding
+   surface hands it. Where the surface is content-sized (no free space to distribute) the grow
+   factor is a no-op, so this stays inert unless the host opts in by stretching itself. */
+.note-document-embed {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.note-document-embed__host {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.note-document-embed__host .note-editor-root,
+.note-document-embed__host .note-editor-content-wrapper,
+.note-document-embed__host .note-editor-content {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+/* The main document carries a service-only title that must not surface in the description. */
+.note-document-embed .note-editor-title-block {
+	display: none;
+}
+
+/* Trim the full-page editor's oversized bottom click-zone so the description sits compactly,
+   while keeping the heading gutter that the collapse toggles rely on. The prose still fills the
+   host it was given (see the flex chain above): that filled area is the caret click-zone, so an
+   editor stretched by its surface is clickable all the way down, not just around its text. */
+.note-document-embed__host .ProseMirror.note-editor-prose {
+	padding-bottom: 2rem;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.note-document-embed__error {
+	padding: 24px;
+	color: var(--ui-color-base-3);
+}
+
+.note-document-embed__error-text {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.4;
 }
 
 .note-editor-collaboration-status {
@@ -1966,5 +2214,58 @@ html:not(.note-mobile) .note-heading:hover .note-heading__toggle {
 .ProseMirror.note-editor-prose [data-type="note-mention"].note-mention-selected .note-mention-chip {
 	box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-color-accent-main-link) 35%, transparent);
 	border-radius: .16em;
+}
+
+/* Floating hotkeys help button — bottom-right of the document (SC-003), the entry point to the
+ * help panel now that it no longer lives in the sidebar. When the history sidebar is open the
+ * button slides left past it (--note-history-width matches note.ui.document-history's panel);
+ * when the hotkeys panel itself is open the button hides (the panel carries its own close). */
+.note-hotkeys-fab {
+	position: fixed;
+	right: 24px;
+	bottom: 24px;
+	z-index: 90;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid var(--ui-color-divider-default);
+	border-radius: 50%;
+	background: var(--ui-color-bg-content-primary);
+	color: var(--ui-color-base-3);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+	cursor: pointer;
+	transition:
+		right 0.3s cubic-bezier(.4, 0, .2, 1),
+		opacity 0.2s ease,
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.note-hotkeys-fab:hover {
+	background: var(--ui-color-bg-gray-70, var(--ui-color-base-95));
+	color: var(--ui-color-base-1);
+}
+
+.note-hotkeys-fab:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: 2px;
+}
+
+.note-hotkeys-fab.is-shifted {
+	right: calc(var(--note-history-width, 340px) + 24px);
+}
+
+.note-hotkeys-fab.is-hidden {
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.note-hotkeys-fab__icon {
+	width: 24px;
+	height: 24px;
 }
 

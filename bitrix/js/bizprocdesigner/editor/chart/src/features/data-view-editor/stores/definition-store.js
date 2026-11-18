@@ -3,7 +3,6 @@ import { Type } from 'main.core';
 import {
 	buildDefinition,
 	isDefinitionComplete,
-	isTemplateContextId,
 	mapErrors,
 	OPERATION,
 	PERIOD_MODE,
@@ -127,29 +126,14 @@ function hydrateSource(source: Object): ?EditorSource
 
 function hydrateColumn(column: Object): Object
 {
-	if (column?.kind === 'constant')
-	{
-		return {
-			code: String(column?.code ?? ''),
-			title: String(column?.title ?? ''),
-			kind: 'constant',
-			constant: {
-				module: String(column?.constant?.module ?? ''),
-				entity: String(column?.constant?.entity ?? ''),
-				params: Type.isPlainObject(column?.constant?.params) ? { ...column.constant.params } : {},
-			},
-		};
-	}
-
 	const mapped: Object = {
 		code: String(column?.code ?? ''),
 		title: String(column?.title ?? ''),
 		source: String(column?.source ?? ''),
 	};
-
-	if (Type.isStringFilled(column?.formula))
+	if (Type.isStringFilled(column?.description))
 	{
-		mapped.formula = column.formula;
+		mapped.description = column.description;
 	}
 
 	return mapped;
@@ -239,7 +223,7 @@ export const useDataViewDefinitionStore = defineStore('bizprocdesigner-editor-da
 		open(context: Object = {}): void
 		{
 			this.reset();
-			this.templateId = isTemplateContextId(context.templateId) ? Number(context.templateId) : null;
+			this.templateId = Type.isNumber(context.templateId) ? context.templateId : null;
 			this.activityName = Type.isStringFilled(context.activityName) ? context.activityName : '';
 			this.storageTypeId = Type.isNumber(context.storageTypeId) && context.storageTypeId > 0
 				? context.storageTypeId
@@ -350,37 +334,6 @@ export const useDataViewDefinitionStore = defineStore('bizprocdesigner-editor-da
 			this.columns = Type.isArray(columns) ? [...columns] : [];
 			this.touch('columns');
 		},
-		/**
-		 * Binds an expression to a column, replacing the value it takes from its source
-		 * ({@see ValueModifierDialog}). An empty formula is no formula: the field leaves the column
-		 * rather than travelling to the backend blank. A stamp holds a constant instead of a source
-		 * value, so it takes no formula ({@see ColumnFormula}).
-		 */
-		setColumnFormula(code: string, formula: string): void
-		{
-			const target = String(code ?? '');
-			const expression = String(formula ?? '').trim();
-
-			this.columns = this.columns.map((column) => {
-				if (column.code !== target || column.kind === 'constant')
-				{
-					return column;
-				}
-
-				const next = { ...column };
-				if (Type.isStringFilled(expression))
-				{
-					next.formula = expression;
-				}
-				else
-				{
-					delete next.formula;
-				}
-
-				return next;
-			});
-			this.touch('columns');
-		},
 		setPeriod(period: Object): void
 		{
 			this.period = {
@@ -432,7 +385,7 @@ export const useDataViewDefinitionStore = defineStore('bizprocdesigner-editor-da
 				{
 					params.storageTypeId = this.storageTypeId;
 				}
-				if (isTemplateContextId(this.templateId))
+				if (Type.isNumber(this.templateId) && this.templateId > 0)
 				{
 					params.ownerTemplateId = this.templateId;
 				}

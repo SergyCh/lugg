@@ -56,6 +56,7 @@ $MESS["LANDING_TPL_TITLE"] = "Websites";
 $MESS["LANDING_TPL_TITLE_KNOWLEDGE"] = "Wissensbasis";
 $MESS["LANDING_TPL_TITLE_PAGE"] = "Websites";
 $MESS["LANDING_TPL_TITLE_STORE"] = "Onlineshops";
+$MESS["LANDING_TPL_TRASH_EMPTY_TITLE"] = "Der Papierkorb ist leer.";
 $MESS["LANDING_TPL_TTL_DELETE"] = "Tage bis zum endgültigen Löschen";
 $MESS["LANDING_TPL_TTL_DELETE_D"] = "Tage";
 $MESS["LANDING_TPL_UNPUBLIC"] = "Nicht veröffentlicht";

@@ -2,6 +2,11 @@
 
 
 return [
+	'rest' => [
+		'value' => [
+			'defaultNamespace' => '\\Bitrix\\BizprocDesigner\\Infrastructure\\Rest\\Controller',
+		],
+	],
 	'controllers' => [
 		'value' => [
 			'namespaces' => [
@@ -34,6 +39,12 @@ return [
 			],
 			'bizprocdesigner.ai.assistant.user.block.service' => [
 				'className' => \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\UserBlockService::class,
+			],
+			'bizprocdesigner.ai.assistant.agent.workflow.resolver.service' => [
+				'className' => \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AgentWorkflowResolverService::class,
+			],
+			'bizprocdesigner.ai.assistant.agent.draft.service' => [
+				'className' => \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AgentDraftService::class,
 			],
 			'bizprocdesigner.default.logger' => [
 				'className' => \Bitrix\BizprocDesigner\Internal\Service\AddMessage2LogLogger::class,

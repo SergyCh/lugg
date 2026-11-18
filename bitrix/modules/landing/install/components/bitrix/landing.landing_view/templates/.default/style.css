@@ -1469,6 +1469,13 @@ div#landing-popup-publication-error {
 	background-image: url(/bitrix/images/landing/redo.svg?v2)
 }
 
+.landing-ui-panel-top-history-button:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary, #0075ff);
+	/* inset: the buttons sit flush against the next panel control, which is opaque
+	   and painted later, so an outward offset is clipped */
+	outline-offset: -2px;
+}
+
 .landing-ui-panel-top-history-undo:hover,
 .landing-ui-panel-top-history-redo:hover {
 	opacity: .7;

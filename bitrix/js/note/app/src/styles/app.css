@@ -48,8 +48,19 @@ body {
 	font-family: inherit;
 	color: inherit;
 	text-align: left;
-	transition: opacity 0.15s ease;
+	transition: opacity 0.15s ease, width 220ms ease;
 	flex: 0 0 auto;
+}
+
+/* Collapsed sidebar: the logo panel shrinks to exactly the logo width. Content is
+   left-anchored, so the width change reads as a slide. */
+.note-page-brand.is-collapsed {
+	width: var(--note-brand-width, max-content);
+}
+
+/* No lag while dragging the sidebar resizer (brand width tracks --note-sidebar-width). */
+.note-sidebar-resizing .note-page-brand {
+	transition: none !important;
 }
 
 .note-page-brand:focus-visible {
@@ -99,6 +110,15 @@ body {
 	padding: 14px 24px;
 }
 
+/*
+ * Global UI notification balloons render fixed at the viewport top (top: ~25px)
+ * as body children, overlapping the 56px page header. Nudge them below it —
+ * margin-top offsets each balloon uniformly, so their stacking stays intact.
+ */
+.ui-notification-balloon {
+	margin-top: 40px;
+}
+
 .main-layout {
 	display: flex;
 	min-height: 0;
@@ -123,12 +143,44 @@ body {
 	height: 100%;
 }
 
+/* Teleport target for the document history timeline. `display: contents` makes the wrapper
+   itself transparent to layout, so the teleported `.note-version-timeline` is the direct flex
+   child of `.main-layout` — a right-side sibling of `.content`, exactly like `.sidebar` on the
+   left. Empty (no document open) it generates no box. */
+.note-page-history-slot {
+	display: contents;
+}
+
 .note-page-breadcrumb {
 	display: flex;
 	align-items: center;
-	gap: 0;
 	min-width: 0;
 	flex: 1 1 auto;
+	overflow: hidden;
+}
+
+/*
+ * Responsive breadcrumb: each "unit" is a crumb plus its leading separator, measured as one width.
+ * JS (document-header) decides how many middle units collapse into the "…" overflow menu so the
+ * root and the current document stay readable; root and "…" never shrink, the rest can ellipsize
+ * as a safety net against measurement drift.
+ */
+.note-page-breadcrumb-unit {
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+	flex: 0 1 auto;
+}
+
+.note-page-breadcrumb-unit.--root,
+.note-page-breadcrumb-unit.--more {
+	flex: 0 0 auto;
+}
+
+/* During a measure pass every unit is laid out at its natural width (no shrinking) so offsetWidth
+   reflects the untruncated crumb; the container's overflow:hidden clips the temporary spill. */
+.note-page-breadcrumb.--measuring .note-page-breadcrumb-unit {
+	flex: 0 0 auto;
 }
 
 .note-page-breadcrumb-root,
@@ -150,7 +202,6 @@ body {
 }
 
 .note-page-breadcrumb-root {
-	flex: 0 0 auto;
 	overflow: visible;
 	text-overflow: clip;
 }

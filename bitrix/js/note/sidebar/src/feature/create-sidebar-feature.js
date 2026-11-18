@@ -4,6 +4,7 @@ import { nextTick, reactive, watch } from 'ui.vue3';
 import { createSidebarActions } from '../application/create-sidebar-actions';
 import { CollectionDndService } from '../application/dnd/collection-dnd-service';
 import { DocumentDndService } from '../application/dnd/document-dnd-service';
+import { FileDropService } from '../application/dnd/file-drop-service';
 import { SidebarRouteSyncService } from '../application/route/sidebar-route-sync-service';
 import { CollectionUseCases } from '../application/use-cases/collection-use-cases';
 import { DocumentUseCases } from '../application/use-cases/document-use-cases';
@@ -26,6 +27,9 @@ function createDragState()
 		docTarget: null,
 		collectionItem: null,
 		collectionTarget: null,
+		// External OS-driven file drag (no local startDrag) has its own target shape { collectionId, parentId }.
+		fileDragItem: false,
+		fileDropTarget: null,
 	});
 }
 
@@ -61,15 +65,25 @@ function createUiState(
 	sidebarWidth: number = SIDEBAR_DEFAULT_WIDTH,
 	sidebarCollapsed: boolean = false,
 	isMobile: boolean = false,
+	historyEnabled: boolean = false,
+	notificationsEnabled: boolean = false,
+	sharedTreeEnabled: boolean = false,
 ): Object
 {
 	return reactive({
 		expandedCollections: {},
 		collectionsSectionExpanded: true,
+		// [P2] Backend-owned flag: when on, the flat note.shared page/button is replaced by the
+		// collapsible "Shared with me" sidebar section. Default off = safe rollback.
+		sharedTreeEnabled: Boolean(sharedTreeEnabled),
 		sidebarMinWidth: SIDEBAR_MIN_WIDTH,
 		sidebarWidth: normalizeSidebarWidth(sidebarWidth, SIDEBAR_MIN_WIDTH),
 		sidebarCollapsed: normalizeSidebarCollapsed(sidebarCollapsed),
 		isMobile: Boolean(isMobile),
+		// Bootstrap-level UI feature flags — surfaced on the sidebar root state so the pages that
+		// inject it (document / workspace) can gate their history + notifications affordances.
+		historyEnabled: Boolean(historyEnabled),
+		notificationsEnabled: Boolean(notificationsEnabled),
 		renamingDocId: null,
 		renamingCollectionId: null,
 	});
@@ -249,11 +263,22 @@ function createStoreProxy(store: Object): Object
 		getAncestorsForDocument: (docId) => store.queries.getAncestorsForDocument(docId),
 		hasNextChildren: (collectionId, parentId) => store.queries.hasNextChildren(collectionId, parentId),
 		loadMoreChildren: (collectionId, parentId) => store.actions.loadDocuments(collectionId, parentId, true),
+		// Shared counterparts: a document reached through a document-level grant has no collection
+		// branch to read, its children live in the accessible-tree namespace.
+		ensureSharedChildrenLoaded: (collectionId, parentId) => store.actions.prefetchSharedChildren({
+			collectionId,
+			id: parentId,
+		}),
+		loadMoreSharedChildren: (collectionId, parentId) => store.actions.loadMoreSharedChildren({
+			collectionId,
+			id: parentId,
+		}),
 		isDocumentLoaded: (docId) => store.queries.isDocumentLoadedAnywhere(docId),
 		setSharedView: (active) => store.actions.setSharedView(active),
 		setArchiveView: (active) => store.actions.setArchiveView(active),
 		setRecycleBinView: (active) => store.actions.setRecycleBinView(active),
 		insertCollectionLocal: (collection) => store.actions.insertCollectionLocal(collection),
+		updateCollectionLocal: (collectionId, patch) => store.actions.updateCollectionLocal(Number(collectionId), patch),
 		removeCollectionLocal: (collectionId) => store.actions.removeCollectionLocal(Number(collectionId)),
 		isCollectionSelected: (collectionId) => (
 			Number(store.state.selectedCollectionId.value) === Number(collectionId)
@@ -360,12 +385,20 @@ function createSidebarRuntime({
 		uiState,
 		autoExpandDelayMs: AUTO_EXPAND_DELAY_MS,
 	});
+	const fileDropService = new FileDropService({
+		dragState,
+		store,
+		documentUseCases,
+		onFail,
+		messages,
+	});
 	const persistenceHandlers = createSidebarPersistenceHandlers(uiState);
 	const actions = createSidebarActions({
 		collectionUseCases,
 		documentUseCases,
 		collectionDndService,
 		documentDndService,
+		fileDropService,
 		messages,
 		router,
 		routeNames,
@@ -405,6 +438,9 @@ export function createSidebarFeature({
 	routeNames = { home: 'home', document: 'document', search: 'search', shared: 'shared', archive: 'archive', recyclebin: 'recyclebin' },
 	sidebarOptions = null,
 	isMobile = false,
+	historyEnabled = false,
+	notificationsEnabled = false,
+	sharedTreeEnabled = false,
 }: Object): Object
 {
 	const api = new SidebarApi(new AjaxControllerClient());
@@ -416,10 +452,25 @@ export function createSidebarFeature({
 	const initialSidebarCollapsed = normalizeSidebarCollapsed(
 		Type.isPlainObject(sidebarOptions) ? sidebarOptions.collapsed : false,
 	);
-	const uiState = createUiState(initialSidebarWidth, initialSidebarCollapsed, Boolean(isMobile));
+	const uiState = createUiState(
+		initialSidebarWidth,
+		initialSidebarCollapsed,
+		Boolean(isMobile),
+		Boolean(historyEnabled),
+		Boolean(notificationsEnabled),
+		Boolean(sharedTreeEnabled),
+	);
 	const store = createSidebarStore(api);
 	const messages = buildSidebarMessages();
 	const onFail = (error) => {
+		// A move blocked because it would escalate subtree access gets its own "needs moderator"
+		// message; everything else falls back to the server text or a generic error.
+		if (error?.code === 'NOTE_MOVE_ACCESS_ESCALATION')
+		{
+			store.actions.setError(messages.moveAccessEscalation);
+
+			return;
+		}
 		store.actions.setError(error?.message || messages.errorGeneric);
 	};
 

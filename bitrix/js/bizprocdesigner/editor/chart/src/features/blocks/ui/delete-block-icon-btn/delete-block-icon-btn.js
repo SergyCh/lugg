@@ -1,5 +1,5 @@
 import { Outline } from 'ui.icon-set.api.vue';
-import { useHistory, useBlockDiagram } from 'ui.block-diagram';
+import { useBlockDiagram } from 'ui.block-diagram';
 
 import { IconButton } from '../../../../shared/ui';
 // eslint-disable-next-line no-unused-vars
@@ -34,7 +34,6 @@ export const DeleteBlockIconBtn = {
 	emits: ['deletedBlock'],
 	setup(props, { emit }): DeleteBlockIconBtnSetup
 	{
-		const history = useHistory();
 		const { deleteBlockById } = useBlockDiagram();
 		const { publicDraft, updateStatus } = useDiagramStore();
 
@@ -59,7 +58,6 @@ export const DeleteBlockIconBtn = {
 			}
 
 			deleteBlockById(props.blockId);
-			history.makeSnapshot();
 			emit('deletedBlock', props.blockId);
 			tryPublicDraft();
 		}

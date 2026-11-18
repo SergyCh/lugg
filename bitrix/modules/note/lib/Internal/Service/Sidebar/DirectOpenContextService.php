@@ -6,6 +6,7 @@ namespace Bitrix\Note\Internal\Service\Sidebar;
 
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Note\Internal\Access\Service\DocumentAccessService;
+use Bitrix\Note\Internal\Entity\Document\BreadcrumbAncestor;
 use Bitrix\Note\Internal\Entity\RecycleBin\RecycleBinRecord;
 use Bitrix\Note\Internal\Model\CollectionTable;
 use Bitrix\Note\Internal\Model\Document;
@@ -14,6 +15,9 @@ use Bitrix\Note\Internal\Repository\CollectionRepository;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Repository\RecycleBinRepository;
 use Bitrix\Note\Internal\Service\Document\DocumentCardMetaResolver;
+use Bitrix\Note\Internal\Service\Document\DocumentLastChangeResolver;
+use Bitrix\Note\Internal\Service\Document\DocumentSubscriptionStateResolver;
+use Bitrix\Note\Internal\Service\Document\DocumentViewsSnapshotResolver;
 use Bitrix\Note\Public\Provider\CollaborationProvider;
 class DirectOpenContextService
 {
@@ -23,17 +27,32 @@ class DirectOpenContextService
 	private CollectionRepository $collectionRepository;
 	private RecycleBinRepository $recycleBinRepository;
 	private DocumentCardMetaResolver $cardMetaResolver;
+	private DocumentViewsSnapshotResolver $viewsSnapshotResolver;
+	private DocumentLastChangeResolver $lastChangeResolver;
+	private DocumentSubscriptionStateResolver $subscriptionStateResolver;
 	public function __construct(
 		?DocumentRepository $documentRepository = null,
 		?CollectionRepository $collectionRepository = null,
 		?RecycleBinRepository $recycleBinRepository = null,
 		?DocumentCardMetaResolver $cardMetaResolver = null,
+		?DocumentViewsSnapshotResolver $viewsSnapshotResolver = null,
+		?DocumentLastChangeResolver $lastChangeResolver = null,
+		?DocumentSubscriptionStateResolver $subscriptionStateResolver = null,
 	)
 	{
 		$this->documentRepository = $documentRepository ?? new DocumentRepository();
 		$this->collectionRepository = $collectionRepository ?? new CollectionRepository();
 		$this->recycleBinRepository = $recycleBinRepository ?? new RecycleBinRepository();
 		$this->cardMetaResolver = $cardMetaResolver ?? new DocumentCardMetaResolver();
+		// [#6] Same initial "who viewed" snapshot DocumentController bundles for the plain
+		// getAction bootstrap — the direct-open (sidebar deep-link) path needs it too, since
+		// both feed the same DocumentEditorComponent/ActivityLineComponent tree on the client.
+		$this->viewsSnapshotResolver = $viewsSnapshotResolver ?? new DocumentViewsSnapshotResolver();
+		// Same bundling rationale as viewsSnapshotResolver above, for the activity-line chip's
+		// "last change" (author(s) + time).
+		$this->lastChangeResolver = $lastChangeResolver ?? new DocumentLastChangeResolver();
+		// Same bundling rationale again, for the subscription bell state.
+		$this->subscriptionStateResolver = $subscriptionStateResolver ?? new DocumentSubscriptionStateResolver();
 	}
 
 	public function resolve(int $documentId): ?array
@@ -117,10 +136,7 @@ class DirectOpenContextService
 				}
 
 				$ancestorIds[] = $ancestorId;
-				$ancestorPairs[] = [
-					'id' => $ancestorId,
-					'title' => (string)$ancestorDocument->getTitle(),
-				];
+				$ancestorPairs[] = new BreadcrumbAncestor($ancestorId, (string)$ancestorDocument->getTitle());
 			}
 		}
 
@@ -264,13 +280,19 @@ class DirectOpenContextService
 			'canManagePermissions' => $canManagePermissions,
 			'parentId' => $this->toNullableInt($targetDocumentEntity->getParentId()),
 			'title' => $targetDocumentEntity->getTitle(),
+			// Mirrors DocumentController::getAction so the activity-line "Создан …" fallback
+			// works on the direct-open / server-render bootstrap path, not only via getAction.
+			'createdAt' => $targetDocument->getCreatedAt()->format('c'),
 			'contentFormat' => $targetDocument->getContentFormat(),
 			'position' => $targetDocumentEntity->getPosition(),
 			'isArchived' => $isTargetArchived,
 			'archivedAt' => $targetArchivedAt?->format('c'),
 			'isTrashed' => false,
 			'hasChildren' =>(bool)($hasChildrenMap[$targetDocumentId] ?? false),
-			'ancestors' => $ancestorPairs,
+			'ancestors' => BreadcrumbAncestor::listToArray($ancestorPairs),
+			'views' => $this->viewsSnapshotResolver->resolve($targetDocumentId),
+			'lastChange' => $this->lastChangeResolver->resolve($targetDocumentId),
+			'subscription' => $this->subscriptionStateResolver->resolve($targetDocumentId, $this->getCurrentUserId()),
 		];
 
 		$yjsState = $targetDocument->getYjsState();
@@ -332,6 +354,24 @@ class DirectOpenContextService
 			$canEdit,
 		);
 
+		// Breadcrumb for a shared document: the container collection is a label only (no
+		// collectionId — the crumb renders as plain text since the workspace is closed to this
+		// user), and the ancestor chain stops at the first ancestor they may not see. parentId
+		// follows the same rule, so it never points at a hidden document.
+		$ancestors = (new AccessibleAncestorResolver($this->documentRepository))
+			->resolve($documentId, $collectionId, $userId)
+		;
+		$parentId = (int)$document->getParentId();
+		$visibleParentId = null;
+		foreach ($ancestors as $ancestor)
+		{
+			if ($ancestor->id === $parentId)
+			{
+				$visibleParentId = $parentId;
+				break;
+			}
+		}
+
 		$archivedAt = $document->getArchivedAt();
 		$targetDocumentPayload = [
 			'id' => $documentId,
@@ -339,15 +379,23 @@ class DirectOpenContextService
 			'canEditCollection' => false,
 			'canManagePermissions' => false,
 			'sharedAccess' => true,
-			'parentId' => null,
+			'parentId' => $visibleParentId,
 			'title' => $document->getTitle(),
+			'createdAt' => $document->getCreatedAt()->format('c'),
 			'contentFormat' => $document->getContentFormat(),
 			'position' => $document->getPosition(),
 			'isArchived' => (bool)$document->getIsArchived(),
 			'archivedAt' => $archivedAt?->format('c'),
 			'isTrashed' => false,
 			'hasChildren' =>false,
-			'ancestors' => [],
+			'collectionTitle' => $this->resolveCollectionTitle($collectionId),
+			// Container id for the accessible-tree namespace (children block / shared branches).
+			// Not collectionId: that field is what would make the breadcrumb container clickable.
+			'sharedCollectionId' => $collectionId,
+			'ancestors' => BreadcrumbAncestor::listToArray($ancestors),
+			'views' => $this->viewsSnapshotResolver->resolve($documentId),
+			'lastChange' => $this->lastChangeResolver->resolve($documentId),
+			'subscription' => $this->subscriptionStateResolver->resolve($documentId, $this->getCurrentUserId()),
 		];
 
 		$yjsState = $document->getYjsState();
@@ -378,6 +426,23 @@ class DirectOpenContextService
 			'branches' => [],
 			'document' => $targetDocumentPayload,
 		];
+	}
+
+	private function resolveCollectionTitle(int $collectionId): string
+	{
+		if ($collectionId <= 0)
+		{
+			return '';
+		}
+
+		$row = CollectionTable::query()
+			->setSelect(['NAME'])
+			->where('ID', $collectionId)
+			->setCacheTtl(60)
+			->fetch()
+		;
+
+		return $row === false ? '' : trim((string)($row['NAME'] ?? ''));
 	}
 
 	private function buildTrashedContext(
@@ -417,6 +482,7 @@ class DirectOpenContextService
 			'canEditCollection' => false,
 			'parentId' => $this->toNullableInt($document->getParentId()),
 			'title' => $document->getTitle(),
+			'createdAt' => $document->getCreatedAt()->format('c'),
 			'contentFormat' => $document->getContentFormat(),
 			'position' => $document->getPosition(),
 			'isArchived' => (bool)$document->getIsArchived(),
@@ -429,6 +495,9 @@ class DirectOpenContextService
 			'canHardDelete' => $canHardDelete,
 			'hasChildren' => false,
 			'ancestors' => [],
+			'views' => $this->viewsSnapshotResolver->resolve($documentId),
+			'lastChange' => $this->lastChangeResolver->resolve($documentId),
+			'subscription' => $this->subscriptionStateResolver->resolve($documentId, $this->getCurrentUserId()),
 		];
 
 		$yjsState = $document->getYjsState();

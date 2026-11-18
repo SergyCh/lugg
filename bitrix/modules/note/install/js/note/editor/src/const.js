@@ -15,7 +15,7 @@ export const FLUSH_MAX_INTERVAL_MS = 2000; // 2 s
  * Reduces the number of rows in b_note_document_updates and keeps yjsState fresh.
  * Also updates the markdown (ProseMirror JSON) in b_note_document for search/preview.
  */
-export const COMPACT_INTERVAL_MS = 5 * 60 * 1000; // 5 min
+export const COMPACT_INTERVAL_MS = 3 * 60 * 1000; // 3 min
 
 /**
  * Awareness: presence and cursor sharing between users.

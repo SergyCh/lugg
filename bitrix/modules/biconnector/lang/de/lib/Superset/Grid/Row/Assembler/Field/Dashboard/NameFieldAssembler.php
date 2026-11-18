@@ -1,4 +1,5 @@
 <?php
+$MESS["BI_DASHBOARD_NAME_LOCKED"] = "Nicht verfügbar";
 $MESS["BI_GROUP_SUBTITLE_PLURAL_0"] = "#COUNT# Dashboard";
 $MESS["BI_GROUP_SUBTITLE_PLURAL_1"] = "#COUNT# Dashboards";
 $MESS["BI_GROUP_SUBTITLE_PLURAL_2"] = "#COUNT# Dashboards";

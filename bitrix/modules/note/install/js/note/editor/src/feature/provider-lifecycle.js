@@ -21,6 +21,7 @@ export class ProviderLifecycle
 	#isHandlingAuthFailure: boolean;
 	#idleTracker: IdleTracker;
 	#compactTimerId: number | null;
+	#participantsTimer: number | null;
 
 	constructor({ state, schema, getEditorMarkdown, messages, onHardDelete = null, onRemoteRename = null, onCapabilities = null, onLifecycleChange = null, onRemoteContentOverwritten = null }: {
 		state: Object,
@@ -48,11 +49,17 @@ export class ProviderLifecycle
 		this.#isHandlingAuthFailure = false;
 		this.#idleTracker = new IdleTracker();
 		this.#compactTimerId = null;
+		this.#participantsTimer = null;
 	}
 
 	get provider(): Object | null
 	{
 		return this.#provider;
+	}
+
+	setMode(mode: string): void
+	{
+		this.#provider?.setMode?.(mode);
 	}
 
 	async initialize(documentId: number, user: Object, collaborationData: Object | null = null): Promise<void>
@@ -69,9 +76,29 @@ export class ProviderLifecycle
 			userId: Number(user.id),
 			userName: String(user.name || ''),
 			userColor: String(user.color || '#999999'),
+			userAvatar: (typeof user.avatar === 'string' && user.avatar !== '') ? user.avatar : null,
+			mode: this.#state.mode === 'edit' ? 'edit' : 'view',
 			schema: this.#schema,
 		}));
 		this.#provider.collectionId = Number(this.#state.collectionId) || 0;
+
+		this.#provider.onParticipants = (participants) => {
+			// Presence arrives as one pull message per peer (each answers our `join` independently),
+			// so the initial fill trickles in over a window wider than a normal update.
+			// Use a longer settle window while the list is still empty to gather everyone into one
+			// batch, then a short debounce afterwards so mode/join changes stay responsive.
+			const next = Array.isArray(participants) ? participants : [];
+			const isInitialFill = this.#state.participants.length === 0 && next.length > 0;
+			const settleMs = isInitialFill ? 500 : 180;
+			if (this.#participantsTimer !== null)
+			{
+				clearTimeout(this.#participantsTimer);
+			}
+			this.#participantsTimer = setTimeout(() => {
+				this.#participantsTimer = null;
+				this.#state.participants = next;
+			}, settleMs);
+		};
 
 		this.#provider.onStatus = ({ status }) => {
 			this.#state.collaborationStatus = Type.isStringFilled(status)
@@ -166,12 +193,19 @@ export class ProviderLifecycle
 		this.stopCompaction();
 		this.#idleTracker.stop();
 
+		if (this.#participantsTimer !== null)
+		{
+			clearTimeout(this.#participantsTimer);
+			this.#participantsTimer = null;
+		}
+
 		if (this.#provider)
 		{
 			this.#provider.destroy();
 			this.#provider = null;
 		}
 
+		this.#state.participants = [];
 		this.#state.collaborationStatus = CollaborationStatus.IDLE;
 	}
 

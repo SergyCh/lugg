@@ -2,6 +2,7 @@
 $MESS["LANDING_SITE_TILE_AI_BUILDER_BUTTON"] = "Site builder";
 $MESS["LANDING_SITE_TILE_AI_FIRST_VISIT_POPUP_TEXT"] = "Create a website the AI way: just start chatting with AI and tell it what kind of site you want.";
 $MESS["LANDING_SITE_TILE_AI_FIRST_VISIT_POPUP_TITLE"] = "Create your new site today";
+$MESS["LANDING_SITE_TILE_AI_INPUT_EMPTY_ANNOUNCE"] = "Describe your site";
 $MESS["LANDING_SITE_TILE_AI_INPUT_LABEL"] = "Site description for #COPILOT_NAME#";
 $MESS["LANDING_SITE_TILE_AI_INPUT_NOTICE"] = "Describe your desired site in the chat";
 $MESS["LANDING_SITE_TILE_AI_INPUT_PLACEHOLDER"] = "Describe your site here. #COPILOT_NAME# will follow your instructions and create a site for you.";
@@ -79,4 +80,5 @@ $MESS["LANDING_SITE_TILE_SHOW_PAGES"] = "View pages";
 $MESS["LANDING_SITE_TILE_STATUS_NOT_PUBLISHED"] = "Not published";
 $MESS["LANDING_SITE_TILE_STATUS_PUBLISHED"] = "Published";
 $MESS["LANDING_SITE_TILE_TO_READ"] = "Read";
+$MESS["LANDING_SITE_TILE_TRASH_EMPTY_TITLE"] = 'The Recycle Bin is empty.';
 $MESS["LANDING_SITE_TILE_UNPUBLISH"] = "Unpublish";

@@ -16,6 +16,7 @@ use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Service\Analytics\AnalyticsDictionary;
 use Bitrix\Note\Internal\Service\Analytics\AnalyticsService;
 use Bitrix\Note\Internal\Service\Collaboration\PushNotificationService;
+use Bitrix\Note\Internal\Service\History\ViewTrackingService;
 use Bitrix\Note\Public\Command\CompactDocumentCommand;
 use Bitrix\Note\Public\Command\SavePatchCommand;
 use Bitrix\Note\Public\Command\SaveYjsStateCommand;
@@ -235,6 +236,15 @@ class CollaborationSyncController extends Controller
 			$this->addError(new Error(Loc::getMessage('NOTE_COLLABORATION_SYNC_AWARENESS_ERROR')));
 
 			return null;
+		}
+
+		// [P3.T2] `join` is the only awareness message guaranteed to reach the server
+		// (heartbeat/cursor/etc. go client-to-client over BX.PULL) — track the view here.
+		// Not gated by Configuration::isActivityEnabled() (SDD F2): the hook stays cheap
+		// and keeps the view counter live even while the activity UI is switched off.
+		if (($data['type'] ?? null) === 'join')
+		{
+			(new ViewTrackingService())->track($documentId, $userId);
 		}
 
 		(new PushNotificationService())->sendAwareness($documentId, $userId, $data);

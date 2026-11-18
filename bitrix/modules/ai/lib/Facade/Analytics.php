@@ -101,14 +101,34 @@ class Analytics
 			->send();
 	}
 
-	public static function sendAiQueryLimitEvent(string $errorLimit, string $moduleId)
+	public static function sendAiQueryLimitEvent(string $errorLimit, string $moduleId, int $userId): void
+	{
+		self::buildAiQueryLimitEvent($errorLimit, $moduleId, $userId)->send();
+	}
+
+	protected static function buildAiQueryLimitEvent(
+		string $errorLimit,
+		string $moduleId,
+		int $userId,
+		?bool $isWestZone = null,
+		?bool $hasActiveVibePlusEdition = null,
+	): AnalyticsEvent
 	{
 		$event = new AnalyticsEvent('limit_exceeded', self::DEFAULT_TOOL, 'limits');
 		$event
 			->setType('bitrixgpt_limit')
 			->setP1('moduleId_' . $moduleId)
 			->setSection(strtolower(str_replace('_', '-', $errorLimit)))
-			->send()
+			->setUserId($userId)
 		;
+
+		$isWestZone ??= Portal::isWestZone();
+		if ($isWestZone)
+		{
+			$hasActiveVibePlusEdition ??= Portal::hasActiveVibePlusEdition();
+			$event->setP2('isVibe_' . ($hasActiveVibePlusEdition ? 'true' : 'false'));
+		}
+
+		return $event;
 	}
 }

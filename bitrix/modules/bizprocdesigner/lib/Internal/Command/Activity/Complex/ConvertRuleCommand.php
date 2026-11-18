@@ -9,6 +9,7 @@ use Bitrix\Bizproc\Public\Activity\Interface\NodeFilterMetadataProvider;
 use Bitrix\Bizproc\Public\Service\Activity\ActivityNameGeneratorService;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\PortRuleDto;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\Rule\ActionExpressionDto;
+use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\Rule\BaseSettingsExpressionDto;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\Rule\ConditionExpressionDto;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\Rule\ConstructionDto;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\Rule\OutputExpressionDto;
@@ -16,7 +17,9 @@ use Bitrix\BizprocDesigner\Infrastructure\Enum\ConstructionType;
 use Bitrix\BizprocDesigner\Internal\Command\AbstractCommand;
 use Bitrix\BizprocDesigner\Internal\Entity\ActivityData;
 use Bitrix\BizprocDesigner\Internal\Trait\ConditionValueResolver;
+use Bitrix\BizprocDesigner\Internal\Trait\NodeActionResolver;
 use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 use Bitrix\Main\Error;
 use Bitrix\Main\DI;
@@ -25,9 +28,18 @@ use CBPRuntime;
 class ConvertRuleCommand extends AbstractCommand
 {
 	use ConditionValueResolver;
+	use NodeActionResolver;
 
 	private const FILTER_RETURN_PROPERTIES_MAP = 'FilterReturnPropertiesMap';
 	private const TARGET_FILTER_ID_PROPERTY = 'TargetFilterId';
+	private const FILTER_RESULT_ALL_SUFFIX = '_all';
+
+	/**
+	 * Host-metadata keys unconditionally injected by SaveCommandHandler into every activity's
+	 * Properties. For BASE_SETTINGS these arrive as empty strings (base-settings has no own
+	 * title/editorComment) and must not be allowed to overwrite the real values on the host node.
+	 */
+	private const BASE_SETTINGS_EXCLUDED_PROPERTIES = ['Title', 'EditorComment'];
 
 	private ActivityNameGeneratorService $nameGeneratorService;
 
@@ -39,6 +51,13 @@ class ConvertRuleCommand extends AbstractCommand
 	private array $filterReturnProperties = [];
 	private array $returnProperties = [];
 	private array $returnPropertyIndexes = [];
+
+	/**
+	 * Accumulated Properties from BASE_SETTINGS constructions.
+	 * Merged into the host activity's Properties during execute().
+	 * Variant A: base-settings are not a child activity and do not appear in Links.
+	 */
+	private array $baseSettingsProperties = [];
 
 	/**
 	 * @param ActivityData $activity
@@ -63,9 +82,51 @@ class ConvertRuleCommand extends AbstractCommand
 
 	protected function validate(): bool
 	{
+		// Node-wide uniqueness guard for BASE_SETTINGS: at most one BASE_SETTINGS construction
+		// is allowed across ALL ports of the node. Per-rule uniqueness is already enforced by
+		// ValidateSingleRuleCommand, but that guard only sees one rule at a time. Two constructions
+		// in different rules / ports would otherwise pass per-rule validation individually.
+		// This aggregation point (ConvertRuleCommand) sees every port and is the correct place
+		// for the node-level invariant.
+		$nodeBaseSettingsCount = 0;
+		foreach ($this->portRuleDtoDictionary as $portRule)
+		{
+			if (!$portRule instanceof PortRuleDto)
+			{
+				continue;
+			}
+
+			foreach ($portRule->rules as $rule)
+			{
+				foreach ($rule->constructions as $construction)
+				{
+					if ($construction->constructionType === ConstructionType::BASE_SETTINGS)
+					{
+						$nodeBaseSettingsCount++;
+					}
+				}
+			}
+		}
+
+		if ($nodeBaseSettingsCount > 1)
+		{
+			$this->errors[] = new Error(
+				Loc::getMessage(
+					'BIZPROCDESIGNER_COMMAND_CONVERT_RULE_BASE_SETTINGS_NODE_DUPLICATE',
+				) ?? 'Only one base-settings construction is allowed per node across all ports.',
+				'ERR-BASE-SETTINGS-NODE-DUPLICATE',
+			);
+
+			return false;
+		}
+
 		foreach ($this->portRuleDtoDictionary as $portId => $portRule)
 		{
-			$result = (new ValidateSingleRuleCommand($portRule))->run();
+			$result = (new ValidateSingleRuleCommand(
+				portRuleDto: $portRule,
+				activityType: $this->activity->type,
+				documentType: $this->documentType,
+			))->run();
 			if (!$result instanceof ValidateSingleRuleCommandResult)
 			{
 				return false;
@@ -74,6 +135,7 @@ class ConvertRuleCommand extends AbstractCommand
 			if (!$result->isFilled)
 			{
 				$this->errors[] = new Error('Rules are not filled for port: ' . $portId);
+
 				return false;
 			}
 		}
@@ -101,6 +163,9 @@ class ConvertRuleCommand extends AbstractCommand
 		$activity['Children'] = $this->childrenActivities;
 		$activity['Properties'] = [
 			...$activity['Properties'],
+			// Merge base-settings properties before standard routing keys (Variant A).
+			// BASE_SETTINGS constructions are host-merged: no child activity, no Links entry.
+			...$this->baseSettingsProperties,
 			...[
 				'InputNames' => $this->inputNames,
 				'OutputNames' => $this->outputNames,
@@ -172,6 +237,31 @@ class ConvertRuleCommand extends AbstractCommand
 					continue;
 				}
 
+				if (
+					$construction->constructionType === ConstructionType::BASE_SETTINGS
+					&& $expression instanceof BaseSettingsExpressionDto
+				)
+				{
+					// Node-action proxy: base-settings bound to a node-action is converted into a
+					// CHILD activity, exactly like an ActionExpressionDto. It sets $currentActivity
+					// and falls through to the shared child-linking block below.
+					$backingActivityType = (string)($expression->activityData['Type'] ?? '');
+					if ($this->isNodeActionBaseSettings($expression, $backingActivityType))
+					{
+						$activityData = $this->prepareActionActivityData($expression->activityData ?? [], null);
+						$currentActivity = ActivityData::createFromArray($activityData);
+					}
+					else
+					{
+						// Host-merged construction (Variant A): extract Properties from activityData and
+						// merge into host activity Properties. Does NOT create a child activity, does NOT
+						// add to Links, does NOT set inputActivity.
+						$this->mergeBaseSettingsProperties($expression);
+
+						continue;
+					}
+				}
+
 				if ($expression instanceof ActionExpressionDto)
 				{
 					$activityData = $this->prepareActionActivityData(
@@ -201,7 +291,7 @@ class ConvertRuleCommand extends AbstractCommand
 					$outputActivity = $prevActivity;
 					if (!$outputActivity)
 					{
-						$outputActivity = self::makeStubOutputActivity();
+						$outputActivity = $this->makeStubOutputActivity();
 
 						$this->childrenActivities[] = $outputActivity->toArray();
 						$inputActivity ??= $outputActivity;
@@ -235,12 +325,52 @@ class ConvertRuleCommand extends AbstractCommand
 		$inputPortId = $portRuleCollection->portId;
 		$inputPortNumber = (int)substr($inputPortId, 1);
 
-		/* temporary only first input activity */
-		$inputActivity = $inputActivities[0] ?? null;
-		if ($inputActivity)
+		$inputNameRefs = [];
+		foreach ($inputActivities as $inputActivity)
 		{
-			$this->inputNames[$inputPortNumber] = "$inputActivity->name:$inputPortId";
+			$inputNameRefs[] = "$inputActivity->name:$inputPortId";
 		}
+
+		if ($inputNameRefs === [])
+		{
+			return;
+		}
+
+		// Wire the input of every rule on the port, not just the first one, so multi-rule switch nodes
+		// and multi-rule CRM-complex inputs do not lose part of their input binding on assembly and
+		// round-trip. A single-rule port keeps a scalar entry, byte-identical to the previous behaviour;
+		// a multi-rule port carries the list of all rule inputs. The complex-node runtime
+		// (BaseComplexActivity::getStartActivityNames) normalises both shapes.
+		$this->inputNames[$inputPortNumber] = count($inputNameRefs) === 1
+			? $inputNameRefs[0]
+			: $inputNameRefs
+		;
+	}
+
+	/**
+	 * Merge Properties from a BASE_SETTINGS expression into the host activity's Properties accumulator.
+	 * Called during processPortRuleCollection(); the merged result is applied in execute().
+	 * Variant A invariant: no child activity is created, Links are not updated.
+	 *
+	 * Host-metadata keys (Title, EditorComment) are stripped before merging: SaveCommandHandler
+	 * unconditionally writes them as empty strings for base-settings (which has no own title),
+	 * and merging them would overwrite the real Title/EditorComment of the host node.
+	 */
+	private function mergeBaseSettingsProperties(BaseSettingsExpressionDto $expression): void
+	{
+		$activityData = $expression->activityData ?? [];
+		$properties = is_array($activityData['Properties'] ?? null) ? $activityData['Properties'] : [];
+
+		// Strip host-metadata keys injected by SaveCommandHandler that are not owned by base-settings.
+		foreach (self::BASE_SETTINGS_EXCLUDED_PROPERTIES as $key)
+		{
+			unset($properties[$key]);
+		}
+
+		$this->baseSettingsProperties = [
+			...$this->baseSettingsProperties,
+			...$properties,
+		];
 	}
 
 	private function extractFilterSettings(
@@ -259,12 +389,10 @@ class ConvertRuleCommand extends AbstractCommand
 		$properties = is_array($activityData['Properties'] ?? null) ? $activityData['Properties'] : [];
 		$conditions = is_array($properties['DynamicFilterFields'] ?? null)
 			? $properties['DynamicFilterFields']
-			: ['items' => []]
-		;
+			: ['items' => []];
 		$filterId = is_string($activityData['Name'] ?? null) && $activityData['Name'] !== ''
 			? $activityData['Name']
-			: $construction->id
-		;
+			: $construction->id;
 
 		$filterSettings = [
 			'id' => $filterId,
@@ -288,7 +416,7 @@ class ConvertRuleCommand extends AbstractCommand
 			return false;
 		}
 
-		if (!CBPRuntime::getRuntime()->includeActivityFile($activityType))
+		if (!\CBPRuntime::getRuntime()->includeActivityFile($activityType))
 		{
 			return false;
 		}
@@ -301,8 +429,7 @@ class ConvertRuleCommand extends AbstractCommand
 		$activityData = $expression->activityData ?? [];
 		$returnProperties = is_array($activityData['ReturnProperties'] ?? null)
 			? $activityData['ReturnProperties']
-			: []
-		;
+			: [];
 
 		$documentProperty = null;
 		foreach ($returnProperties as $property)
@@ -314,6 +441,7 @@ class ConvertRuleCommand extends AbstractCommand
 			)
 			{
 				$documentProperty = $property;
+
 				break;
 			}
 		}
@@ -325,37 +453,62 @@ class ConvertRuleCommand extends AbstractCommand
 
 		$documentTitle = trim((string)($documentProperty['Name'] ?? ''));
 		$filterTitle = trim((string)($activityData['Properties']['Title'] ?? ''));
-		$title = $documentTitle;
-		if ($title !== '' && $filterTitle !== '')
-		{
-			$title .= " ({$filterTitle})";
-		}
-		elseif ($filterTitle !== '')
-		{
-			$title = $filterTitle;
-		}
+
+		$buildProperty = fn(string $messageId, bool $multiple): array => [
+			'Name' => $this->composeFilterResultTitle($messageId, $documentTitle, $filterTitle, $filterId),
+			'Type' => \Bitrix\Bizproc\FieldType::DOCUMENT,
+			'Multiple' => $multiple,
+			'Default' => $documentProperty['Default'],
+		];
 
 		return [
-			'Name' => $title !== '' ? $title : $filterId,
-			'Type' => \Bitrix\Bizproc\FieldType::DOCUMENT,
-			'Multiple' => (bool)($documentProperty['Multiple'] ?? false),
-			'Default' => $documentProperty['Default'],
+			'single' => $buildProperty('BIZPROCDESIGNER_CONVERT_RULE_FILTER_RESULT_FIRST', false),
+			'all' => $buildProperty('BIZPROCDESIGNER_CONVERT_RULE_FILTER_RESULT_ALL', true),
 		];
 	}
 
-	private function registerFilterReturnProperty(string $filterId, array $property): void
+	private function composeFilterResultTitle(
+		string $messageId,
+		string $documentTitle,
+		string $filterTitle,
+		string $filterId,
+	): string
 	{
-		$this->filterReturnProperties[$filterId] = $property;
+		return (string)Loc::getMessage(
+			$messageId,
+			[
+				'#DOCUMENT#' => $documentTitle !== '' ? $documentTitle : $filterId,
+				'#FILTER#' => $filterTitle,
+			],
+		);
+	}
 
-		$returnProperty = ['Id' => $filterId, ...$property];
-		if (isset($this->returnPropertyIndexes[$filterId]))
+	private function registerFilterReturnProperty(string $filterId, array $properties): void
+	{
+		if (is_array($properties['single'] ?? null))
 		{
-			$this->returnProperties[$this->returnPropertyIndexes[$filterId]] = $returnProperty;
+			$this->putFilterReturnProperty($filterId, $properties['single']);
+		}
+
+		if (is_array($properties['all'] ?? null))
+		{
+			$this->putFilterReturnProperty($filterId . self::FILTER_RESULT_ALL_SUFFIX, $properties['all']);
+		}
+	}
+
+	private function putFilterReturnProperty(string $propertyId, array $property): void
+	{
+		$this->filterReturnProperties[$propertyId] = $property;
+
+		$returnProperty = ['Id' => $propertyId, ...$property];
+		if (isset($this->returnPropertyIndexes[$propertyId]))
+		{
+			$this->returnProperties[$this->returnPropertyIndexes[$propertyId]] = $returnProperty;
 
 			return;
 		}
 
-		$this->returnPropertyIndexes[$filterId] = count($this->returnProperties);
+		$this->returnPropertyIndexes[$propertyId] = count($this->returnProperties);
 		$this->returnProperties[] = $returnProperty;
 	}
 

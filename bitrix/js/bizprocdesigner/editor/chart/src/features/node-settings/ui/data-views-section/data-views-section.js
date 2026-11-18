@@ -8,7 +8,6 @@ import { Router } from 'bizproc.router';
 import { diagramStore } from '../../../../entities/blocks';
 import { useNodeDataViewsStore, buildNodeKey, DATA_VIEWS_EVENTS } from '../../../../entities/node-data-views';
 import { useLoc } from '../../../../shared/composables';
-import { isTemplateId } from '../../../../shared/utils';
 import { type DataViewItem } from '../../../../entities/node-data-views/stores/node-data-views-store';
 
 import './style.css';
@@ -24,7 +23,6 @@ export const DataViewsSection = {
 	},
 	props:
 	{
-		/** @type Block */
 		block:
 		{
 			type: Object,
@@ -48,7 +46,7 @@ export const DataViewsSection = {
 	computed:
 	{
 		...mapState(useNodeDataViewsStore, ['items', 'isLoading', 'loadedKey']),
-		...mapState(diagramStore, ['templateId', 'isWriteLocked']),
+		...mapState(diagramStore, ['templateId']),
 		activityName(): string
 		{
 			return this.block?.activity?.Name ?? '';
@@ -69,7 +67,7 @@ export const DataViewsSection = {
 		canCreate(): boolean
 		{
 
-			return isTemplateId(this.templateId) && this.activityName !== '';
+			return this.templateId > 0 && this.activityName !== '';
 		},
 		createHintOptions(): ?Object
 		{
@@ -109,7 +107,7 @@ export const DataViewsSection = {
 	{
 		loadItems(): void
 		{
-			if (isTemplateId(this.templateId) && this.activityName)
+			if (this.templateId > 0 && this.activityName)
 			{
 				this.dataViewsStore.load(this.templateId, this.activityName);
 			}
@@ -159,11 +157,6 @@ export const DataViewsSection = {
 		},
 		emitTableSettings(storageTypeId: ?number): void
 		{
-			if (this.isWriteLocked)
-			{
-				return;
-			}
-
 			const nodeKey = this.nodeKey;
 			EventEmitter.emit(DATA_VIEWS_EVENTS.OPEN_TABLE_SETTINGS, {
 				templateId: this.templateId,
@@ -176,11 +169,6 @@ export const DataViewsSection = {
 		},
 		onDelete(item: DataViewItem): void
 		{
-			if (this.isWriteLocked)
-			{
-				return;
-			}
-
 			const deletedIndex = this.visibleItems.findIndex(
 				(current: DataViewItem): boolean => current.storageTypeId === item.storageTypeId,
 			);
@@ -277,7 +265,7 @@ export const DataViewsSection = {
 						<span class="editor-chart-data-views-section__count">
 							{{ rowsCountText(item) }}
 						</span>
-						<div v-if="!isWriteLocked" class="editor-chart-data-views-section__actions">
+						<div class="editor-chart-data-views-section__actions">
 							<button
 								type="button"
 								class="editor-chart-data-views-section__action"
@@ -301,7 +289,6 @@ export const DataViewsSection = {
 				</div>
 			</div>
 			<button
-				v-if="!isWriteLocked"
 				type="button"
 				ref="createButton"
 				class="editor-chart-data-views-section__add"

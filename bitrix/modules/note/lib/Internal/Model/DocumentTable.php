@@ -12,6 +12,7 @@ use Bitrix\Main\ORM\Fields\Relations\Reference;
 use Bitrix\Main\ORM\Fields\StringField;
 use Bitrix\Main\ORM\Fields\TextField;
 use Bitrix\Main\ORM\Fields\Validators\LengthValidator;
+use Bitrix\Main\Text\Emoji;
 use Bitrix\Main\Type\DateTime;
 
 /**
@@ -26,6 +27,7 @@ use Bitrix\Main\Type\DateTime;
  * <li> MARKDOWN text optional
  * <li> POSITION int mandatory
  * <li> IS_ARCHIVED bool mandatory
+ * <li> IS_MAIN bool mandatory
  * <li> ARCHIVED_AT datetime optional
  * <li> ARCHIVED_BY int optional
  * <li> CREATED_BY int mandatory
@@ -56,6 +58,11 @@ class DocumentTable extends DataManager
 	/** @deprecated Legacy format, read-only. New documents use CONTENT_FORMAT_YJS. */
 	public const CONTENT_FORMAT_JSON = 'json';
 	public const CONTENT_FORMAT_MD = 'md';
+
+	// IS_MAIN flag values (BooleanField CHAR(1)). 'Y' marks the single per-collection
+	// "main document" that carries the knowledge base description; 'N' is a regular document.
+	public const IS_MAIN_YES = 'Y';
+	public const IS_MAIN_NO = 'N';
 
 	public static function getTableName()
 	{
@@ -89,19 +96,25 @@ class DocumentTable extends DataManager
 				],
 			),
 			(new IntegerField('PARENT_ID'))->configureNullable(),
-			new StringField(
+			// 4-byte UTF-8 (emoji) is silently truncated over the utf8mb3 MySQL
+			// connection; encode to an ASCII :hex: shortcode on save, decode on fetch.
+			(new StringField(
 				'TITLE',
 				[
 					'required' => true,
 					'validation' => [__CLASS__, 'validateTitle'],
 				],
-			),
-			new TextField(
+			))
+				->addSaveDataModifier([Emoji::class, 'encode'])
+				->addFetchDataModifier([Emoji::class, 'decode']),
+			(new TextField(
 				'MARKDOWN',
 				[
 					'default_value' => '',
 				],
-			),
+			))
+				->addSaveDataModifier([Emoji::class, 'encode'])
+				->addFetchDataModifier([Emoji::class, 'decode']),
 			(new TextField('YJS_STATE'))->configureNullable(),
 			new StringField(
 				'CONTENT_FORMAT',
@@ -122,6 +135,14 @@ class DocumentTable extends DataManager
 					'required' => true,
 					'values' => ['N', 'Y'],
 					'default_value' => 'N',
+				],
+			),
+			new BooleanField(
+				'IS_MAIN',
+				[
+					'required' => true,
+					'values' => [self::IS_MAIN_NO, self::IS_MAIN_YES],
+					'default_value' => self::IS_MAIN_NO,
 				],
 			),
 			(new DatetimeField('ARCHIVED_AT'))->configureNullable(),

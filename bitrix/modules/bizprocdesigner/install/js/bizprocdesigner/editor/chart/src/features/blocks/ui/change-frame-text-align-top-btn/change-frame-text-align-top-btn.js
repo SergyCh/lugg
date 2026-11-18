@@ -4,8 +4,9 @@ import {
 	TextAlignMenuTopBtn,
 	diagramStore as useDiagramStore,
 	getContextMenuName,
+	FRAME_TEXT_ALIGN_OPTIONS,
 } from '../../../../entities/blocks';
-
+import { textEditorServices } from '../../../../shared/ui';
 import type { Block, BlockId } from '../../../../shared/types';
 
 type ChangeFrameTextAlignTopBtnSetup = {
@@ -25,19 +26,24 @@ export const ChangeFrameTextAlignTopBtn = {
 			required: true,
 		},
 	},
-	setup(): ChangeFrameTextAlignTopBtnSetup
+	setup(props): ChangeFrameTextAlignTopBtnSetup
 	{
 		const { updateBlock } = useBlockDiagram();
 
 		return {
 			getContextMenuName,
 			updateBlock,
+			textEditorService: textEditorServices.get(props.block.id),
 		};
 	},
 	computed: {
 		textAlign(): string
 		{
 			return this.block.node.frameTextAlign;
+		},
+		isEditFrameContent(): boolean
+		{
+			return this.textEditorService.isEdit.value;
 		},
 	},
 	methods: {
@@ -47,6 +53,18 @@ export const ChangeFrameTextAlignTopBtn = {
 		]),
 		async onUpdateFrameTextAlign(frameTextAlign: string): Promise<void>
 		{
+			if (this.isEditFrameContent && frameTextAlign === FRAME_TEXT_ALIGN_OPTIONS.NONE)
+			{
+				try
+				{
+					await this.textEditorService.onShowConfirmSave();
+				}
+				catch
+				{
+					return;
+				}
+			}
+
 			try
 			{
 				this.updateBlock({

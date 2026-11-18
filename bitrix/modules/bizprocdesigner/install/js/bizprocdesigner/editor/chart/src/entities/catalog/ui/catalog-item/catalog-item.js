@@ -162,6 +162,8 @@ export const CatalogItem = {
 				contentBlockColor = null,
 				icon = DEFAULT_ICON_NAME,
 				hasAuxPorts = false,
+				relationsAvailable = null,
+				contentBlock = null,
 				defaultSettings: {
 					width,
 					height,
@@ -169,6 +171,8 @@ export const CatalogItem = {
 					frameColorName = null,
 					frameTextAlign = null,
 					frameSeparatorPosition = null,
+					frameContent = null,
+					frameContentFiles = null,
 				},
 			} = toValue(item);
 
@@ -185,10 +189,11 @@ export const CatalogItem = {
 					},
 					ReturnProperties: returnProperties || [],
 					Activated: 'Y',
+					...(contentBlock ? { ContentBlock: contentBlock } : {}),
 				},
 				dimensions: {
-					width,
-					height,
+					width: type === 'frame' ? 417 : width,
+					height: type === 'frame' ? 417 : height,
 				},
 				position: {
 					x: 0,
@@ -201,10 +206,13 @@ export const CatalogItem = {
 					title,
 					type,
 					shouldShowAuxPorts: hasAuxPorts === true,
+					...(relationsAvailable !== null ? { relationsAvailable } : {}),
 					...(contentBlockColor !== null ? { contentBlockColor } : {}),
 					...(frameColorName !== null ? { frameColorName } : {}),
 					...(frameTextAlign !== null ? { frameTextAlign } : {}),
-					...(frameSeparatorPosition !== null ? { frameSeparatorPosition } : {}),
+					...(frameSeparatorPosition !== null ? { frameSeparatorPosition: 380 } : {}),
+					...(frameContent !== null ? { frameContent: '' } : {}),
+					...(frameContentFiles !== null ? { frameContentFiles: [] } : {}),
 				},
 			};
 		}

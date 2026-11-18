@@ -57,6 +57,8 @@ export type OutputConstruction = Construction & {
 export type TRuleCard = {
 	id: string;
 	constructions: Array<Construction>;
+	// Optional human-readable group name. Does not affect execution semantics.
+	groupTitle?: string;
 };
 
 export type Rule = {
@@ -74,8 +76,18 @@ export type ActionDictEntry = {
 	id: string,
 	title: string,
 	handlesDocument: boolean,
+	group?: string | null,
 	properties: Array<string> | null,
 }
+
+export type AvailableBlock = {
+	available: boolean,
+	constraints?: Object | null,
+};
+
+export type AvailableBlocks = {
+	[type: string]: AvailableBlock,
+};
 
 export type NodeSettings = {
 	title: string,
@@ -86,6 +98,7 @@ export type NodeSettings = {
 	actions: Map<ActionDictEntry['id'], ActionDictEntry>;
 	fixedDocumentType: Array | null;
 	filterSupported: boolean;
+	availableBlocks?: AvailableBlocks,
 };
 
 export type ConnectedBlocksContext = {

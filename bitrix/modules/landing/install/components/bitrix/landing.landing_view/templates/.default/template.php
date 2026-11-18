@@ -1208,15 +1208,10 @@ else
 	</script>
 	<div class="landing-ui-view-wrapper">
 		<div class="landing-editor-loader-container"></div>
-			<div class="landing-editor-required-user-action">
-				<h3></h3>
-				<p></p>
-				<div>
-					<a href="" class="ui-btn"></a>
-				</div>
-			</div>
+			<?php // filled in and given its alert role by the script: an empty region announces nothing?>
+			<div class="landing-editor-required-user-action"></div>
 			<div class="landing-ui-view-iframe-wrapper">
-				<iframe src="<?= $urls['landingFrame']->getUri() ?>" class="landing-ui-view" id="landing-view-frame" allowfullscreen></iframe>
+				<iframe src="<?= htmlspecialcharsbx($urls['landingFrame']->getUri()) ?>" class="landing-ui-view" id="landing-view-frame" title="<?=htmlspecialcharsbx(Loc::getMessage('LANDING_TPL_EDITOR_FRAME_TITLE'))?>" allowfullscreen></iframe>
 			</div>
 	</div>
 	</div>

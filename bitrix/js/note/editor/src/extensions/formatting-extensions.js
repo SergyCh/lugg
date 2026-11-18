@@ -5,7 +5,7 @@ import { Underline } from '@tiptap/extension-underline';
 import { Code } from '@tiptap/extension-code';
 import { CodeBlock } from './code-block/code-block-extension';
 import { Blockquote } from '@tiptap/extension-blockquote';
-import { Callout } from './callout-extension';
+import { Callout, CalloutInputEnter } from './callout-extension';
 import { BulletList } from '@tiptap/extension-bullet-list';
 import { OrderedList } from '@tiptap/extension-ordered-list';
 import { ListItem } from '@tiptap/extension-list-item';
@@ -251,6 +251,7 @@ export function createFormattingExtensions(): Object[]
 		CodeBlock,
 		Blockquote,
 		Callout,
+		CalloutInputEnter,
 		BulletList,
 		CleanOrderedList,
 		SafeListItem,

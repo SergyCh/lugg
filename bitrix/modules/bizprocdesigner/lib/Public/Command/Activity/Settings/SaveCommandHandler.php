@@ -76,6 +76,13 @@ class SaveCommandHandler
 		$currentActivity['Activated'] = $activity->isActivated ? 'Y' : 'N';
 		$currentActivity['ReturnProperties'] = $this->getActivityReturnProperties($currentActivity);
 
+		$currentActivity['ContentBlock'] =
+			\Bitrix\Bizproc\Activity\ContentBlockResolver::resolve(
+				$activity->type,
+				$currentActivity['Properties'],
+			)?->toArray()
+		;
+
 		return
 			$result
 				->setSettings(ActivityData::createFromArray($currentActivity))

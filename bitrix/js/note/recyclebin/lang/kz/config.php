@@ -1,5 +1,16 @@
 <?php
 $MESS["NOTE_RECYCLEBIN_BREADCRUMB_ROOT"] = "Себет";
+$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_0"] = "#COUNT# құжат біржола жойылды";
+$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_1"] = "#COUNT# құжат біржола жойылды";
+$MESS["NOTE_RECYCLEBIN_BULK_DONE_DELETE_PLURAL_2"] = "#COUNT# құжат біржола жойылды";
+$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_ACTION"] = "Біржола жою";
+$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_MESSAGE"] = "Таңдалған құжаттар біржола жойылады. Бұл әрекетті болдырмау мүмкін емес";
+$MESS["NOTE_RECYCLEBIN_BULK_HARD_DELETE_TITLE"] = "Біржола жою керек пе?";
+$MESS["NOTE_RECYCLEBIN_BULK_ORPHAN_PENDING"] = "Кейбір құжаттар қалпына келтірілмеді. Олар үшін білім қорын таңдаңыз";
+$MESS["NOTE_RECYCLEBIN_BULK_ORPHAN_TARGET_TEXT"] = "Кейбір құжаттардың бастапқы білім қоры жойылды. Оларды қалпына келтіретін білім қорын таңдаңыз";
+$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_0"] = "#DONE# құжат біржола жойылды, #SKIPPED# өткізіп жіберілді";
+$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_1"] = "#DONE# құжат біржола жойылды, #SKIPPED# өткізіп жіберілді";
+$MESS["NOTE_RECYCLEBIN_BULK_PARTIAL_DELETE_PLURAL_2"] = "#DONE# құжат біржола жойылды, #SKIPPED# өткізіп жіберілді";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_ORPHAN_HINT"] = "Кейбір құжаттардың бастапқы кеңістігі (#COUNT#) жойылды. Олар үшін басқа орынды таңдаңыз";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_TEXT"] = "Себеттен барлық құжаттар қалпына келтіріледі: #COUNT#";
 $MESS["NOTE_RECYCLEBIN_BULK_POPUP_TITLE"] = "Құжаттарды қалпына келтіру";

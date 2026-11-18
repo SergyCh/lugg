@@ -1,12 +1,13 @@
 import { Text } from 'main.core';
 import { EventEmitter } from 'main.core.events';
+import { useHistory } from 'ui.block-diagram';
 import { MessageBox } from 'ui.dialogs.messagebox';
 import { type MenuItemOptions } from 'ui.vue3.components.menu';
 import { mapState, mapWritableState, mapActions } from 'ui.vue3.pinia';
 
 import { useAppStore } from '../../../entities/app';
 import { diagramStore as useDiagramStore } from '../../../entities/blocks';
-import { NodeSettingsLayout, useNodeSettingsStore, EVENT_NAMES } from '../../../entities/node-settings';
+import { NodeSettingsLayout, useNodeSettingsStore, EVENT_NAMES, getPortsSignature } from '../../../entities/node-settings';
 import { useLoc } from '../../../shared/composables';
 import { NODE_SETTINGS_TABS } from '../../../shared/constants';
 import { useNodeDataInspectorStore } from '../../../shared/stores/node-data-inspector-store';
@@ -20,6 +21,7 @@ type NodeSettingsSetup = {
 	getMessage: () => string;
 	getBackgroundImage: () => string;
 	blockMediator: BlockMediator;
+	makeSnapshot: () => void;
 };
 
 // @vue/component
@@ -36,16 +38,18 @@ export const NodeSettings = {
 	setup(): NodeSettingsSetup
 	{
 		const { getMessage } = useLoc();
+		const { makeSnapshot } = useHistory();
 
 		return {
 			getMessage,
 			getBackgroundImage,
 			blockMediator: new BlockMediator(),
+			makeSnapshot,
 		};
 	},
 	computed:
 	{
-		...mapState(useDiagramStore, ['documentType']),
+		...mapState(useDiagramStore, ['documentType', 'blocks']),
 		...mapState(useNodeSettingsStore, [
 			'isLoading',
 			'isShown',
@@ -132,8 +136,14 @@ export const NodeSettings = {
 			await waitForCatalog();
 			const activityData = await this.saveForm(this.documentType, getDefaultTitle(this.block.activity));
 			this.updateBlockActivityField(this.block.id, activityData);
+			const prevBlock = this.blocks.find((block) => block.id === this.block.id);
+			const prevPortsSignature = getPortsSignature(prevBlock?.ports);
 			this.setPorts(this.block.id, this.ports);
 			await this.publicDraft();
+			if (getPortsSignature(this.ports) !== prevPortsSignature)
+			{
+				this.makeSnapshot();
+			}
 		},
 		async onSave(): Promise<void>
 		{

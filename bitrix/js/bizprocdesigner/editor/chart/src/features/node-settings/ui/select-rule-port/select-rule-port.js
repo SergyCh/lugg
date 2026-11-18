@@ -15,10 +15,6 @@ let captionIdCounter = 0;
  * (mockup 1383:21594): shows which input's rules are being edited and lets
  * the user switch between inputs of the same kind right in the card.
  *
- * Renders nothing while there is nothing to switch between: a node with a single input, and a node
- * whose rules live in the reserved container instead of a port (in a trigger no port of its own
- * matches the container), would otherwise show a control that only names the current rule.
- *
  * Switching only calls the existing setCurrentRule() store action —
  * the domain model, payload and save flow stay untouched.
  */
@@ -59,15 +55,6 @@ export const SelectRulePort = {
 		selectablePorts(): Array<Port>
 		{
 			return (this.ports ?? []).filter((port) => port.type === this.currentRule?.type);
-		},
-		/**
-		 * The switcher is shown only where a switch is possible. One port leaves nothing to pick,
-		 * and the container of a node without input ports matches no port at all: the whole rules
-		 * card would then carry a control that changes nothing.
-		 */
-		hasSwitchablePorts(): boolean
-		{
-			return this.selectablePorts.length > 1;
 		},
 		currentPortTitle(): string
 		{
@@ -134,10 +121,7 @@ export const SelectRulePort = {
 		},
 	},
 	template: `
-		<div
-			v-if="hasSwitchablePorts"
-			class="editor-chart-node-settings-select-rule-port"
-		>
+		<div class="editor-chart-node-settings-select-rule-port">
 			<button
 				type="button"
 				ref="trigger"

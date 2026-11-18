@@ -39,6 +39,11 @@ export const SidebarRootComponent = {
 			dragOverCaptureHandler: null,
 			dragScrollDuringDrag: null,
 			dispatchingSyntheticDragOver: false,
+			sidebarScrollRaf: 0,
+			sharedSentinelObserver: null,
+			observedSharedSentinel: null,
+			sharedSentinelVisible: false,
+			sharedPumpRunning: false,
 		};
 	},
 	mounted()
@@ -50,12 +55,48 @@ export const SidebarRootComponent = {
 			content.addEventListener('dragover', this.dragOverCaptureHandler, true);
 			this.dragScrollDuringDrag = () => this.onScrollDuringDrag();
 			content.addEventListener('scroll', this.dragScrollDuringDrag, { passive: true });
+
+			// The accessible-tree section can page through windows that yield nothing showable (rows
+			// the user is denied, or nodes deep inside an already-shared subtree). While that lasts
+			// the section renders empty, so it never scrolls and the scroll-driven sentinel check can
+			// never fire — paging would stop with a live cursor. Visibility, unlike scrolling, still
+			// reports the sentinel, so an empty section keeps paging exactly while it is on screen.
+			if (typeof IntersectionObserver === 'function')
+			{
+				this.sharedSentinelObserver = new IntersectionObserver(
+					(entries) => {
+						this.sharedSentinelVisible = entries.some((entry) => entry.isIntersecting);
+						void this.pumpSharedSection();
+					},
+					{ root: content, rootMargin: '24px' },
+				);
+				this.syncSharedSentinelObserver();
+			}
 		}
+	},
+	updated()
+	{
+		// The sentinel is v-if'd on sharedHasNextPage and re-created with the section, so the
+		// observed node has to be re-pointed after a render. Cheap: one querySelector and an
+		// identity check.
+		this.syncSharedSentinelObserver();
 	},
 	beforeUnmount()
 	{
 		this.clearSidebarResizeState();
 		this.stopDragAutoScroll();
+		if (this.sidebarScrollRaf)
+		{
+			cancelAnimationFrame(this.sidebarScrollRaf);
+			this.sidebarScrollRaf = 0;
+		}
+		if (this.sharedSentinelObserver)
+		{
+			this.sharedSentinelObserver.disconnect();
+			this.sharedSentinelObserver = null;
+			this.observedSharedSentinel = null;
+			this.sharedSentinelVisible = false;
+		}
 		const content = this.$refs.sidebarContent;
 		if (content && this.dragOverCaptureHandler)
 		{
@@ -65,6 +106,20 @@ export const SidebarRootComponent = {
 		{
 			content.removeEventListener('scroll', this.dragScrollDuringDrag);
 		}
+	},
+	computed: {
+		displayedCollections(): Object[]
+		{
+			return this.state.collections;
+		},
+		displayedLoading(): boolean
+		{
+			return this.state.collectionsLoading;
+		},
+		childrenGetter(): Function
+		{
+			return this.state.getChildren;
+		},
 	},
 	watch: {
 		'state.renamingCollectionId': function(value)
@@ -81,6 +136,15 @@ export const SidebarRootComponent = {
 						el.select();
 					}
 				});
+			}
+		},
+		// A load already in flight makes the pump a no-op, and the sentinel stays visible without
+		// changing state, so nothing would re-arm it. Its completion is that re-arm.
+		'state.sharedLoading': function(value)
+		{
+			if (!value)
+			{
+				void this.pumpSharedSection();
 			}
 		},
 	},
@@ -200,28 +264,45 @@ export const SidebarRootComponent = {
 		},
 		onSidebarScroll(event: Event): void
 		{
-			if (!this.state.collectionsSectionExpanded)
-			{
-				return;
-			}
-
 			const target = event.target;
 			if (!(target instanceof HTMLElement))
 			{
 				return;
 			}
 
+			// Scroll fires several times per frame, and the sentinel walk below measures every
+			// sentinel — each measurement forces a layout flush. One pass per frame is as often as
+			// the answer can change, so extra events are dropped rather than queued.
+			if (this.sidebarScrollRaf)
+			{
+				return;
+			}
+
+			this.sidebarScrollRaf = requestAnimationFrame(() => {
+				this.sidebarScrollRaf = 0;
+				this.processSidebarScroll(target);
+			});
+		},
+		processSidebarScroll(target: HTMLElement): void
+		{
+			if (!target.isConnected)
+			{
+				return;
+			}
+
 			const offsetToBottom = target.scrollHeight - (target.scrollTop + target.clientHeight);
-			if (offsetToBottom <= 64)
+			if (offsetToBottom <= 64 && this.state.collectionsSectionExpanded)
 			{
 				void this.actions.loadMoreCollections();
 			}
 
 			this.tryAutoLoadDocuments(target);
+			this.tryAutoLoadShared(target);
+			this.tryAutoLoadSharedChildren(target);
 		},
 		tryAutoLoadDocuments(container: HTMLElement): void
 		{
-			const sentinels = container.querySelectorAll('.js-doc-load-more-sentinel');
+			const sentinels = container.querySelectorAll('.js-doc-load-more-sentinel:not([data-tree-namespace="shared"])');
 			if (sentinels.length === 0)
 			{
 				return;
@@ -310,18 +391,35 @@ export const SidebarRootComponent = {
 		},
 		onContentDragOver(event: DragEvent): void
 		{
+			this.actions.onSidebarFileDragOver(event);
 			this.actions.onCollectionViewportDragOver(event);
 			this.actions.onDocViewportDragOver(event);
 		},
 		onContentDrop(event: DragEvent): void
 		{
 			this.stopDragAutoScroll();
+			// Unconditional: a drop on background/between rows must not leave fileDragItem stuck.
+			this.actions.clearFileDrag();
 			this.actions.onCollectionViewportDrop(event);
 			this.actions.onDocViewportDrop(event);
 		},
 		isAnyDragActive(): boolean
 		{
-			return Boolean(this.state.docDragItem) || Boolean(this.state.collectionDragItem);
+			return (
+				Boolean(this.state.docDragItem)
+				|| Boolean(this.state.collectionDragItem)
+				|| Boolean(this.state.fileDragItem)
+			);
+		},
+		isFileDropInsideCollection(collection: Collection): boolean
+		{
+			const target = this.state.fileDropTarget;
+
+			return Boolean(
+				target
+				&& Number(target.collectionId) === Number(collection.id)
+				&& target.parentId === null,
+			);
 		},
 		onDragOverCapture(event: DragEvent): void
 		{
@@ -451,6 +549,14 @@ export const SidebarRootComponent = {
 		},
 		onCollectionRowDragOver(collection: Collection, event: DragEvent): void
 		{
+			if (event.dataTransfer?.types?.includes('Files'))
+			{
+				event.preventDefault();
+				this.actions.onFileDragOverCollection(collection);
+
+				return;
+			}
+
 			if (this.state.docDragItem)
 			{
 				this.actions.onDocCollectionDragOver(collection, event);
@@ -460,8 +566,16 @@ export const SidebarRootComponent = {
 
 			this.actions.onCollectionDragOver(collection, event);
 		},
-		onCollectionRowDrop(collection: Collection, event: DragEvent): void
+		async onCollectionRowDrop(collection: Collection, event: DragEvent): Promise<void>
 		{
+			if (event.dataTransfer?.types?.includes('Files'))
+			{
+				event.preventDefault();
+				await this.actions.onFileDropOnCollection(collection, event);
+
+				return;
+			}
+
 			if (this.state.docDragItem)
 			{
 				this.actions.onDocCollectionDrop(collection, event);
@@ -656,6 +770,175 @@ export const SidebarRootComponent = {
 			event.preventDefault();
 			this.onCollectionPlateClick(collection);
 		},
+		rootDocsFor(collection: Object): Object[]
+		{
+			return this.state.getRootDocs(Number(collection?.id));
+		},
+		onToggleSharedSection(): void
+		{
+			void this.actions.toggleSharedSection();
+		},
+		sharedRootDocsFor(container: Object): Object[]
+		{
+			return this.state.getSharedRootDocs(Number(container?.collectionId));
+		},
+		// Global flat pagination of the accessible tree: pull the next page when the section
+		// sentinel scrolls into view (the section can sit above the collections list, so the
+		// bottom-of-scroll trigger used for collections would never reach it).
+		tryAutoLoadShared(container: HTMLElement): void
+		{
+			if (
+				!this.state.sharedTreeEnabled
+				|| !this.state.sharedSectionExpanded
+				|| !this.state.sharedHasNextPage
+				|| this.state.sharedLoading
+			)
+			{
+				return;
+			}
+
+			const sentinel = container.querySelector('.js-shared-load-more-sentinel');
+			if (!(sentinel instanceof HTMLElement))
+			{
+				return;
+			}
+
+			const containerRect = container.getBoundingClientRect();
+			const rect = sentinel.getBoundingClientRect();
+			if (rect.bottom < containerRect.top - 24 || rect.top > containerRect.bottom + 24)
+			{
+				return;
+			}
+
+			void this.actions.loadMoreSharedTree();
+		},
+		syncSharedSentinelObserver(): void
+		{
+			const observer = this.sharedSentinelObserver;
+			if (!observer)
+			{
+				return;
+			}
+
+			// updated() runs on every render of a busy sidebar; skip the DOM query outright whenever
+			// the sentinel provably cannot be there.
+			const content = this.$refs.sidebarContent;
+			const mayExist = content && this.state.sharedTreeEnabled && this.state.sharedHasNextPage;
+			const sentinel = mayExist ? content.querySelector('.js-shared-load-more-sentinel') : null;
+			if (sentinel === this.observedSharedSentinel)
+			{
+				return;
+			}
+
+			if (this.observedSharedSentinel)
+			{
+				observer.unobserve(this.observedSharedSentinel);
+			}
+			this.observedSharedSentinel = sentinel instanceof HTMLElement ? sentinel : null;
+			if (this.observedSharedSentinel)
+			{
+				observer.observe(this.observedSharedSentinel);
+			}
+			else
+			{
+				this.sharedSentinelVisible = false;
+			}
+		},
+		// Keeps paging the section while its sentinel stays on screen and nothing showable has
+		// arrived yet. One request at a time, and it stops the moment the section shows something,
+		// runs out of cursor, gets collapsed, or is scrolled out of view — so an empty section
+		// reaches its first visible branch without ever putting a burst on the wire.
+		async pumpSharedSection(): Promise<void>
+		{
+			if (this.sharedPumpRunning)
+			{
+				return;
+			}
+
+			this.sharedPumpRunning = true;
+			try
+			{
+				while (
+					this.sharedSentinelVisible
+					&& this.state.sharedTreeEnabled
+					&& this.state.sharedSectionExpanded
+					&& this.state.sharedHasNextPage
+					&& this.state.sharedContainers.length === 0
+				)
+				{
+					const cursorBefore = this.state.sharedCursor;
+					// eslint-disable-next-line no-await-in-loop
+					await this.actions.loadMoreSharedTree();
+					// eslint-disable-next-line no-await-in-loop
+					await this.$nextTick();
+					this.syncSharedSentinelObserver();
+
+					// No movement means the call declined to run — a load was already in flight. Its
+					// completion re-arms the pump through the sharedLoading watcher; spinning here
+					// would just burn frames.
+					if (this.state.sharedCursor === cursorBefore)
+					{
+						break;
+					}
+				}
+			}
+			finally
+			{
+				this.sharedPumpRunning = false;
+			}
+		},
+		// Per-branch pagination inside the accessible tree. Root branches paginate through the
+		// section sentinel above, so only nested (data-parent-id numeric) sentinels are handled.
+		tryAutoLoadSharedChildren(container: HTMLElement): void
+		{
+			if (!this.state.sharedTreeEnabled || !this.state.sharedSectionExpanded)
+			{
+				return;
+			}
+
+			const sentinels = container.querySelectorAll('.js-doc-load-more-sentinel[data-tree-namespace="shared"]');
+			if (sentinels.length === 0)
+			{
+				return;
+			}
+
+			const containerRect = container.getBoundingClientRect();
+			for (const sentinel of sentinels)
+			{
+				if (!(sentinel instanceof HTMLElement))
+				{
+					continue;
+				}
+
+				const rect = sentinel.getBoundingClientRect();
+				if (rect.bottom < containerRect.top - 24 || rect.top > containerRect.bottom + 24)
+				{
+					continue;
+				}
+
+				const collectionId = Number(sentinel.dataset.collectionId);
+				const parentId = Number(sentinel.dataset.parentId);
+				if (
+					!Number.isFinite(collectionId) || collectionId <= 0
+					|| !Number.isFinite(parentId) || parentId <= 0
+				)
+				{
+					continue;
+				}
+
+				if (
+					!this.state.hasNextSharedChildren(collectionId, parentId)
+					|| this.state.isSharedChildrenLoading(collectionId, parentId)
+				)
+				{
+					continue;
+				}
+
+				void this.actions.loadMoreSharedChildren({ collectionId, id: parentId });
+
+				break;
+			}
+		},
 	},
 	template: `
 		<aside
@@ -671,6 +954,8 @@ export const SidebarRootComponent = {
 			/>
 			<div
 				class="sidebar-layout"
+				@dragenter="actions.onSidebarFileDragEnter($event)"
+				@dragleave="actions.onSidebarFileDragLeave($event)"
 				@dragover="onContentDragOver($event)"
 				@drop="onContentDrop($event)"
 			>
@@ -680,10 +965,101 @@ export const SidebarRootComponent = {
 					@scroll.passive="onSidebarScroll"
 				>
 					<div class="sidebar-sections">
+						<template v-if="state.sharedTreeEnabled">
+							<button
+								type="button"
+								class="sidebar-section-header"
+								:title="state.sharedSectionExpanded ? messages.collapseShared : messages.expandShared"
+								data-testid="note-sidebar-shared-section"
+								@click="onToggleSharedSection()"
+							>
+								<span class="sidebar-section-header__icon sidebar-section-header__icon--shared" aria-hidden="true">
+									<BIcon name="o-forward" :size="30" color="var(--ui-color-accent-main-primary)" />
+								</span>
+								<span class="sidebar-section-header__title">{{ messages.sharedWithMe }}</span>
+								<span
+									class="sidebar-section-header__chevron"
+									:class="{ 'is-expanded': state.sharedSectionExpanded }"
+								>
+									<BIcon name="chevron-right-l" :size="16" color="var(--ui-color-accent-main-primary)" />
+								</span>
+							</button>
+							<ExpandTransition :loading="state.sharedLoading && !state.sharedContainers.length">
+							<div
+								v-if="state.sharedSectionExpanded"
+								class="collection-list shared-list"
+							>
+								<div v-if="state.sharedLoading && !state.sharedContainers.length" class="sidebar-muted">
+									<SidebarLoader :level="0" />
+								</div>
+								<div
+									v-else-if="!state.sharedContainers.length && !state.sharedHasNextPage"
+									class="sidebar-muted"
+								>{{ messages.emptyShared }}</div>
+								<div v-if="state.sharedContainers.length">
+									<div
+										v-for="container in state.sharedContainers"
+										:key="container.collectionId"
+									>
+										<div
+											class="collection-row is-shared-group"
+											@click="actions.toggleSharedContainer(container.collectionId)"
+										>
+											<span class="collection-link" :title="container.title">
+												<button
+													type="button"
+													class="collection-disclosure"
+													:class="{ 'is-expanded': state.isSharedContainerExpanded(container.collectionId) }"
+													:title="state.isSharedContainerExpanded(container.collectionId) ? messages.collapseSharedContainer : messages.expandSharedContainer"
+													:aria-expanded="state.isSharedContainerExpanded(container.collectionId)"
+													@click.stop="actions.toggleSharedContainer(container.collectionId)"
+												>
+													<BIcon name="chevron-right-l" :size="16" color="var(--ui-color-accent-main-primary)" />
+												</button>
+												<span class="collection-title">{{ container.title }}</span>
+											</span>
+										</div>
+										<ExpandTransition>
+										<div v-if="state.isSharedContainerExpanded(container.collectionId)" class="collection-tree">
+											<ul class="tree-branch">
+												<tree-node
+													v-for="doc in sharedRootDocsFor(container)"
+													:key="doc.id"
+													:doc="doc"
+													:level="1"
+													:selected-doc-id="state.selectedDocId"
+													:expanded-docs="state.expandedDocs"
+													:get-children="state.getSharedChildren"
+													:is-loading-children="state.isSharedChildrenLoading"
+													:has-next-children="state.hasNextSharedChildren"
+													:can-edit-document="actions.canEditSharedDocument"
+													:can-manage-document="actions.canManageSharedDocument"
+													:messages="messages"
+													tree-namespace="shared"
+													@toggle="actions.toggleSharedDoc"
+													@open="actions.openDocument"
+													@prefetch-children="actions.prefetchSharedDocumentChildren"
+													@load-more="actions.loadMoreSharedChildren"
+												/>
+											</ul>
+										</div>
+										</ExpandTransition>
+									</div>
+								</div>
+								<div
+									v-if="state.sharedHasNextPage"
+									class="doc-load-more-sentinel js-shared-load-more-sentinel"
+									aria-hidden="true"
+								/>
+							</div>
+							</ExpandTransition>
+						</template>
 						<button
+							v-else
 							type="button"
 							class="sidebar-fixed-row"
 							:class="{ 'is-active': state.selectedSharedView }"
+							data-testid="note-sidebar-shared"
 							@click="actions.navigateToShared()"
 						>
 							<BIcon class="sidebar-fixed-row__icon" name="o-forward" :size="30" color="var(--ui-color-accent-main-primary)" />
@@ -693,6 +1069,7 @@ export const SidebarRootComponent = {
 							type="button"
 							class="sidebar-section-header"
 							:title="state.collectionsSectionExpanded ? messages.collapseCollections : messages.expandCollections"
+							data-testid="note-sidebar-collections-section"
 							@click="actions.toggleCollectionsSection()"
 						>
 							<span class="sidebar-section-header__icon" aria-hidden="true"></span>
@@ -704,19 +1081,19 @@ export const SidebarRootComponent = {
 								<BIcon name="chevron-right-l" :size="16" color="var(--ui-color-accent-main-primary)" />
 							</span>
 						</button>
-						<ExpandTransition :loading="state.collectionsLoading && !state.collections.length">
+						<ExpandTransition :loading="displayedLoading && !displayedCollections.length">
 						<div
 							v-if="state.collectionsSectionExpanded"
 							class="collection-list"
 							@dragover="actions.onCollectionListDragOver($event)"
 							@drop="actions.onCollectionListDrop($event)"
 						>
-							<div v-if="state.collectionsLoading && !state.collections.length" class="sidebar-muted">
+							<div v-if="displayedLoading && !displayedCollections.length" class="sidebar-muted">
 								<SidebarLoader :level="0" />
 							</div>
-							<template v-else>
+							<div v-else>
 								<div
-									v-for="collection in state.collections"
+									v-for="collection in displayedCollections"
 									:key="collection.id"
 									:class="{ 'is-collection-drop-after': isCollectionDropAfterExpanded(collection) }"
 								>
@@ -726,7 +1103,7 @@ export const SidebarRootComponent = {
 										:class="[
 										{ 'is-active': state.selectedCollectionId === Number(collection.id) && !state.selectedDocId },
 										collectionDropClass(collection),
-										{ 'is-drop-inside': isDocDropInsideCollection(collection) },
+										{ 'is-drop-inside': isDocDropInsideCollection(collection) || isFileDropInsideCollection(collection) },
 										{ 'is-drag-source': state.collectionDragItem && state.collectionDragItem.id === Number(collection.id) },
 										{ 'has-actions': canEditCollection(collection) && !isRenamingCollection(collection) }
 										]"
@@ -781,7 +1158,7 @@ export const SidebarRootComponent = {
 											<BIcon name="plus-l" :size="24" color="var(--ui-color-accent-main-primary)" />
 										</button>
 									</div>
-										<span v-if="isDocDropInsideCollection(collection)"
+										<span v-if="isDocDropInsideCollection(collection) || isFileDropInsideCollection(collection)"
 											  class="collection-drop-overlay"/>
 									</div>
 									<ExpandTransition :loading="state.isRootLoading(collection.id)">
@@ -796,13 +1173,13 @@ export const SidebarRootComponent = {
 											@drop.stop="onRootBranchDrop(collection, $event)"
 										>
 											<tree-node
-												v-for="doc in state.getRootDocs(collection.id)"
+												v-for="doc in rootDocsFor(collection)"
 												:key="doc.id"
 												:doc="doc"
 												:level="1"
 												:selected-doc-id="state.selectedDocId"
 												:expanded-docs="state.expandedDocs"
-												:get-children="state.getChildren"
+												:get-children="childrenGetter"
 												:is-loading-children="state.isLoadingChildren"
 												:has-next-children="state.hasNextChildren"
 												:can-edit-document="actions.canEditDocument"
@@ -810,6 +1187,7 @@ export const SidebarRootComponent = {
 												:messages="messages"
 												:doc-drag-item="state.docDragItem"
 												:doc-drop-target="state.docDropTarget"
+												:file-drop-target="state.fileDropTarget"
 												:renaming-doc-id="state.renamingDocId"
 												@toggle="actions.toggleDoc"
 												@open="actions.openDocument"
@@ -825,6 +1203,8 @@ export const SidebarRootComponent = {
 												@end-drag="actions.endDocDrag"
 												@confirm-rename-doc="actions.confirmRenameDocument($event.doc.id, $event.title, $event.doc.collectionId)"
 												@cancel-rename-doc="actions.cancelRenameDocument()"
+												@file-drag-over="actions.onFileDragOverDocument($event.doc)"
+												@file-drop="actions.onFileDropOnDocument($event.doc, $event.nativeEvent)"
 											/>
 											<li v-if="state.isRootLoading(collection.id)" class="sidebar-muted">
 												<SidebarLoader :level="1" />
@@ -840,19 +1220,20 @@ export const SidebarRootComponent = {
 									</div>
 									</ExpandTransition>
 								</div>
-								<div v-if="!state.collections.length"
+								<div v-if="!displayedCollections.length"
 									 class="sidebar-muted">{{ messages.emptyCollections }}
 								</div>
-								<div v-if="state.collectionsLoading && state.collections.length" class="sidebar-muted">
+								<div v-if="displayedLoading && displayedCollections.length" class="sidebar-muted">
 									<SidebarLoader :level="0" />
 								</div>
-							</template>
+							</div>
 						</div>
 						</ExpandTransition>
 						<button
 							type="button"
 							class="sidebar-fixed-row"
 							:class="{ 'is-active': state.selectedArchiveView }"
+							data-testid="note-sidebar-archive"
 							@click="actions.navigateToArchive()"
 						>
 							<BIcon class="sidebar-fixed-row__icon" name="o-box-with-lid" :size="30" color="var(--ui-color-accent-main-primary)" />

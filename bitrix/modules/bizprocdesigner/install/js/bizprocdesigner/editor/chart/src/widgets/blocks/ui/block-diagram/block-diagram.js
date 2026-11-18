@@ -1,7 +1,6 @@
 import { Runtime, Browser } from 'main.core';
 import { type MenuItemOptions } from 'main.popup';
 import {
-	useAnimationQueue,
 	useHistory,
 	GroupSelectionBox,
 	useKeyboardShortcuts,
@@ -11,7 +10,7 @@ import {
 	type Point,
 } from 'ui.block-diagram';
 import { UI } from 'ui.notification';
-import { computed, toValue, inject, watch, nextTick } from 'ui.vue3';
+import { computed, toValue, watch, nextTick } from 'ui.vue3';
 import { storeToRefs } from 'ui.vue3.pinia';
 
 import { FeatureCode, type FeatureCodeType } from 'bizprocdesigner.feature';
@@ -38,7 +37,6 @@ type SetupType = {
 	connections: Array<Connection>,
 	blockSlotNames: { [string]: string },
 	connectionSlotNames: { [string]: string },
-	onBlockTransitionEnd: (block: Block) => void,
 	onDropNewBlock: (block: Block) => void,
 	highlitedBlockIds: Array<string>,
 	isFeatureAvailable: (featureCode: FeatureCodeType) => boolean,
@@ -49,6 +47,9 @@ type SetupType = {
 const DEFAULT_SELECTION_PADDING = { top: 27, bottom: 25, left: 17, right: 17 };
 const DEFAULT_BLOCK_SIZE = { width: 150, height: 100 };
 const SWITCHER_WIDTH = 17;
+
+// mousedown on these elements must not close the settings panel (connection line / its delete button)
+const CONNECTION_ELEMENT_SELECTOR = '.ui-block-diagram-connection, .ui-block-diagram-delete-connection-btn';
 
 // @vue/component
 export const BlockDiagram = {
@@ -70,8 +71,6 @@ export const BlockDiagram = {
 	// eslint-disable-next-line max-lines-per-function
 	setup(): SetupType
 	{
-		const showBlockSettings = inject('showBlockSettings');
-		const animationQueue = useAnimationQueue();
 		const diagramStore = useDiagramStore();
 		const bufferStore = useBufferStore();
 		const { blocks: blocksInStore, connections: connectionsInStore } = storeToRefs(diagramStore);
@@ -241,7 +240,7 @@ export const BlockDiagram = {
 				id: 'copy-group',
 				html: getContextMenuItemHtml(
 					getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_COPY'),
-					IS_MAC ? '⌘ С' : 'Ctrl-C',
+					IS_MAC ? '⌘ C' : 'Ctrl-C',
 				),
 				onclick: handleCopy,
 			},
@@ -291,27 +290,6 @@ export const BlockDiagram = {
 		function onDropNewBlock(block: Block): void
 		{
 			diagramStore.updateBlockPublishStatus(block);
-		}
-
-		async function onBlockTransitionEnd(block: Block): Promise<void>
-		{
-			if (!block || !block.position)
-			{
-				console.warn('Incorrect object for block transition end event', block);
-
-				return;
-			}
-
-			animationQueue.pause();
-			try
-			{
-				// TODO: replace the method showBlockSettings with honey from slices app and settings
-				await showBlockSettings(block, true);
-			}
-			finally
-			{
-				animationQueue.play();
-			}
 		}
 
 		function onDeleteConnection(connectionId: string): void
@@ -396,6 +374,12 @@ export const BlockDiagram = {
 				return;
 			}
 
+			const target = event.target;
+			if (target instanceof Element && target.closest(CONNECTION_ELEMENT_SELECTOR))
+			{
+				return;
+			}
+
 			mediator.hideAllSettings();
 		}
 
@@ -404,7 +388,6 @@ export const BlockDiagram = {
 			connections,
 			blockSlotNames: BLOCK_SLOT_NAMES,
 			connectionSlotNames: CONNECTION_SLOT_NAMES,
-			onBlockTransitionEnd,
 			onDropNewBlock,
 			highlitedBlockIds,
 			isFeatureAvailable,
@@ -476,7 +459,6 @@ export const BlockDiagram = {
 			:enableGrouping="enableGrouping"
 			:contextMenuItems="contextMenuItems"
 			@mousedown="onCanvasMouseDown"
-			@blockTransitionEnd="onBlockTransitionEnd"
 			@dropNewBlock="onDropNewBlock"
 			@createConnection="onCreateConnection"
 			@deleteConnection="onDeleteConnection"

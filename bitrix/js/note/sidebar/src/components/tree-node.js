@@ -26,7 +26,11 @@ export const TreeNode = {
 		messages: { type: Object, required: true },
 		docDragItem: { type: Object, default: null },
 		docDropTarget: { type: Object, default: null },
+		fileDropTarget: { type: Object, default: null },
 		renamingDocId: { type: Number, default: null },
+		// Which tree this node belongs to. Only the load-more sentinel reads it: the sidebar
+		// scroll handler routes a sentinel to the matching branch loader (collection vs shared).
+		treeNamespace: { type: String, default: 'collection' },
 	},
 	data()
 	{
@@ -49,6 +53,8 @@ export const TreeNode = {
 		'delete-doc',
 		'confirm-rename-doc',
 		'cancel-rename-doc',
+		'file-drag-over',
+		'file-drop',
 	],
 	computed: {
 		isExpanded(): boolean
@@ -64,7 +70,7 @@ export const TreeNode = {
 			const target = this.docDropTarget;
 			if (!target || Number(target.targetId) !== Number(this.doc.id))
 			{
-				return '';
+				return this.isFileDropTarget ? 'is-drop-inside' : '';
 			}
 
 			if (target.placement === 'before')
@@ -88,6 +94,10 @@ export const TreeNode = {
 			}
 
 			return '';
+		},
+		isFileDropTarget(): boolean
+		{
+			return Boolean(this.fileDropTarget) && Number(this.fileDropTarget.parentId) === Number(this.doc.id);
 		},
 		isDropAfterExpanded(): boolean
 		{
@@ -220,6 +230,27 @@ export const TreeNode = {
 		{
 			this.$emit('end-drag');
 		},
+		onFileDragOver(event: DragEvent): void
+		{
+			if (!event.dataTransfer?.types?.includes('Files'))
+			{
+				return;
+			}
+
+			event.preventDefault();
+			this.$emit('file-drag-over', { doc: this.doc, nativeEvent: event });
+		},
+		onFileDrop(event: DragEvent): void
+		{
+			if (!event.dataTransfer?.types?.includes('Files'))
+			{
+				return;
+			}
+
+			event.preventDefault();
+			event.stopPropagation();
+			this.$emit('file-drop', { doc: this.doc, nativeEvent: event });
+		},
 		onChildrenDragEnter(event: DragEvent): void
 		{
 			this.$emit('branch-drag-enter', {
@@ -292,6 +323,8 @@ export const TreeNode = {
 				@mouseenter="onPrefetchChildren"
 				@dragstart="onDragStart"
 				@dragend="onDragEnd"
+				@dragover="onFileDragOver($event)"
+				@drop="onFileDrop($event)"
 			>
 				<span
 					class="tree-item tree-button"
@@ -352,7 +385,9 @@ export const TreeNode = {
 					:messages="messages"
 					:doc-drag-item="docDragItem"
 					:doc-drop-target="docDropTarget"
+					:file-drop-target="fileDropTarget"
 					:renaming-doc-id="renamingDocId"
+					:tree-namespace="treeNamespace"
 					@toggle="$emit('toggle', $event)"
 					@open="$emit('open', $event)"
 					@prefetch-children="$emit('prefetch-children', $event)"
@@ -367,6 +402,8 @@ export const TreeNode = {
 					@delete-doc="$emit('delete-doc', $event)"
 					@confirm-rename-doc="$emit('confirm-rename-doc', $event)"
 					@cancel-rename-doc="$emit('cancel-rename-doc')"
+					@file-drag-over="$emit('file-drag-over', $event)"
+					@file-drop="$emit('file-drop', $event)"
 				/>
 				<li v-if="isLoadingChildren(doc.collectionId, doc.id)" class="sidebar-muted">
 					<SidebarLoader :level="level + 1" />
@@ -376,6 +413,7 @@ export const TreeNode = {
 					class="doc-load-more-sentinel js-doc-load-more-sentinel"
 					:data-collection-id="doc.collectionId"
 					:data-parent-id="doc.id"
+					:data-tree-namespace="treeNamespace"
 					aria-hidden="true"
 				/>
 			</ul>

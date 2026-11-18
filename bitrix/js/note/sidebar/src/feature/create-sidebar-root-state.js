@@ -45,9 +45,18 @@ export function createSidebarRootState({ store, uiState, dragState, getRouteDocu
 		get selectedArchiveView() { return store.state.selectedArchiveView.value; },
 		get selectedRecycleBinView() { return store.state.selectedRecycleBinView.value; },
 		get collectionsSectionExpanded() { return uiState.collectionsSectionExpanded; },
+		get sharedTreeEnabled() { return Boolean(uiState.sharedTreeEnabled); },
+		get sharedSectionExpanded() { return store.state.sharedSectionExpanded.value; },
+		get sharedLoading() { return store.state.sharedLoading.value; },
+		get sharedHydrated() { return store.state.sharedHydrated.value; },
+		get sharedHasNextPage() { return store.state.sharedHasNextPage.value; },
+		get sharedCursor() { return store.state.sharedCursor.value; },
+		get sharedContainers() { return store.state.sharedContainers.value; },
 		get sidebarWidth() { return uiState.sidebarWidth; },
 		get sidebarCollapsed() { return uiState.sidebarCollapsed; },
 		get isMobile() { return Boolean(uiState.isMobile); },
+		get historyEnabled() { return Boolean(uiState.historyEnabled); },
+		get notificationsEnabled() { return Boolean(uiState.notificationsEnabled); },
 		get sidebarEffectiveWidth()
 		{
 			return uiState.sidebarCollapsed ? SIDEBAR_COLLAPSED_WIDTH : uiState.sidebarWidth;
@@ -58,6 +67,8 @@ export function createSidebarRootState({ store, uiState, dragState, getRouteDocu
 		get docDropTarget() { return dragState.docTarget; },
 		get collectionDragItem() { return dragState.collectionItem; },
 		get collectionDropTarget() { return dragState.collectionTarget; },
+		get fileDragItem() { return dragState.fileDragItem; },
+		get fileDropTarget() { return dragState.fileDropTarget; },
 		get renamingDocId() { return uiState.renamingDocId; },
 		get renamingCollectionId() { return uiState.renamingCollectionId; },
 		getChildren: store.queries.getChildren,
@@ -66,5 +77,10 @@ export function createSidebarRootState({ store, uiState, dragState, getRouteDocu
 		getRootDocs: (collectionId) => store.queries.getChildren(collectionId, null),
 		isRootLoading: (collectionId) => store.queries.isLoadingChildren(collectionId, null),
 		hasRootNextPage: (collectionId) => store.queries.hasNextChildren(collectionId, null),
+		getSharedChildren: store.queries.getSharedChildren,
+		isSharedChildrenLoading: store.queries.isSharedChildrenLoading,
+		hasNextSharedChildren: store.queries.hasNextSharedChildren,
+		getSharedRootDocs: (collectionId) => store.queries.getSharedChildren(collectionId, null),
+		isSharedContainerExpanded: (collectionId) => store.queries.isSharedContainerExpanded(collectionId),
 	};
 }

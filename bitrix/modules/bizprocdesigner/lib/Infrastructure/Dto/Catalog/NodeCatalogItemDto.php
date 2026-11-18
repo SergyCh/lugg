@@ -35,6 +35,10 @@ class NodeCatalogItemDto implements JsonSerializable
 		public readonly array $returnProperties,
 		public readonly array $defaultSettings,
 		public readonly bool $hasAuxPorts,
+		public readonly ?bool $relationsAvailable = null,
+		public readonly ?array $contentBlock = null,
+		public readonly ?array $contentBlockProducer = null,
+		public readonly ?array $contentBlockConsumer = null,
 	){}
 
 	public function jsonSerialize(): array
@@ -53,6 +57,10 @@ class NodeCatalogItemDto implements JsonSerializable
 			'defaultSettings' => $this->defaultSettings,
 			'returnProperties' => $this->returnProperties,
 			'hasAuxPorts' => $this->hasAuxPorts,
+			'relationsAvailable' => $this->relationsAvailable,
+			'contentBlock' => $this->contentBlock,
+			'contentBlockProducer' => $this->contentBlockProducer,
+			'contentBlockConsumer' => $this->contentBlockConsumer,
 		];
 	}
 }

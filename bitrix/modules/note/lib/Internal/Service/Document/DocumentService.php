@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Bitrix\Note\Internal\Service\Document;
 
 use Bitrix\Main\SystemException;
+use Bitrix\Note\Infrastructure\Agent\Access\SubtreeAclReconcileScheduler;
 use Bitrix\Note\Internal\Exceptions\CollectionNotFoundException;
 use Bitrix\Note\Internal\Exceptions\ParentDocumentMismatchException;
 use Bitrix\Note\Internal\Model\Document;
 use Bitrix\Note\Internal\Model\DocumentTable;
 use Bitrix\Note\Internal\Repository\CollectionRepository;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
+use Bitrix\Note\Internal\Service\Access\SubtreeAclReconciler;
 use Bitrix\Note\Internal\Service\Document\Position\PositionCalculator;
 use Bitrix\Note\Internal\Service\DocumentFileService;
 use Bitrix\Note\Internal\Service\Search\SearchIndexService;
@@ -25,6 +27,7 @@ class DocumentService
 		private readonly PositionCalculator $positionCalculator = new PositionCalculator(),
 		private readonly SearchIndexService $searchIndexService = new SearchIndexService(),
 		private readonly CollectionRepository $collectionRepository = new CollectionRepository(),
+		private readonly SubtreeAclReconciler $subtreeAclReconciler = new SubtreeAclReconciler(),
 	)
 	{
 	}
@@ -75,6 +78,21 @@ class DocumentService
 		if (!$saved instanceof Document)
 		{
 			throw new SystemException('Failed to save document');
+		}
+
+		// [P4.T1] Inherit derived rows from every active source covering the new node's branch.
+		// Fail-closed: a skipped materialisation only under-grants (never over-shares), so it must
+		// not turn a successful create into a failure — but it must not pass silently either. Without
+		// the derived rows the node stays outside the shared subtree for good: the grantee never sees
+		// it and whoever shared the branch has no way to notice. So the miss is logged and handed to
+		// the durable agent, which converges the covering sources on its next tick.
+		try
+		{
+			$this->subtreeAclReconciler->materialiseForNewNode((int)$saved->getId(), $collectionId);
+		}
+		catch (\Throwable $e)
+		{
+			$this->recoverMaterialisation((int)$saved->getId(), $collectionId, $e);
 		}
 
 		if ($contentFormat === DocumentTable::CONTENT_FORMAT_MD)
@@ -302,6 +320,35 @@ class DocumentService
 	private function buildSaveErrorMessage(array $errorMessages, string $defaultMessage): string
 	{
 		return empty($errorMessages) ? $defaultMessage : implode(', ', $errorMessages);
+	}
+
+	/**
+	 * [P4.T1] Records a failed inheritance materialisation and queues the covering sources for the
+	 * durable reconcile agent, so an access hole on a freshly created node closes by itself.
+	 * Best effort by construction: the create has already succeeded and must not be undone here.
+	 */
+	private function recoverMaterialisation(int $documentId, int $collectionId, \Throwable $error): void
+	{
+		\CEventLog::Add([
+			'SEVERITY' => \CEventLog::SEVERITY_ERROR,
+			'AUDIT_TYPE_ID' => 'NOTE_SUBTREE_MATERIALISE_FAILED',
+			'MODULE_ID' => 'note',
+			'ITEM_ID' => $documentId,
+			'DESCRIPTION' => 'documentId=' . $documentId . ': ' . $error->getMessage(),
+		]);
+
+		try
+		{
+			$scheduler = new SubtreeAclReconcileScheduler();
+			foreach ($this->subtreeAclReconciler->collectCoveringSourceIds($documentId) as $sourceId)
+			{
+				$scheduler->enqueue((int)$sourceId, $collectionId);
+			}
+		}
+		catch (\Throwable)
+		{
+			// The miss is already logged; nothing else can be done on the request thread.
+		}
 	}
 
 	/**

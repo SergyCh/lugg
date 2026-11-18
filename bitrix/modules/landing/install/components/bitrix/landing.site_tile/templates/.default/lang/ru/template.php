@@ -81,3 +81,4 @@ $MESS['LANDING_SITE_TILE_POPUP_COPILOT_LIST_TEXT_1'] = 'Коротко опиш�
 $MESS['LANDING_SITE_TILE_POPUP_COPILOT_LIST_TEXT_2'] = 'AI сам подберёт дизайн, создаст картинки, напишет текст';
 $MESS['LANDING_SITE_TILE_POPUP_COPILOT_LIST_TEXT_3'] = 'Вы получите готовый сайт за пару минут';
 $MESS['LANDING_SITE_TILE_POPUP_COPILOT_BUTTON'] = 'Создать сайт с AI';
+$MESS['LANDING_SITE_TILE_TRASH_EMPTY_TITLE'] = 'В корзине пока пусто';

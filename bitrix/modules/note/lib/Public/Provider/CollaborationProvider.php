@@ -5,23 +5,30 @@ declare(strict_types=1);
 namespace Bitrix\Note\Public\Provider;
 
 use Bitrix\Main\Loader;
+use Bitrix\Note\Internal\Integration\Pull\HistoryPullGateway;
 use Bitrix\Note\Internal\Model\Document;
 use Bitrix\Note\Internal\Model\DocumentTable;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Repository\DocumentUpdateRepository;
+use Bitrix\Note\Internal\Service\Document\DocumentLastChangeResolver;
+use Bitrix\Note\Internal\Service\User\AvatarUrl;
+use Bitrix\Note\Internal\Service\User\IdentityColor;
 
 class CollaborationProvider
 {
 	private DocumentRepository $documentRepository;
 	private DocumentUpdateRepository $updateRepository;
+	private DocumentLastChangeResolver $lastChangeResolver;
 
 	public function __construct(
 		?DocumentRepository $documentRepository = null,
 		?DocumentUpdateRepository $updateRepository = null,
+		?DocumentLastChangeResolver $lastChangeResolver = null,
 	)
 	{
 		$this->documentRepository = $documentRepository ?? new DocumentRepository();
 		$this->updateRepository = $updateRepository ?? new DocumentUpdateRepository();
+		$this->lastChangeResolver = $lastChangeResolver ?? new DocumentLastChangeResolver();
 	}
 
 	public function buildCollaborationMeta(
@@ -38,12 +45,15 @@ class CollaborationProvider
 
 		$this->subscribeUserToDocumentTag($userId, $documentId, $collectionId);
 
+		$presence = $this->resolveUserPresence($userId);
+
 		return [
 			'readOnly' => !$canEdit,
 			'currentUser' => [
 				'id' => (string)$userId,
-				'name' => $this->resolveUserDisplayName($userId),
-				'color' => '#' . substr(md5((string)$userId), 0, 6),
+				'name' => $presence['name'],
+				'color' => IdentityColor::forUser($userId),
+				'avatar' => $presence['avatar'],
 			],
 			'patches' => $this->updateRepository->getByDocumentId($documentId),
 			'lastPatchId' => $this->updateRepository->getLastId($documentId),
@@ -58,6 +68,11 @@ class CollaborationProvider
 
 		$this->subscribeUserToDocumentTag($userId, $documentId, (int)($document?->getCollectionId() ?? 0));
 
+		// The activity-line chip is remounted on a content-overwrite reload (see the FE
+		// #handleContentOverwritten), so this response must carry the fresh last-change or the
+		// chip would fall back to its stale bootstrap prop and revert to the pre-overwrite time.
+		$lastChange = $this->lastChangeResolver->resolve($documentId);
+
 		$contentFormat = (string)($document?->getContentFormat() ?? DocumentTable::CONTENT_FORMAT_YJS);
 		$yjsState = $document?->getYjsState();
 		if ($document !== null
@@ -71,6 +86,7 @@ class CollaborationProvider
 				'contentFormat' => $contentFormat,
 				'patches' => $patches,
 				'lastPatchId' => $lastPatchId,
+				'lastChange' => $lastChange,
 			];
 		}
 
@@ -79,6 +95,7 @@ class CollaborationProvider
 			'contentFormat' => $contentFormat,
 			'patches' => $patches,
 			'lastPatchId' => $lastPatchId,
+			'lastChange' => $lastChange,
 		];
 	}
 
@@ -103,6 +120,8 @@ class CollaborationProvider
 		$tags = [
 			'NOTE_DOC_' . $documentId,
 			'NOTE_DOC_AWARE_' . $documentId,
+			// History sidebar live-updates channel — see HistoryPullGateway / EventLogService::record().
+			HistoryPullGateway::watchTag($documentId),
 			// ACL channel — capability pushes flow here. FE extendWatch only renews; server-side Add is required.
 			'NOTE_DOC_' . $documentId . '_ACL',
 		];
@@ -119,24 +138,32 @@ class CollaborationProvider
 		}
 	}
 
-	private function resolveUserDisplayName(int $userId): string
+	private function resolveUserPresence(int $userId): array
 	{
 		$row = \Bitrix\Main\UserTable::query()
-			->setSelect(['ID', 'NAME', 'LAST_NAME'])
+			->setSelect(['ID', 'NAME', 'LAST_NAME', 'SECOND_NAME', 'LOGIN', 'TITLE', 'EMAIL', 'PERSONAL_PHOTO'])
 			->where('ID', $userId)
 			->setCacheTtl(3600)
 			->fetch()
 		;
 
+		// Format via CUser::FormatName with $bUseLogin=true so a nameless account (e.g. invited by
+		// email, profile not filled) falls back to LOGIN (the email) instead of a bare "User #id" —
+		// same path as the History/User AuthorResolver and UserMentionResolver.
+		$name = 'User #' . $userId;
 		if ($row)
 		{
-			$name = trim(($row['NAME'] ?? '') . ' ' . ($row['LAST_NAME'] ?? ''));
-			if ($name !== '')
-			{
-				return $name;
-			}
+			$name = \CUser::FormatName(\CSite::GetNameFormat(), $row, true, false);
 		}
 
-		return 'User #' . $userId;
+		return [
+			'name' => $name,
+			'avatar' => $this->resolveAvatar((int)($row['PERSONAL_PHOTO'] ?? 0)),
+		];
+	}
+
+	private function resolveAvatar(int $fileId): ?string
+	{
+		return AvatarUrl::forFile($fileId);
 	}
 }

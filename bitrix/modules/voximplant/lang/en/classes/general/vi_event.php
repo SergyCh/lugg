@@ -7,3 +7,5 @@ $MESS["ERROR_PHONE_INNER_IN_USAGE"] = "Extension number is incorrect. This numbe
 $MESS["ERROR_WORK_PHONE"] = "The \"Work Phone\" field is incorrect.";
 $MESS["VI_EVENTS_NOTIFICATIONS"] = "Telephony notifications";
 $MESS["VI_EVENTS_SIP_STATUS_NOTIFICATIONS_V3"] = "SIP connection status changed";
+$MESS['VI_PRODUCT_SOURCE_DESCRIPTION'] = 'Missed and inbound calls.';
+$MESS['VI_PRODUCT_SOURCE_NAME'] = 'Telephony';

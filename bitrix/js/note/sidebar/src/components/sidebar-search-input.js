@@ -281,7 +281,7 @@ export const SidebarSearchInput = {
 					...
 				</div>
 				<div v-else-if="status === 'empty'" class="note-kb-search-empty">
-					<img class="note-kb-search-empty-mascot" src="/bitrix/js/note/sidebar/src/images/empty-search.png" alt="" />
+					<img class="note-kb-search-empty-mascot" src="/bitrix/js/note/sidebar/src/images/empty-search.webp" srcset="/bitrix/js/note/sidebar/src/images/empty-search.webp 1x, /bitrix/js/note/sidebar/src/images/empty-search@2x.webp 2x" alt="" />
 					<div class="note-kb-search-empty-caption">{{ emptyText }}</div>
 				</div>
 				<div v-else-if="status === 'error'" class="note-kb-search-status note-kb-search-status--error">

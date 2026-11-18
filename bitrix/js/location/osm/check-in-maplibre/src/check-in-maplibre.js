@@ -1,3 +1,4 @@
+import './css/check-in-maplibre.css';
 import { CheckInEngineRegistry } from 'location.osm';
 import CheckInMapServiceMapLibre from './check-in-map-service-maplibre';
 

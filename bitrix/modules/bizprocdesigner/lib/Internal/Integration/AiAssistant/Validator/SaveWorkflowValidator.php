@@ -4,17 +4,16 @@ namespace Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator;
 
 use Bitrix\BizprocDesigner\Internal\Entity\DocumentDescription;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Result\AgentWorkflowValidationResult;
-use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\BlockDescriptionService;
 use Bitrix\Main\Result;
 
-class SaveWorkflowValidator
+readonly class SaveWorkflowValidator
 {
-	private readonly AgentConnectionsValidator $connectionsValidator;
-	private readonly AgentBlocksValidator $blocksValidator;
+	private AgentConnectionsValidator $connectionsValidator;
+	private AgentBlocksValidator $blocksValidator;
 
 	public function __construct(
-		public readonly array $input,
-		public readonly DocumentDescription $documentType,
+		public array $input,
+		public DocumentDescription $documentType,
 		?AgentConnectionsValidator $connectionsValidator =  null,
 		?AgentBlocksValidator $blocksValidator = null,
 	) {
@@ -34,6 +33,8 @@ class SaveWorkflowValidator
 			connections: $this->input['connections'] ?? null,
 			blockIds: $this->blocksValidator->getBlockIds(),
 			path: 'connections',
+			blockPortsMap: $this->blocksValidator->getBlockPortsMap(),
+			blockLoopbackInputPortsMap: $this->blocksValidator->getBlockLoopbackInputPortsMap(),
 		);
 
 		if ($validateBlocksResult->isSuccess() && $validateConnectionsResult->isSuccess())

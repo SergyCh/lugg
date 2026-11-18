@@ -23,6 +23,10 @@ class AgentSettingValueValidator
 
 		if ($settingConfig === null)
 		{
+			// setting is not described by the schema (e.g. it came from an existing template),
+			// keep the value as is so the draft round-trip does not lose it
+			$this->expectedTypeValue = $value;
+
 			return new Result();
 		}
 
@@ -50,6 +54,21 @@ class AgentSettingValueValidator
 		if ($settingConfig->required && ($value === '' || (is_array($value) && count($value) === 0)))
 		{
 			return (new Result())->addError(new Error("{$path}.value should not be empty"));
+		}
+
+		if ($settingConfig->options !== null && is_string($value) && $value !== '')
+		{
+			$validIds = [];
+			foreach ($settingConfig->options as $option)
+			{
+				$validIds[] = $option->id;
+			}
+			if (!in_array($value, $validIds, true))
+			{
+				return (new Result())->addError(new Error(
+					"{$path}.value is not valid. Allowed values: " . implode(', ', $validIds),
+				));
+			}
 		}
 
 		$this->expectedTypeValue = $value;

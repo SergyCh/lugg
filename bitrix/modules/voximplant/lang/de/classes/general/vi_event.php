@@ -7,3 +7,5 @@ $MESS["ERROR_PHONE_INNER_IN_USAGE"] = "Durchwahl ist nicht korrekt. Diese Nummer
 $MESS["ERROR_WORK_PHONE"] = "Das Feld \"Telefon geschäftlich\" ist nicht korrekt.";
 $MESS["VI_EVENTS_NOTIFICATIONS"] = "Telefonie-Benachrichtigungen";
 $MESS["VI_EVENTS_SIP_STATUS_NOTIFICATIONS_V3"] = "Status der SIP-Verbindung geändert";
+$MESS['VI_PRODUCT_SOURCE_DESCRIPTION'] = 'Verpasste und eingehende Anrufe.';
+$MESS['VI_PRODUCT_SOURCE_NAME'] = 'Telefonie';

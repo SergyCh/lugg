@@ -5,3 +5,4 @@ export * from './object';
 export * from './parse-port-title';
 export * from './document-fields-cache';
 export * from './get-background-image';
+export * from './format-expiration';

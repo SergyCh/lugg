@@ -7,14 +7,21 @@ namespace Bitrix\Note\Public\Command;
 use Bitrix\Main\Application;
 use Bitrix\Main\Command\AbstractCommand;
 use Bitrix\Main\Result;
+use Bitrix\Note\Internal\Configuration;
+use Bitrix\Note\Internal\Entity\History\DocumentVersion;
 use Bitrix\Note\Internal\Exceptions\DocumentArchivedException;
 use Bitrix\Note\Internal\Exceptions\DocumentHasUnsavedChangesException;
 use Bitrix\Note\Internal\Exceptions\DocumentInRecycleBinException;
 use Bitrix\Note\Internal\Exceptions\DocumentNotFoundException;
+use Bitrix\Note\Public\Event\OnDocumentContentSettledEvent;
+use Bitrix\Note\Internal\Service\DomainEventPublisher;
 use Bitrix\Note\Internal\Model\DocumentTable;
+use Bitrix\Note\Internal\Model\EventTable;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Repository\DocumentUpdateRepository;
+use Bitrix\Note\Internal\Repository\DocumentVersionRepository;
 use Bitrix\Note\Internal\Service\Collaboration\PushNotificationService;
+use Bitrix\Note\Internal\Service\History\EventLogService;
 use Bitrix\Note\Internal\Service\RecycleBin\RecycleBinFilter;
 use Bitrix\Note\Internal\Service\Search\SearchIndexService;
 
@@ -31,6 +38,9 @@ class OverwriteDocumentContentCommand extends AbstractCommand
 		private readonly PushNotificationService $pushService = new PushNotificationService(),
 		private readonly SearchIndexService $searchIndexService = new SearchIndexService(),
 		private readonly RecycleBinFilter $recycleBinFilter = new RecycleBinFilter(),
+		private readonly DomainEventPublisher $eventPublisher = new DomainEventPublisher(),
+		private readonly DocumentVersionRepository $documentVersionRepository = new DocumentVersionRepository(),
+		private readonly EventLogService $eventLogService = new EventLogService(),
 	) {}
 
 	protected function execute(): Result
@@ -95,6 +105,31 @@ class OverwriteDocumentContentCommand extends AbstractCommand
 				$this->updateRepository->deleteByDocumentId($this->documentId);
 			}
 
+			// [P1.T1] Version + content_changed for every overwrite (REST-overwrite and restore
+			// alike): the actor is always $this->userId, never a race-winning collab client.
+			// Title-change-only overwrites do not get a separate title_changed — the content
+			// event subsumes it (see $titleChanged usage below, which stays push-only).
+			if (Configuration::isActivityEnabled())
+			{
+				$versionId = null;
+				if ($this->markdown !== '')
+				{
+					$version = $this->documentVersionRepository->save(
+						DocumentVersion::create($this->documentId, $this->markdown, (string)$document->getTitle(), $this->userId),
+					);
+					$versionId = $version->getId();
+				}
+
+				$this->eventLogService->record(
+					EventTable::SCOPE_DOCUMENT,
+					$this->documentId,
+					'content_changed',
+					$this->userId,
+					$versionId,
+					[$this->userId],
+				);
+			}
+
 			$connection->commitTransaction();
 		}
 		catch (\Throwable $e)
@@ -154,6 +189,14 @@ class OverwriteDocumentContentCommand extends AbstractCommand
 				$pushService->sendToDocument($documentId, 'documentUpdate', $payload);
 			}
 		});
+
+		// EVENT-NOTE-02 `overwritten` — a single content-settled event; it also covers a title
+		// change made in the same call (title is part of the materialized text and fingerprint).
+		$this->eventPublisher->emitContentSettled(
+			OnDocumentContentSettledEvent::OVERWRITTEN,
+			$collectionId,
+			$this->documentId,
+		);
 
 		return new Result();
 	}

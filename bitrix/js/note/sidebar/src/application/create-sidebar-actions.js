@@ -38,11 +38,26 @@ function createDndActions({ collectionDndService, documentDndService })
 	};
 }
 
+function createFileDropActions({ fileDropService })
+{
+	return {
+		onSidebarFileDragEnter: (event) => fileDropService.onSidebarDragEnter(event),
+		onSidebarFileDragOver: (event) => fileDropService.onSidebarDragOver(event),
+		onSidebarFileDragLeave: (event) => fileDropService.onSidebarDragLeave(event),
+		clearFileDrag: () => fileDropService.clearFileDrag(),
+		onFileDragOverCollection: (collection) => fileDropService.resolveCollectionTarget(collection),
+		onFileDropOnCollection: async (collection, event) => fileDropService.handleCollectionDrop(collection, event.dataTransfer.files),
+		onFileDragOverDocument: (doc) => fileDropService.resolveDocumentTarget(doc),
+		onFileDropOnDocument: async (doc, event) => fileDropService.handleDocumentDrop(doc, event.dataTransfer.files),
+	};
+}
+
 export function createSidebarActions({
 	collectionUseCases,
 	documentUseCases,
 	collectionDndService,
 	documentDndService,
+	fileDropService,
 	messages,
 	router,
 	routeNames = {},
@@ -64,6 +79,16 @@ export function createSidebarActions({
 		isCollectionExpanded: (collectionId) => collectionUseCases.isCollectionExpanded(collectionId),
 		toggleCollectionExpanded: async (collection) => collectionUseCases.toggleCollectionExpanded(collection),
 		toggleCollectionsSection: () => collectionUseCases.toggleCollectionsSection(),
+		toggleSharedSection: () => documentUseCases.toggleSharedSection(),
+		ensureSharedLoaded: () => documentUseCases.ensureSharedLoaded(),
+		loadMoreSharedTree: () => documentUseCases.loadMoreSharedTree(),
+		toggleSharedDoc: (doc) => documentUseCases.toggleSharedDoc(doc),
+		toggleSharedContainer: (collectionId) => documentUseCases.toggleSharedContainer(collectionId),
+		prefetchSharedDocumentChildren: (doc) => documentUseCases.prefetchSharedDocumentChildren(doc),
+		loadMoreSharedChildren: async (doc) => documentUseCases.loadMoreSharedChildren(doc),
+		// Accessible-tree section forces DnD off; editing keeps its own per-doc gate.
+		canManageSharedDocument: () => false,
+		canEditSharedDocument: (doc) => documentUseCases.canEditDocument(doc),
 		loadMoreCollections: async () => collectionUseCases.loadMoreCollections(),
 		refreshCollections: async () => collectionUseCases.refreshCollections(),
 		openDocument: async (doc) => documentUseCases.openDocument(doc),
@@ -82,6 +107,7 @@ export function createSidebarActions({
 		archiveDocument: async (doc) => documentUseCases.archiveDocument(doc),
 		restoreDocument: async (doc) => documentUseCases.restoreDocument(doc),
 		...createDndActions({ collectionDndService, documentDndService }),
+		...createFileDropActions({ fileDropService }),
 		...createInlineEditActions({ collectionUseCases, documentUseCases }),
 		setSidebarWidth: (width) => setSidebarWidth(width),
 		saveSidebarWidth: (width) => saveSidebarWidth(width),

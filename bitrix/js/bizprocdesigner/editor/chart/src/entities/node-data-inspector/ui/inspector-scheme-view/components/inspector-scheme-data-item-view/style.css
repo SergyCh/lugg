@@ -22,6 +22,10 @@
 	cursor: grab;
 }
 
+.inspector-scheme-view__data-item-title:hover:not(.--ghost) {
+	background: var(--ui-color-bg-state-hover-default);
+}
+
 .inspector-scheme-view__data-item-title.--ghost {
 	border: 1px solid var(--ui-color-palette-gray-30);
 	border-radius: 6px;

@@ -1,24 +1,20 @@
-import { markRaw } from 'ui.vue3';
 import { mapActions, mapState } from 'ui.vue3.pinia';
-import { Dom, Type, ajax, Event } from 'main.core';
+import { Type, ajax, Event } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 
 import { diagramStore } from '../../../../entities/blocks';
 import {
 	useNodeSettingsStore,
 	EVENT_NAMES,
-	getConnectedBlocksContextForConstruction,
 } from '../../../../entities/node-settings';
 import { editorAPI } from '../../../../shared/api';
-import { TITLE_FIELD_NAME } from '../../../../shared/constants';
 import { useLoc, usePropertyDialog } from '../../../../shared/composables';
 import { Loader } from '../../../../shared/ui';
-import { createUniqueId, deepEqual, hasVisibleFieldLabel, isRequiredField } from '../../../../shared/utils';
+import { createUniqueId, deepEqual } from '../../../../shared/utils';
 import { BxControl } from '../../directives/bx-control';
 import { FormInputTracker } from '../../directives/form-input-tracker';
-import { handleBpSelectorButtonClick, isBpSelectorButtonTarget } from '../../utils/bp-selector-button';
+import { handleBpSelectorButtonClick } from '../../utils/bp-selector-button';
 import { closeExpressionBuilder, mountExpressionBuilders } from '../../utils/expression-builder-mount';
-import { unmountFormVeneers } from '../../utils/readable-expressions-veneer';
 
 import './style.css';
 
@@ -41,12 +37,6 @@ const Status = Object.freeze({
 	Empty: 'empty',
 });
 
-/**
- * Contract of the ordinary settings panel that activity renderers subscribe to: the base-settings block hosts
- * the very same legacy form, so it raises the event as well and the renderer of the node keeps working here.
- */
-const NODE_SETTINGS_SAVING_EVENT = 'Bizproc.NodeSettings:nodeSettingsSaving';
-
 let baseSettingsIdCounter = 0;
 
 // @vue/component
@@ -67,11 +57,6 @@ export const EditBaseSettings = {
 		/** @type DiagramTemplate | null */
 		template: {
 			type: [Object, null],
-			required: true,
-		},
-		/** @type TRuleCard - the head card this construction belongs to; keys its source context. */
-		ruleCard: {
-			type: Object,
 			required: true,
 		},
 	},
@@ -99,32 +84,8 @@ export const EditBaseSettings = {
 		};
 	},
 	computed: {
-		...mapState(useNodeSettingsStore, ['block', 'currentRule', 'nodeSettings', 'currentSettingsItems']),
+		...mapState(useNodeSettingsStore, ['block', 'currentRule', 'nodeSettings']),
 		Status: () => Status,
-		/**
-		 * Sources the fields of this form may read: the packages of the ancestors of the node first of
-		 * all. Read through the very context builder the action, the condition and the filter of the
-		 * same node use, so a base setting is offered what the rest of the node is offered instead of
-		 * the bare ancestor walk the value selector falls back to on its own.
-		 * The own package of the node is not among them by construction: it is published in execute(),
-		 * after the base settings are already computed, so isOwnReturnPropertiesSource() answers for
-		 * the action block only.
-		 */
-		connectedBlocks(): Array<Object>
-		{
-			if (!this.block || !this.currentRule)
-			{
-				return [];
-			}
-
-			return getConnectedBlocksContextForConstruction(
-				this.block,
-				this.currentRule.id,
-				this.ruleCard,
-				this.construction,
-				this.currentSettingsItems,
-			).allBlocks;
-		},
 		/** Resolved document type for property-dialog rendering (uses fixed or diagram type). */
 		propertiesDialogDocumentType(): Array<string>
 		{
@@ -156,36 +117,17 @@ export const EditBaseSettings = {
 	},
 	mounted(): void
 	{
-		this.registerBaseSettingsFormFlush(this.flushPendingChange);
 		void this.init();
 	},
 	unmounted(): void
 	{
 		this.lastRenderRequestId++;
-		// Unregistered before the flush, so the store never reaches a form that is being torn down.
-		// The flush reads the form directly and runs while cleanupFormResources still keeps it.
-		this.unregisterBaseSettingsFormFlush(this.flushPendingChange);
 		this.unsubscribe();
-		try
-		{
-			// The last edits of the form reach the store instead of dying with the pending debounce.
-			this.flushPendingChange();
-		}
-		catch (error)
-		{
-			// The teardown below has to run anyway: a failed last commit degrades like a failed flush
-			// on the store side.
-			console.error(error);
-		}
 		this.cleanupFormResources();
 		this.cancelDebouncedOnChange();
 	},
 	methods: {
-		...mapActions(useNodeSettingsStore, [
-			'changeRuleExpression',
-			'registerBaseSettingsFormFlush',
-			'unregisterBaseSettingsFormFlush',
-		]),
+		...mapActions(useNodeSettingsStore, ['changeRuleExpression']),
 
 		isRenderCancelled(requestId: number): boolean
 		{
@@ -246,12 +188,9 @@ export const EditBaseSettings = {
 		{
 			this.unsubscribe();
 			// Flush any pending debounced update immediately, then commit synchronously.
-			// The returned flag blocks the save of the node, as for every other subscribed form.
 			this.onChangeCallback = () => {
 				this.cancelDebouncedOnChange();
 				this.commitOnChange();
-
-				return this.hasActivityFormError();
 			};
 			EventEmitter.subscribe(EVENT_NAMES.BEFORE_SUBMIT_EVENT, this.onChangeCallback);
 		},
@@ -265,34 +204,6 @@ export const EditBaseSettings = {
 		},
 
 		/**
-		 * Client-side checks the activity owns itself, run through the event the ordinary settings panel
-		 * raises before it saves (the CRM field-changed trigger checks its tracked fields there). A renderer
-		 * refuses the save by raising, and it flags the offending control on its own, so the raise is turned
-		 * into the flag this panel blocks a save with and no message box is raised on top of it. The values
-		 * are already committed to the store, so the object handed out is a read of the form, not the payload
-		 * of the save.
-		 */
-		hasActivityFormError(): boolean
-		{
-			const formData = this.getFormData();
-			if (formData === null)
-			{
-				return false;
-			}
-
-			try
-			{
-				EventEmitter.emit(NODE_SETTINGS_SAVING_EVENT, { formData });
-			}
-			catch
-			{
-				return true;
-			}
-
-			return false;
-		},
-
-		/**
 		 * Cancels any pending debounced onChange invocation.
 		 * Called on unmount and before immediate flush.
 		 */
@@ -303,55 +214,6 @@ export const EditBaseSettings = {
 				clearTimeout(this._debounceTimer);
 				this._debounceTimer = undefined;
 			}
-		},
-
-		/**
-		 * Commits the uncommitted edits of the form right away. Registered in the store so that a
-		 * reader of the committed values (an action being added inherits them) sees what is on screen,
-		 * and used on unmount for the same reason.
-		 *
-		 * "Uncommitted" is decided by the form content, not by a pending debounce: a legacy BP control
-		 * writing into its hidden field programmatically raises no input/change event, so it never
-		 * schedules one, and the edit would stay uncommitted for as long as no tracked control is
-		 * touched. A pending debounce still commits on its own, as a known edit whose values the
-		 * comparison may not tell apart. Committing unconditionally instead would write a fresh
-		 * rawActivityData on every read and cost one normalization request per read: the store keys the
-		 * normalization by that very object.
-		 */
-		flushPendingChange(): void
-		{
-			const formData = this.getFormData();
-			if (formData === null)
-			{
-				// No form on screen (still loading, or none for this document type): nothing to read
-				// from, and the state committed by the form of this construction has to stay.
-				return;
-			}
-
-			const hasPendingChange = this._debounceTimer !== undefined;
-			this.cancelDebouncedOnChange();
-
-			if (hasPendingChange || !this.isCommittedFormData(formData))
-			{
-				this.changeRuleExpression(this.construction, { rawActivityData: formData });
-			}
-		},
-
-		/**
-		 * Whether the form data is already the committed state of the construction.
-		 * `id` is left out of the comparison: it falls back to a fresh unique id whenever the form
-		 * carries no activity_id, so it would differ on every read, while its meaningful source,
-		 * activity_id, is part of the compared form data itself.
-		 */
-		isCommittedFormData(formData: Object): boolean
-		{
-			const committed = this.construction.expression?.rawActivityData;
-			if (!Type.isPlainObject(committed))
-			{
-				return false;
-			}
-
-			return deepEqual({ ...formData, id: null }, { ...committed, id: null });
 		},
 
 		/**
@@ -493,25 +355,6 @@ export const EditBaseSettings = {
 				});
 		},
 
-		shouldShowRequiredMark(field: Object): boolean
-		{
-			return (
-				isRequiredField(field)
-				&& field.fieldName !== TITLE_FIELD_NAME
-				&& this.shouldShowFieldLabel(field)
-			);
-		},
-
-		shouldShowFieldLabel(field: Object): boolean
-		{
-			return hasVisibleFieldLabel(field);
-		},
-
-		getFieldLabelId(field: Object): ?string
-		{
-			return this.shouldShowFieldLabel(field) ? `${this.fieldIdPrefix}-label-${field.fieldName}` : null;
-		},
-
 		getRenderedControlsCollection(): Object
 		{
 			// Skip both 'custom' type (handled by initRendererInstance) and hidden fields
@@ -539,8 +382,7 @@ export const EditBaseSettings = {
 				return null;
 			}
 
-			// markRaw: a reactive proxy over the renderer breaks private #field access inside its methods.
-			this.rendererInstance = markRaw(new RendererClass());
+			this.rendererInstance = new RendererClass();
 
 			return Type.isFunction(this.rendererInstance.getControlRenderers)
 				? this.rendererInstance.getControlRenderers()
@@ -587,8 +429,13 @@ export const EditBaseSettings = {
 
 				if (!this.isRenderCancelled(requestId))
 				{
-					this.runAfterFormRender();
-					this.setRenderedForm(this.$refs.settingsForm);
+					if (this.rendererInstance?.afterFormRender)
+					{
+						this.rendererInstance.afterFormRender(this.$refs.settingsForm);
+					}
+
+					this.settingsForm = this.$refs.settingsForm;
+					this.mountFormExpressionBuilders();
 				}
 
 				return;
@@ -607,8 +454,13 @@ export const EditBaseSettings = {
 
 					if (!this.isRenderCancelled(requestId))
 					{
-						this.runAfterFormRender();
-						this.setRenderedForm(this.$refs.settingsForm);
+						if (this.rendererInstance?.afterFormRender)
+						{
+							this.rendererInstance.afterFormRender(this.$refs.settingsForm);
+						}
+
+						this.settingsForm = this.$refs.settingsForm;
+						this.mountFormExpressionBuilders();
 					}
 
 					resolve();
@@ -642,130 +494,23 @@ export const EditBaseSettings = {
 			const form = await renderPropertyDialog(this.$refs.contentContainer, formData);
 			if (form)
 			{
-				this.setRenderedForm(form);
+				this.settingsForm = form;
+				this.mountFormExpressionBuilders();
 			}
 		},
 
 		/**
-		 * Hands the rendered form to the renderer of the activity, together with the controls it was built
-		 * from: a renderer reads the settings of a field there (the required-value message of the CRM
-		 * field-changed trigger among them), so the map is passed exactly as the ordinary settings panel
-		 * passes it. Title and comment are left out for the same reason: they belong to the panel, not to
-		 * the activity.
+		 * Called from every branch that puts a form into settingsForm: the triggers are DOM
+		 * post-processing over the rendered controls, so there is nothing to mount them onto
+		 * earlier. The node context is the one onFormClick passes to the selector button, so
+		 * the builder offers the same sources as that button.
 		 */
-		runAfterFormRender(): void
-		{
-			if (!this.rendererInstance?.afterFormRender)
-			{
-				return;
-			}
-
-			const activityFields = {};
-			(this.nodeControls ?? []).forEach((field) => {
-				if (field.fieldName && field.fieldName !== TITLE_FIELD_NAME)
-				{
-					activityFields[field.fieldName] = field;
-				}
-			});
-
-			this.rendererInstance.afterFormRender(this.$refs.settingsForm, activityFields);
-		},
-
-		/**
-		 * Single entry point for every branch that puts a form on screen: both passes below are DOM
-		 * post-processing over the rendered controls, so there is nothing to run them on earlier.
-		 */
-		setRenderedForm(form: HTMLFormElement | null): void
-		{
-			this.settingsForm = form;
-			this.hideHostTitleRow();
-			this.observeHostTitleRow();
-			this.mountFormExpressionBuilders();
-		},
-
-		/**
-		 * The legacy dialog wrapper renders its own node-title row (input#bpastitle). Inside
-		 * base-settings the node title is edited on the General tab, and the host-merge save
-		 * drops the submitted Title anyway, so the row would be a dead duplicate.
-		 * The controls path needs no counterpart: prepareNodeControls() excludes 'title'.
-		 * The only mechanism that hides the row: a CSS counterpart on `tr:has(#bpastitle)` would
-		 * cost a style invalidation over every `tr` of the nested legacy tables on each mutation.
-		 */
-		hideHostTitleRow(): void
-		{
-			const titleInput = this.settingsForm?.querySelector('#bpastitle');
-			if (!titleInput)
-			{
-				this.hiddenHostTitleRow = null;
-
-				return;
-			}
-
-			// The input sits under several nested tables (the field renderer wraps it in one of
-			// its own) while the label lives on the outermost row of the dialog table, so climb
-			// to the outermost row within the form and hide that one.
-			let row = titleInput.closest('tr');
-			let outermostRow = null;
-			while (row && this.settingsForm.contains(row))
-			{
-				outermostRow = row;
-				row = row.parentElement?.closest('tr');
-			}
-
-			this.hiddenHostTitleRow = outermostRow ?? titleInput;
-			Dom.hide(this.hiddenHostTitleRow);
-		},
-
-		/**
-		 * Keeps the row hidden through the redraws of the legacy form: the hide is an inline style on
-		 * a row a control renderer may replace with a fresh, visible one, while the CSS rule it
-		 * replaced matched the redrawn row on its own. Watched only when there is a row to keep — the
-		 * controls path renders none — and a mutation batch costs one `isConnected` read, plus the
-		 * lookup of the input while the row is out of the form.
-		 */
-		observeHostTitleRow(): void
-		{
-			this.disconnectHostTitleRowObserver();
-			if (!this.settingsForm || !this.hiddenHostTitleRow)
-			{
-				return;
-			}
-
-			this.hostTitleRowObserver = new MutationObserver(() => {
-				if (!this.hiddenHostTitleRow?.isConnected)
-				{
-					this.hideHostTitleRow();
-				}
-			});
-			this.hostTitleRowObserver.observe(this.settingsForm, { childList: true, subtree: true });
-		},
-
-		disconnectHostTitleRowObserver(): void
-		{
-			if (this.hostTitleRowObserver)
-			{
-				this.hostTitleRowObserver.disconnect();
-				this.hostTitleRowObserver = null;
-			}
-		},
-
-		/**
-		 * The node context both entry points of a field read: the value-insert button of the legacy
-		 * control (onFormClick) and the expression builder mounted next to it. One reader for the two,
-		 * so the sources they offer cannot drift apart.
-		 */
-		buildNodeContext(): Object
-		{
-			return {
-				block: this.block,
-				portId: this.currentRule?.id,
-				connectedBlocks: this.connectedBlocks,
-			};
-		},
-
 		mountFormExpressionBuilders(): void
 		{
-			mountExpressionBuilders(this.settingsForm, this.buildNodeContext());
+			mountExpressionBuilders(this.settingsForm, {
+				block: this.block,
+				portId: this.currentRule?.id,
+			});
 		},
 
 		clearForm(): void
@@ -783,10 +528,7 @@ export const EditBaseSettings = {
 		cleanupFormResources(): void
 		{
 			closeExpressionBuilder();
-			unmountFormVeneers(this.$refs.contentContainer);
 			this.cleanupRenderFinishedHandler();
-			this.disconnectHostTitleRowObserver();
-			this.hiddenHostTitleRow = null;
 			if (this.rendererInstance && Type.isFunction(this.rendererInstance.destroy))
 			{
 				this.rendererInstance.destroy();
@@ -826,8 +568,6 @@ export const EditBaseSettings = {
 
 			return {
 				...formData,
-				// The class of the node is not chosen here: the editor sends back the one the node carries,
-				// and the server replaces it only by the upgrade the owner module declares for it.
 				activityType: this.resolveBackingActivityType() ?? '',
 				documentType: this.propertiesDialogDocumentType,
 				id: Type.isStringFilled(formData.activity_id) ? formData.activity_id : createUniqueId(),
@@ -836,17 +576,11 @@ export const EditBaseSettings = {
 
 		onFormClick(event: MouseEvent): void
 		{
-			// The handler sits on the whole form, and the context of the node walks its ancestors and the
-			// constructions of the rule card: build it for a selector click only.
-			if (!isBpSelectorButtonTarget(event.target))
-			{
-				return;
-			}
-
 			handleBpSelectorButtonClick(event, {
-				...this.buildNodeContext(),
 				form: this.settingsForm,
 				store: this.store,
+				block: this.block,
+				portId: this.currentRule?.id,
 				onChange: () => this.onChange(),
 			});
 		},
@@ -863,7 +597,6 @@ export const EditBaseSettings = {
 					<div
 						v-if="status === Status.Error"
 						class="editor-chart-node-settings-edit-base-settings__error"
-						:data-test-id="$testId('complexNodeRuleSettingsBaseSettingsError')"
 					>
 						{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_BASE_SETTINGS_LOAD_ERROR') }}
 					</div>
@@ -872,7 +605,6 @@ export const EditBaseSettings = {
 					v-if="renderedControlsMap"
 					id="form-settings-base-settings"
 					ref="settingsForm"
-					:data-test-id="$testId('complexNodeRuleSettingsBaseSettingsForm')"
 					@click.capture="onFormClick"
 					v-form-input-tracker="onChange"
 				>
@@ -892,13 +624,11 @@ export const EditBaseSettings = {
 							class="node-settings-edit-box"
 							:id="'row_' + field.fieldName"
 							role="group"
-							:aria-labelledby="getFieldLabelId(field)"
+							:aria-labelledby="fieldIdPrefix + '-label-' + field.fieldName"
 							:aria-describedby="field.property.Description ? fieldIdPrefix + '-description-' + field.fieldName : null"
 						>
 							<div
-								v-if="shouldShowFieldLabel(field)"
-								class="edit-action-expression-form__label editor-chart-node-settings-edit-base-settings__field-label"
-								:class="{ '--required': shouldShowRequiredMark(field) }"
+								class="edit-action-expression-form__label"
 								:id="fieldIdPrefix + '-label-' + field.fieldName"
 							>{{ field.property.Name }}</div>
 							<div class="field-row" v-bx-control="renderedControlsMap[field.controlId]"></div>

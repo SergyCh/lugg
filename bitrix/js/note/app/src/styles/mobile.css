@@ -88,12 +88,16 @@ html.note-mobile .sidebar-resizer {
 	display: none;
 }
 
+/* z-index sits above the sticky editor toolbar (also 100): the header is a fixed stacking
+ * context, so its teleported participants popup is trapped inside it — with an equal z-index the
+ * toolbar (later in DOM) would paint over the dropped-down popup. Stays well below main.popup's
+ * 1000 baseline so sliders/viewer still cover the header. */
 html.note-mobile .note-page-header {
 	position: fixed;
 	top: 0;
 	left: 0;
 	right: 0;
-	z-index: 100;
+	z-index: 110;
 	height: var(--note-mobile-header-h);
 	padding: 0;
 	gap: 0;
@@ -115,9 +119,23 @@ html.note-mobile .note-page-header.is-compact {
 }
 
 html.note-mobile .note-page-brand,
-html.note-mobile .note-page-header-divider,
+html.note-mobile .note-page-header-divider {
+	display: none;
+}
+
+/* Mobile header is empty by default: the archive / recyclebin / shared /
+ * workspace pages only teleport a breadcrumb into the slot, which we don't want
+ * on mobile. The slot is revealed only on the document page, where it carries
+ * the action icons (edit / more) next to the burger, pinned to the right. */
 html.note-mobile .note-page-header-slot {
 	display: none;
+}
+
+/* @chef-ignore */
+html.note-mobile .note-page-header-slot:has(.note-page-document-header) {
+	display: flex;
+	padding: 0 8px 0 0;
+	justify-content: flex-end;
 }
 
 html.note-mobile .note-page-mobile-burger {
@@ -200,6 +218,17 @@ html.note-mobile .ui-selector-dialog {
 	box-sizing: border-box;
 }
 
+/* Collection picker keeps the tab rail (search + collections ushki), so it needs the rail gutter
+   (left: rail-gutter from the blanket rule — do not override left). Only trim the width so the
+   dropdown's right edge lines up with the input instead of overhanging toward the screen edge:
+   input right edge sits at dialog-gutter/2 (3px) + ui-system-dialog content padding (24px) from
+   the viewport's right; dropdown left is rail-gutter. */
+/* @chef-ignore */
+html.note-mobile .popup-window.note-collection-picker-dropdown:has(.ui-selector-dialog) {
+	width: calc(100vw - var(--note-popup-rail-gutter) - var(--note-popup-dialog-gutter) / 2 - 24px) !important;
+	max-width: calc(100vw - var(--note-popup-rail-gutter) - var(--note-popup-dialog-gutter) / 2 - 24px) !important;
+}
+
 /* @chef-ignore */
 html.note-mobile .popup-window:has(.ui-selector-dialog) {
 	max-height: calc(100dvh - var(--note-popup-vh-gutter)) !important;
@@ -276,9 +305,14 @@ html.note-mobile .note-sidebar-search-input {
 	line-height: 20px;
 }
 
+/* Toasts are top-right anchored. Forcing full width stretched them across the
+ * screen and killed the right gutter. Let them hug their content (capped to the
+ * viewport) so they sit compactly in the top-right corner with breathing room. */
+/* ui.notification positions balloons via inline (important) left/top, so only
+ * max-width is ours to control. Cap it well below the viewport so the toast
+ * reads as a compact chip with a clear gutter instead of a full-width bar. */
 html.note-mobile .ui-notification-balloon {
-	max-width: calc(100vw - 32px) !important;
-	width: calc(100vw - 32px) !important;
+	max-width: min(320px, calc(100vw - 48px)) !important;
 }
 
 /* ===== ui.viewer header on mobile =====

@@ -92,7 +92,7 @@ Loc::loadMessages(__DIR__ . '/template.php');
 $arResult['AI_SITE_CHAT_AVAILABLE'] = true;
 if ($arParams['TYPE'] === 'PAGE')
 {
-	$arResult['AI_SITE_CHAT_AVAILABLE'] = (new AiSiteChatAvailabilityService())->isSitesAiChatAvailable(1);
+	$arResult['AI_SITE_CHAT_AVAILABLE'] = (new AiSiteChatAvailabilityService())->isSitesAiChatPotentiallyAvailable();
 }
 
 ob_start();

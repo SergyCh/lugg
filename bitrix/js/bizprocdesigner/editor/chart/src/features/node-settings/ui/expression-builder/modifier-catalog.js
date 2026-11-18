@@ -9,15 +9,10 @@ import { Type } from 'main.core';
  * base type behind it, and they part ways for user field types: a `S:Money` field is `string` at the
  * base, a custom date one is `datetime`. automation picks a specific one per modifier
  * (`enrichFieldsWithModifiers()`), so applicability needs both and not just one of them.
- *
- * `presentable` is the source schema telling that the provider prints the field itself — a funnel id
- * has a funnel name behind it. Such a field takes printable whatever its type is; a host that knows
- * nothing about it leaves the flag out and the type alone decides, as it always did.
  */
 export type SourceTypes = {
 	type: ?string,
 	baseType: ?string,
-	presentable?: boolean,
 };
 
 // A field of a user type: string at the base, but not the plain string type — automation offers the
@@ -39,11 +34,7 @@ export const MODIFIERS = Object.freeze([
 		id: 'printable',
 		nameInCode: 'printable',
 		wire: '> printable',
-		appliesTo: (types: SourceTypes): boolean => (
-			types.presentable === true
-			|| ['bool', 'file'].includes(types.type)
-			|| isCustomType(types)
-		),
+		appliesTo: (types: SourceTypes): boolean => ['bool', 'file'].includes(types.type) || isCustomType(types),
 		labelKey: 'BIZPROCDESIGNER_EDITOR_EXPRESSION_BUILDER_MOD_PRINTABLE',
 	},
 	{

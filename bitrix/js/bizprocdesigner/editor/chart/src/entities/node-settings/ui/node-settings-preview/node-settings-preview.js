@@ -110,7 +110,7 @@ export const NodeSettingsPreview = {
 					return '';
 				}
 
-				return this.nodeSettings.actions.get(expression.actionId).title;
+				return this.nodeSettings.actions.get(expression.actionId)?.title ?? '';
 			}
 
 			if (type === CONSTRUCTION_TYPES.OUTPUT || !expression.field)
@@ -194,20 +194,35 @@ export const NodeSettingsPreview = {
 				{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_RULE_EMPTY') }}
 			</span>
 			<div class="editor-chart-node-settings-preview__actions">
-				<BIcon
-					:size="20"
-					class="editor-chart-node-settings-preview__edit-icon"
-					name="edit-m"
-					color="#c9ccd0"
-				/>
-				<BIcon
-					class="editor-chart-node-settings-preview__close-icon"
-					name="cross-m"
-					:size="20"
+				<button
+					type="button"
+					class="editor-chart-node-settings-preview__edit-btn"
+					:data-test-id="$testId('complexNodeSettingsPreview', port.id, 'edit')"
+					:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_PREVIEW_EDIT_ARIA_LABEL')"
+					@click.stop="onPreviewClick"
+				>
+					<BIcon
+						:size="20"
+						name="edit-m"
+						color="#c9ccd0"
+						aria-hidden="true"
+					/>
+				</button>
+				<button
+					type="button"
+					class="editor-chart-node-settings-preview__delete-btn"
+					:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_PREVIEW_DELETE_ARIA_LABEL')"
 					:data-test-id="$testId('complexNodeSettingsPreview', port.id, 'delete')"
-					color="#c9ccd0"
 					@click.stop="onDeletePreview"
-				/>
+				>
+					<BIcon
+						class="editor-chart-node-settings-preview__close-icon"
+						name="cross-m"
+						:size="20"
+						color="#c9ccd0"
+						aria-hidden="true"
+					/>
+				</button>
 			</div>
 		</div>
 	`,

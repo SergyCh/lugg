@@ -2,6 +2,7 @@
 /** @noinspection ClassConstantCanBeUsedInspection */
 
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
+use Bitrix\Main\Config\Option;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
 
@@ -126,7 +127,7 @@ class BIConnector extends \CModule
 
 		ModuleManager::registerModule($this->MODULE_ID);
 
-		Bitrix\Main\Config\Option::set('biconnector', 'check_permissions_by_group', 'Y');
+		Option::set('biconnector', 'check_permissions_by_group', 'Y');
 
 		$this->InstallTemplateRules();
 

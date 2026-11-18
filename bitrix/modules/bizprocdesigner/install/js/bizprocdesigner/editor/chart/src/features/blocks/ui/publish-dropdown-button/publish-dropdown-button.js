@@ -22,6 +22,12 @@ export const PublishDropdownButton = {
 	components: {
 		DropdownMenuButton,
 	},
+	props: {
+		readonly: {
+			type: Boolean,
+			default: false,
+		},
+	},
 	data(): PublishDropdownButtonData
 	{
 		return {
@@ -38,6 +44,7 @@ export const PublishDropdownButton = {
 				'connectionCurrentTimestamps',
 				'connectionSavedTimestamps',
 				'connections',
+				'isEditorReadonly',
 			],
 		),
 		icon(): string
@@ -72,6 +79,13 @@ export const PublishDropdownButton = {
 		}),
 		publishTemplate(): void
 		{
+			// A deleted template locks the editor: keep the publish action inert instead
+			// of round-tripping to a template that no longer exists.
+			if (this.readonly || this.isEditorReadonly)
+			{
+				return;
+			}
+
 			({
 				[TEMPLATE_PUBLISH_STATUSES.MAIN]: this.fetchPublishMainTemplate,
 				[TEMPLATE_PUBLISH_STATUSES.USER]: this.fetchPublishUserTemplate,
@@ -87,6 +101,13 @@ export const PublishDropdownButton = {
 			try
 			{
 				await this.publicTemplate();
+
+				// The template got deleted mid-publish: the store already surfaced the
+				// "template deleted" toast and locked the editor, so skip the success note.
+				if (this.isEditorReadonly)
+				{
+					return;
+				}
 
 				UI.Notification.Center.notify({
 					content: this.$Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_MENU_SAVE_SUCCESS') ?? '',

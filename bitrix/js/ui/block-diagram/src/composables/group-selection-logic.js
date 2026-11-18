@@ -4,6 +4,7 @@ import { computed, toValue } from 'ui.vue3';
 import { useBlockDiagram } from './block-diagram';
 import { getUsablePosition, isRectOverBlock, useGroupSelectionBounds } from './group-selection-bounds';
 import { replaceSelection, clearSelection } from './highlighted-blocks';
+import { useSelectionModifierPress } from './selection-modifier';
 import { type DiagramBlock, type DiagramBlockId, type Rect } from '../types';
 
 type GroupSelectionStyle = {
@@ -61,6 +62,13 @@ export function useGroupSelectionLogic(closeContextMenu, options: UseGroupSelect
 		defaultBlockSize: options.defaultBlockSize,
 	});
 
+	const isSelectionModifierPressed = useSelectionModifierPress();
+
+	// What the additive drag started from: those nodes stay selected for the whole gesture, whether
+	// or not the frame still stands over them. A drag without the modifier collects from scratch and
+	// leaves this empty. Filled once per gesture - every frame of the drag only reads it.
+	const selectionBaseIds: Set<DiagramBlockId> = new Set();
+
 	const getSelectionBoxPadding = (): PaddingConfig => {
 		const pad = toValue(options.padding);
 
@@ -108,6 +116,7 @@ export function useGroupSelectionLogic(closeContextMenu, options: UseGroupSelect
 	{
 		if (!worldRect)
 		{
+			selectionBaseIds.clear();
 			setSelectionActive(false);
 
 			return;
@@ -116,7 +125,7 @@ export function useGroupSelectionLogic(closeContextMenu, options: UseGroupSelect
 		const intersectingIds = collectIntersectingIds(worldRect);
 
 		const currentIds = toValue(highlitedBlockIds) || [];
-		const nextIds = currentIds.filter((id) => intersectingIds.has(id));
+		const nextIds = currentIds.filter((id) => intersectingIds.has(id) || selectionBaseIds.has(id));
 		// Membership by set: a linear lookup per node would cost the square of the selection on
 		// every frame.
 		const nextIdSet = new Set(nextIds);
@@ -144,10 +153,21 @@ export function useGroupSelectionLogic(closeContextMenu, options: UseGroupSelect
 		replaceSelection(highlitedBlockIds, nextIds);
 	}
 
+	// The modifier is read once, at the press: a key released mid-drag does not turn the gesture
+	// back into one that collects from scratch.
 	function onSelectionStart(): void
 	{
 		setSelectionActive(true);
 		closeContextMenu();
+		selectionBaseIds.clear();
+
+		if (isSelectionModifierPressed())
+		{
+			(toValue(highlitedBlockIds) || []).forEach((id: DiagramBlockId) => selectionBaseIds.add(id));
+
+			return;
+		}
+
 		clearSelection(highlitedBlockIds);
 	}
 

@@ -1,6 +1,6 @@
 import './style.css';
 
-import { Type, Dom, Event, Loc } from 'main.core';
+import { Type, Dom, Event } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import { markRaw } from 'ui.vue3';
 import { mapActions, mapState } from 'ui.vue3.pinia';
@@ -19,10 +19,13 @@ import { Loader } from '../../../../shared/ui';
 import { createUniqueId, deepEqual } from '../../../../shared/utils';
 import { PROPERTY_TYPES } from '../../../../shared/constants';
 import { EditExtendedAction } from '../edit-extended-action';
+import { diagramStore } from '../../../../entities/blocks';
+import { ValueSelector } from '../../../../entities/common-node-settings';
 import {
 	useNodeSettingsStore,
 	EVENT_NAMES,
 	NODE_FILTER_BACKING_ACTIVITY_TYPES,
+	getConnectedBlocksContextForConstruction,
 } from '../../../../entities/node-settings';
 const FILTER_DOCUMENT_PROPERTY_ID = 'Document';
 const CorrectDocumentTypeLength = 3;
@@ -133,10 +136,25 @@ export const EditFilterExpression = {
 	},
 	computed:
 	{
-		...mapState(useNodeSettingsStore, ['nodeSettings']),
+		...mapState(useNodeSettingsStore, ['nodeSettings', 'block', 'currentRule', 'currentSettingsItems']),
 		Status(): typeof Status
 		{
 			return Status;
+		},
+		connectedBlocks(): Array<Object>
+		{
+			if (!this.block || !this.currentRule)
+			{
+				return [];
+			}
+
+			return getConnectedBlocksContextForConstruction(
+				this.block,
+				this.currentRule.id,
+				this.ruleCard,
+				this.construction,
+				this.currentSettingsItems,
+			).allBlocks;
 		},
 		fixedEntityTypeId(): number | null
 		{
@@ -169,7 +187,7 @@ export const EditFilterExpression = {
 		},
 		isEntitySelectorVisible(): boolean
 		{
-			return !this.fixedEntityTypeId && this.entityTypeOptions.length !== 1;
+			return this.entityTypeOptions.length >= 2;
 		},
 		hasSelectedEntityType(): boolean
 		{
@@ -246,7 +264,6 @@ export const EditFilterExpression = {
 
 			try
 			{
-				this.initWorkflowGlobals();
 				const metadata = await this.loadMetadata();
 				if (requestId !== this.lastLoadId)
 				{
@@ -286,6 +303,7 @@ export const EditFilterExpression = {
 				activityType: this.backingActivityType,
 				documentType,
 				onlyDynamicEntities: !this.fixedEntityTypeId,
+				includeRelatedEntityTypes: true,
 			});
 
 			if (!Type.isPlainObject(metadata))
@@ -343,15 +361,15 @@ export const EditFilterExpression = {
 
 		resolveCurrentEntityTypeId(): string
 		{
-			if (this.fixedEntityTypeId)
-			{
-				return String(this.fixedEntityTypeId);
-			}
-
 			const currentDynamicTypeId = this.getCurrentDynamicTypeId();
 			if (currentDynamicTypeId > 0)
 			{
 				return String(currentDynamicTypeId);
+			}
+
+			if (this.fixedEntityTypeId)
+			{
+				return String(this.fixedEntityTypeId);
 			}
 
 			if (this.entityTypeOptions.length === 1)
@@ -452,10 +470,7 @@ export const EditFilterExpression = {
 			this.conditionGroupSelector = markRaw(new ConditionGroupSelector(this.conditionGroup, {
 				fields: this.filterFields,
 				fieldPrefix: this.filteringFieldsPrefix,
-				onOpenMenu: this.onOpenFilterFieldsMenu,
-				customSelector: Type.isFunction(window.BPAShowSelector)
-					? this.showFieldSelector
-					: null,
+				customSelector: this.showFieldSelector.bind(this),
 				caption: {
 					head: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_FIELDS'),
 					collapsed: this.getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_FILTER_FIELDS_COLLAPSED'),
@@ -593,131 +608,38 @@ export const EditFilterExpression = {
 
 		showFieldSelector(targetInputId: string): void
 		{
-			window.BPAShowSelector(targetInputId, 'string', '');
-		},
-
-		initWorkflowGlobals(): void
-		{
-			window.arWorkflowParameters = this.template?.PARAMETERS ?? {};
-			window.arWorkflowVariables = this.template?.VARIABLES ?? {};
-			window.arWorkflowConstants = this.template?.CONSTANTS ?? {};
-		},
-
-		onOpenFilterFieldsMenu(event: Object): void
-		{
-			this.addBPFields(event.getData().selector);
-		},
-
-		addBPFields(selector: Object): void
-		{
-			const getSelectorProperties = ({ properties, objectName, expressionPrefix }): Array<Object> => {
-				if (Type.isObject(properties))
-				{
-					return Object.entries(properties).map(([id, property]) => ({
-						id,
-						title: property.Name,
-						customData: {
-							field: {
-								Id: id,
-								Type: property.Type,
-								Name: property.Name,
-								ObjectName: objectName,
-								SystemExpression: `{=${objectName}:${id}}`,
-								Expression: expressionPrefix
-									? `{{${expressionPrefix}:${id}}}`
-									: `{=${objectName}:${id}}`,
-							},
-						},
-					}));
-				}
-
-				return [];
-			};
-			const getGlobalSelectorProperties = ({ properties, visibilityNames, objectName }): Array<Object> => {
-				if (Type.isObject(properties))
-				{
-					return Object.entries(properties).map(([id, property]) => {
-						const field = {
-							id,
-							Type: property.Type,
-							title: property.Name,
-							ObjectName: objectName,
-							SystemExpression: `{=${objectName}:${id}}`,
-							Expression: `{=${objectName}:${id}}`,
-						};
-
-						if (property.Visibility && visibilityNames[property.Visibility])
-						{
-							field.Expression = `{{${visibilityNames[property.Visibility]}: ${property.Name}}}`;
-						}
-
-						return {
-							id,
-							title: property.Name,
-							supertitle: visibilityNames[property.Visibility],
-							customData: { field },
-						};
-					});
-				}
-
-				return [];
-			};
-
-			selector.addGroup('workflowParameters', {
-				id: 'workflowParameters',
-				title: Loc.getMessage('BIZPROC_WFEDIT_MENU_PARAMS'),
-				children: [
-					{
-						id: 'parameters',
-						title: Loc.getMessage('BIZPROC_AUTOMATION_CMP_PARAMETERS_LIST'),
-						children: getSelectorProperties({
-							properties: window.arWorkflowParameters || {},
-							objectName: 'Template',
-							expressionPrefix: '~*',
-						}),
-					},
-					{
-						id: 'variables',
-						title: Loc.getMessage('BIZPROC_AUTOMATION_CMP_GLOB_VARIABLES_LIST_1'),
-						children: getSelectorProperties({
-							properties: window.arWorkflowVariables || {},
-							objectName: 'Variable',
-						}),
-					},
-					{
-						id: 'constants',
-						title: Loc.getMessage('BIZPROC_AUTOMATION_CMP_CONSTANTS_LIST'),
-						children: getSelectorProperties({
-							properties: window.arWorkflowConstants || {},
-							objectName: 'Constant',
-							expressionPrefix: '~&',
-						}),
-					},
-				],
-			});
-
-			if (window.arWorkflowGlobalVariables && window.wfGVarVisibilityNames)
+			const targetElement = document.getElementById(targetInputId);
+			if (!targetElement || !this.block)
 			{
-				selector.addGroup('globalVariables', {
-					id: 'globalVariables',
-					title: Loc.getMessage('BIZPROC_AUTOMATION_CMP_GLOB_VARIABLES_LIST'),
-					children: getGlobalSelectorProperties({
-						properties: window.arWorkflowGlobalVariables || {},
-						visibilityNames: window.wfGVarVisibilityNames || {},
-						objectName: 'GlobalVar',
-					}),
-				});
+				return;
 			}
 
-			selector.addGroup('globalConstants', {
-				id: 'globalConstants',
-				title: Loc.getMessage('BIZPROC_AUTOMATION_CMP_GLOB_CONSTANTS_LIST'),
-				children: getGlobalSelectorProperties({
-					properties: window.arWorkflowGlobalConstants || {},
-					visibilityNames: window.wfGConstVisibilityNames || {},
-					objectName: 'GlobalConst',
-				}),
-			});
+			const selector = new ValueSelector(
+				diagramStore(),
+				this.block,
+				this.currentRule?.id,
+				this.connectedBlocks,
+			);
+
+			selector
+				.show(targetElement)
+				.then((value: string) => {
+					if (!Type.isStringFilled(value))
+					{
+						return;
+					}
+
+					const caretPosition = targetElement.selectionEnd ?? targetElement.value.length;
+					const beforePart = targetElement.value.slice(0, caretPosition);
+					const afterPart = targetElement.value.slice(caretPosition);
+
+					targetElement.value = beforePart + value + afterPart;
+					targetElement.selectionEnd = beforePart.length + value.length;
+					targetElement.focus();
+					targetElement.dispatchEvent(new window.Event('change'));
+				})
+				.catch((error) => console.error(error))
+			;
 		},
 
 		syncSelectorStateFromDom(force: boolean = false): void
@@ -901,14 +823,14 @@ export const EditFilterExpression = {
 				}
 			}
 
-			if (this.nodeSettings?.fixedDocumentType?.length === CorrectDocumentTypeLength)
-			{
-				return this.nodeSettings.fixedDocumentType;
-			}
-
 			if (this.documentTypeMap.has(String(dynamicTypeId)))
 			{
 				return this.documentTypeMap.get(String(dynamicTypeId));
+			}
+
+			if (this.nodeSettings?.fixedDocumentType?.length === CorrectDocumentTypeLength)
+			{
+				return this.nodeSettings.fixedDocumentType;
 			}
 
 			return Type.isArrayFilled(this.documentType) ? this.documentType : null;
@@ -937,8 +859,15 @@ export const EditFilterExpression = {
 			>
 				<Loader />
 			</div>
+			<!--
+				The legacy field layout of EditExtendedAction lives under .node-settings-panel: it is
+				what puts the selector button and the expression-builder trigger at the right edge of
+				the field and reserves the room for them. Same wrapper as the main path in
+				edit-action-expression.
+			-->
 			<div
 				v-else-if="status === Status.Error"
+				class="node-settings-panel"
 			>
 				<EditExtendedAction
 					:actionId="fallbackActionMeta.id"
@@ -963,6 +892,7 @@ export const EditFilterExpression = {
 						<select
 							v-model="currentEntityTypeId"
 							class="ui-ctl-element"
+							:data-test-id="$testId('filterEntityTypeSelect')"
 						>
 							<option value="">
 								{{ getMessage('BIZPROCDESIGNER_EDITOR_NODE_SETTINGS_EXPRESSION_ITEM_NOT_SELECTED') }}
@@ -981,7 +911,7 @@ export const EditFilterExpression = {
 					v-if="hasSelectedEntityType"
 					class="editor-chart-node-settings-edit-filter-expression__item"
 				>
-					<div ref="filterFieldsContainer"></div>
+					<div ref="filterFieldsContainer" :data-test-id="$testId('filterFieldsContainer')"></div>
 				</div>
 			</template>
 		</div>

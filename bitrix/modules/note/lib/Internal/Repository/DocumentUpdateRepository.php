@@ -72,14 +72,36 @@ class DocumentUpdateRepository
 		return $result;
 	}
 
-	public function deleteUpToId(int $documentId, int $maxId): Result
+	/**
+	 * Deletes the patch window (DOCUMENT_ID, ID<=maxId) and returns the distinct USER_ID
+	 * set of that window (co-authors), captured BEFORE the delete. Authors are read via a
+	 * GROUP BY (cross-DB distinct) rather than DELETE...RETURNING, which MySQL lacks.
+	 *
+	 * Result.data['authorIds'] = int[] distinct USER_ID of the window.
+	 */
+	public function deleteUpToIdReturningAuthors(int $documentId, int $maxId): Result
 	{
 		$result = new Result();
+
+		$rows = DocumentUpdateTable::query()
+			->setSelect(['USER_ID'])
+			->where('DOCUMENT_ID', $documentId)
+			->where('ID', '<=', $maxId)
+			->setGroup(['USER_ID'])
+			->fetchAll()
+		;
+
+		$authorIds = array_values(array_map(
+			static fn(array $row): int => (int)$row['USER_ID'],
+			$rows,
+		));
 
 		DocumentUpdateTable::deleteByFilter([
 			'=DOCUMENT_ID' => $documentId,
 			'<=ID' => $maxId,
 		]);
+
+		$result->setData(['authorIds' => $authorIds]);
 
 		return $result;
 	}

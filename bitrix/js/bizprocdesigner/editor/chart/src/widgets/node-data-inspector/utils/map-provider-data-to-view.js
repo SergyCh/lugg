@@ -11,10 +11,15 @@ import {
 } from '../../../shared/types';
 
 import { SchemeItemType, SchemeViewGroupConfig, SchemeViewGroupKey } from '../ui/node-data-inspector/const';
-import { DataTypeLabelMap, type InspectorViewItemBase, type InspectorViewItemData } from '../../../entities/node-data-inspector';
+import {
+	DataTypeLabelMap,
+	type InspectorViewItemBase,
+	type InspectorViewItemData,
+	type InspectorViewItemType,
+} from '../../../entities/node-data-inspector';
 
 type NodeItem = {
-	type: $Values<typeof SchemeItemType>,
+	type: InspectorViewItemType,
 	text: string,
 	icon: string,
 	items: Array<InspectorViewItemData>,
@@ -40,6 +45,7 @@ const GroupPortLabels = {
 export function mapTemplateGroupsToView(items: {
 	templateItems: Array<TemplateDataTemplateGroup>,
 	incomingItems: Array<TemplateDataNodeGroup>,
+	filterItems: Array<TemplateDataNodeGroup>,
 	outgoingItems: Array<TemplateDataNodeGroup>
 }, ports: Array<Port>): Array
 {
@@ -55,6 +61,10 @@ export function mapTemplateGroupsToView(items: {
 	const groupedIncomingNodes = areUntitledPorts
 		? incomingNodes
 		: groupNodesByPort(incomingNodes, ports, GroupPortLabels.INCOMING);
+	const filterNodes = (Array.isArray(items?.filterItems) ? items.filterItems : [])
+		.map((group) => createNodeItem(group))
+		.filter(Boolean)
+	;
 	const outgoingNodes = (Array.isArray(items?.outgoingItems) ? items.outgoingItems : [])
 		.map((group) => createNodeItem(group))
 		.filter(Boolean)
@@ -69,6 +79,7 @@ export function mapTemplateGroupsToView(items: {
 			[...groupedIncomingNodes.values()],
 			SchemeViewGroupKey.INBOUND,
 		),
+		createGroup(SchemeViewGroupConfig[SchemeViewGroupKey.FILTER], filterNodes, SchemeViewGroupKey.FILTER),
 		createGroup(
 			SchemeViewGroupConfig[SchemeViewGroupKey.OUTBOUND],
 			[...groupedOutgoingNodes.values()],
@@ -199,7 +210,7 @@ function mapTemplateItems(items: TemplateDataGeneralGroup | Array<TemplateDataIt
 				return {
 					...item,
 					text: item.name,
-					items: item.items.map((i) => createDataItem(i)),
+					items: mapTemplateItems(item.items),
 				};
 			}
 

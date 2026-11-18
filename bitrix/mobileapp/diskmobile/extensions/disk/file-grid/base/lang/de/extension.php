@@ -9,6 +9,7 @@ $MESS["M_DISK_EMPTY_SEARCH_RESULT_GLOBAL_DESCRIPTION"] = "Überprüfen Sie Ihre 
 $MESS["M_DISK_EMPTY_SEARCH_RESULT_GLOBAL_TITLE"] = "Datei nicht gefunden";
 $MESS["M_DISK_EMPTY_SEARCH_RESULT_SEARCH_EVERYWHERE"] = "Überall suchen";
 $MESS["M_DISK_EMPTY_SEARCH_RESULT_TITLE_MSGVER_2"] = "Datei in diesem Ordner nicht gefunden";
+$MESS["M_DISK_FILE_GRID_CREATE_BOARD_MENU_ITEM"] = "Neues Board";
 $MESS["M_DISK_FILE_GRID_TRASHCAN_TITLE"] = "Papierkorb";
 $MESS["M_DISK_GROUP_FILES_EMPTY_DESCRIPTION_MSGVER_1"] = "Hier werden die Dateien angezeigt, die Sie hochgeladen haben.";
 $MESS["M_DISK_GROUP_FILES_EMPTY_TITLE"] = "Dateien des Projektes";

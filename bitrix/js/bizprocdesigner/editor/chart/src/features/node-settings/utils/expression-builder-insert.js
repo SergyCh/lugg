@@ -1,26 +1,9 @@
-import { Dom, Type } from 'main.core';
+import { Type } from 'main.core';
 
 // Mirrors (does not import) the target-input resolution and caret insertion of
 // bp-selector-button.js: `findTargetInput` there is not exported, so the logic is
 // duplicated intentionally to keep the additive expression-builder trigger independent
 // of the existing selector button.
-
-export const SELECTOR_BUTTON_ROLE = 'bp-selector-button';
-
-/**
- * A selector button hidden by a stylesheet: a field where picking a value was switched off on
- * purpose. Neither the trigger of the builder nor the readable layer touches such a field — the
- * rules that hide the button match it as the next sibling of its input
- * (`input#id_message_from + input[data-role="bp-selector-button"]`), so anything inserted between
- * the two would break the match and bring the hidden button back on screen.
- *
- * `display` is read off the button itself: an element inside a hidden ancestor keeps its own computed
- * display, so a form that is merely not visible yet still gets its triggers.
- */
-export function isSelectorButtonHidden(button: HTMLElement): boolean
-{
-	return Dom.style(button, 'display') === 'none';
-}
 
 function readControlId(button: ?HTMLElement): ?string
 {

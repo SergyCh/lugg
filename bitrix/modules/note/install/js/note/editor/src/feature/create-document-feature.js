@@ -13,6 +13,7 @@ import { headingAnchorPluginKey } from '../extensions/heading-anchor-plugin';
 import { ProviderLifecycle } from './provider-lifecycle';
 import { EditorMount } from './editor-mount';
 import { saveDocument } from './document-persistence';
+import { applyImportedContent } from './import/apply-imported-content';
 import { parseInternalNoteLink } from '../utils/internal-link';
 import { DocumentService } from '../application/document-service';
 import type { CollaborationContext, DocumentData } from '../type';
@@ -36,15 +37,41 @@ const CAPABILITY_REFRESH_JITTER_MS = 220;
 
 class DocumentFeatureController
 {
-	constructor({ state, getDocumentId, nextTick, messages, onOpenInternalLink = null, onHardDelete = null, onAccessRevoked = null })
+	constructor({
+		state,
+		getDocumentId,
+		nextTick,
+		messages,
+		onOpenInternalLink = null,
+		onHardDelete = null,
+		onAccessRevoked = null,
+		onContentChange = null,
+		onOpenHistory = null,
+		historyEnabled = false,
+		notificationsEnabled = false,
+		showActivityLine = true,
+	})
 	{
 		this.state = state;
 		this.getDocumentId = getDocumentId;
 		this.nextTick = nextTick;
 		this.messages = messages;
+		// [P8.T2/T3] Bootstrap-level UI flags. history_enabled gates the chip's history-open
+		// affordance; notifications_enabled gates the subscription bell. Default off.
+		this.historyEnabled = Boolean(historyEnabled);
+		this.notificationsEnabled = Boolean(notificationsEnabled);
+		// Embedded surfaces (the collection description) render the editor without the activity line.
+		this.showActivityLine = showActivityLine !== false;
 		this.onOpenInternalLink = typeof onOpenInternalLink === 'function' ? onOpenInternalLink : null;
 		this.onHardDelete = typeof onHardDelete === 'function' ? onHardDelete : null;
 		this.onAccessRevoked = typeof onAccessRevoked === 'function' ? onAccessRevoked : null;
+		// Optional reporter of the editor's live emptiness so an embedding surface can react to
+		// content becoming (non-)empty -- including remote edits -- without a mode/save/ACL flip.
+		this.notifyContentEmpty = typeof onContentChange === 'function' ? onContentChange : null;
+		// [P1.T5 relocation] Activity line chip lives inside DocumentEditorComponent now
+		// (own createApp() instance) — bridge its "open history" click back to the page
+		// component the same way onOpenInternalLink bridges mention clicks.
+		this.onOpenHistory = typeof onOpenHistory === 'function' ? onOpenHistory : null;
 
 		// Handles internal-link mention clicks (document/collection) from NodeView dispatcher.
 		// NodeView dispatches by navKind: slider types open SidePanel directly;
@@ -66,11 +93,17 @@ class DocumentFeatureController
 		};
 		this.capabilityRefreshTimer = null;
 		// When a lifecycle event (trash/archive) triggers the access re-check, its own toast
-		// already explains the removal — suppress the redundant access-revoked toast.
+		// already explains the removal - suppress the redundant access-revoked toast.
 		this.silentAccessRevoke = false;
 
 		// Cleanup for the active anchor pinning session (see #keepTargetPinned).
 		this.anchorPinCleanup = null;
+
+		// Attached to the editor's `update` on every mount so local and remote content changes
+		// report the current emptiness upward. Dropped automatically when the editor is destroyed.
+		this.handleEditorContentChange = () => {
+			this.notifyContentEmpty?.(this.#isEditorContentEmpty());
+		};
 
 		this.editorMount = new EditorMount({ state, getDocumentId, messages });
 		this.providerLifecycle = new ProviderLifecycle({
@@ -173,7 +206,7 @@ class DocumentFeatureController
 			}
 		}
 
-		// Patch ancestors list — breadcrumb of a child document reflects parent renames.
+		// Patch ancestors list - breadcrumb of a child document reflects parent renames.
 		if (Array.isArray(this.state.ancestors) && this.state.ancestors.length > 0)
 		{
 			const next = this.state.ancestors.map((ancestor) => (
@@ -247,7 +280,9 @@ class DocumentFeatureController
 			return '';
 		}
 
-		if (this.state.sharedAccess || !this.state.collectionId)
+		// Shared access has no collectionId (the workspace is closed to this user), but the
+		// container name is still shown — as plain text, see DocumentHeader.pathCrumbs.
+		if (!this.state.sharedAccess && !this.state.collectionId)
 		{
 			return '';
 		}
@@ -325,7 +360,11 @@ class DocumentFeatureController
 			this.providerLifecycle.startIdleTracking();
 			this.editorMount.unmount();
 			await this.nextTick();
-			await this.#mountEditorWithContext(false);
+			// Remount with the CURRENT mode, not a hardcoded false: genesis runs after isLoading is
+			// cleared, so the user can enter edit mode while it is still in flight. Remounting
+			// read-only then left state.mode = 'edit' with a read-only editor — header "Готово", no
+			// toolbar, until the user toggled edit mode again.
+			await this.#mountEditorWithContext(this.isEditMode());
 
 			if (this.providerLifecycle.provider)
 			{
@@ -342,6 +381,15 @@ class DocumentFeatureController
 			}
 			showErrorToast(extractErrorMessage(error, this.messages.loadError));
 		}
+		finally
+		{
+			// Convert always remounts read-only (#mountEditorWithContext(false) above), so reflect the
+			// current state.mode once conversion settles: an edit session opened during the unawaited
+			// reload path (applyRouteDocumentContext md branch, where `ready` -> enterEditMode races the
+			// convert remount) -> editable editor, not a stuck read-only one. Idempotent for the awaited
+			// caller (#handleRemoteContentOverwritten), which re-applies right after.
+			this.#applyEditorState();
+		}
 	}
 
 	async #handleRemoteContentOverwritten(params: Object): Promise<void>
@@ -351,6 +399,16 @@ class DocumentFeatureController
 		{
 			return;
 		}
+
+		// [NEW-B] PushNotificationService::sendDocumentContentOverwritten deliberately does NOT
+		// exclude the initiator (unlike documentArchive/documentDelete) — an out-of-band overwrite
+		// must reach even the initiator's own open tab so it rebuilds too. That means MY OWN
+		// restore/overwrite arrives back at me as this same push. The reload below still has to
+		// run (server state genuinely changed), but the "someone else changed it" toast is wrong
+		// when byUserId is me — see #notifyContentOverwritten.
+		const byUserId = Number(params?.byUserId);
+		const currentUserId = Number(this.state.currentUser?.id);
+		const isOwnAction = Number.isInteger(byUserId) && byUserId > 0 && byUserId === currentUserId;
 
 		const requestId = this.state.loadRequestId + 1;
 		this.state.loadRequestId = requestId;
@@ -384,6 +442,17 @@ class DocumentFeatureController
 			collaboration: { patches, lastPatchId },
 		};
 
+		// The editor app (which hosts the activity-line chip) is unmounted+remounted below, so its
+		// live `content_changed` update is lost — refresh the bootstrap prop from this reload's
+		// fresh lastChange, or the chip would revert to the pre-overwrite time (same normalization
+		// as applyLoadedDocument).
+		this.state.lastChange = Type.isPlainObject(data.lastChange) ? data.lastChange : null;
+		// createdAt is immutable; only adopt a fresh value if the reload actually carried one,
+		// otherwise keep the bootstrap value so the remounted chip's fallback stays correct.
+		if (typeof data.createdAt === 'string' && data.createdAt !== '')
+		{
+			this.state.createdAt = data.createdAt;
+		}
 		this.state.content = this.resolveDocumentContent(documentData);
 		this.editorMount.unmount();
 		await this.nextTick();
@@ -391,7 +460,7 @@ class DocumentFeatureController
 
 		if (contentFormat === 'md')
 		{
-			// Re-runs the genesis flow: PM JSON → Y.Doc → provider.connect with patches=[].
+			// Re-runs the genesis flow: PM JSON -> Y.Doc -> provider.connect with patches=[].
 			await this.convertAndStartCollaboration(documentData);
 		}
 		else
@@ -415,10 +484,15 @@ class DocumentFeatureController
 			}
 		}
 
-		// convertAndStartCollaboration always remounts with editable=false; restore UI state from state.mode.
+		// The yjs branch mounts with isEditMode() but still needs readOnly/toolbar/provider synced here;
+		// for the md branch convertAndStartCollaboration already restored state from state.mode -> this is
+		// an idempotent re-apply.
 		this.#applyEditorState();
 
-		this.#notifyContentOverwritten();
+		if (!isOwnAction)
+		{
+			this.#notifyContentOverwritten();
+		}
 	}
 
 	#notifyContentOverwritten(): void
@@ -442,6 +516,7 @@ class DocumentFeatureController
 		this.state.canEdit = Boolean(documentData.canEdit);
 		this.state.canEditCollection = Boolean(documentData.canEditCollection);
 		this.state.canManagePermissions = Boolean(documentData.canManagePermissions);
+		this.state.isMain = Boolean(documentData.isMain);
 		this.state.isArchived = Boolean(documentData.isArchived);
 		this.state.archivedAt = documentData.archivedAt ?? null;
 		this.state.isTrashed = Boolean(documentData.isTrashed);
@@ -454,6 +529,18 @@ class DocumentFeatureController
 		this.state.title = String(documentData.title || '');
 		this.state.titleDraft = this.state.title;
 		this.state.content = this.resolveDocumentContent(documentData);
+		// [#6] Base snapshot for the views widget — null falls back to its own getViews call.
+		this.state.initialViews = Type.isPlainObject(documentData.views) ? documentData.views : null;
+		// [#2] Bootstrap snapshot for the activity-line chip — already normalized upstream in
+		// note.app's route-document-resolver.js (or null if the backend has nothing to report yet).
+		this.state.lastChange = Type.isPlainObject(documentData.lastChange) ? documentData.lastChange : null;
+		// [P8.T5] ISO creation timestamp — spread from the resolver payload (route-document-resolver's
+		// ...row). Used for the chip's "Created …" fallback when there is no last-change info.
+		this.state.createdAt = typeof documentData.createdAt === 'string' && documentData.createdAt !== ''
+			? documentData.createdAt
+			: null;
+		// Bell state — null falls back to the bell's own getState call on mount.
+		this.state.initialSubscription = Type.isPlainObject(documentData.subscription) ? documentData.subscription : null;
 		const collaborationContext = extractCollaborationContext(documentData);
 		if (!this.state.canEdit || this.state.isArchived || this.state.isTrashed)
 		{
@@ -508,6 +595,7 @@ class DocumentFeatureController
 		this.state.canEdit = false;
 		this.state.canEditCollection = false;
 		this.state.canManagePermissions = false;
+		this.state.isMain = false;
 		this.state.isArchived = false;
 		this.state.archivedAt = null;
 		this.state.isTrashed = false;
@@ -519,6 +607,10 @@ class DocumentFeatureController
 		this.state.sharedAccess = false;
 		this.state.readOnly = false;
 		this.state.currentUser = {};
+		this.state.initialViews = null;
+		this.state.lastChange = null;
+		this.state.createdAt = null;
+		this.state.initialSubscription = null;
 		this.editorMount.unmount();
 	}
 
@@ -590,16 +682,26 @@ class DocumentFeatureController
 				this.providerLifecycle.startCompaction();
 			}
 
-			if (shouldAutoEdit && this.canEdit())
-			{
-				await this.enterEditMode();
-				await this.nextTick();
-				this.editorMount.focusTitleAndSelectAll();
-			}
-
+			// Md genesis remounts the editor, so it must run BEFORE entering edit mode: otherwise the
+			// toolbar flashes in and vanishes right after a drag-and-drop import. The remount itself
+			// now carries the current mode over (see convertAndStartCollaboration), so a mode entered
+			// while genesis is in flight survives it.
 			if (isMdFormat)
 			{
-				void this.convertAndStartCollaboration(routeContext.document);
+				await this.convertAndStartCollaboration(routeContext.document);
+				if (currentRequestId !== this.state.loadRequestId)
+				{
+					return;
+				}
+			}
+
+			if (shouldAutoEdit && this.canEdit())
+			{
+				// A new document is named first: the title owns the focus here, so edit mode must not
+				// grab the body (see enterEditMode's focusContent).
+				await this.enterEditMode({ focusContent: false });
+				await this.nextTick();
+				this.editorMount.focusTitleAndSelectAll();
 			}
 
 			return;
@@ -630,7 +732,7 @@ class DocumentFeatureController
 		await this.nextTick();
 
 		// `slug` comes straight from the URL hash, so it may contain characters
-		// (`"`, `]`, `\`) that make an `[id="…"]` selector throw a SyntaxError.
+		// (`"`, `]`, `\`) that make an `[id="..."]` selector throw a SyntaxError.
 		// CSS.escape keeps the lookup a safe no-match instead of an exception.
 		const target = editorRoot.querySelector(`#${CSS.escape(slug)}`);
 		if (!(target instanceof HTMLElement))
@@ -652,16 +754,16 @@ class DocumentFeatureController
 
 		// Extend the scrollable area only as much as needed for this specific
 		// target. Documents without anchor navigation keep their natural height
-		// — no permanent empty void at the bottom.
+		// - no permanent empty void at the bottom.
 		this.#ensureRoomToScrollTargetToTop(scroller, target);
 
 		// Initial alignment is smooth (unless the user prefers reduced motion);
-		// every later `realign` inside #keepTargetPinned stays 'auto' — see there.
+		// every later `realign` inside #keepTargetPinned stays 'auto' - see there.
 		this.#alignTargetToTop(scroller, target, this.#getAnchorScrollBehavior());
 
 		// Images above the target may still load later (browser prefetch, user
 		// scrolls up). Keep the target visually pinned by re-aligning inside the
-		// ResizeObserver callback, which fires after layout but before paint —
+		// ResizeObserver callback, which fires after layout but before paint -
 		// so the heading never drifts away on screen.
 		this.#keepTargetPinned(scroller, target, editorRoot);
 	}
@@ -697,7 +799,7 @@ class DocumentFeatureController
 
 	#alignTargetToTop(scrollContainer: HTMLElement, target: HTMLElement, behavior: 'smooth' | 'auto' = 'auto'): void
 	{
-		// Land the heading where the document title normally sits — flush against
+		// Land the heading where the document title normally sits - flush against
 		// the sticky page actions bar (plus the mobile fixed page header).
 		const { reservedTop } = this.#computeReservedTop(scrollContainer);
 		const delta = target.getBoundingClientRect().top - reservedTop;
@@ -725,7 +827,7 @@ class DocumentFeatureController
 			return;
 		}
 
-		// Pad just enough — plus a small buffer — and accumulate across repeated
+		// Pad just enough - plus a small buffer - and accumulate across repeated
 		// in-document anchor jumps. The padding is inline, so it vanishes with
 		// the component when the user navigates to another document.
 		const current = parseFloat(docContent.style.paddingBottom) || 0;
@@ -749,13 +851,13 @@ class DocumentFeatureController
 			}
 
 			// Re-align synchronously so the same paint that shows the new image
-			// also shows the corrected scroll position — no visible jump.
+			// also shows the corrected scroll position - no visible jump.
 			this.#ensureRoomToScrollTargetToTop(scrollContainer, target);
 			this.#alignTargetToTop(scrollContainer, target);
 		};
 
 		// Image `load` events don't bubble, but a capture-phase listener on the
-		// editor root still receives them — including from Vue NodeViews that
+		// editor root still receives them - including from Vue NodeViews that
 		// mount their <img> after the initial scroll. This is the most direct
 		// signal for layout shifts caused by late-loading images above the target.
 		const onLoadCapture = (event) => {
@@ -774,7 +876,7 @@ class DocumentFeatureController
 		cleanups.push(() => editorRoot.removeEventListener('load', onLoadCapture, { capture: true }));
 
 		// ResizeObserver as a fallback for anything else that resizes the editor
-		// (videos, web fonts, late NodeView mounting, …).
+		// (videos, web fonts, late NodeView mounting, ...).
 		// ResizeObserver always fires once on observe() with the current size (no real change);
 		// that spurious 'auto' realign would clobber the smooth scroll scrollToAnchor just started.
 		let skipInitialResize = true;
@@ -842,8 +944,8 @@ class DocumentFeatureController
 			{
 				// On mobile the height chain is `height:auto` and the page scrolls the native
 				// viewport, yet <body> still computes overflow-y:auto (mobile.css's overflow-x:hidden
-				// coerces overflow-y to auto). Such a match isn't a real inner scrollport —
-				// body.scrollTo() is a no-op — so treat it as "use the window" (return null; the
+				// coerces overflow-y to auto). Such a match isn't a real inner scrollport -
+				// body.scrollTo() is a no-op - so treat it as "use the window" (return null; the
 				// caller falls back to the viewport scroller).
 				if (parent === document.body || parent === document.documentElement)
 				{
@@ -875,7 +977,7 @@ class DocumentFeatureController
 		{
 			const entry = entries[i];
 			// Plain headings (table, blockquote, callout) neither collapse anything
-			// nor terminate a range — same rules the collapse mask follows (see
+			// nor terminate a range - same rules the collapse mask follows (see
 			// heading-anchor-plugin).
 			if (!entry.collapsed || entry.plain || entry.pos >= targetPos)
 			{
@@ -928,7 +1030,7 @@ class DocumentFeatureController
 
 		// View mode: surfacing an anchor target must NOT mutate or persist the
 		// shared document. A meta-only transaction (no document steps) tells the
-		// anchor plugin to drop the collapse mask locally — FlushManager never
+		// anchor plugin to drop the collapse mask locally - FlushManager never
 		// sees a non-remote update, so nothing is saved for read-only viewers.
 		const tr = editor.state.tr;
 		tr.setMeta(headingAnchorPluginKey, { reveal: positionsToExpand });
@@ -936,7 +1038,13 @@ class DocumentFeatureController
 		editor.view.dispatch(tr);
 	}
 
-	async enterEditMode(): Promise<void>
+	/**
+	 * `focusContent: false` keeps the caret where the caller wants it. Needed by the autoEdit path
+	 * of a freshly created document, whose focus target is the title, not the body: tiptap's focus
+	 * command lands through requestAnimationFrame, so a body focus started here would win a frame
+	 * AFTER focusTitleAndSelectAll() and steal the title away.
+	 */
+	async enterEditMode({ focusContent = true }: { focusContent?: boolean } = {}): Promise<void>
 	{
 		if (this.state.isLoading || this.state.isSaving || this.isEditMode() || !this.canEdit())
 		{
@@ -950,15 +1058,40 @@ class DocumentFeatureController
 
 		this.state.mode = 'edit';
 		this.state.titleDraft = this.state.title;
+		this.providerLifecycle.setMode('edit');
 
 		if (!this.editorMount.isMounted())
 		{
 			await this.#mountEditorWithContext(true);
+			if (focusContent)
+			{
+				await this.#focusEditorContent();
+			}
 
 			return;
 		}
 
 		this.#applyEditorState();
+		if (focusContent)
+		{
+			await this.#focusEditorContent();
+		}
+	}
+
+	async #focusEditorContent(): Promise<void>
+	{
+		// A11Y (WCAG 2.4.3 Focus Order): entering edit mode must move focus into the editor.
+		// The edit-trigger button unmounts on the mode flip, so without this focus falls back to
+		// <body>. The embed hides the title, so land the caret at the start of the document body.
+		await this.nextTick();
+		this.editorMount.vm?.editor?.commands?.focus?.('start');
+	}
+
+	#isEditorContentEmpty(): boolean
+	{
+		const editor = this.editorMount.vm?.editor;
+
+		return editor ? Boolean(editor.isEmpty) : true;
 	}
 
 	async finishEdit(): Promise<void>
@@ -975,6 +1108,7 @@ class DocumentFeatureController
 
 		this.state.mode = 'view';
 		this.state.titleDraft = this.state.title;
+		this.providerLifecycle.setMode('view');
 
 		if (!this.editorMount.isMounted())
 		{
@@ -989,6 +1123,30 @@ class DocumentFeatureController
 	async cancelEdit(): Promise<void>
 	{
 		return this.finishEdit();
+	}
+
+	// Replaces the entire document content from a user-picked `.md` file. Gate duplicates the
+	// menu-item visibility check (defence in depth) and guarantees edit mode is entered before
+	// resolving the editor instance, since entering edit mode may remount it.
+	async importMarkdown(file: File): Promise<{ degraded: boolean, droppedCount: number }>
+	{
+		if (!this.canEdit() || this.state.isArchived || this.state.isTrashed)
+		{
+			throw new Error('Document is not editable');
+		}
+
+		if (!this.isEditMode())
+		{
+			await this.enterEditMode();
+		}
+
+		const editor = this.editorMount.vm?.editor;
+		if (!editor)
+		{
+			throw new Error('Editor is not mounted');
+		}
+
+		return applyImportedContent(editor, file);
 	}
 
 	async saveDocumentAction(): Promise<void>
@@ -1105,7 +1263,7 @@ class DocumentFeatureController
 		}
 		catch
 		{
-			// Silently ignore — the title in the editor stays as typed
+			// Silently ignore - the title in the editor stays as typed
 		}
 	}
 
@@ -1164,7 +1322,7 @@ class DocumentFeatureController
 				return;
 			}
 
-			// Access retained — clear any pending lifecycle suppression so a later genuine revoke toasts.
+			// Access retained - clear any pending lifecycle suppression so a later genuine revoke toasts.
 			this.silentAccessRevoke = false;
 
 			const wasInEditMode = this.isEditMode();
@@ -1186,8 +1344,8 @@ class DocumentFeatureController
 			this.state.trashedAt = typeof access.trashedAt === 'string' && access.trashedAt !== ''
 				? access.trashedAt
 				: null;
-			// Without these the more-menu's «Restore» / «Delete forever» items stay hidden
-			// after a push-driven mode flip — they read state.canRestore/canHardDelete imperatively.
+			// Without these the more-menu's "Restore" / "Delete forever" items stay hidden
+			// after a push-driven mode flip - they read state.canRestore/canHardDelete imperatively.
 			this.state.canRestore = Boolean(access.canRestore);
 			this.state.canHardDelete = Boolean(access.canHardDelete);
 			this.state.isOrphan = Boolean(access.isOrphan);
@@ -1196,7 +1354,7 @@ class DocumentFeatureController
 				const previousCollectionId = Number(this.state.collectionId) || 0;
 				const nextCollectionId = Number(access.collectionId);
 				this.state.collectionId = nextCollectionId;
-				// documentMove flips state.collectionId — re-extend pull watch on the new
+				// documentMove flips state.collectionId - re-extend pull watch on the new
 				// collection so cascade/ACL pushes land on this tab.
 				if (nextCollectionId !== previousCollectionId)
 				{
@@ -1209,21 +1367,21 @@ class DocumentFeatureController
 				}
 			}
 
-			// EDIT → VIEW downgrade: yank the user out of edit mode, lock the mount.
+			// EDIT -> VIEW downgrade: yank the user out of edit mode, lock the mount.
 			if (hadEditRights && !nextCanEdit)
 			{
 				this.#handleEditDowngraded(wasInEditMode);
 			}
 
-			// VIEW → EDIT upgrade: unlock writes so the user can re-enter edit-mode via the header button.
+			// VIEW -> EDIT upgrade: unlock writes so the user can re-enter edit-mode via the header button.
 			if (!hadEditRights && nextCanEdit)
 			{
 				this.#handleEditUpgraded();
 			}
 		}
-		catch (error)
+		catch
 		{
-			console.warn('[NOTE PULL EDITOR] capability refresh failed', documentId, error);
+			// Non-critical: background capability refresh failed; retried on the next tick.
 		}
 	}
 
@@ -1247,14 +1405,14 @@ class DocumentFeatureController
 		if (reason === 'restored')
 		{
 			this.providerLifecycle.startCompaction();
-			// Capabilities may have shifted while the doc was archived/trashed — refetch to settle canEdit.
+			// Capabilities may have shifted while the doc was archived/trashed - refetch to settle canEdit.
 			this.scheduleCapabilityRefresh();
 		}
 		else if (reason === 'archived' || reason === 'trashed')
 		{
 			this.providerLifecycle.stopCompaction();
 			// Trash/archive may strip access (e.g. collection delete cascade). Re-check now:
-			// access kept → stay on the recyclebin/archive banner, lost → redirect, mirroring reload.
+			// access kept -> stay on the recyclebin/archive banner, lost -> redirect, mirroring reload.
 			// The lifecycle toast already explains the removal, so the revoke path stays silent.
 			this.scheduleCapabilityRefresh({ immediate: true, silentRevoke: true });
 		}
@@ -1270,7 +1428,7 @@ class DocumentFeatureController
 			|| !this.state.canEdit;
 	}
 
-	// Single source of truth for editor UI state — recomputed from `state`, applied to
+	// Single source of truth for editor UI state - recomputed from `state`, applied to
 	// the mounted Vue editor and Yjs provider. All lifecycle / ACL handlers funnel here.
 	#applyEditorState(): void
 	{
@@ -1304,6 +1462,60 @@ class DocumentFeatureController
 			{
 				provider.unfreezeWrites();
 			}
+		}
+
+		// Presence action reflects the real editable state (a lock forces 'view' even if mode is edit).
+		this.providerLifecycle.setMode(editable ? 'edit' : 'view');
+	}
+
+	// [P1.T5 restore flow, SDD 455-468] Exposes the periodic auto-compact path (see
+	// provider-lifecycle.js#startCompaction / compact-manager.js) for an on-demand call —
+	// the client always compacts the pending patch window right before a version restore.
+	async compactBeforeRestore(): Promise<void>
+	{
+		const provider = this.providerLifecycle.provider;
+		if (!provider)
+		{
+			return;
+		}
+
+		await provider.compact(() => this.editorMount.readMarkdown());
+	}
+
+	// [#11/NEW-A rework] Bridges document-page.js's version-preview flow into the isolated
+	// editor Vue app (EditorMount) — the caller (document-page.js) owns fetching the version
+	// markdown (HistoryApi.getVersion) and the restore/compact/409-retry flow (SDD P1.T2); this
+	// controller only pushes the resulting state across the createApp() boundary.
+	showVersionPreview({ loading = false, markdown = null, meta = null, error = false, highlight = null, baseMarkdown = null }: {
+		loading?: boolean,
+		markdown?: string | null,
+		meta?: Object | null,
+		error?: boolean,
+		highlight?: boolean | null,
+		baseMarkdown?: string | null,
+	} = {}): void
+	{
+		this.editorMount.setPreview({ loading, markdown, meta, error, highlight, baseMarkdown });
+	}
+
+	hideVersionPreview(): void
+	{
+		this.editorMount.clearPreview();
+	}
+
+	scrollToParticipant(userId: number): void
+	{
+		const id = Number(userId);
+		if (!Number.isFinite(id) || id <= 0)
+		{
+			return;
+		}
+
+		const root = document.getElementById(this.state.editorMountId) ?? document;
+		const caret = root.querySelector(`.collaboration-cursor__caret[data-user-id="${id}"]`);
+		if (caret)
+		{
+			caret.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		}
 	}
 
@@ -1376,15 +1588,33 @@ class DocumentFeatureController
 
 	async #mountEditorWithContext(editable: boolean): Promise<boolean>
 	{
-		return this.editorMount.mount(editable, {
+		const mounted = await this.editorMount.mount(editable, {
 			provider: this.providerLifecycle.provider,
 			currentUser: this.state.currentUser,
 			readOnly: this.state.readOnly,
 			title: this.state.title,
+			initialViews: this.state.initialViews,
+			lastChange: this.state.lastChange,
+			createdAt: this.state.createdAt,
+			initialSubscription: this.state.initialSubscription,
+			historyEnabled: this.historyEnabled,
+			notificationsEnabled: this.notificationsEnabled,
+			showActivityLine: this.showActivityLine,
 			onRenameTitle: this.handleTitleRename,
 			onOpenInternalLink: this.onOpenInternalLink,
 			onMentionClick: this.onMentionClick,
+			onOpenHistory: this.onOpenHistory,
 		});
+
+		// A fresh editor instance is created on every mount; wire live emptiness reporting to it.
+		// The listener is dropped when the editor is destroyed on unmount, so no manual off().
+		if (mounted && this.notifyContentEmpty)
+		{
+			this.editorMount.vm?.editor?.on('update', this.handleEditorContentChange);
+			this.notifyContentEmpty(this.#isEditorContentEmpty());
+		}
+
+		return mounted;
 	}
 }
 
@@ -1400,6 +1630,7 @@ export function createDocumentFeature(options)
 		messages,
 		isEditMode: () => controller.isEditMode(),
 		canEdit: () => controller.canEdit(),
+		isMain: () => Boolean(controller.state.isMain),
 		getDocumentTitle: () => controller.getDocumentTitle(),
 		headerDocumentTitle: () => controller.headerDocumentTitle(),
 		collectionLabel: () => controller.collectionLabel(),
@@ -1409,7 +1640,14 @@ export function createDocumentFeature(options)
 		finishEdit: () => controller.finishEdit(),
 		saveDocument: () => controller.saveDocumentAction(),
 		getEditorMarkdown: () => controller.editorMount.readMarkdown(),
+		importMarkdown: (file) => controller.importMarkdown(file),
+		getExportMarkdown: (mode) => controller.editorMount.exportMarkdown(mode),
+		hasAttachments: () => controller.editorMount.hasAttachments(),
 		scrollToAnchor: (hash) => controller.scrollToAnchor(hash),
+		compactBeforeRestore: () => controller.compactBeforeRestore(),
+		showVersionPreview: (payload) => controller.showVersionPreview(payload),
+		hideVersionPreview: () => controller.hideVersionPreview(),
+		scrollToParticipant: (userId) => controller.scrollToParticipant(userId),
 		destroy: () => controller.destroy(),
 	};
 }

@@ -6,7 +6,7 @@ import type { DocumentField, EntitySelectorItem } from '../types';
 const cache = new Cache.MemoryCache();
 const pendingRequests = new Cache.MemoryCache();
 
-function getKey(documentType: string | Array<string>): string
+export function getDocumentTypeKey(documentType: string | Array<string>): string
 {
 	if (Type.isArray(documentType))
 	{
@@ -49,10 +49,7 @@ function handleFetchSuccess(key: string, items: Array<EntitySelectorItem>): Arra
 		return acc;
 	}, []);
 
-	if (fields.length > 0)
-	{
-		cache.set(key, fields);
-	}
+	cache.set(key, fields);
 
 	pendingRequests.delete(key);
 
@@ -63,6 +60,7 @@ function handleFetchError(key: string, error: Error): Array<DocumentField>
 {
 	console.error('documentFieldsCache: failed to fetch document fields', error);
 
+	cache.set(key, []);
 	pendingRequests.delete(key);
 
 	return [];
@@ -71,22 +69,22 @@ function handleFetchError(key: string, error: Error): Array<DocumentField>
 export const documentFieldsCache = {
 	has(documentType: string | Array<string>): boolean
 	{
-		return cache.has(getKey(documentType));
+		return cache.has(getDocumentTypeKey(documentType));
 	},
 
 	get(documentType: string | Array<string>): Array<DocumentField> | null
 	{
-		return cache.get(getKey(documentType), null);
+		return cache.get(getDocumentTypeKey(documentType), null);
 	},
 
 	set(documentType: string | Array<string>, fields: Array<DocumentField>): void
 	{
-		cache.set(getKey(documentType), fields);
+		cache.set(getDocumentTypeKey(documentType), fields);
 	},
 
 	async fetchFields(documentType: string | Array<string>): Promise<Array<DocumentField>>
 	{
-		const key = getKey(documentType);
+		const key = getDocumentTypeKey(documentType);
 
 		if (cache.has(key))
 		{

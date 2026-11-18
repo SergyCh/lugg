@@ -1,4 +1,4 @@
-import { PORT_TYPES, PORTLESS_RULE_TYPE } from '../../../shared/constants';
+import { PORT_TYPES } from '../../../shared/constants';
 import { CONSTRUCTION_TYPES } from '../constants';
 import { NODE_BLOCK_TYPES } from './types';
 import { registerBlock } from './registry';
@@ -9,25 +9,13 @@ import { registerBlock } from './registry';
  * base-settings sorts first but has no toolbar button (re-add is via dedicated UI).
  */
 
-/**
- * Rules the node keeps for itself: those of an input port and those of the reserved container of a
- * node without input ports. Relation rules are the other kind and host neither the base settings
- * nor a filter.
- * Exported because the toolbar asks the very same question about the base-settings chip: two
- * readings of the context would offer a chip for a block the registry does not give out, or the
- * other way round.
- */
-export const isNodeRuleType = (ruleType: string): boolean => {
-	return ruleType === PORT_TYPES.input || ruleType === PORTLESS_RULE_TYPE;
-};
-
-// Base Settings: host-merged block (Variant A), rules of the node itself only.
+// Base Settings — host-merged block (Variant A), input ports only.
 // No primary toolbar button; re-add is handled by add-construction.js re-add pane.
 registerBlock({
 	type: NODE_BLOCK_TYPES.BASE_SETTINGS,
 	surfaces: ['rules'],
 	sort: 5,
-	applies: ({ currentRuleType }) => isNodeRuleType(currentRuleType),
+	applies: ({ currentRuleType }) => currentRuleType === PORT_TYPES.input,
 });
 
 // Condition — business type 'condition', the toolbar adds condition:if
@@ -58,8 +46,7 @@ registerBlock({
 	},
 });
 
-// Filter: rules of the node itself only (applies predicate); whether the node gets the block
-// at all is decided by the server descriptor.
+// Filter — input ports only (applies predicate)
 registerBlock({
 	type: NODE_BLOCK_TYPES.FILTER,
 	surfaces: ['rules'],
@@ -71,7 +58,7 @@ registerBlock({
 		testId: 'complexNodeRuleSettingsToolbarItemConstructionFilter',
 		placement: 'button',
 	},
-	applies: ({ currentRuleType }) => isNodeRuleType(currentRuleType),
+	applies: ({ currentRuleType }) => currentRuleType === PORT_TYPES.input,
 });
 
 // Output

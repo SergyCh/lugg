@@ -3,7 +3,7 @@ import { markRaw } from 'ui.vue3';
 import { Type, Text } from 'main.core';
 import { UI } from 'ui.notification';
 
-import { dataViewEditorApi, splitSource } from '../api';
+import { dataViewEditorApi } from '../api';
 
 export type SourceDescriptor = {
 	module: string,
@@ -20,23 +20,11 @@ export type SourceSchema = {
 	relations: Array<Object>,
 };
 
-export type StampConstantDescriptor = {
-	module: string,
-	entity: string,
-	params: Object,
-	title: string,
-	type: string,
-};
-
 type MetaState = {
 	sources: Array<SourceDescriptor>,
 	schemas: Object,
-	stampConstants: Array<StampConstantDescriptor>,
 	isLoadingSources: boolean,
-	isLoadingStampConstants: boolean,
-	hasLoadedStampConstants: boolean,
 	lastFetchId: number,
-	lastStampConstantsFetchId: number,
 };
 
 /**
@@ -58,27 +46,6 @@ export function sourceKey(source: ?Object): string
 	const serialized = keys.map((key) => `${key}=${String(params[key])}`).join(',');
 
 	return `${module}:${entity}:${serialized}`;
-}
-
-/** A source reference is addressable once it names an entity of some module. */
-export function isSourceRefFilled(source: ?{ module?: string, entity?: string }): boolean
-{
-	return Type.isStringFilled(source?.module) && Type.isStringFilled(source?.entity);
-}
-
-/**
- * The schema field a column reads: its `alias.FIELD` source names one of the sources the definition
- * holds and a field of that source's schema. Null for a stamp, which holds a constant instead of a
- * source value, and while the schema of the source has not been loaded yet.
- *
- * @param {Array<{ alias: string }>} sources sources of the edited definition
- */
-export function findColumnSchemaField(metaStore: Object, sources: Array<Object>, columnSource: ?string): ?Object
-{
-	const { alias, field } = splitSource(columnSource ?? '');
-	const source = sources.find((item) => item.alias === alias);
-
-	return metaStore.getSchema(source)?.fields?.find((item) => item.code === field) ?? null;
 }
 
 function notifyError(error: Error): void
@@ -123,33 +90,22 @@ export const useDataViewMetaStore = defineStore('bizprocdesigner-editor-data-vie
 	state: (): MetaState => ({
 		sources: [],
 		schemas: {},
-		stampConstants: [],
 		isLoadingSources: false,
-		isLoadingStampConstants: false,
-		hasLoadedStampConstants: false,
 		lastFetchId: 0,
-		lastStampConstantsFetchId: 0,
 	}),
 	getters:
 	{
 		hasSources: (state: MetaState): boolean => state.sources.length > 0,
-		hasStampConstants: (state: MetaState): boolean => state.stampConstants.length > 0,
 	},
 	actions:
 	{
-		/**
-		 * Catalog of pickable sources (API-04). `templateId` is the template the editor was opened
-		 * for. The catalog then also offers that template's own constants and variables (API-06).
-		 * The context is not kept here: it belongs to the definition being edited, and this store
-		 * would only hold a copy to keep in sync.
-		 */
-		async loadSources(templateId: ?number = null): Promise<void>
+		async loadSources(): Promise<void>
 		{
 			const fetchId = ++this.lastFetchId;
 			this.isLoadingSources = true;
 			try
 			{
-				const data = await dataViewEditorApi.getSources({ templateId });
+				const data = await dataViewEditorApi.getSources();
 				if (this.lastFetchId !== fetchId)
 				{
 					return;
@@ -176,55 +132,14 @@ export const useDataViewMetaStore = defineStore('bizprocdesigner-editor-data-vie
 			}
 		},
 		/**
-		 * Scalar constants available as stamp columns (API-09). This request has its own sequence:
-		 * loading sources and stamps in parallel must not invalidate either response.
-		 */
-		async loadStampConstants(templateId: ?number = null): Promise<void>
-		{
-			const fetchId = ++this.lastStampConstantsFetchId;
-			this.isLoadingStampConstants = true;
-			try
-			{
-				const data = await dataViewEditorApi.getStampConstants({ templateId });
-				if (this.lastStampConstantsFetchId !== fetchId)
-				{
-					return;
-				}
-
-				this.stampConstants = Type.isArray(data?.constants) ? data.constants : [];
-				this.hasLoadedStampConstants = true;
-			}
-			catch (error)
-			{
-				if (this.lastStampConstantsFetchId !== fetchId)
-				{
-					return;
-				}
-
-				this.stampConstants = [];
-				this.hasLoadedStampConstants = false;
-				notifyError(error);
-			}
-			finally
-			{
-				if (this.lastStampConstantsFetchId === fetchId)
-				{
-					this.isLoadingStampConstants = false;
-				}
-			}
-		},
-		/**
 		 * Schema of a source, from the session cache or from the server. Concurrent callers asking for
-		 * the same source share one request; a resolved schema is never fetched twice. `templateId`
-		 * carries the same catalog context as {@see loadSources} (API-07). A source of the template
-		 * describes itself only under it. The cache key stays the plain source key: the params of a
-		 * template source already name their template (DTO-03), so two templates never share an entry.
+		 * the same source share one request; a resolved schema is never fetched twice.
 		 *
 		 * @return {Promise<?SourceSchema>} null when the source has no schema to offer
 		 */
-		async loadSchema(source: Object, templateId: ?number = null): Promise<?SourceSchema>
+		async loadSchema(source: Object): Promise<?SourceSchema>
 		{
-			if (!isSourceRefFilled(source))
+			if (!Type.isStringFilled(source?.module) || !Type.isStringFilled(source?.entity))
 			{
 				return null;
 			}
@@ -243,7 +158,6 @@ export const useDataViewMetaStore = defineStore('bizprocdesigner-editor-data-vie
 						module: source.module,
 						entity: source.entity,
 						params: Type.isPlainObject(source.params) ? source.params : null,
-						templateId,
 					});
 
 					// markRaw: the schema is a read-only cache of up to hundreds of CRM fields and relations.
@@ -350,10 +264,9 @@ export const useDataViewMetaStore = defineStore('bizprocdesigner-editor-data-vie
 		{
 			// Advancing the counter past every in-flight fetch id keeps a late catalog response from
 			// landing in the session that follows the reset.
-			const { lastFetchId, lastStampConstantsFetchId } = this;
+			const { lastFetchId } = this;
 			this.$reset();
 			this.lastFetchId = lastFetchId + 1;
-			this.lastStampConstantsFetchId = lastStampConstantsFetchId + 1;
 		},
 	},
 });

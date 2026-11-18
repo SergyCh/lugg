@@ -8,6 +8,16 @@ use Bitrix\Main\Web\Json;
 
 class Document extends EO_Document
 {
+	/**
+	 * Raw stored MARKDOWN column value, without the CONTENT_FORMAT interpretation getMarkdown()
+	 * applies. Used to compare against a client-supplied markdown string (e.g. the compact no-op
+	 * guard), where the raw snapshot — not a decoded tree — is the right baseline.
+	 */
+	public function getMarkdownRaw(): string
+	{
+		return (string)$this->sysGetValue('MARKDOWN');
+	}
+
 	public function getMarkdown(): array|string
 	{
 		$value = $this->sysGetValue('MARKDOWN');

@@ -1,15 +1,7 @@
 <?php
-$MESS['NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_CHANGED_AT_DATE'] = 'Geändert am #DATE# um #TIME#';
-$MESS['NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_CHANGED_TODAY'] = 'Geändert heute um #TIME#';
-$MESS['NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_CHANGED_YESTERDAY'] = 'Geändert gestern um #TIME#';
-$MESS['NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_CREATED_AT_DATE'] = 'Erstellt am #DATE# um #TIME#';
-$MESS['NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_CREATED_TODAY'] = 'Erstellt heute um #TIME#';
-$MESS['NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_CREATED_YESTERDAY'] = 'Erstellt gestern um #TIME#';
-$MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_FAVORITE_OFF"] = "Aus Lesezeichen entfernen";
-$MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_FAVORITE_ON"] = "Zu Lesezeichen hinzufügen";
-$MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_FAVORITE_STATE"] = "In Lesezeichen";
+$MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_CHANGED"] = "Geändert am";
+$MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_CREATED"] = "Erstellt am";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_MUTED"] = "Benachrichtigungen für diesen Artikel deaktiviert";
-$MESS['NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_NOTIFY_STATE'] = 'Benachrichtigungen über Änderungen';
 $MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_OPEN_HISTORY"] = "Artikel-History";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_SUBSCRIBE"] = "Änderungen verfolgen";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_ACTIVITY_SUBSCRIBED_INHERITED_COLLECTION"] = "Benachrichtigungen über das Space aktiviert";
@@ -32,8 +24,6 @@ $MESS["NOTE_UI_DOCUMENT_HISTORY_EVENT_MOVED"] = "Artikel verschoben";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_EVENT_TITLE_CHANGED"] = "Artikel umbenannt";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_EVENT_TRASHED"] = "Artikel in den Papierkorb verschoben";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_EVENT_TRASH_RESTORED"] = "Artikel aus dem Papierkorb wiederhergestellt";
-$MESS["NOTE_UI_DOCUMENT_HISTORY_FAVORITE_ADD_ERROR"] = "Der Artikel konnte nicht zu Lesezeichen hinzugefügt werden. Bitte versuchen Sie es erneut.";
-$MESS["NOTE_UI_DOCUMENT_HISTORY_FAVORITE_REMOVE_ERROR"] = "Der Artikel konnte nicht aus Lesezeichen entfernt werden. Bitte versuchen Sie es erneut.";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_FILTER_BUTTON"] = "Ereignisfilter";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_FILTER_SELECT_ALL"] = "Alle Ereignisse";
 $MESS["NOTE_UI_DOCUMENT_HISTORY_FILTER_TITLE"] = "Ereignisse";

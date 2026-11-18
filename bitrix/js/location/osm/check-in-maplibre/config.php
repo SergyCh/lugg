@@ -6,6 +6,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 return [
 	'js' => './dist/check-in-maplibre.bundle.js',
+	'css' => './dist/check-in-maplibre.bundle.css',
 	'rel' => [
 		'main.polyfill.core',
 		'location.core',

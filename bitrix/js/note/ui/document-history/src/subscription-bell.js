@@ -1,36 +1,44 @@
+import { BIcon, Outline, Solid } from 'ui.icon-set.api.vue';
+import 'ui.icon-set.solid';
 import { Type } from 'main.core';
-import { BaseEvent, EventEmitter } from 'main.core.events';
+import { EventEmitter } from 'main.core.events';
 import {
-	isFavoriteRequiredError,
-	isShippedSubscriptionMode,
-	SHIPPED_SUBSCRIPTION_MODES,
 	SubscriptionApi,
+	SUBSCRIPTION_MODE_SUBTREE,
 	SUBSCRIPTION_MODE_MUTED,
-	SUBSCRIPTION_MODE_SELF,
 	SUBSCRIPTION_SCOPE_DOCUMENT,
 } from './subscription-api';
-import { SubscriptionBellView } from './subscription-bell-view';
-import { subscribeDocumentSubscription } from './history-pull';
 import { extractErrorMessage } from './error-message';
 import { showErrorToast } from './show-error-toast';
+import { positionPopoverUnderTrigger, keepPopoverAnchored } from './popover-position';
 
-// Subscription bell of the activity line: the "#bellLine" control plus the scope popover
-// per mockup-activity-line.html's #popSub. This half owns the state and the transport - it adopts
-// the bootstrap snapshot (or loads it from SubscriptionController.getState), writes through
-// SubscriptionApi and reconciles the effective state afterwards. The control itself, the popover
-// and its keyboard model live in SubscriptionBellView, shared with the row of the favorites block.
+// [P6.T4] Subscription bell: "#bellLine" control in the activity line + a scope
+// popover (self / subtree / off) per mockup-activity-line.html's #popSub. State is
+// self-contained (loaded from SubscriptionController.getState on mount) — same shape
+// as ViewsWidgetComponent, no prop-drilled `subscribed` boolean from the host app.
 //
-// EVENT-02: a subscription changed in another session (or by the same user in another tab)
-// re-reads the state, so the bell of an open document stops relying on the page being reloaded.
+// [#10 rework] `role="menu"` with `menuitemradio`/`menuitem` rows and roving tabindex —
+// same pattern as note.ui.avatar-stack's co-authors menu (onParticipantsMenuKeydown):
+// Arrow Up/Down move the roving focus, Home/End jump to the ends, Enter/Space activate the
+// focused row, Esc closes and returns focus to the bell, Tab closes and lets focus continue
+// naturally (the popover sits right after the trigger in the DOM, so default Tab already
+// lands on whatever follows the bell — no explicit refocus needed here, unlike the filter
+// popover's funnel→close jump). Each row stays a native `<label>` + `radio`/`button` control
+// (`tabindex="-1"` on the native input) so a mouse click still toggles it natively — the menu
+// semantics only change how *keyboard* users traverse the popover.
 //
-// MODES-01: this half is also where the shipped modes are read. Visibility and the state handed to
-// the control are brought to that map, and the form of the control follows from how many modes it
-// holds - one leaves nothing to choose. `mute()`/`resume()` stay in place and are out of reach while
-// `muted` is not shipped.
+// [#9] Selecting a mode still closes the popover (mirrors the mockup's showPop/closePop flow —
+// see mockup lines 719-726) — that's a deliberate exception to "row click doesn't close" (#4 in
+// the filter popover): here the click IS the completed action, not just a toggle.
+
+// Module-level counter for a unique popover id + radio group name per instance
+// (mirrors ViewsWidgetComponent / NoteAvatarStack).
+let instanceCounter = 0;
+
 export const SubscriptionBellComponent = {
 	name: 'NoteDocumentHistorySubscriptionBell',
 	components: {
-		SubscriptionBellView,
+		BIcon,
 	},
 	props: {
 		documentId: {
@@ -51,12 +59,6 @@ export const SubscriptionBellComponent = {
 		initialState: {
 			type: Object,
 			default: null,
-		},
-		// Is the document in the caller's favorites list. Owned by the star next to the bell,
-		// which is the only place that knows the optimistic frame as well as the store.
-		isFavorite: {
-			type: Boolean,
-			default: false,
 		},
 		messages: {
 			type: Object,
@@ -79,109 +81,104 @@ export const SubscriptionBellComponent = {
 			muted: false,
 			isLoading: false,
 			isSaving: false,
+			isOpen: false,
+			// [#10] Roving-tabindex cursor within the open popover's menu rows.
+			activeIndex: 0,
 		};
 	},
 	computed: {
-		// MODES-01 / Q-1: only a direct row in a shipped mode counts as a subscription here. A row of a
-		// mode outside the shipping delivers nothing, so reading it as active would promise notifications
-		// that never arrive - it reads as "not subscribed" instead, and one press rewrites it into the
-		// shipped mode (set() upserts), after which the state has fixed itself.
-		isShippedSubscription(): boolean
+		Outline: (): typeof Outline => Outline,
+		Solid: (): typeof Solid => Solid,
+		// Four mutually exclusive popover layouts (see template):
+		//   'direct'    — a direct self/subtree subscription on this document (scope chooser + off)
+		//   'inherited' — covered by an ancestor subtree / collection, no direct row (info + "mute")
+		//   'muted'     — this document is muted despite inherited coverage (info + "resume")
+		//   'none'      — no subscription and no coverage (scope chooser to subscribe)
+		popoverState(): string
 		{
-			return this.subscribed && isShippedSubscriptionMode(SUBSCRIPTION_SCOPE_DOCUMENT, this.mode);
+			if (this.muted)
+			{
+				return 'muted';
+			}
+
+			if (this.subscribed)
+			{
+				return 'direct';
+			}
+
+			return this.inherited ? 'inherited' : 'none';
 		},
-		// Coverage from above is a state of the control only while `muted` is shipped: the inherited and
-		// muted layouts exist to suppress that coverage, and coverage nothing can suppress has nothing to
-		// offer. Derived from the mode map, so returning `muted` to it brings both layouts back by itself.
-		isCovered(): boolean
+		// The bell is filled whenever the user effectively gets this document's notifications —
+		// direct OR inherited — and not muted.
+		effectiveOn(): boolean
 		{
-			return this.inherited && isShippedSubscriptionMode(SUBSCRIPTION_SCOPE_DOCUMENT, SUBSCRIPTION_MODE_MUTED);
+			return (this.subscribed || this.inherited) && !this.muted;
 		},
-		// One shipped mode leaves nothing to choose, so the control is a plain toggle. A second mode
-		// brings the scope popover back on its own - widening the shipping must not need a component edit.
-		isToggleOnly(): boolean
+		inheritedInfoText(): string
 		{
-			return SHIPPED_SUBSCRIPTION_MODES[SUBSCRIPTION_SCOPE_DOCUMENT].length < 2;
+			const isCollection = this.inheritedSource === 'collection';
+			const named = isCollection
+				? this.messages.subscriptionInheritedCollection
+				: this.messages.subscriptionInheritedSubtree;
+			const generic = isCollection
+				? this.messages.subscriptionInheritedCollectionGeneric
+				: this.messages.subscriptionInheritedSubtreeGeneric;
+
+			// Fall back to the source-less phrasing when the title is unknown (e.g. covering entity gone).
+			if (!Type.isStringFilled(this.inheritedTitle) || !Type.isStringFilled(named))
+			{
+				return generic || named || '';
+			}
+
+			return named.replace('#TITLE#', this.inheritedTitle);
 		},
-		toggleMode(): string
+		bellTitle(): string
 		{
-			return SHIPPED_SUBSCRIPTION_MODES[SUBSCRIPTION_SCOPE_DOCUMENT][0] ?? SUBSCRIPTION_MODE_SELF;
+			switch (this.popoverState)
+			{
+				case 'muted':
+					return this.messages.activityMuted;
+				case 'direct':
+					return this.mode === SUBSCRIPTION_MODE_SUBTREE
+						? this.messages.activitySubscribedSubtree
+						: this.messages.activitySubscribedSelf;
+				case 'inherited':
+					return this.inheritedSource === 'collection'
+						? this.messages.activitySubscribedInheritedCollection
+						: this.messages.activitySubscribedInheritedSubtree;
+				default:
+					return this.messages.activitySubscribe;
+			}
 		},
-		// Notifications live on favorites: the bell is offered for a document in the list, and
-		// for one that is still covered after the star came off - otherwise there would be no way to
-		// switch that coverage off or to mute what an ancestor imposes.
-		isVisible(): boolean
+		radioGroupName(): string
 		{
-			// `muted` is deliberately not a reason of its own: a mute suppresses coverage from above, so it
-			// only ever appears together with `inherited`. Once that coverage is gone (the subscription on
-			// the knowledge base switched off) the row it left behind suppresses nothing, and a bell for it
-			// would sit on a document notifications no longer reach. Same rule in the rows of the block.
-			return this.isFavorite || this.isShippedSubscription || this.isCovered;
+			return `note-subscription-bell-scope-${this.instanceId}`;
 		},
-		// The state surface the view draws from - already brought to the shipped modes, because the
-		// control is presentational and normalizes nothing itself.
-		bellState(): Object
+		// [#10] Actionable menu rows in DOM order — drives roving-tabindex indices and Enter/Space
+		// activation. Differs per popoverState: the inherited/muted layouts expose a single action.
+		menuOptionKeys(): Array<string>
 		{
-			return {
-				mode: this.isShippedSubscription ? this.mode : null,
-				subscribed: this.isShippedSubscription,
-				muted: this.muted && this.isCovered,
-				inherited: this.isCovered,
-				inheritedSource: this.inheritedSource,
-				inheritedTitle: this.inheritedTitle,
-			};
+			switch (this.popoverState)
+			{
+				case 'direct':
+					return ['self', 'subtree', 'off'];
+				case 'inherited':
+					return ['mute'];
+				case 'muted':
+					return ['resume'];
+				default:
+					return ['self', 'subtree'];
+			}
 		},
 	},
 	created()
 	{
-		this.subscriptionPullDispose = null;
-		// Own announcements come back through the same bus; adopting them would cost a second settle
-		// request for a state this component already holds. Delivery is synchronous, so a flag set right
-		// before the emit is enough to recognise the echo.
-		this.skipOwnSubscriptionEcho = false;
+		this.outsideClickHandler = null;
 
-		this.localSubscriptionHandler = (event: Object): void => {
-			if (this.skipOwnSubscriptionEcho)
-			{
-				this.skipOwnSubscriptionEcho = false;
-
-				return;
-			}
-
-			const data = event?.getData?.() ?? {};
-			const scope = String(data.scope || SUBSCRIPTION_SCOPE_DOCUMENT);
-			if (scope !== SUBSCRIPTION_SCOPE_DOCUMENT || Number(data.entityId) !== Number(this.documentId))
-			{
-				// Not this document's own row - but a subscription on the knowledge base or on the
-				// subtree of an ancestor changes what reaches this document, and the payload does not say
-				// whether it does. Only the server can tell, so the read waits for the announcement that
-				// has the server's answer behind it; an unconfirmed one would be read before the write.
-				if (data.confirmed === true)
-				{
-					void this.loadState();
-				}
-
-				return;
-			}
-
-			// The state travels with the announcement, so the bell lights up in the frame of the press with
-			// no read of its own. A read here would race the sender: the sidebar announces the change
-			// optimistically, before its write reaches the server, and getState would answer with the state
-			// from before it - the bell would flip back and then forward again on the push. Coverage from
-			// above is not touched by a write on this document's own row, so what is held stays valid, and
-			// the push that follows settles the rest.
-			if (data.state)
-			{
-				this.subscribed = Boolean(data.state.subscribed);
-				this.mode = this.subscribed ? String(data.state.mode || '') : null;
-				this.muted = Boolean(data.state.muted);
-
-				return;
-			}
-
-			void this.loadState();
-		};
-		EventEmitter.subscribe('Note:subscriptionChanged', this.localSubscriptionHandler);
+		instanceCounter += 1;
+		this.instanceId = instanceCounter;
+		this.bellPopoverId = `note-subscription-bell-popover-${this.instanceId}`;
+		this.bellTitleId = `note-subscription-bell-title-${this.instanceId}`;
 	},
 	mounted()
 	{
@@ -190,19 +187,16 @@ export const SubscriptionBellComponent = {
 		if (Type.isPlainObject(this.initialState))
 		{
 			this.applyState(this.initialState);
-		}
-		else
-		{
-			void this.loadState();
+
+			return;
 		}
 
-		this.subscribeSubscriptionEvents();
+		void this.loadState();
 	},
 	beforeUnmount()
 	{
-		this.unsubscribeSubscriptionEvents();
-		EventEmitter.unsubscribe('Note:subscriptionChanged', this.localSubscriptionHandler);
-		this.localSubscriptionHandler = null;
+		this.detachOutsideClick();
+		this.detachPopoverAnchor();
 	},
 	watch: {
 		// The editor remounts per document, so this rarely fires — but re-adopt the fresh bootstrap
@@ -212,32 +206,18 @@ export const SubscriptionBellComponent = {
 			if (Type.isPlainObject(this.initialState))
 			{
 				this.applyState(this.initialState);
-			}
-			else
-			{
-				void this.loadState();
+
+				return;
 			}
 
-			this.subscribeSubscriptionEvents();
+			void this.loadState();
 		},
 	},
 	methods: {
-		// Broadcasts a subscription change on this document over the local bus of the page. The state
-		// travels with it: every other bell of the same object (the row of the favorites block) can then
-		// light up in this frame instead of waiting for the pull round-trip.
-		// `confirmed` distinguishes the announcement of the optimistic flip from the one backed by the
-		// server's answer: a listener that has to re-read coverage from above can only trust the latter.
-		emitSubscriptionChanged(confirmed: boolean = true): void
+		// Broadcasts a subscription add/remove on this document over the general event bus.
+		emitSubscriptionChanged(): void
 		{
-			this.skipOwnSubscriptionEcho = true;
-			EventEmitter.emit('Note:subscriptionChanged', new BaseEvent({
-				data: {
-					scope: SUBSCRIPTION_SCOPE_DOCUMENT,
-					entityId: Number(this.documentId),
-					state: this.bellState,
-					confirmed,
-				},
-			}));
+			EventEmitter.emit('Note:subscriptionChanged');
 		},
 		// Shared by the bootstrap-adopt and getState paths — both carry the same `document` shape.
 		applyState(state: ?Object): void
@@ -248,27 +228,6 @@ export const SubscriptionBellComponent = {
 			this.inheritedSource = this.inherited ? String(state?.inheritedSource || '') : null;
 			this.inheritedTitle = this.inherited ? String(state?.inheritedTitle || '') : '';
 			this.muted = Boolean(state?.muted);
-		},
-		// The payload carries the direct mode only; the effective state also depends on
-		// coverage from above, so the event is a signal to re-read rather than a state to adopt.
-		subscribeSubscriptionEvents(): void
-		{
-			this.unsubscribeSubscriptionEvents();
-			this.subscriptionPullDispose = subscribeDocumentSubscription(
-				this.documentId,
-				() => {
-					void this.loadState();
-				},
-			);
-		},
-		unsubscribeSubscriptionEvents(): void
-		{
-			if (typeof this.subscriptionPullDispose === 'function')
-			{
-				this.subscriptionPullDispose();
-			}
-
-			this.subscriptionPullDispose = null;
 		},
 		async loadState(): Promise<void>
 		{
@@ -297,6 +256,186 @@ export const SubscriptionBellComponent = {
 				this.isLoading = false;
 			}
 		},
+		toggleOpen(): void
+		{
+			if (this.isOpen)
+			{
+				this.closePopover();
+
+				return;
+			}
+
+			this.isOpen = true;
+			this.attachOutsideClick();
+
+			// [#10] Roving focus starts on the checked option (or the first row when
+			// unsubscribed) — mirrors the previous "focus the checked radio" behaviour, now
+			// expressed as a menu row index. [#5] Position centered under the trigger.
+			const startIndex = this.popoverState === 'direct' && this.mode === SUBSCRIPTION_MODE_SUBTREE ? 1 : 0;
+			this.activeIndex = startIndex;
+			this.$nextTick(() => {
+				positionPopoverUnderTrigger(this.$refs.bellTrigger, this.$refs.bellPopover);
+				this.focusMenuItem(startIndex);
+				this.popoverAnchorDispose = keepPopoverAnchored(
+					this.$refs.bellTrigger,
+					this.$refs.bellPopover,
+					() => this.closePopover(),
+				);
+			});
+		},
+		// [#10] Menu rows in DOM order — mirrors note.ui.avatar-stack's menuItemElements().
+		menuItemElements(): Array<HTMLElement>
+		{
+			const popover = this.$refs.bellPopover;
+
+			return popover instanceof HTMLElement
+				? [...popover.querySelectorAll('[role^="menuitem"]')]
+				: [];
+		},
+		focusMenuItem(index: number): void
+		{
+			const items = this.menuItemElements();
+			if (items.length === 0)
+			{
+				return;
+			}
+
+			const clamped = Math.max(0, Math.min(items.length - 1, index));
+			this.activeIndex = clamped;
+			items[clamped]?.focus();
+		},
+		activateMenuItem(key: string): void
+		{
+			if (key === 'off')
+			{
+				void this.unsubscribe();
+
+				return;
+			}
+
+			if (key === 'mute')
+			{
+				void this.mute();
+
+				return;
+			}
+
+			if (key === 'resume')
+			{
+				void this.resume();
+
+				return;
+			}
+
+			void this.selectMode(key);
+		},
+		// [#10] Roving-tabindex menu keydown — same key set as note.ui.avatar-stack's
+		// onParticipantsMenuKeydown, adapted to this popover's own row activation.
+		onMenuKeydown(event: KeyboardEvent): void
+		{
+			const lastIndex = this.menuOptionKeys.length - 1;
+
+			switch (event.key)
+			{
+				case 'ArrowDown':
+					event.preventDefault();
+					this.focusMenuItem(this.activeIndex + 1);
+					break;
+				case 'ArrowUp':
+					event.preventDefault();
+					this.focusMenuItem(this.activeIndex - 1);
+					break;
+				case 'Home':
+					event.preventDefault();
+					this.focusMenuItem(0);
+					break;
+				case 'End':
+					event.preventDefault();
+					this.focusMenuItem(lastIndex);
+					break;
+				case 'Enter':
+				case ' ':
+					event.preventDefault();
+					this.activateMenuItem(this.menuOptionKeys[this.activeIndex]);
+					break;
+				case 'Escape':
+					event.preventDefault();
+					this.closePopover(true);
+					break;
+				case 'Tab':
+					// Popover sits right after the trigger in the DOM — let focus leave naturally.
+					this.closePopover();
+					break;
+				default:
+					break;
+			}
+		},
+		closePopover(refocusTrigger: boolean = false): void
+		{
+			this.isOpen = false;
+			this.detachOutsideClick();
+			this.detachPopoverAnchor();
+
+			if (refocusTrigger)
+			{
+				this.$nextTick(() => this.$refs.bellTrigger?.focus?.());
+			}
+		},
+		handleFocusOut(event: FocusEvent): void
+		{
+			const root = this.$refs.root;
+			const nextFocus = event.relatedTarget;
+
+			// [iOS] Close via focusout ONLY when focus moved to a real element (keyboard Tab). A
+			// null/non-element relatedTarget is a tap-induced blur — iOS Safari doesn't focus <button>s
+			// on tap, so closing here would race the trigger's own click and reopen the popover
+			// ("second tap doesn't close"). Tap-outside/trigger re-tap are owned by the outside-click
+			// listener and the toggle handler.
+			if (!(nextFocus instanceof HTMLElement))
+			{
+				return;
+			}
+
+			if (root instanceof HTMLElement && !root.contains(nextFocus))
+			{
+				this.closePopover();
+			}
+		},
+		attachOutsideClick(): void
+		{
+			if (this.outsideClickHandler)
+			{
+				return;
+			}
+
+			this.outsideClickHandler = (event) => {
+				if (this.$refs.root && !this.$refs.root.contains(event.target))
+				{
+					this.closePopover();
+				}
+			};
+
+			// Deferred so the opening click itself doesn't immediately close the popover.
+			setTimeout(() => {
+				document.addEventListener('click', this.outsideClickHandler, true);
+			}, 0);
+		},
+		detachPopoverAnchor(): void
+		{
+			if (typeof this.popoverAnchorDispose === 'function')
+			{
+				this.popoverAnchorDispose();
+				this.popoverAnchorDispose = null;
+			}
+		},
+		detachOutsideClick(): void
+		{
+			if (this.outsideClickHandler)
+			{
+				document.removeEventListener('click', this.outsideClickHandler, true);
+				this.outsideClickHandler = null;
+			}
+		},
 		async selectMode(mode: string): Promise<void>
 		{
 			if (this.isSaving)
@@ -304,14 +443,20 @@ export const SubscriptionBellComponent = {
 				return;
 			}
 
-			// Optimistic: flip colour this frame, reconcile against the server afterwards. set() is
-			// idempotent, so the only reason to touch state again is a failure - then roll back to the
-			// captured previous state and surface a toast.
+			if (this.subscribed && this.mode === mode)
+			{
+				this.closePopover(true);
+
+				return;
+			}
+
+			// Optimistic: flip colour + close the popover this frame, reconcile against the server
+			// afterwards. set() is idempotent, so the only reason to touch state again is a failure —
+			// then roll back to the captured previous state and surface a toast.
 			const previous = { subscribed: this.subscribed, mode: this.mode };
 			this.subscribed = true;
 			this.mode = mode;
-			// The row of the sidebar lights up in the frame of the press, like the star does.
-			this.emitSubscriptionChanged(false);
+			this.closePopover(true);
 
 			this.isSaving = true;
 			try
@@ -326,18 +471,6 @@ export const SubscriptionBellComponent = {
 			{
 				this.subscribed = previous.subscribed;
 				this.mode = previous.mode;
-				// The optimistic announcement has already been adopted elsewhere - take it back.
-				this.emitSubscriptionChanged(false);
-				// The document left the favorites list between the render and the press. The
-				// roll-back above is already the server's answer about the subscription, and EVENT-01 has
-				// the list covered, so this is a stale view rather than a technical failure.
-				if (isFavoriteRequiredError(error))
-				{
-					void this.loadState();
-
-					return;
-				}
-
 				showErrorToast(extractErrorMessage(error, this.messages.subscriptionSetError));
 			}
 			finally
@@ -356,7 +489,7 @@ export const SubscriptionBellComponent = {
 			const previous = { subscribed: this.subscribed, mode: this.mode };
 			this.subscribed = false;
 			this.mode = null;
-			this.emitSubscriptionChanged(false);
+			this.closePopover(true);
 
 			this.isSaving = true;
 			try
@@ -371,8 +504,6 @@ export const SubscriptionBellComponent = {
 			{
 				this.subscribed = previous.subscribed;
 				this.mode = previous.mode;
-				// The optimistic announcement has already been adopted elsewhere - take it back.
-				this.emitSubscriptionChanged(false);
 				showErrorToast(extractErrorMessage(error, this.messages.subscriptionRemoveError));
 			}
 			finally
@@ -391,7 +522,7 @@ export const SubscriptionBellComponent = {
 
 			const previousMuted = this.muted;
 			this.muted = true; // optimistic: bell off this frame
-			this.emitSubscriptionChanged(false);
+			this.closePopover(true);
 
 			this.isSaving = true;
 			try
@@ -403,7 +534,6 @@ export const SubscriptionBellComponent = {
 			catch (error)
 			{
 				this.muted = previousMuted;
-				this.emitSubscriptionChanged(false);
 				showErrorToast(extractErrorMessage(error, this.messages.subscriptionSetError));
 			}
 			finally
@@ -422,7 +552,7 @@ export const SubscriptionBellComponent = {
 
 			const previousMuted = this.muted;
 			this.muted = false; // optimistic: back to inherited coverage
-			this.emitSubscriptionChanged(false);
+			this.closePopover(true);
 
 			this.isSaving = true;
 			try
@@ -434,7 +564,6 @@ export const SubscriptionBellComponent = {
 			catch (error)
 			{
 				this.muted = previousMuted;
-				this.emitSubscriptionChanged(false);
 				showErrorToast(extractErrorMessage(error, this.messages.subscriptionRemoveError));
 			}
 			finally
@@ -445,18 +574,124 @@ export const SubscriptionBellComponent = {
 	},
 	// language=Vue
 	template: `
-		<SubscriptionBellView
-			v-if="isVisible"
-			:state="bellState"
-			:is-saving="isSaving"
-			:toggle-only="isToggleOnly"
-			:toggle-mode="toggleMode"
-			test-id="note-activity-subscription"
-			:messages="messages"
-			@select-mode="selectMode"
-			@unsubscribe="unsubscribe"
-			@mute="mute"
-			@resume="resume"
-		/>
+		<div ref="root" class="note-subscription-bell">
+			<button
+				ref="bellTrigger"
+				type="button"
+				class="note-activity-line__control --interactive"
+				:class="{ '--on': effectiveOn }"
+				:title="bellTitle"
+				:aria-label="bellTitle"
+				:aria-expanded="isOpen ? 'true' : 'false'"
+				:aria-controls="bellPopoverId"
+				@click="toggleOpen"
+			>
+				<BIcon :name="muted ? Outline.NOTIFICATION_OFF : (effectiveOn ? Solid.NOTIFICATION : Outline.NOTIFICATION)" class="note-activity-line__control-icon" aria-hidden="true" />
+			</button>
+			<div
+				v-if="isOpen"
+				:id="bellPopoverId"
+				ref="bellPopover"
+				class="note-subscription-bell__popover"
+				role="menu"
+				:aria-labelledby="bellTitleId"
+				@keydown="onMenuKeydown"
+				@focusout="handleFocusOut"
+			>
+				<template v-if="popoverState === 'direct' || popoverState === 'none'">
+					<div :id="bellTitleId" class="note-subscription-bell__popover-title">{{ messages.subscriptionTitle }}</div>
+					<label
+						class="note-subscription-bell__option"
+						role="menuitemradio"
+						:aria-checked="subscribed && mode === 'self' ? 'true' : 'false'"
+						:tabindex="activeIndex === 0 ? 0 : -1"
+					>
+						<input
+							type="radio"
+							tabindex="-1"
+							:name="radioGroupName"
+							value="self"
+							:checked="subscribed && mode === 'self'"
+							:disabled="isSaving"
+							@change="selectMode('self')"
+						/>
+						<span class="note-subscription-bell__option-text">
+							<span class="note-subscription-bell__option-title">{{ messages.subscriptionScopeSelf }}</span>
+							<span class="note-subscription-bell__option-desc">{{ messages.subscriptionScopeSelfDesc }}</span>
+						</span>
+					</label>
+					<label
+						class="note-subscription-bell__option"
+						role="menuitemradio"
+						:aria-checked="subscribed && mode === 'subtree' ? 'true' : 'false'"
+						:tabindex="activeIndex === 1 ? 0 : -1"
+					>
+						<input
+							type="radio"
+							tabindex="-1"
+							:name="radioGroupName"
+							value="subtree"
+							:checked="subscribed && mode === 'subtree'"
+							:disabled="isSaving"
+							@change="selectMode('subtree')"
+						/>
+						<span class="note-subscription-bell__option-text">
+							<span class="note-subscription-bell__option-title">{{ messages.subscriptionScopeSubtree }}</span>
+							<span class="note-subscription-bell__option-desc">{{ messages.subscriptionScopeSubtreeDesc }}</span>
+						</span>
+					</label>
+					<template v-if="popoverState === 'direct'">
+						<div class="note-subscription-bell__sep"></div>
+						<button
+							type="button"
+							class="note-subscription-bell__off"
+							role="menuitem"
+							:tabindex="activeIndex === 2 ? 0 : -1"
+							:disabled="isSaving"
+							@click="unsubscribe"
+						>
+							<span class="note-subscription-bell__off-icon-col">
+								<BIcon :name="Outline.NOTIFICATION_OFF" class="note-subscription-bell__off-icon" aria-hidden="true" />
+							</span>
+							{{ messages.subscriptionOff }}
+						</button>
+					</template>
+				</template>
+				<template v-else-if="popoverState === 'inherited'">
+					<div :id="bellTitleId" class="note-subscription-bell__info">{{ inheritedInfoText }}</div>
+					<div class="note-subscription-bell__sep"></div>
+					<button
+						type="button"
+						class="note-subscription-bell__off"
+						role="menuitem"
+						:tabindex="activeIndex === 0 ? 0 : -1"
+						:disabled="isSaving"
+						@click="mute"
+					>
+						<span class="note-subscription-bell__off-icon-col">
+							<BIcon :name="Outline.NOTIFICATION_OFF" class="note-subscription-bell__off-icon" aria-hidden="true" />
+						</span>
+						{{ messages.subscriptionMute }}
+					</button>
+				</template>
+				<template v-else-if="popoverState === 'muted'">
+					<div :id="bellTitleId" class="note-subscription-bell__info">{{ messages.subscriptionMutedInfo }}</div>
+					<div class="note-subscription-bell__sep"></div>
+					<button
+						type="button"
+						class="note-subscription-bell__off"
+						role="menuitem"
+						:tabindex="activeIndex === 0 ? 0 : -1"
+						:disabled="isSaving"
+						@click="resume"
+					>
+						<span class="note-subscription-bell__off-icon-col">
+							<BIcon :name="Outline.NOTIFICATION" class="note-subscription-bell__off-icon" aria-hidden="true" />
+						</span>
+						{{ messages.subscriptionResume }}
+					</button>
+				</template>
+			</div>
+		</div>
 	`,
 };

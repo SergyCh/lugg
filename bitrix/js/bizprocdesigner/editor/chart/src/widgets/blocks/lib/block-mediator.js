@@ -8,10 +8,12 @@ import { useAppStore } from '../../../entities/app';
 import {
 	diagramStore as useDiagramStore,
 	useBufferStore,
+	isBlockActivated,
 } from '../../../entities/blocks';
 import { useCommonNodeSettingsStore } from '../../../entities/common-node-settings';
-import { useNodeSettingsStore, generateNextInputPortId } from '../../../entities/node-settings';
+import { useNodeSettingsStore, generateNextInputPortId, areNodeSettingsDirty } from '../../../entities/node-settings';
 import { useLoc } from '../../../shared/composables';
+import { textEditorServices } from '../../../shared/ui';
 import {
 	PORT_TYPES,
 	COMPLEX_NODE_PORT_LABELS,
@@ -20,6 +22,7 @@ import {
 } from '../../../shared/constants';
 import { useNodeDataInspectorStore } from '../../../shared/stores/node-data-inspector-store';
 import { useDefaultTitle } from '../../../features/catalog';
+import { useDataViewDefinitionStore } from '../../../features/data-view-editor';
 import { type Block, type BlockId, type Port } from '../../../shared/types';
 import { getContextMenuItemHtml } from './get-context-menu-item-html';
 
@@ -33,6 +36,7 @@ export class BlockMediator
 	#appStore = null;
 	#commonNodeSettingsStore = null;
 	#complexNodeSettingsStore = null;
+	#dataViewDefinitionStore = null;
 	#blockDiagram = null;
 	#nodeInspectorStore = null;
 	#diagramStore = null;
@@ -50,6 +54,7 @@ export class BlockMediator
 		this.#appStore = useAppStore();
 		this.#commonNodeSettingsStore = useCommonNodeSettingsStore();
 		this.#complexNodeSettingsStore = useNodeSettingsStore();
+		this.#dataViewDefinitionStore = useDataViewDefinitionStore();
 		this.#diagramStore = useDiagramStore();
 		this.#blockDiagram = useBlockDiagram();
 		this.#bufferStore = useBufferStore();
@@ -125,38 +130,18 @@ export class BlockMediator
 
 		try
 		{
-			const blockActivities = ['StateInitializationActivity', 'StateFinalizationActivity', 'EventDrivenActivity'];
-
-			if (blockActivities.includes(block.activity.Type))
-			{
-				await Runtime.loadExtension('sidepanel');
-				const url = `/bizprocdesigner/editor/?ID=${this.#diagramStore.templateId}&editBlock=${block.id}`;
-				window.BX.SidePanel.Instance.open(
-					url,
-					{
-						customLeftBoundary: 50,
-						allowChangeHistory: false,
-						cacheable: false,
-					},
-				);
-
-				return;
-			}
-
-			const notReallyComplexBlock = [
-				'ForEachActivity',
-				'WhileActivity',
-				'IfElseBranchActivity',
-			];
-
-			if (block.type === BLOCK_TYPES.COMPLEX && !notReallyComplexBlock.includes(block.activity.Type))
+			if (block.type === BLOCK_TYPES.COMPLEX)
 			{
 				await this.showComplexNodeSettings(block);
 
 				return;
 			}
 
-			await this.showCommonNodeSettings(block);
+			const isCommonNodeSettingsShown = await this.showCommonNodeSettings(block);
+			if (isCommonNodeSettingsShown)
+			{
+				this.#nodeInspectorStore.setBlock(block);
+			}
 		}
 		finally
 		{
@@ -212,13 +197,14 @@ export class BlockMediator
 
 	#areComplexNodeSettingsDirty(block: Block): boolean
 	{
-		const { ports, nodeSettings } = this.#complexNodeSettingsStore;
-		const { title, description } = nodeSettings;
-		const blockDescription = block.activity.Properties.EditorComment ?? '';
+		const { ports, nodeSettings, prevSavedNodeSettings } = this.#complexNodeSettingsStore;
 
-		return ports.length !== block.ports.length
-			|| title.trim() !== block.node.title.trim()
-			|| description.trim() !== blockDescription.trim();
+		return areNodeSettingsDirty({
+			nodeSettings,
+			prevSavedNodeSettings,
+			ports,
+			blockPorts: block.ports,
+		});
 	}
 
 	getCtxMenuItemShowSettings(block: Block): MenuItemOptions
@@ -227,6 +213,21 @@ export class BlockMediator
 			id: 'showSettings',
 			text: this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_OPEN'),
 			onclick: () => this.showNodeSettings(block),
+		};
+	}
+
+	getCtxMenuItemToggleActivation(block: Block): MenuItemOptions
+	{
+		const isActivated = isBlockActivated(block);
+
+		return {
+			id: 'toggleActivation',
+			text: isActivated
+				? this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_DEACTIVATE')
+				: this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_ACTIVATE'),
+			onclick: () => {
+				this.#diagramStore.toggleBlockActivation(block.id);
+			},
 		};
 	}
 
@@ -249,7 +250,6 @@ export class BlockMediator
 				}
 
 				this.#blockDiagram.deleteBlockById(block.id);
-				this.#history.makeSnapshot();
 			},
 		};
 	}
@@ -258,6 +258,7 @@ export class BlockMediator
 	{
 		return [
 			this.getCtxMenuItemShowSettings(block),
+			this.getCtxMenuItemToggleActivation(block),
 			this.getCtxMenuItemCopyBlock(block),
 			this.getCtxMenuItemDeleteBlock(block),
 		];
@@ -279,7 +280,7 @@ export class BlockMediator
 			id: itemId,
 			html: getContextMenuItemHtml(
 				this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_ITEM_COPY'),
-				this.#isMac ? '⌘ С' : 'Ctrl-C',
+				this.#isMac ? '⌘ C' : 'Ctrl-C',
 			),
 			onclick: (): void => {
 				this.#bufferStore.setBufferContent({
@@ -289,8 +290,25 @@ export class BlockMediator
 			},
 		};
 	}
+	getCtxMenuItemEditFrameContent(blockId: BlockId): MenuItemOptions
+	{
+		const itemId = 'editFrameContent';
 
-	addComplexBlockPort(block: Block, title: string): void
+		return {
+			id: itemId,
+			html: getContextMenuItemHtml(
+				this.#loc.getMessage('BIZPROCDESIGNER_EDITOR_BLOCK_CONTEXT_MENU_FRAME_ITEM_EDIT'),
+				this.#isMac ? '⌘ E' : 'Ctrl-E',
+			),
+			onclick: (): void => {
+				textEditorServices
+					.get(blockId)
+					.onEdit();
+			},
+		};
+	}
+
+	addComplexBlockPort(block: Block, title: string): ?string
 	{
 		let portId = '';
 		const isRelationPort = `${title[0]}${title[1]}` === COMPLEX_NODE_PORT_LABELS.relation;
@@ -320,7 +338,7 @@ export class BlockMediator
 		const isPortExists = block.ports.some((port) => port.title === title);
 		if (isPortExists)
 		{
-			return;
+			return block.ports.find((port) => port.title === title)?.id ?? null;
 		}
 
 		this.#diagramStore.setPorts(block.id, [
@@ -332,6 +350,10 @@ export class BlockMediator
 				position: 'left',
 			},
 		]);
+
+		this.#history.makeSnapshot();
+
+		return portId;
 	}
 
 	addAuxPort(block: Block, title: string): void
@@ -361,6 +383,8 @@ export class BlockMediator
 				position: 'bottom',
 			},
 		]);
+
+		this.#history.makeSnapshot();
 	}
 
 	getComplexBlockPorts(block: Block): Array<Port>
@@ -422,6 +446,11 @@ export class BlockMediator
 		});
 	}
 
+	#closeTableSettings(): void
+	{
+		this.#dataViewDefinitionStore.close();
+	}
+
 	async #shouldSwitchToBlock(): Promise<boolean>
 	{
 		const { block: complexBlock } = this.#complexNodeSettingsStore;
@@ -434,6 +463,7 @@ export class BlockMediator
 		if (!areComplexNodeSettingsDirty)
 		{
 			this.resetComplexBlockSettings(false);
+			this.#closeTableSettings();
 
 			return true;
 		}
@@ -442,6 +472,7 @@ export class BlockMediator
 		if (!shouldStay)
 		{
 			this.resetComplexBlockSettings(false);
+			this.#closeTableSettings();
 		}
 
 		return !shouldStay;

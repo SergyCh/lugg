@@ -1,6 +1,5 @@
 <?php
 
-use Bitrix\Intranet\Settings\Tools\ToolsManager;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Note\Internal\Access\AccessController;
@@ -10,6 +9,7 @@ use Bitrix\Note\Internal\Service\License\LicenseService;
 use Bitrix\Note\Internal\Service\Sidebar\DirectOpenContextService;
 use Bitrix\Note\Internal\Service\Sidebar\InitialCollectionsService;
 use Bitrix\Note\Internal\Service\Sidebar\WelcomeRedirectService;
+use Bitrix\Note\Internal\Configuration;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
@@ -52,28 +52,9 @@ class NoteEditorComponent extends CBitrixComponent
 			return;
 		}
 
-		$licenseService = $this->createLicenseService();
-		$blockSliderCode = null;
-		if (!$licenseService->isModuleAvailable())
-		{
-			$blockSliderCode = $licenseService->getAccessSliderCode();
-		}
-		elseif (!$this->isNoteToolEnabled())
-		{
-			$blockSliderCode = $licenseService->getToolDisabledSliderCode();
-		}
-		if ($blockSliderCode !== null)
-		{
-			$this->arResult = [
-				'ERROR' => [
-					'REASON' => 'tariff',
-					'SLIDER_CODE' => $blockSliderCode,
-				],
-			];
-			$this->renderTariffStub();
-
-			return;
-		}
+		// Tariff/tool blocking no longer short-circuits the entry: we always mount the
+		// interface (once ACL passes) and open the tariff slider on top of it.
+		$blockSliderCode = $this->createLicenseService()->resolveBlockingSliderCode();
 
 		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_NOTE_ACCESS))
 		{
@@ -87,18 +68,28 @@ class NoteEditorComponent extends CBitrixComponent
 			return;
 		}
 
+		// A tariff/tool block mounts the interface only as a read-only teaser behind the
+		// slider, which redirects to '/' the moment it closes. Suppress every side-effect
+		// write in that case: no pull-watch registration, no welcome resolving, and no
+		// has_visited persistence (the user has not actually seen the welcome document).
+		$isBlocked = $blockSliderCode !== null;
+
 		$documentId = (int)$this->arParams['DOCUMENT_ID'];
 		$directLink = (string)$this->arParams['DIRECT_LINK'];
 		$initialSidebarContext = null;
-		$initialCollections = (new InitialCollectionsService())->resolve();
+		$initialCollections = (new InitialCollectionsService())->resolve(registerPullWatches: !$isBlocked);
 		$sidebarOptions = $this->resolveSidebarOptions();
 		$welcomeDocumentId = 0;
 
-		if ($directLink === 'Y' && $documentId > 0)
+		// Under a tariff/tool block the document body must not be server-rendered even
+		// for a direct link the user could open by ACL: the interface stays a shell teaser
+		// behind the paywall slider. Loading it here would leak the protected content into
+		// the page source, bypassing the AJAX/REST tariff gate.
+		if ($directLink === 'Y' && $documentId > 0 && !$isBlocked)
 		{
-			$initialSidebarContext = (new DirectOpenContextService())->resolve($documentId);
+			$initialSidebarContext = $this->createDirectOpenContextService()->resolve($documentId);
 		}
-		elseif ($documentId === 0 && $directLink !== 'Y')
+		elseif ($documentId === 0 && $directLink !== 'Y' && !$isBlocked)
 		{
 			$userId = (int)CurrentUser::get()->getId();
 			$resolved = (new WelcomeRedirectService())->resolveFor($userId);
@@ -106,7 +97,7 @@ class NoteEditorComponent extends CBitrixComponent
 
 			if ($resolved !== null)
 			{
-				$initialSidebarContext = (new DirectOpenContextService())->resolve($resolved);
+				$initialSidebarContext = $this->createDirectOpenContextService()->resolve($resolved);
 				if ($initialSidebarContext !== null)
 				{
 					$welcomeDocumentId = $resolved;
@@ -123,9 +114,19 @@ class NoteEditorComponent extends CBitrixComponent
 			'SIDEBAR_OPTIONS' => $sidebarOptions,
 			'IS_MOBILE' => $this->isMobileHit(),
 			'THEME' => $this->resolveTheme(),
+			// Non-null when the tariff/tool blocks access: the template opens the
+			// corresponding slider on top of the mounted interface.
+			'TARIFF_SLIDER_CODE' => $blockSliderCode,
+			'HISTORY_ENABLED' => Configuration::isHistoryUiEnabled(),
+			'NOTIFICATIONS_ENABLED' => Configuration::isNotificationsUiEnabled(),
+			'HOTKEYS_ENABLED' => Configuration::isHotkeysUiEnabled(),
+			// Replaces the flat note.shared page/button with the collapsible sidebar tree section.
+			'SHARED_TREE_ENABLED' => Configuration::isSubtreeInheritanceEnabled(),
+			// Feature flag: download/upload .md menu items are hidden unless explicitly enabled.
+			'MARKDOWN_IO_ENABLED' => Configuration::isMarkdownIoEnabled(),
 		];
 
-		$this->includeComponentTemplate();
+		$this->renderTemplate();
 	}
 
 	protected function createLicenseService(): LicenseService
@@ -133,18 +134,15 @@ class NoteEditorComponent extends CBitrixComponent
 		return new LicenseService();
 	}
 
-	protected function isNoteToolEnabled(): bool
+	// Seam for unit tests: lets a test observe whether the direct-open document body
+	// is loaded (it must not be under a tariff block).
+	protected function createDirectOpenContextService(): DirectOpenContextService
 	{
-		if (!Loader::includeModule('intranet'))
-		{
-			return true;
-		}
-
-		return ToolsManager::getInstance()->checkAvailabilityByMenuId('menu_note_base');
+		return new DirectOpenContextService();
 	}
 
 	// Seam for unit tests: CBitrixComponent::includeComponentTemplate() is final.
-	protected function renderTariffStub(): void
+	protected function renderTemplate(): void
 	{
 		$this->includeComponentTemplate();
 	}

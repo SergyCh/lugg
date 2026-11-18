@@ -5,15 +5,9 @@ import { Feature, FeatureCode } from 'bizprocdesigner.feature';
 
 import { mountWithChartPinia } from '../../../shared/stores';
 import { ExpressionBuilder } from '../ui/expression-builder/expression-builder';
-import {
-	SELECTOR_BUTTON_ROLE,
-	findTargetInput,
-	insertExpression,
-	isSelectorButtonHidden,
-	resolveFieldHost,
-} from './expression-builder-insert';
-import { closeReadableExpressionPopover, mountFormVeneers } from './readable-expressions-veneer';
+import { findTargetInput, insertExpression, resolveFieldHost } from './expression-builder-insert';
 
+const SELECTOR_BUTTON_ROLE = 'bp-selector-button';
 const TRIGGER_ROLE = 'expression-builder-trigger';
 const TRIGGER_TESTID = 'bizprocdesigner-expression-builder-trigger';
 const HOST_CLASS = 'bizprocdesigner-expression-builder-host';
@@ -41,8 +35,6 @@ let activeBuilder: ?BuilderHandle = null;
  */
 export function closeExpressionBuilder(): void
 {
-	closeReadableExpressionPopover();
-
 	if (!activeBuilder)
 	{
 		return;
@@ -219,6 +211,20 @@ function removeClonedTrigger(button: HTMLElement): void
 }
 
 /**
+ * A selector button hidden by a stylesheet: a field where picking a value was switched off on
+ * purpose. Such a button gets no trigger of its own — the rules that hide it match the button as the
+ * next sibling of its input (`input#id_message_from + input[data-role="bp-selector-button"]`), so a
+ * trigger inserted between the two would break the match and bring the hidden button back on screen.
+ *
+ * `display` is read off the button itself: an element inside a hidden ancestor keeps its own computed
+ * display, so a form that is merely not visible yet still gets its triggers.
+ */
+function isSelectorButtonHidden(button: HTMLElement): boolean
+{
+	return Dom.style(button, 'display') === 'none';
+}
+
+/**
  * DOM post-processing: after the PHP-rendered field controls are in the DOM, place an
  * additive expression-builder trigger next to each `bp-selector-button`. Shown only when the
  * `expressionBuilder` feature is available. The existing selector button is left untouched.
@@ -229,10 +235,6 @@ export function mountExpressionBuilders(root: ?HTMLElement, nodeContext: Object 
 	{
 		return;
 	}
-
-	// The readable layer has a feature flag of its own and is put over the very same fields, so it is
-	// mounted before the gate of the builder: behind it the pass would leave the fields untouched.
-	mountFormVeneers(root, nodeContext.connectedBlocks);
 
 	if (!Feature.instance().isAvailable(FeatureCode.expressionBuilder))
 	{
