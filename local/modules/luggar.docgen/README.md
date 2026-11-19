@@ -1,23 +1,19 @@
-# Патч luggar.docgen для BP-018 «Заявка на выдачу со склада»
+# Активити «Печать PDF на принтере (CUPS)»
 
-Не проверялось на портале: PHP в среде разработки не запускался. Шаблон проверен рендером в LibreOffice.
-
-## Что внутри
-| Путь | Что это |
-|---|---|
-| `lib/positions/nomenclatureparser.php` | Разбор xlsx: Наименование / Единица / Количество (правила из плана) |
-| `lib/positions/nomenclaturetable.php` | HTML, BB-код и текст списка номенклатуры |
-| `lib/document/szvydachabuilder.php` | Сборка PDF СЗ на выдачу (SzBuilder НИОКР не затронут) |
-| `templates/sz_vydacha.docx` | Бланк на основе sz_niokr.docx |
-| `install/activities/luggarnomenclaturexlsx/` | Активити «Номенклатура из xlsx (склад)» |
-| `install/activities/luggarszvydacha/` | Активити «СЗ на выдачу со склада (PDF)» |
+Не проверялось на портале: PHP в среде разработки не запускался.
 
 ## Установка
-1. Скопировать `lib/`, `templates/` и `install/activities/` в каталог модуля `luggar.docgen` (с заменой структуры папок как есть).
-2. Скопировать обе новые папки из `install/activities/` в `/local/activities/custom/`.
-3. В `install/index.php` (блок удаления активити) добавить:
-   `DeleteDirFilesEx('/local/activities/custom/luggarnomenclaturexlsx');`
-   `DeleteDirFilesEx('/local/activities/custom/luggarszvydacha');`
+1. `lib/printing/cupsprinter.php` положить в модуль `luggar.docgen` в `lib/printing/`.
+2. Папку `install/activities/luggarprintpdf` скопировать в `/local/activities/custom/`.
+3. В `install/index.php` модуля в блок удаления добавить `DeleteDirFilesEx('/local/activities/custom/luggarprintpdf');`.
 
-## Метки шаблона sz_vydacha.docx
-Дата, Номер, Кому_Должность, Кому_ФИО; таблица позиций: №, Наименование, Ед, Кол-во; лист согласования: Должность, ФИО, Статус.
+## Требования к серверу
+- Установлен `cups-client` (утилиты `lp`, `lpstat`). Если они не в `/usr/bin`, задать каталог опцией
+  `Option::set('luggar.docgen', 'cups_bin_dir', '/путь');`.
+- Пользователь PHP (www-data, bitrix) может запускать `lp` и `lpstat` и видит очереди.
+  Проверка: `sudo -u www-data lpstat -e` и `sudo -u www-data lp -d ИМЯ_ОЧЕРЕДИ файл.pdf`.
+- В php.ini `proc_open` не должен быть в `disable_functions`; в `open_basedir` должны попадать каталоги upload.
+- Если CUPS на другом хосте, задать `CUPS_SERVER` в окружении php-fpm.
+
+## Результаты активити
+Success (Да/Нет), JobId (например, `HP_LaserJet-123`), PrinterUsed, ErrorText.
