@@ -70,6 +70,8 @@ import './app.css';
 
 const UserOptions = Reflection.namespace('BX.userOptions');
 
+const TEMPLATE_UNAVAILABLE_ERROR_CODE = 'access_denied';
+
 // @vue/component
 export const App = {
 	name: 'TaskFullCard',
@@ -1107,6 +1109,15 @@ export const App = {
 
 			if (!id)
 			{
+				if (error?.code === TEMPLATE_UNAVAILABLE_ERROR_CODE)
+				{
+					taskService.updateStoreTask(this.taskId, { templateId: 0 });
+
+					await this.addTask();
+
+					return;
+				}
+
 				this.handleCreationError(error);
 
 				this.sendAddTaskFromTemplateAnalytics(false);
@@ -1396,6 +1407,7 @@ export const App = {
 									<Results
 										v-model:isSheetShown="isResultEditorSheetShown"
 										v-model:isListSheetShown="isResultListSheetShown"
+										:isAnySheetShown="isBottomSheetShown"
 										:sheetBindProps
 									/>
 								</div>

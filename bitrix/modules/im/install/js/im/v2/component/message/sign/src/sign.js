@@ -1,4 +1,4 @@
-import { Text } from 'main.core';
+import { Text, Type } from 'main.core';
 
 import { Core } from 'im.v2.application.core';
 import { ChatButton, ButtonSize } from 'im.v2.component.elements.button';
@@ -19,6 +19,7 @@ const PARAMS_KEY = {
 	INITIATOR: 'initiator',
 	DOCUMENT: 'document',
 	HELP_ARTICLE: 'helpArticle',
+	ANNULLED_COUNT: 'annulledCount',
 };
 
 // @vue/component
@@ -66,6 +67,12 @@ export const SignMessage = {
 		{
 			return this.componentParams[PARAMS_KEY.HELP_ARTICLE] ?? '';
 		},
+		annulledCount(): ?number
+		{
+			const count = this.componentParams[PARAMS_KEY.ANNULLED_COUNT];
+
+			return Type.isNumber(count) ? count : null;
+		},
 		signData(): SignMessageComponentParams
 		{
 			const data = metaData[this.stageId];
@@ -78,11 +85,11 @@ export const SignMessage = {
 		},
 		title(): string
 		{
-			return this.signData?.title ?? '';
+			return this.resolvePhrase(this.signData?.title);
 		},
 		description(): string
 		{
-			return this.signData?.description ?? '';
+			return this.resolvePhrase(this.signData?.description);
 		},
 		button(): ?SignButtonParams
 		{
@@ -116,6 +123,19 @@ export const SignMessage = {
 	},
 	methods:
 	{
+		// A card whose text depends on the number of annulled signings declares the
+		// phrase as a function of that number and picks the plural form itself; every
+		// other card is a plain string. A message written before the number existed
+		// carries none, and such an action affected a single signing.
+		resolvePhrase(phrase: string | ((annulledCount: number) => ?string)): string
+		{
+			if (Type.isFunction(phrase))
+			{
+				return phrase(this.annulledCount ?? 1) ?? '';
+			}
+
+			return phrase ?? '';
+		},
 		replacePhrase(phrase: ?string): string
 		{
 			let text = phrase ?? '';
@@ -151,13 +171,21 @@ export const SignMessage = {
 			:withBackground="false"
 			class="bx-im-message-sign__scope"
 		>
-			<div :class="['bx-im-message-sign__container', containerClasses]">
+			<div
+				:class="['bx-im-message-sign__container', containerClasses]"
+				:data-stage-id="stageId"
+				data-testid="im-message-sign-root"
+			>
 				<div class="bx-im-message-sign__image" />
 				<div class="bx-im-message-sign__content">
-					<div class="bx-im-message-sign__title">
+					<div class="bx-im-message-sign__title" data-testid="im-message-sign-title">
 						{{ title }}
 					</div>
-					<div class="bx-im-message-sign__description" v-html="replacePhrase(description)" />
+					<div
+						class="bx-im-message-sign__description"
+						data-testid="im-message-sign-description"
+						v-html="replacePhrase(description)"
+					/>
 					<div class="bx-im-message-sign__buttons_container">
 						<ChatButton
 							v-if="button"
@@ -165,6 +193,7 @@ export const SignMessage = {
 							isRounded
 							:text="button.text"
 							:color="button.color"
+							data-testid="im-message-sign-action-btn"
 							@click="button.callback({ user, document })"
 						/>
 					</div>

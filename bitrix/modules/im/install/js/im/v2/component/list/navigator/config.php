@@ -13,6 +13,7 @@ return [
 		'im.v2.component.animation',
 		'im.v2.component.list.container.collab',
 		'im.v2.const',
+		'im.v2.lib.a11y',
 		'im.v2.lib.esc-manager',
 		'im.v2.lib.feature',
 		'im.v2.lib.layout',

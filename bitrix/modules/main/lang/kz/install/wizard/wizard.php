@@ -254,6 +254,7 @@ $MESS["SC_NOT_SETTED"] = "Орнатылмаған";
 $MESS["SC_NO_FT_LIB_ER"] = "Free Type Library PHP-де орнатылмаған";
 $MESS["SC_NO_GD_LIB_ER"] = "GD Library қолдауы PHP-де орнатылмаған";
 $MESS["SC_NO_HASH"] = "PHP-де hash функцияларының қолдауы жоқ.";
+$MESS["SC_NO_TOKENIZER_LIB_ER"] = "Tokenizer қолдауы PHP-де қолжетімсіз.";
 $MESS["SC_NO_MBSTRING_LIB_ER"] = "mbstring қолдауы PHP-де қолжетімсіз.";
 $MESS["SC_NO_MYS_LIB_ER"] = "MySQL функциялары PHP-де қолжетімсіз.";
 $MESS["SC_NO_OPENSSL_LIB_ER"] = "Openssl қолдауы PHP-де қолжетімсіз.";

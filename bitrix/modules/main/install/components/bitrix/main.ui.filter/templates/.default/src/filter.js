@@ -2234,9 +2234,13 @@ import { Presets } from './presets';
 			!!this.getSaveForAllCheckbox() && (this.getSaveForAllCheckbox().checked = null);
 		},
 
+		// A grid can be rebuilt in place: its consumer destroys the instance and inits a new
+		// one over fresh markup under the same container id. The filter always takes the
+		// latest one - a destroyed instance has lost its listeners, so the update it
+		// announces after a reload reaches neither the live grid nor anybody else.
 		_onGridReady: function(grid)
 		{
-			if (!this.grid && grid.getContainerId() === this.getParam('GRID_ID'))
+			if (grid.getContainerId() === this.getParam('GRID_ID'))
 			{
 				this.grid = grid;
 			}

@@ -60,11 +60,7 @@
 			{
 				const str = this.dropdown.dataset[this.dataItems];
 				result = JSON.parse(str);
-				result = result.map((item) => {
-					item.VALUE = String(item.VALUE);
-
-					return item;
-				});
+				result = this.prepareItemsValues(result);
 			}
 			catch
 			{
@@ -72,6 +68,23 @@
 			}
 
 			return result;
+		},
+
+		prepareItemsValues(items)
+		{
+			return items.map((item) => {
+				if ('VALUE' in item)
+				{
+					item.VALUE = String(item.VALUE);
+				}
+
+				if ('ITEMS' in item)
+				{
+					item.ITEMS = this.prepareItemsValues(item.ITEMS);
+				}
+
+				return item;
+			});
 		},
 
 		// single
@@ -84,7 +97,7 @@
 		{
 			const value = this.getValue();
 
-			return this.items.find((item) => item.VALUE === value);
+			return this.getDataItemByValue(value);
 		},
 
 		// multiple
@@ -103,7 +116,7 @@
 		{
 			const values = this.getValueAsArray();
 
-			return this.items.filter((item) => values.includes(item.VALUE));
+			return this.getDataItemsByValues(values);
 		},
 
 		toggleValue(value)
@@ -348,11 +361,48 @@
 
 		getDataItemByValue(value)
 		{
-			const result = this.items.filter((current) => {
-				return current.VALUE === value;
+			return this.findDataItemByValue(this.items, value);
+		},
+
+		findDataItemByValue(items, value)
+		{
+			for (const current of items)
+			{
+				if ('VALUE' in current && current.VALUE === value)
+				{
+					return current;
+				}
+
+				if ('ITEMS' in current)
+				{
+					const nestedItem = this.findDataItemByValue(current.ITEMS, value);
+					if (nestedItem)
+					{
+						return nestedItem;
+					}
+				}
+			}
+
+			return null;
+		},
+
+		getDataItemsByValues(values, items = this.items)
+		{
+			const result = [];
+
+			items.forEach((item) => {
+				if ('VALUE' in item && values.includes(item.VALUE))
+				{
+					result.push(item);
+				}
+
+				if ('ITEMS' in item)
+				{
+					result.push(...this.getDataItemsByValues(values, item.ITEMS));
+				}
 			});
 
-			return result.length > 0 ? result[0] : null;
+			return result;
 		},
 
 		_onShowMenu()

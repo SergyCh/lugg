@@ -3,13 +3,55 @@ this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
-(function (exports, main_core, main_core_events, ui_vue3_vuex, ui_vue3_components_button, ui_vue3_components_menu, ui_iconSet_api_vue, ui_iconSet_outline, tasks_v2_const, tasks_v2_provider_service_taskService, tasks_v2_provider_service_checkListService, tasks_v2_provider_service_fileService, tasks_v2_lib_highlighter, ui_vue3_components_popup, tasks_v2_component_elements_bottomSheet, ui_vue3_directives_hint, ui_iconSet_animated, tasks_v2_component_elements_hint, ui_draganddrop_draggable, ui_iconSet_actions, tasks_v2_component_elements_growingTextArea, tasks_v2_component_elements_userAvatarList, tasks_v2_component_elements_userCheckbox, tasks_v2_component_elements_progressBar, tasks_v2_core, tasks_v2_lib_userSelectorDialog, ui_system_skeleton_vue, tasks_v2_component_elements_userFieldWidgetComponent, tasks_v2_component_elements_checkbox, ui_notification, ui_system_chip_vue, tasks_v2_lib_fieldHighlighter) {
+(function (exports, main_core, main_core_events, ui_vue3_vuex, ui_vue3, ui_vue3_components_button, ui_system_menu_vue, ui_iconSet_api_vue, ui_iconSet_outline, tasks_v2_const, tasks_v2_provider_service_taskService, tasks_v2_provider_service_checkListService, tasks_v2_provider_service_fileService, tasks_v2_lib_highlighter, ui_vue3_components_popup, tasks_v2_component_elements_bottomSheet, ui_vue3_directives_hint, ui_iconSet_animated, tasks_v2_component_elements_hint, ui_draganddrop_draggable, ui_iconSet_actions, tasks_v2_component_elements_userAvatarList, tasks_v2_component_elements_userCheckbox, tasks_v2_component_elements_progressBar, tasks_v2_component_elements_growingTextArea, ui_bbcode_model, ui_bbcode_parser, tasks_v2_core, tasks_v2_lib_userSelectorDialog, ui_system_skeleton_vue, tasks_v2_component_elements_userFieldWidgetComponent, tasks_v2_component_elements_checkbox, ui_forms, ui_notification, ui_a11y, ui_system_chip_vue, tasks_v2_lib_fieldHighlighter) {
 	'use strict';
 
 	const checkListMeta = Object.freeze({
 		id: tasks_v2_const.TaskField.CheckList,
 		title: main_core.Loc.getMessage('TASKS_V2_CHECK_LIST_TITLE')
 	});
+
+	/**
+	 * Builds picker menu items: one per checklist (minus the excluded one) plus a "create new" item.
+	 */
+	function buildCheckListPickerMenuItems(params) {
+		const {
+			checkLists,
+			excludedCheckListId = null,
+			existingItemIdPrefix,
+			onSelectCheckList,
+			createNewItem
+		} = params;
+		const existingItems = checkLists.filter(checkList => checkList.id !== excludedCheckListId).map(checkList => ({
+			title: checkList.title,
+			dataset: {
+				id: `${existingItemIdPrefix}-${checkList.id}`
+			},
+			onClick: () => onSelectCheckList(checkList)
+		}));
+		const createNewMenuItem = {
+			title: createNewItem.title,
+			dataset: {
+				id: createNewItem.id
+			},
+			onClick: createNewItem.onClick
+		};
+		if (createNewItem.sectionCode) {
+			createNewMenuItem.sectionCode = createNewItem.sectionCode;
+		}
+		return [...existingItems, createNewMenuItem];
+	}
+
+	/**
+	 * Parent checklists (parentId === 0) the user may add items to, gated by task.rights.checklistAdd.
+	 * Per-item actions.modify is a different right (rename/delete the list), so it isn't used here.
+	 */
+	function selectEditableParentCheckLists(checkLists, canAddItems) {
+		if (!canAddItems) {
+			return [];
+		}
+		return checkLists.filter(checkList => checkList.parentId === 0);
+	}
 
 	// @vue/component
 	const CheckListStub = {
@@ -1305,6 +1347,654 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		}
 	}
 
+	const ChecklistFormattingAction = Object.freeze({
+		Bold: 'bold',
+		Italic: 'italic',
+		Underline: 'underline',
+		Strikethrough: 'strikethrough',
+		Link: 'link'
+	});
+	const FormattingTags = Object.freeze({
+		[ChecklistFormattingAction.Bold]: {
+			open: '[b]',
+			close: '[/b]',
+			type: 'bold'
+		},
+		[ChecklistFormattingAction.Italic]: {
+			open: '[i]',
+			close: '[/i]',
+			type: 'italic'
+		},
+		[ChecklistFormattingAction.Underline]: {
+			open: '[u]',
+			close: '[/u]',
+			type: 'underline'
+		},
+		[ChecklistFormattingAction.Strikethrough]: {
+			open: '[s]',
+			close: '[/s]',
+			type: 'strikethrough'
+		}
+	});
+	const TagToFormattingAction = Object.freeze({
+		b: ChecklistFormattingAction.Bold,
+		i: ChecklistFormattingAction.Italic,
+		u: ChecklistFormattingAction.Underline,
+		s: ChecklistFormattingAction.Strikethrough,
+		URL: ChecklistFormattingAction.Link
+	});
+	const UrlOpenPrefix = '[URL=';
+	const UrlClose = '[/URL]';
+	const FormattingTagRegExp = /\[(\/?)(b|i|u|s|url)(?:=[^\]]*)?]/gi;
+	const CheckListBbCodeScheme = new ui_bbcode_model.BBCodeScheme({
+		tagSchemes: [new ui_bbcode_model.BBCodeTagScheme({
+			name: ['b', 'u', 'i', 's'],
+			group: ['#inline', '#format'],
+			allowedChildren: ['#text', '#linebreak', '#inline'],
+			canBeEmpty: false
+		}), new ui_bbcode_model.BBCodeTagScheme({
+			name: ['url'],
+			group: ['#inline'],
+			allowedChildren: ['#text', '#linebreak', '#format'],
+			canBeEmpty: false
+		}), new ui_bbcode_model.BBCodeTagScheme({
+			name: ['#root'],
+			allowedChildren: ['#text', '#linebreak', '#inline']
+		}), new ui_bbcode_model.BBCodeTagScheme({
+			name: ['#text']
+		}), new ui_bbcode_model.BBCodeTagScheme({
+			name: ['#linebreak']
+		})],
+		outputTagCase: ui_bbcode_model.BBCodeScheme.Case.LOWER
+	});
+
+	class CheckListFormattingTag {
+		static createRegExp() {
+			return new RegExp(FormattingTagRegExp);
+		}
+	}
+
+	// eslint-disable-next-line no-control-regex
+	const AttributeWhitespaces = /[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g;
+	const HttpUrl = /^https?:\/\//i;
+	const ProtocolRelativeUrl = /^\/\//;
+	const ExplicitScheme = /^[a-z][\d+.a-z-]*:/i;
+	class CheckListUrl {
+		static sanitize(url) {
+			if (!main_core.Type.isStringFilled(url)) {
+				return '';
+			}
+			const normalizedUrl = url.replaceAll(AttributeWhitespaces, '');
+			return this.sanitizeHttpUrl(normalizedUrl);
+		}
+		static sanitizeHttpUrl(url) {
+			const httpUrl = this.prepareHttpUrl(url);
+			if (!httpUrl) {
+				return '';
+			}
+			try {
+				const parsedUrl = new URL(httpUrl);
+				const hasAllowedProtocol = parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:';
+				const hasValidHost = parsedUrl.hostname.includes('.') || parsedUrl.hostname === 'localhost';
+				return hasAllowedProtocol && hasValidHost ? httpUrl : '';
+			} catch {
+				return '';
+			}
+		}
+		static prepareHttpUrl(url) {
+			if (HttpUrl.test(url)) {
+				return url;
+			}
+			if (ProtocolRelativeUrl.test(url)) {
+				return `https:${url}`;
+			}
+			if (ExplicitScheme.test(url)) {
+				return '';
+			}
+			return `https://${url}`;
+		}
+	}
+
+	class CheckListLink {
+		static buildSource(url, text) {
+			const safeUrl = CheckListUrl.sanitize(url);
+			if (!safeUrl) {
+				return '';
+			}
+			const linkText = (main_core.Type.isStringFilled(text) ? text : safeUrl).replace(/\[\/?url(?:=[^\]]*)?]/gi, '');
+			return `${UrlOpenPrefix}${safeUrl}]${linkText}${UrlClose}`;
+		}
+	}
+
+	class CheckListSelection {
+		static normalizeSource(source) {
+			return main_core.Type.isString(source) ? source : '';
+		}
+		static normalizeSelection(source, selection) {
+			const start = Math.max(0, Math.min(selection?.start ?? 0, source.length));
+			const end = Math.max(start, Math.min(selection?.end ?? start, source.length));
+			return {
+				start,
+				end
+			};
+		}
+		static getTextareaSelection(textarea) {
+			const start = textarea?.selectionStart ?? 0;
+			const end = textarea?.selectionEnd ?? start;
+			return {
+				start,
+				end
+			};
+		}
+	}
+
+	class CheckListFormatting {
+		static handleDecorationTag(source, textarea, action) {
+			return this.wrapSelection(source, CheckListSelection.getTextareaSelection(textarea), action);
+		}
+		static addUrlTag(source, textarea, url) {
+			return this.wrapSelection(source, {
+				...CheckListSelection.getTextareaSelection(textarea),
+				url
+			}, ChecklistFormattingAction.Link);
+		}
+		static getActiveFormattingActions(source, selection) {
+			const normalizedSource = CheckListSelection.normalizeSource(source);
+			const {
+				start,
+				end
+			} = CheckListSelection.normalizeSelection(normalizedSource, selection);
+			const activeTags = [];
+			const activeActions = new Set();
+			const formattingTagRegExp = CheckListFormattingTag.createRegExp();
+			let match = formattingTagRegExp.exec(normalizedSource);
+			while (match) {
+				const tagEnd = match.index + match[0].length;
+				if (tagEnd > start) {
+					break;
+				}
+				const tagName = this.normalizeTagName(match[2]);
+				if (match[1] === '/') {
+					const tagIndex = activeTags.lastIndexOf(tagName);
+					if (tagIndex !== -1) {
+						activeTags.splice(tagIndex, 1);
+					}
+				} else {
+					activeTags.push(tagName);
+				}
+				match = formattingTagRegExp.exec(normalizedSource);
+			}
+			activeTags.forEach(tagName => {
+				const action = TagToFormattingAction[tagName];
+				if (action) {
+					activeActions.add(action);
+				}
+			});
+			if (end > start) {
+				Object.keys(TagToFormattingAction).forEach(tagName => {
+					const wrapsSelection = this.getFormattingRanges(normalizedSource, tagName).some(range => {
+						return start <= range.openStart && range.closeEnd <= end;
+					});
+					if (wrapsSelection) {
+						activeActions.add(TagToFormattingAction[tagName]);
+					}
+				});
+			}
+			return [...activeActions];
+		}
+		static wrapSelection(source, selection, action) {
+			const normalizedSource = CheckListSelection.normalizeSource(source);
+			const selectionRange = CheckListSelection.normalizeSelection(normalizedSource, selection);
+			const {
+				start,
+				end
+			} = selectionRange;
+			const selectedText = normalizedSource.slice(start, end);
+			if (action === ChecklistFormattingAction.Link) {
+				const selectedLinkRange = this.findSelectedFormattingRange(normalizedSource, selectionRange, 'URL');
+				if (selectedLinkRange) {
+					return this.unwrapFormattingSelection(normalizedSource, selectedLinkRange.selection, selectedLinkRange.range);
+				}
+				const linkSource = CheckListLink.buildSource(selection?.url ?? '', selectedText);
+				if (!linkSource) {
+					return {
+						source: normalizedSource,
+						selectionStart: start,
+						selectionEnd: end
+					};
+				}
+				return {
+					source: `${normalizedSource.slice(0, start)}${linkSource}${normalizedSource.slice(end)}`,
+					selectionStart: start,
+					selectionEnd: start + linkSource.length
+				};
+			}
+			const tag = FormattingTags[action];
+			if (!tag) {
+				return {
+					source: normalizedSource,
+					selectionStart: start,
+					selectionEnd: end
+				};
+			}
+			const selectedFormattingRange = this.findSelectedFormattingRange(normalizedSource, selectionRange, this.getFormattingTagName(tag));
+			if (selectedFormattingRange && this.canUnwrapCleanly(normalizedSource, selectedFormattingRange.range, selectedFormattingRange.selection)) {
+				return this.unwrapFormattingSelection(normalizedSource, selectedFormattingRange.selection, selectedFormattingRange.range);
+			}
+			const wrappedSource = `${normalizedSource.slice(0, start)}${tag.open}${selectedText}${tag.close}${normalizedSource.slice(end)}`;
+			if (start === end) {
+				const cursor = start + tag.open.length;
+				return {
+					source: wrappedSource,
+					selectionStart: cursor,
+					selectionEnd: cursor
+				};
+			}
+			return {
+				source: wrappedSource,
+				selectionStart: start,
+				selectionEnd: start + tag.open.length + selectedText.length + tag.close.length
+			};
+		}
+		static getFormattingTagName(tag) {
+			return tag.open.slice(1, -1);
+		}
+		static canUnwrapCleanly(source, range, selection) {
+			const beforeSelection = source.slice(range.contentStart, selection.start);
+			const afterSelection = source.slice(selection.end, range.contentEnd);
+			if (CheckListFormattingTag.createRegExp().test(beforeSelection)) {
+				return false;
+			}
+			if (CheckListFormattingTag.createRegExp().test(afterSelection)) {
+				return false;
+			}
+			return true;
+		}
+		static getFormattingRanges(source, tagName) {
+			const openedTags = [];
+			const ranges = [];
+			const normalizedTagName = this.normalizeTagName(tagName);
+			const formattingTagRegExp = CheckListFormattingTag.createRegExp();
+			let match = formattingTagRegExp.exec(source);
+			while (match) {
+				const currentTagName = this.normalizeTagName(match[2]);
+				if (currentTagName === normalizedTagName) {
+					if (match[1] === '/') {
+						const openedTag = openedTags.pop();
+						if (openedTag) {
+							ranges.push({
+								openStart: openedTag.start,
+								openEnd: openedTag.end,
+								openTag: openedTag.tag,
+								contentStart: openedTag.end,
+								contentEnd: match.index,
+								closeStart: match.index,
+								closeEnd: match.index + match[0].length,
+								closeTag: match[0]
+							});
+						}
+					} else {
+						openedTags.push({
+							start: match.index,
+							end: match.index + match[0].length,
+							tag: match[0]
+						});
+					}
+				}
+				match = formattingTagRegExp.exec(source);
+			}
+			return ranges;
+		}
+		static normalizeTagName(tagName) {
+			const normalizedTagName = tagName.toLowerCase();
+			return normalizedTagName === 'url' ? 'URL' : normalizedTagName;
+		}
+		static findSelectedFormattingRange(source, selection, tagName) {
+			const ranges = this.getFormattingRanges(source, tagName);
+			const exactRange = ranges.find(range => {
+				return range.openStart === selection.start && range.closeEnd === selection.end;
+			});
+			if (exactRange) {
+				return {
+					range: exactRange,
+					selection: {
+						start: exactRange.contentStart,
+						end: exactRange.contentEnd
+					}
+				};
+			}
+			const containingRanges = ranges.filter(range => {
+				return range.contentStart <= selection.start && selection.end <= range.contentEnd;
+			}).sort((a, b) => {
+				return a.contentEnd - a.contentStart - (b.contentEnd - b.contentStart);
+			});
+			const range = containingRanges[0];
+			if (!range) {
+				return null;
+			}
+			return {
+				range,
+				selection
+			};
+		}
+		static unwrapFormattingSelection(source, selection, range) {
+			const beforeRange = source.slice(0, range.openStart);
+			const beforeSelection = source.slice(range.contentStart, selection.start);
+			const selectedText = source.slice(selection.start, selection.end);
+			const afterSelection = source.slice(selection.end, range.contentEnd);
+			const afterRange = source.slice(range.closeEnd);
+			const formattedBeforeSelection = beforeSelection ? `${range.openTag}${beforeSelection}${range.closeTag}` : '';
+			const formattedAfterSelection = afterSelection ? `${range.openTag}${afterSelection}${range.closeTag}` : '';
+			const selectionStart = beforeRange.length + formattedBeforeSelection.length;
+			return {
+				source: [beforeRange, formattedBeforeSelection, selectedText, formattedAfterSelection, afterRange].join(''),
+				selectionStart,
+				selectionEnd: selectionStart + selectedText.length
+			};
+		}
+	}
+
+	const HtmlTagByBbCodeTag = Object.freeze({
+		b: 'b',
+		i: 'i',
+		u: 'u',
+		s: 's'
+	});
+	const CheckListBbCodeParser = new ui_bbcode_parser.BBCodeParser({
+		scheme: CheckListBbCodeScheme,
+		linkify: true,
+		normalize: false
+	});
+	class CheckListBbCodeRenderer {
+		static formatHtml(source, linkColor = '') {
+			const normalizedSource = CheckListSelection.normalizeSource(source);
+			if (this.hasMalformedFormattingTags(normalizedSource)) {
+				return this.formatMalformedSource(normalizedSource);
+			}
+			return this.renderNodeToHtml(CheckListBbCodeParser.parse(normalizedSource), linkColor);
+		}
+		static hasMalformedFormattingTags(source) {
+			const openedTags = [];
+			const formattingTagRegExp = CheckListFormattingTag.createRegExp();
+			let match = formattingTagRegExp.exec(source);
+			while (match) {
+				const tagName = match[2].toUpperCase();
+				if (match[1] === '/') {
+					if (openedTags.pop() !== tagName) {
+						return true;
+					}
+				} else {
+					openedTags.push(tagName);
+				}
+				match = formattingTagRegExp.exec(source);
+			}
+			return openedTags.length > 0;
+		}
+		static formatMalformedSource(source) {
+			return main_core.Text.encode(source.replace(CheckListFormattingTag.createRegExp(), (tag, closing, tagName) => {
+				return tag.replace(`${closing}${tagName}`, `${closing}${tagName.toLowerCase()}`);
+			}));
+		}
+		static renderChildrenToHtml(node, linkColor = '') {
+			return node.getChildren().map(child => this.renderNodeToHtml(child, linkColor)).join('');
+		}
+		static renderUrlNodeToHtml(node, linkColor = '') {
+			const sourceUrl = main_core.Type.isStringFilled(node.getValue()) ? node.getValue() : node.toPlainText();
+			const safeUrl = CheckListUrl.sanitize(sourceUrl);
+			if (!safeUrl) {
+				return main_core.Text.encode(node.toString({
+					encode: false
+				}));
+			}
+			const content = this.renderChildrenToHtml(node, linkColor);
+			const href = main_core.Text.encode(safeUrl);
+			const style = main_core.Type.isStringFilled(linkColor) ? ` style="color: ${main_core.Text.encode(linkColor)};"` : '';
+			return [`<a class="tasks-check-list-formatting-layer-link" href="${href}"${style}`, 'target="_blank" rel="noopener noreferrer"', `data-testid="tasks-check-list-formatting-link">${content}</a>`].join(' ');
+		}
+		static renderNodeToHtml(node, linkColor = '') {
+			const name = node.getName();
+			if (name === '#root' || name === '#fragment') {
+				return this.renderChildrenToHtml(node, linkColor);
+			}
+			if (name === '#text' || name === '#linebreak') {
+				return main_core.Text.encode(node.toPlainText());
+			}
+			const htmlTag = HtmlTagByBbCodeTag[name];
+			if (htmlTag) {
+				return `<${htmlTag}>${this.renderChildrenToHtml(node, linkColor)}</${htmlTag}>`;
+			}
+			if (name === 'url') {
+				return this.renderUrlNodeToHtml(node, linkColor);
+			}
+			return main_core.Text.encode(node.toString({
+				encode: false
+			}));
+		}
+	}
+
+	class CheckListBbCode {
+		static handleDecorationTag(source, textarea, action) {
+			return CheckListFormatting.handleDecorationTag(source, textarea, action);
+		}
+		static addUrlTag(source, textarea, url) {
+			return CheckListFormatting.addUrlTag(source, textarea, url);
+		}
+		static getActiveFormattingActions(source, selection) {
+			return CheckListFormatting.getActiveFormattingActions(source, selection);
+		}
+		static buildLinkSource(url, text) {
+			return CheckListLink.buildSource(url, text);
+		}
+		static wrapSelection(source, selection, action) {
+			return CheckListFormatting.wrapSelection(source, selection, action);
+		}
+		static formatHtml(source, linkColor = '') {
+			return CheckListBbCodeRenderer.formatHtml(source, linkColor);
+		}
+	}
+
+	const FORMATTING_SHORTCUT_ACTION_BY_CODE = Object.freeze({
+		KeyB: ChecklistFormattingAction.Bold,
+		KeyI: ChecklistFormattingAction.Italic,
+		KeyU: ChecklistFormattingAction.Underline,
+		KeyS: ChecklistFormattingAction.Strikethrough
+	});
+	function getTextarea(growingTextArea) {
+		return growingTextArea?.$el?.querySelector('textarea') ?? null;
+	}
+
+	// @vue/component
+	const CheckListFormattingLayer = {
+		name: 'CheckListFormattingLayer',
+		components: {
+			GrowingTextArea: tasks_v2_component_elements_growingTextArea.GrowingTextArea
+		},
+		props: {
+			modelValue: {
+				type: String,
+				default: ''
+			},
+			placeholder: {
+				type: String,
+				default: ''
+			},
+			fontColor: {
+				type: String,
+				default: 'var(--ui-color-base-0)'
+			},
+			linkColor: {
+				type: String,
+				default: 'var(--ui-color-accent-main-link)'
+			},
+			fontSize: {
+				type: Number,
+				default: 21
+			},
+			fontWeight: {
+				type: [Number, String],
+				default: 'inherit'
+			},
+			lineHeight: {
+				type: Number,
+				default: 29
+			},
+			readonly: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:modelValue', 'input', 'focus', 'blur', 'emptyFocus', 'emptyBlur', 'enterBlur', 'linkClick', 'click', 'selectionChange'],
+		computed: {
+			hasTitle() {
+				return this.modelValue.trim() !== '';
+			},
+			isReadonlyRender() {
+				return this.readonly && this.hasTitle;
+			},
+			safeDisplayHtml() {
+				return CheckListBbCode.formatHtml(this.modelValue, this.linkColor);
+			},
+			displayStyle() {
+				return {
+					maxHeight: `${this.lineHeight * 3}px`,
+					lineHeight: `${this.lineHeight}px`,
+					color: this.fontColor,
+					fontSize: `${this.fontSize}px`,
+					fontWeight: this.fontWeight
+				};
+			}
+		},
+		methods: {
+			focusTextarea() {
+				this.$refs.growingTextArea?.focusTextarea();
+			},
+			getActiveFormattingActions() {
+				const textarea = getTextarea(this.$refs.growingTextArea);
+				if (!textarea) {
+					return [];
+				}
+				return CheckListBbCode.getActiveFormattingActions(this.modelValue, {
+					start: textarea.selectionStart,
+					end: textarea.selectionEnd
+				});
+			},
+			getSelectedFormattingActions() {
+				return this.getActiveFormattingActions();
+			},
+			applyFormatting(action, url = '') {
+				const textarea = getTextarea(this.$refs.growingTextArea);
+				if (!textarea) {
+					return;
+				}
+				const result = action === ChecklistFormattingAction.Link ? CheckListBbCode.addUrlTag(this.modelValue, textarea, url) : CheckListBbCode.handleDecorationTag(this.modelValue, textarea, action);
+				this.$emit('update:modelValue', result.source);
+				void this.$nextTick(() => {
+					this.restoreTextareaSelection(result.selectionStart, result.selectionEnd);
+				});
+			},
+			restoreTextareaSelection(selectionStart, selectionEnd) {
+				const textarea = getTextarea(this.$refs.growingTextArea);
+				if (!textarea) {
+					return;
+				}
+				const restoreSelection = () => {
+					getTextarea(this.$refs.growingTextArea)?.setSelectionRange(selectionStart, selectionEnd);
+					this.emitSelectionChange();
+				};
+				if (document.activeElement === textarea) {
+					restoreSelection();
+					return;
+				}
+				this.focusTextarea();
+				void this.$nextTick(() => {
+					requestAnimationFrame(restoreSelection);
+				});
+			},
+			handleLayerClick(event) {
+				if (event.target && event.target.closest && event.target.closest('.tasks-check-list-formatting-layer-link')) {
+					this.$emit('linkClick', event);
+					return;
+				}
+				this.$emit('click', event);
+				this.emitSelectionChange();
+			},
+			handleFocus(event) {
+				this.$emit('focus', event);
+				this.emitSelectionChange();
+			},
+			handleInput(value) {
+				this.$emit('input', value);
+				this.emitSelectionChange();
+			},
+			handleUpdateModelValue(value) {
+				this.$emit('update:modelValue', value);
+				this.emitSelectionChange();
+			},
+			handleKeyDown(event) {
+				const action = this.getFormattingShortcutAction(event);
+				if (!action) {
+					return;
+				}
+				event.preventDefault();
+				event.stopPropagation();
+				this.applyFormatting(action);
+			},
+			getFormattingShortcutAction(event) {
+				if (event.target !== getTextarea(this.$refs.growingTextArea)) {
+					return null;
+				}
+				const isModifierPressed = event.ctrlKey || event.metaKey;
+				if (!isModifierPressed || event.altKey || event.shiftKey) {
+					return null;
+				}
+				return FORMATTING_SHORTCUT_ACTION_BY_CODE[event.code] ?? null;
+			},
+			emitSelectionChange() {
+				void this.$nextTick(() => {
+					this.$emit('selectionChange', this.getActiveFormattingActions());
+				});
+			}
+		},
+		template: `
+		<div
+			class="tasks-check-list-formatting-layer"
+			:class="{ '--readonly': isReadonlyRender }"
+			data-testid="tasks-check-list-formatting-layer"
+			@click="handleLayerClick"
+			@keydown="handleKeyDown"
+			@keyup="emitSelectionChange"
+			@mouseup="emitSelectionChange"
+		>
+			<div
+				v-if="isReadonlyRender"
+				class="tasks-check-list-formatting-layer-display print-display-block"
+				:style="displayStyle"
+				v-html="safeDisplayHtml"
+			></div>
+			<GrowingTextArea
+				v-else
+				ref="growingTextArea"
+				:modelValue="modelValue"
+				:placeholder
+				:readonly
+				:fontColor
+				:linkColor
+				:fontSize
+				:fontWeight
+				:lineHeight
+				@update:modelValue="handleUpdateModelValue"
+				@input="handleInput"
+				@focus="handleFocus"
+				@blur="$emit('blur', $event)"
+				@emptyBlur="$emit('emptyBlur')"
+				@emptyFocus="$emit('emptyFocus')"
+				@enterBlur="$emit('enterBlur', $event)"
+				@linkClick="$emit('linkClick', $event)"
+			/>
+		</div>
+	`
+	};
+
 	const MENTION_REGEX = /^([+@])(\p{L}+)?$/u;
 	class MentionMatcher {
 		static match(text, startMatchPosition, currentPosition) {
@@ -1511,7 +2201,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				default: false
 			}
 		},
-		emits: ['update', 'addItem', 'removeItem', 'focus', 'blur', 'emptyBlur', 'show', 'hide'],
+		emits: ['update', 'addItem', 'removeItem', 'focus', 'blur', 'emptyBlur', 'show', 'hide', 'formattingSelectionChange'],
 		setup() {},
 		data() {
 			return {
@@ -1577,6 +2267,16 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			auditors() {
 				return this.item.auditors;
 			},
+			accomplicesLabel() {
+				return this.loc('TASKS_V2_CHECK_LIST_ITEM_PRINT_ACCOMPLICES', {
+					'#USERS#': this.getUserNames(this.accomplices)
+				});
+			},
+			auditorsLabel() {
+				return this.loc('TASKS_V2_CHECK_LIST_ITEM_PRINT_AUDITORS', {
+					'#USERS#': this.getUserNames(this.auditors)
+				});
+			},
 			files() {
 				return this.item.attachments;
 			},
@@ -1638,6 +2338,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			handleLinkClick(event) {
 				event.stopPropagation();
 			},
+			handleFormattingSelectionChange(actions) {
+				this.$emit('formattingSelectionChange', this.id, actions);
+			},
+			getUserNames(users) {
+				return (users ?? []).map(user => user.name).join(', ');
+			},
 			updateCheckList(id, fields) {
 				this.$emit('update', this.id);
 				return this.$store.dispatch(`${tasks_v2_const.Model.CheckList}/update`, {
@@ -1657,6 +2363,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					}
 				});
 				this.$emit('update', this.id);
+			},
+			applyFormatting(action, node = null, url = '') {
+				if (this.textReadOnly) {
+					return;
+				}
+				this.$refs.growingTextArea?.applyFormatting(action, url);
 			},
 			addItem(sort) {
 				if (!this.canAdd) {
@@ -1746,8 +2458,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		name: 'CheckListParentItem',
 		components: {
 			BIcon: ui_iconSet_api_vue.BIcon,
-			BMenu: ui_vue3_components_menu.BMenu,
-			GrowingTextArea: tasks_v2_component_elements_growingTextArea.GrowingTextArea,
+			BMenu: ui_system_menu_vue.BMenu,
+			CheckListFormattingLayer,
 			UserAvatarList: tasks_v2_component_elements_userAvatarList.UserAvatarList,
 			UserCheckbox: tasks_v2_component_elements_userCheckbox.UserCheckbox,
 			ProgressBar: tasks_v2_component_elements_progressBar.ProgressBar
@@ -1970,9 +2682,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			},
 			handleCompleteState() {
 				if (this.totalCount > 0) {
-					this.complete(this.totalCount === this.completedCount, false);
+					this.complete(this.totalCount === this.completedCount, /* persist */false);
 				} else if (this.completed) {
-					this.complete(false, false);
+					this.complete(false, /* persist */false);
 				}
 			},
 			checkSticky() {
@@ -2053,7 +2765,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				</div>
 			</div>
 			<div class="check-list-widget-parent-item-title-container">
-				<GrowingTextArea
+				<CheckListFormattingLayer
 					ref="growingTextArea"
 					class="check-list-widget-parent-item-title"
 					:data-check-list-id="'check-list-parent-item-title-' + id"
@@ -2073,6 +2785,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					@emptyFocus="scrollToItem"
 					@blur="handleBlur"
 					@emptyBlur="handleEmptyBlur"
+					@selectionChange="handleFormattingSelectionChange"
 				/>
 				<template v-if="hasAttachments">
 					<div class="check-list-widget-item-attach --parent">
@@ -2085,6 +2798,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 								<BIcon :name="Outline.OBSERVER"/>
 								<UserAvatarList :users="auditors"/>
 							</div>
+						</div>
+						<div v-if="hasUsers" class="check-list-widget-item-attach-users-print">
+							<div v-if="hasAccomplices" class="check-list-widget-item-attach-users-print-group">{{ accomplicesLabel }}</div>
+							<div v-if="hasAuditors" class="check-list-widget-item-attach-users-print-group">{{ auditorsLabel }}</div>
 						</div>
 					</div>
 				</template>
@@ -2181,7 +2898,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		components: {
 			BIcon: ui_iconSet_api_vue.BIcon,
 			BLine: ui_system_skeleton_vue.BLine,
-			GrowingTextArea: tasks_v2_component_elements_growingTextArea.GrowingTextArea,
+			CheckListFormattingLayer,
 			UserAvatarList: tasks_v2_component_elements_userAvatarList.UserAvatarList,
 			CheckListCheckbox,
 			UserFieldWidgetComponent: tasks_v2_component_elements_userFieldWidgetComponent.DiskUserFieldWidgetComponent
@@ -2375,7 +3092,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				>
 					<BIcon :name="Outline.FIRE_SOLID"/>
 				</div>
-				<GrowingTextArea
+				<CheckListFormattingLayer
 					ref="growingTextArea"
 					class="check-list-widget-child-item-title"
 					:data-check-list-id="'check-list-child-item-title-' + item.id"
@@ -2394,6 +3111,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					@emptyBlur="handleEmptyBlur"
 					@emptyFocus="scrollToItem"
 					@enterBlur="handleEnter"
+					@selectionChange="handleFormattingSelectionChange"
 				/>
 				<div
 					v-if="hasTrashcanIcon"
@@ -2408,7 +3126,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				<div v-else class="check-list-widget-child-item-action-stub"/>
 			</div>
 			<template v-if="hasAttachments">
-				<div class="check-list-widget-item-attach print-ignore">
+				<div class="check-list-widget-item-attach">
 					<div v-if="hasUsers" class="check-list-widget-item-attach-users">
 						<div v-if="hasAccomplices" class="check-list-widget-item-attach-users-list">
 							<BIcon :name="Outline.GROUP"/>
@@ -2419,7 +3137,11 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 							<UserAvatarList :users="auditors"/>
 						</div>
 					</div>
-					<div v-if="hasFilesAttach" class="check-list-widget-item-attach-files">
+					<div v-if="hasUsers" class="check-list-widget-item-attach-users-print">
+						<div v-if="hasAccomplices" class="check-list-widget-item-attach-users-print-group">{{ accomplicesLabel }}</div>
+						<div v-if="hasAuditors" class="check-list-widget-item-attach-users-print-group">{{ auditorsLabel }}</div>
+					</div>
+					<div v-if="hasFilesAttach" class="check-list-widget-item-attach-files print-ignore">
 						<div class="check-list-widget-item-attach-files-list">
 							<template v-if="filesLoading">
 								<div class="check-list-widget-item-attach-files-list-skeleton">
@@ -2564,7 +3286,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				default: false
 			}
 		},
-		emits: ['show', 'update', 'addItem', 'addItemFromBtn', 'removeItem', 'focus', 'blur', 'emptyBlur', 'startGroupMode', 'toggleGroupModeSelected', 'openCheckList'],
+		emits: ['show', 'update', 'addItem', 'addItemFromBtn', 'removeItem', 'focus', 'blur', 'emptyBlur', 'formattingSelectionChange', 'startGroupMode', 'toggleGroupModeSelected', 'openCheckList'],
 		setup() {},
 		data() {
 			return {
@@ -2826,6 +3548,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 							@focus="(id) => $emit('focus', id)"
 							@blur="(id) => $emit('blur', id)"
 							@emptyBlur="(id) => $emit('emptyBlur', id)"
+							@formattingSelectionChange="(itemId, actions) => $emit('formattingSelectionChange', itemId, actions)"
 							@startGroupMode="(id) => $emit('startGroupMode', id)"
 							@openCheckList="(id) => $emit('openCheckList', id)"
 						/>
@@ -2862,6 +3585,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 									@focus="(id) => $emit('focus', id)"
 									@blur="(id) => $emit('blur', id)"
 									@emptyBlur="(id) => $emit('emptyBlur', id)"
+									@formattingSelectionChange="(itemId, actions) => $emit('formattingSelectionChange', itemId, actions)"
 									@toggleGroupModeSelected="(id) => $emit('toggleGroupModeSelected', id)"
 									@openCheckList="(id) => $emit('openCheckList', id)"
 								/>
@@ -2897,6 +3621,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	const PanelSection = Object.freeze({
 		Important: 'important',
 		Attachments: 'attachments',
+		Formatting: 'formatting',
 		Movement: 'movement',
 		Accomplice: 'accomplice',
 		Auditor: 'auditor',
@@ -2905,6 +3630,11 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		Cancel: 'cancel'
 	});
 	const PanelAction = Object.freeze({
+		Bold: 'bold',
+		Italic: 'italic',
+		Underline: 'underline',
+		Strikethrough: 'strikethrough',
+		Link: 'link',
 		SetImportant: 'setImportant',
 		AttachFile: 'attachFile',
 		MoveRight: 'moveRight',
@@ -2934,6 +3664,35 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				hint: 'TASKS_V2_CHECK_LIST_ITEM_ATTACH_HINT'
 			}]
 		}, {
+			name: PanelSection.Formatting,
+			items: [{
+				icon: ui_iconSet_api_vue.Outline.BOLD,
+				iconSize: 20,
+				action: PanelAction.Bold,
+				hint: 'TASKS_V2_CHECK_LIST_ITEM_FORMAT_BOLD_HINT'
+			}, {
+				icon: ui_iconSet_api_vue.Outline.ITALIC,
+				iconSize: 20,
+				action: PanelAction.Italic,
+				hint: 'TASKS_V2_CHECK_LIST_ITEM_FORMAT_ITALIC_HINT'
+			}, {
+				icon: ui_iconSet_api_vue.Outline.UNDERLINE,
+				iconSize: 20,
+				action: PanelAction.Underline,
+				hint: 'TASKS_V2_CHECK_LIST_ITEM_FORMAT_UNDERLINE_HINT'
+			}, {
+				icon: ui_iconSet_api_vue.Outline.STRIKETHROUGH,
+				iconSize: 20,
+				action: PanelAction.Strikethrough,
+				hint: 'TASKS_V2_CHECK_LIST_ITEM_FORMAT_STRIKETHROUGH_HINT'
+			}, {
+				icon: ui_iconSet_api_vue.Outline.LINK,
+				iconSize: 20,
+				action: PanelAction.Link,
+				hint: 'TASKS_V2_CHECK_LIST_ITEM_FORMAT_LINK_HINT',
+				separatorBefore: true
+			}]
+		}, {
 			name: PanelSection.Movement,
 			items: [{
 				icon: ui_iconSet_api_vue.Outline.POINT_RIGHT,
@@ -2948,6 +3707,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			name: PanelSection.Accomplice,
 			items: [{
 				icon: ui_iconSet_api_vue.Outline.PERSON,
+				iconSize: 20,
 				action: PanelAction.AssignAccomplice,
 				hint: 'TASKS_V2_CHECK_LIST_ITEM_ACCOMPLICE_HINT'
 			}]
@@ -2955,6 +3715,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			name: PanelSection.Auditor,
 			items: [{
 				icon: ui_iconSet_api_vue.Outline.OBSERVER,
+				iconSize: 20,
 				action: PanelAction.AssignAuditor,
 				hint: 'TASKS_V2_CHECK_LIST_ITEM_AUDITOR_HINT'
 			}]
@@ -2982,6 +3743,11 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		}].filter(Boolean)
 	});
 
+	const FormattingActions = Object.freeze([PanelAction.Bold, PanelAction.Italic, PanelAction.Underline, PanelAction.Strikethrough, PanelAction.Link]);
+	const DefaultActions = Object.freeze([PanelAction.SetImportant, PanelAction.MoveRight, PanelAction.MoveLeft, PanelAction.AssignAccomplice, PanelAction.AssignAuditor, PanelAction.Forward, PanelAction.Delete]);
+	const RootItemActions = Object.freeze([PanelAction.AssignAccomplice, PanelAction.AssignAuditor]);
+	const StakeholderActions = Object.freeze([PanelAction.AssignAccomplice, PanelAction.AssignAuditor]);
+
 	// @vue/component
 	const CheckListItemPanel = {
 		name: 'CheckListItemPanel',
@@ -3000,6 +3766,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			currentItem: {
 				type: Object,
 				default: () => null
+			},
+			selectedFormattingActions: {
+				type: Array,
+				default: () => []
 			}
 		},
 		emits: ['action'],
@@ -3054,18 +3824,21 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				if (!this.currentItem) {
 					return [];
 				}
-				let actions = [PanelAction.SetImportant, PanelAction.MoveRight, PanelAction.MoveLeft, PanelAction.AssignAccomplice, PanelAction.AssignAuditor, PanelAction.Forward, PanelAction.Delete];
+				const canFormatCurrentTitle = this.currentItem.actions.modify === true && !this.itemGroupModeSelected;
+				let actions = [...DefaultActions];
 				if (this.itemGroupModeSelected) {
 					actions.push(PanelAction.Cancel);
 				} else {
 					actions.push(PanelAction.AttachFile);
 				}
-				if (this.currentItem.parentId === 0) {
-					actions = [PanelAction.AssignAccomplice, PanelAction.AssignAuditor];
+				if (canFormatCurrentTitle) {
+					actions.push(...FormattingActions);
 				}
-				const stakeholdersActions = new Set([PanelAction.AssignAccomplice, PanelAction.AssignAuditor]);
+				if (this.currentItem.parentId === 0) {
+					actions = [...(canFormatCurrentTitle ? FormattingActions : []), ...RootItemActions];
+				}
 				return actions.filter(action => {
-					const isDisabledStakeholders = stakeholdersActions.has(action) && this.isStakeholdersRestricted;
+					const isDisabledStakeholders = StakeholderActions.includes(action) && this.isStakeholdersRestricted;
 					return !isDisabledStakeholders;
 				});
 			},
@@ -3114,7 +3887,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				if (!this.currentItem) {
 					return [];
 				}
-				const actions = [];
+				const actions = [...this.selectedFormattingActions];
 				if (this.currentItem.isImportant) {
 					actions.push(PanelAction.SetImportant);
 				}
@@ -3174,29 +3947,54 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.currentHintElement = event.currentTarget;
 				this.currentHintText = item.hint ? this.loc(item.hint) : null;
 			},
+			getItemTestId(item) {
+				if (!FormattingActions.includes(item.action)) {
+					return null;
+				}
+				return `tasks-check-list-item-panel-${item.action}-btn`;
+			},
 			canShowPanelSection(sectionName) {
 				return !(sectionName === PanelSection.Attachments && !tasks_v2_core.Core.getParams().features.disk);
 			}
 		},
 		template: `
-		<div v-if="sections.length > 0" class="check-list-widget-item-panel" @mousedown.prevent>
+		<div
+			v-if="sections.length > 0"
+			class="check-list-widget-item-panel"
+			data-testid="tasks-check-list-item-panel"
+			@mousedown.prevent
+		>
 			<template v-for="section in sections" :key="section.name">
 				<div class="check-list-widget-item-panel-section" :class="'--' + section.name">
 					<template v-for="item in section.items" :key="item.action" >
-						<div
+						<span
+							v-if="item.separatorBefore"
+							class="check-list-widget-item-panel-section-separator ui-text-editor-toolbar-separator"
+							aria-hidden="true"
+						></span>
+						<button
 							v-hint="tooltip"
+							type="button"
 							class="check-list-widget-item-panel-section-item"
 							:class="{
 								'--disabled': item.disabled,
 								'--active': item.active,
 								[item.className]: Boolean(item.className),
 							}"
+							:disabled="item.disabled"
+							:data-testid="getItemTestId(item)"
 							@click="handleItemClick($event, item)"
 							@mouseenter="handleItemMouseEnter($event, item)"
 						>
-							<BIcon :name="getItemIcon(item)" :hoverable="item.hoverable"/>
+							<BIcon
+								:name="getItemIcon(item)"
+								:hoverable="item.hoverable"
+								:size="item.iconSize"
+								color="var(--ui-color-base-4)"
+								aria-hidden="true"
+							/>
 							<span v-if="item.label">{{ loc(item.label) }}</span>
-						</div>
+						</button>
 					</template>
 				</div>
 			</template>
@@ -3204,12 +4002,159 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	`
 	};
 
+	function isLinkUrlSafe(url) {
+		return CheckListBbCode.buildLinkSource(url.trim(), '') !== '';
+	}
+
+	// @vue/component
+	const CheckListLinkPopup = {
+		name: 'CheckListLinkPopup',
+		components: {
+			Popup: ui_vue3_components_popup.Popup
+		},
+		props: {
+			bindElement: {
+				type: HTMLElement,
+				required: true
+			}
+		},
+		emits: ['apply', 'close'],
+		data() {
+			return {
+				url: ''
+			};
+		},
+		computed: {
+			canApply() {
+				return isLinkUrlSafe(this.url);
+			},
+			popupOptions() {
+				return {
+					bindElement: this.bindElement,
+					autoHide: true,
+					closeByEsc: true,
+					cacheable: false,
+					animation: 'fading',
+					targetContainer: document.body,
+					offsetTop: 6,
+					padding: 0
+				};
+			}
+		},
+		mounted() {
+			void this.$nextTick(() => {
+				this.$refs.input?.focus();
+			});
+		},
+		methods: {
+			handleApply() {
+				const url = this.url.trim();
+				if (!isLinkUrlSafe(url)) {
+					this.$refs?.input?.focus();
+					return;
+				}
+				this.$emit('apply', url);
+			}
+		},
+		template: `
+		<Popup
+			:options="popupOptions"
+			@close="$emit('close')"
+		>
+			<div
+				class="tasks-check-list-link-popup ui-text-editor-link-editor"
+				data-testid="tasks-check-list-link-popup"
+			>
+				<div class="ui-text-editor-link-form">
+					<div class="ui-ctl ui-ctl-textbox ui-ctl-s ui-ctl-inline ui-ctl-w100 ui-text-editor-link-textbox">
+						<div class="ui-ctl-tag">
+							{{ loc('TASKS_V2_CHECK_LIST_ITEM_FORMAT_LINK_URL_LABEL') }}
+						</div>
+						<input
+							ref="input"
+							v-model="url"
+							type="text"
+							class="ui-ctl-element"
+							placeholder="https://"
+							data-testid="link-textbox-input"
+							@keydown.enter.prevent="handleApply"
+						>
+					</div>
+					<button
+						type="button"
+						class="ui-text-editor-link-form-button"
+						data-testid="save-link-btn"
+						:disabled="!canApply"
+						@click="handleApply"
+					>
+						<span class="ui-icon-set --check-l"></span>
+					</button>
+					<button
+						type="button"
+						class="ui-text-editor-link-form-button"
+						data-testid="cancel-link-btn"
+						@click="$emit('close')"
+					>
+						<span class="ui-icon-set --cross-l"></span>
+					</button>
+				</div>
+			</div>
+		</Popup>
+	`
+	};
+
 	class CheckListNotifier extends main_core_events.EventEmitter {
+		/**
+		 * Toast: "N added" or "N added, M skipped"; also announced politely to screen readers.
+		 * Both counts are plural-aware, so each one agrees with its noun.
+		 */
+		static notifyItemsAdded(added, skipped) {
+			const parts = [main_core.Loc.getMessagePlural('TASKS_V2_CHECK_LIST_ADD_RESULT_ADDED', added, {
+				'#added#': added
+			})];
+			if (skipped > 0) {
+				parts.push(main_core.Loc.getMessagePlural('TASKS_V2_CHECK_LIST_ADD_RESULT_SKIPPED', skipped, {
+					'#skipped#': skipped
+				}));
+			}
+			CheckListNotifier.#notifyResult(parts.join('. '), 'polite');
+		}
+		static notifyAllDuplicates() {
+			CheckListNotifier.#notifyResult(main_core.Loc.getMessage('TASKS_V2_CHECK_LIST_ADD_RESULT_ALL_DUPLICATES'), 'polite');
+		}
+
+		/**
+		 * Error toast with a "Retry" action, announced assertively. Retry renders as a non-focusable
+		 * span, so screen readers are told the action can be re-triggered rather than reading the toast.
+		 */
+		static notifyServerError(onRetry) {
+			const content = main_core.Loc.getMessage('TASKS_V2_CHECK_LIST_ADD_RESULT_ERROR');
+			ui_notification.UI.Notification.Center.notify({
+				content,
+				actions: [{
+					title: main_core.Loc.getMessage('TASKS_V2_CHECK_LIST_ADD_RESULT_RETRY'),
+					events: {
+						mouseup: (event, balloon) => {
+							balloon.close();
+							onRetry();
+						}
+					}
+				}]
+			});
+			ui_a11y.LiveAnnouncer.announce(main_core.Loc.getMessage('TASKS_V2_CHECK_LIST_ADD_RESULT_ERROR_ANNOUNCE'), 'assertive');
+		}
+		static #notifyResult(content, politeness) {
+			ui_notification.UI.Notification.Center.notify({
+				content
+			});
+			ui_a11y.LiveAnnouncer.announce(content, politeness);
+		}
 		#interval = null;
 		#timerValue = 5;
 		#counter = 5;
 		#content = '';
-		#balloonWithTimer;
+		#completed = false;
+		#balloonWithTimer = null;
 		constructor(params) {
 			super();
 			this.setEventNamespace('Tasks.V2.CheckList.CheckListNotifier');
@@ -3217,6 +4162,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			this.#timerValue = main_core.Type.isUndefined(params.timerValue) ? this.#timerValue : params.timerValue;
 		}
 		showBalloonWithTimer() {
+			if (this.#balloonWithTimer !== null) {
+				return;
+			}
 			this.#counter = this.#timerValue;
 			const balloonId = `check-list-balloon-${main_core.Text.getRandom()}`;
 			this.#balloonWithTimer = ui_notification.UI.Notification.Center.notify({
@@ -3240,7 +4188,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			this.#startTimer();
 		}
 		stopTimer() {
-			this.#balloonWithTimer.close();
+			if (this.#complete(true)) {
+				this.#balloonWithTimer?.close();
+			}
 		}
 		#startTimer() {
 			this.#interval = setInterval(() => {
@@ -3254,12 +4204,22 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			}, 1000);
 		}
 		#handleCancelClick() {
-			this.emit('complete', false);
-			this.#balloonWithTimer.close();
+			if (this.#complete(false)) {
+				this.#balloonWithTimer?.close();
+			}
 		}
 		#handleClosingBalloon() {
+			this.#complete(true);
+		}
+		#complete(timerHasEnded) {
+			if (this.#completed) {
+				return false;
+			}
+			this.#completed = true;
 			clearInterval(this.#interval);
-			this.emit('complete', true);
+			this.#interval = null;
+			this.emit('complete', timerHasEnded);
+			return true;
 		}
 		#getBalloonContent() {
 			return this.#content.replace('#countdown#', this.#counter);
@@ -3399,10 +4359,11 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		components: {
 			CheckListWidget,
 			CheckListItemPanel,
+			CheckListLinkPopup,
 			CheckListStub,
 			UiButton: ui_vue3_components_button.Button,
 			BIcon: ui_iconSet_api_vue.BIcon,
-			BMenu: ui_vue3_components_menu.BMenu
+			BMenu: ui_system_menu_vue.BMenu
 		},
 		provide() {
 			return {
@@ -3446,7 +4407,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			return {
 				shownPopups: new Set(),
 				resizeObserver: null,
-				notifiers: new Map(),
+				notifiers: ui_vue3.markRaw(new Map()),
 				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
 				ButtonSize: ui_vue3_components_button.ButtonSize,
 				ButtonIcon: ui_vue3_components_button.ButtonIcon,
@@ -3467,6 +4428,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				isForwardMenuShown: false,
 				forwardMenuSectionCode: 'createSection',
 				forwardBindElement: null,
+				linkPopupBindElement: null,
+				selectedFormattingActions: [],
 				isFreeze: false,
 				closing: false
 			};
@@ -3537,28 +4500,26 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				};
 			},
 			forwardMenuItems() {
-				const checklistItems = this.parentCheckLists.filter(checkList => checkList.id !== this.currentItem.parentId).map(checkList => ({
-					title: checkList.title,
-					dataset: {
-						id: `ForwardMenuCheckList-${checkList.id}`
-					},
-					onClick: () => {
+				// Unlike the picker, forwarding doesn't filter lists by edit right (preserves prior behavior).
+				return buildCheckListPickerMenuItems({
+					checkLists: this.parentCheckLists,
+					excludedCheckListId: this.currentItem.parentId,
+					existingItemIdPrefix: 'ForwardMenuCheckList',
+					onSelectCheckList: checkList => {
 						this.hideItemPanel();
 						if (this.itemGroupModeSelected) {
 							void this.forwardGroupItemsToChecklist(this.currentItem.id, checkList.id);
 						} else {
 							this.forwardToChecklist(this.currentItem.id, checkList.id);
 						}
-					}
-				}));
-				return [...checklistItems, {
-					sectionCode: this.forwardMenuSectionCode,
-					title: this.loc('TASKS_V2_CHECK_LIST_ITEM_FORWARD_MENU_CREATE'),
-					dataset: {
-						id: `ForwardMenuCreateNew-${this.currentItem.id}`
 					},
-					onClick: this.forwardToNewChecklist.bind(this, this.currentItem.id)
-				}];
+					createNewItem: {
+						id: `ForwardMenuCreateNew-${this.currentItem.id}`,
+						title: this.loc('TASKS_V2_CHECK_LIST_ITEM_FORWARD_MENU_CREATE'),
+						sectionCode: this.forwardMenuSectionCode,
+						onClick: this.forwardToNewChecklist.bind(this, this.currentItem.id)
+					}
+				});
 			},
 			stub() {
 				return this.checkLists.length === 0 || this.emptyList === true;
@@ -3634,6 +4595,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			}
 		},
 		async beforeUnmount() {
+			this.cleanNotifiers();
 			if (this.isAutonomous || this.isPreview) {
 				this.unsubscribeFromEvents();
 			}
@@ -3836,6 +4798,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					this.removeItem(itemId);
 				}
 			},
+			handleFormattingSelectionChange(itemId, actions) {
+				if (!this.currentItem || String(this.currentItem.id) !== String(itemId)) {
+					return;
+				}
+				this.selectedFormattingActions = actions;
+			},
 			handleGroupMode(itemId) {
 				this.itemId = itemId;
 				this.cancelGroupMode();
@@ -3858,6 +4826,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				action,
 				node
 			}) {
+				if (this.isFormattingAction(action)) {
+					this.handleFormattingAction(action, node);
+					return;
+				}
 				const actionHandlers = {
 					[PanelAction.SetImportant]: n => this.setImportant(n),
 					[PanelAction.AttachFile]: n => this.attachFile(n),
@@ -3878,6 +4850,44 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					[PanelAction.Cancel]: n => this.cancelGroupMode(n)
 				};
 				actionHandlers[action]?.(node);
+			},
+			isFormattingAction(action) {
+				return [PanelAction.Bold, PanelAction.Italic, PanelAction.Underline, PanelAction.Strikethrough, PanelAction.Link].includes(action);
+			},
+			handleFormattingAction(action, node) {
+				if (action === PanelAction.Link) {
+					this.isItemPanelFreeze = true;
+					this.linkPopupBindElement = node;
+					return;
+				}
+				this.applyFormatting(action, node);
+			},
+			applyFormatting(action, node = null, url = '') {
+				if (!this.currentItem || this.currentItem.actions.modify !== true || this.itemGroupModeSelected) {
+					return;
+				}
+				this.getItemsRef(this.currentItem.id)?.applyFormatting(action, node, url);
+			},
+			handleLinkPopupApply(url) {
+				this.applyFormatting(PanelAction.Link, this.linkPopupBindElement, url);
+				this.closeLinkPopup();
+			},
+			handleLinkPopupClose() {
+				const bindElement = this.closeLinkPopup();
+				this.focusLinkPopupBindElement(bindElement);
+			},
+			closeLinkPopup() {
+				const bindElement = this.linkPopupBindElement;
+				this.linkPopupBindElement = null;
+				this.isItemPanelFreeze = false;
+				return bindElement;
+			},
+			focusLinkPopupBindElement(bindElement) {
+				void this.$nextTick(() => {
+					bindElement?.focus({
+						preventScroll: true
+					});
+				});
 			},
 			handleOpenCheckList(checkListId) {
 				this.cleanNotifiers();
@@ -3910,12 +4920,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					this.removeChecklists();
 				}
 				if (this.checkListChangeTracker.hasChanges() && this.isEdit) {
-					const deletingIds = new Set(Object.values(this.deletingCheckListIds));
-					const fullListDeletingIds = this.checkListManager.expandIdsWithChildren(deletingIds);
-					const checkListsToSave = this.checkLists.filter(checkList => {
-						return !fullListDeletingIds.has(checkList.id);
-					});
-					await tasks_v2_provider_service_checkListService.checkListService.save(this.taskId, checkListsToSave);
+					// Deleting items and their children are filtered inside checkListService.save().
+					await tasks_v2_provider_service_checkListService.checkListService.save(this.taskId, this.checkLists);
 				}
 				this.checkListChangeTracker.reset();
 			},
@@ -4070,9 +5076,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			},
 			removeItemFromDelete(itemId) {
 				this.removeCheckListItemFromDeleting(itemId);
-				if (this.isPreview && this.isEdit && main_core.Type.isNumber(itemId)) {
+				if (this.isPreview && this.isEdit && main_core.Type.isNumber(itemId) && !this.hasUnfilledCheckListItems()) {
 					void tasks_v2_provider_service_checkListService.checkListService.delete(this.taskId, itemId);
 				}
+			},
+			hasUnfilledCheckListItems() {
+				return this.checkLists.some(item => !main_core.Type.isStringFilled(item.title));
 			},
 			resortItemsAfterIndex(parentId, sortIndex) {
 				this.checkListManager.resortItemsAfterIndex(parentId, sortIndex, updates => {
@@ -4093,13 +5102,17 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				void this.updateCheckList(itemId, {
 					panelIsShown: true
 				});
-				void this.$nextTick(() => this.updatePanelPosition());
+				void this.$nextTick(() => {
+					this.updatePanelPosition();
+					this.updateSelectedFormattingActions();
+				});
 			},
 			hideItemPanel(itemId) {
 				if (this.isPreview) {
 					return;
 				}
 				this.itemPanelIsShown = false;
+				this.selectedFormattingActions = [];
 				if (this.hasActiveGroupMode() && this.checkListManager.getAllSelectedItems().length === 0) {
 					this.deactivateGroupMode();
 				}
@@ -4112,7 +5125,6 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.isItemPanelFreeze = false;
 			},
 			showItemPanelOnNearestSelectedItem(itemId) {
-				// eslint-disable-next-line no-lonely-if
 				const nearestSelectedItem = this.checkListManager.findNearestItem(this.currentItem, true);
 				if (nearestSelectedItem) {
 					this.showItemPanel(nearestSelectedItem.id);
@@ -4142,16 +5154,16 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				const listVisibleBottom = listScrollTop + list.clientHeight;
 				const panelWidth = panelRect.width === 0 ? 304 : panelRect.width;
 				const panelHeight = panelRect.height === 0 ? 40 : panelRect.height;
-				const top = itemRect.top - 28;
-				const topLimitValue = isParentItem ? -30 : 40;
+
+				// Panel (40px) bottom aligns with the row top, like the editor's floating toolbar over a selection.
+				const top = itemRect.top - 40;
+				const topLimitValue = isParentItem ? -42 : 28;
 				const panelTopLimit = listVisibleBottom - panelHeight;
 				const panelVisible = top > topLimitValue && top < panelTopLimit;
-				const topPopupLimitValue = isParentItem ? 0 : 70;
+				const topPopupLimitValue = isParentItem ? -12 : 58;
 				const popupVisible = top > topPopupLimitValue && top < listVisibleBottom;
 				if (!popupVisible) {
-					// Clear the set before closing: popup.close() emits onClose synchronously,
-					// which can re-enter updatePanelPosition (e.g. via participant dialog handleClose)
-					// and otherwise iterate the same popup again, causing infinite recursion.
+					// Clear the set first: popup.close() emits onClose synchronously and can re-enter this method.
 					const popupsToClose = [...this.shownPopups];
 					this.shownPopups.clear();
 					popupsToClose.forEach(popup => {
@@ -4174,6 +5186,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 						display
 					};
 				}
+			},
+			updateSelectedFormattingActions() {
+				this.selectedFormattingActions = this.getItemsRef(this.currentItem?.id)?.$refs.growingTextArea?.getSelectedFormattingActions?.() ?? [];
 			},
 			setImportant() {
 				if (this.itemGroupModeSelected) {
@@ -4513,6 +5528,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 							@focus="handleFocus"
 							@blur="handleBlur"
 							@emptyBlur="handleEmptyBlur"
+							@formattingSelectionChange="handleFormattingSelectionChange"
 							@startGroupMode="handleGroupMode"
 							@toggleGroupModeSelected="handleGroupModeSelect"
 							@openCheckList="handleOpenCheckList"
@@ -4538,6 +5554,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 						v-if="itemPanelIsShown && !isPreview"
 						ref="panel"
 						:currentItem
+						:selectedFormattingActions
 						:style="itemPanelStyles"
 						@action="handlePanelAction"
 					/>
@@ -4546,16 +5563,189 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 						:options="forwardMenuOptions"
 						@close="isForwardMenuShown = false"
 					/>
+					<CheckListLinkPopup
+						v-if="linkPopupBindElement"
+						:bindElement="linkPopupBindElement"
+						@apply="handleLinkPopupApply"
+						@close="handleLinkPopupClose"
+					/>
 				</div>
 			</template>
 		</component>
 	`
 	};
 
+	/**
+	 * Splits text into checklist item titles by line break, trimming and dropping empty lines.
+	 */
+	function splitTitles(text) {
+		if (!main_core.Type.isString(text) || text === '') {
+			return [];
+		}
+		return text.split(/\r\n|\r|\n/g).map(line => line.trim()).filter(line => line !== '');
+	}
+
+	/**
+	 * Titles not already present, deduped by exact trimmed text (case-sensitive), including within the input.
+	 */
+	function selectFreshTitles(titles, existingTitles) {
+		const existing = new Set(existingTitles.map(title => title.trim()));
+		return titles.filter(title => {
+			const normalizedTitle = title.trim();
+			if (existing.has(normalizedTitle)) {
+				return false;
+			}
+			existing.add(normalizedTitle);
+			return true;
+		});
+	}
+
+	/**
+	 * sortIndexes to append `count` items after the current max (a missing index counts as 0).
+	 */
+	function computeAppendSortIndexes(existingSortIndexes, count) {
+		const maxSortIndex = existingSortIndexes.reduce((max, sortIndex) => Math.max(max, sortIndex ?? 0), -1);
+		return Array.from({
+			length: count
+		}, (unused, index) => maxSortIndex + 1 + index);
+	}
+
+	/**
+	 * Titles across the whole subtree of rootId (nested items included); an excluded item is skipped with its subtree.
+	 */
+	function collectSubtreeTitles(checkLists, rootId, excludedIds = new Set()) {
+		const titles = [];
+		const queue = [rootId];
+		const visitedIds = new Set(queue);
+		while (queue.length > 0) {
+			const parentId = queue.shift();
+			checkLists.forEach(item => {
+				if (item.parentId !== parentId || visitedIds.has(item.id) || excludedIds.has(item.id)) {
+					return;
+				}
+				visitedIds.add(item.id);
+				queue.push(item.id);
+				titles.push(item.title ?? '');
+			});
+		}
+		return titles;
+	}
+
+	/**
+	 * Adds selected text as items to an existing checklist; rolls back all inserts if the save fails.
+	 */
+	class CheckListAddFromText {
+		#taskId;
+		constructor(taskId) {
+			this.#taskId = taskId;
+		}
+
+		/**
+		 * Resolves with the add outcome, or null when nothing was processed (empty input or failed save).
+		 */
+		async addToCheckList(targetCheckList, text, isEdit) {
+			const titles = splitTitles(text);
+			if (titles.length === 0) {
+				return null;
+			}
+			const freshTitles = selectFreshTitles(titles, this.#titlesOf(targetCheckList));
+			if (freshTitles.length === 0) {
+				CheckListNotifier.notifyAllDuplicates();
+				return {
+					added: 0,
+					skipped: titles.length
+				};
+			}
+			const skipped = titles.length - freshTitles.length;
+			const insertedIds = this.#insertToEnd(targetCheckList, freshTitles);
+			if (!isEdit) {
+				// Create mode: checklists are saved with the task, so no separate save or rollback.
+				CheckListNotifier.notifyItemsAdded(freshTitles.length, skipped);
+				return {
+					added: freshTitles.length,
+					skipped
+				};
+			}
+			try {
+				await tasks_v2_provider_service_checkListService.checkListService.save(this.#taskId, this.#getCheckLists());
+				CheckListNotifier.notifyItemsAdded(freshTitles.length, skipped);
+				return {
+					added: freshTitles.length,
+					skipped
+				};
+			} catch (error) {
+				console.error('tasks: check-list add from text: save failed', error);
+				this.#rollback(insertedIds);
+				CheckListNotifier.notifyServerError(() => {
+					void this.addToCheckList(targetCheckList, text, isEdit);
+				});
+				return null;
+			}
+		}
+
+		/**
+		 * Titles across the whole subtree, not just direct children, to dedupe against nested items too.
+		 * Items pending deferred deletion are skipped: save() drops them, so they must not count as duplicates.
+		 */
+		#titlesOf(targetCheckList) {
+			return collectSubtreeTitles(this.#getCheckLists(), targetCheckList.id, this.#deletingCheckListIds());
+		}
+		#deletingCheckListIds() {
+			const deletingIds = this.#store.getters[`${tasks_v2_const.Model.Interface}/deletingCheckListIds`] ?? {};
+			return new Set(Object.values(deletingIds));
+		}
+		#insertToEnd(targetCheckList, titles) {
+			const sortIndexes = computeAppendSortIndexes(this.#getChildren(targetCheckList.id).map(item => item.sortIndex), titles.length);
+			const items = titles.map((title, index) => {
+				const id = main_core.Text.getRandom();
+
+				// parentNodeId is omitted: prepareCheckLists rebuilds it before sending.
+				return {
+					id,
+					nodeId: id,
+					parentId: targetCheckList.id,
+					title,
+					sortIndex: sortIndexes[index]
+				};
+			});
+			const insertedIds = items.map(item => item.id);
+			void this.#store.dispatch(`${tasks_v2_const.Model.CheckList}/insertMany`, items);
+			const task = tasks_v2_provider_service_taskService.taskService.getStoreTask(this.#taskId);
+			tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.#taskId, {
+				containsChecklist: true,
+				checklist: [...(task?.checklist ?? []), ...insertedIds]
+			});
+			return insertedIds;
+		}
+		#rollback(insertedIds) {
+			void this.#store.dispatch(`${tasks_v2_const.Model.CheckList}/deleteMany`, insertedIds);
+			const insertedIdsSet = new Set(insertedIds);
+			const task = tasks_v2_provider_service_taskService.taskService.getStoreTask(this.#taskId);
+			const checklist = (task?.checklist ?? []).filter(id => !insertedIdsSet.has(id));
+			tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.#taskId, {
+				containsChecklist: checklist.length > 0,
+				checklist
+			});
+		}
+		#getChildren(parentId) {
+			return this.#getCheckLists().filter(item => item.parentId === parentId);
+		}
+		#getCheckLists() {
+			const task = tasks_v2_provider_service_taskService.taskService.getStoreTask(this.#taskId);
+			return this.#store.getters[`${tasks_v2_const.Model.CheckList}/getByIds`](task?.checklist ?? []);
+		}
+		get #store() {
+			return tasks_v2_core.Core.getStore();
+		}
+	}
+
+	const PICKER_MENU_CREATE_SECTION = 'createSection';
+
 	// @vue/component
 	const CheckListChip = {
 		components: {
-			Chip: ui_system_chip_vue.Chip
+			Chip: ui_system_chip_vue.Chip,
+			BMenu: ui_system_menu_vue.BMenu
 		},
 		inject: {
 			task: {},
@@ -4572,6 +5762,13 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		setup() {
 			return {
 				checkListMeta
+			};
+		},
+		data() {
+			return {
+				isPickerMenuShown: false,
+				pickerAnchor: null,
+				pickerText: ''
 			};
 		},
 		computed: {
@@ -4620,6 +5817,59 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					return ui_iconSet_api_vue.Animated.LOADER_WAIT;
 				}
 				return ui_iconSet_api_vue.Outline.CHECK_LIST;
+			},
+			deletingCheckListIds() {
+				return this.$store.getters[`${tasks_v2_const.Model.Interface}/deletingCheckListIds`] ?? {};
+			},
+			canAddCheckListItems() {
+				if (!this.isEdit) {
+					return true;
+				}
+				return this.task.rights.checklistAdd;
+			},
+			editableParentCheckLists() {
+				// A list pending deferred deletion is still in the store, but save() drops it with its children.
+				return selectEditableParentCheckLists(this.checkLists, this.canAddCheckListItems).filter(checkList => !this.deletingCheckListIds[checkList.id]);
+			},
+			pickerMenuItems() {
+				return buildCheckListPickerMenuItems({
+					checkLists: this.editableParentCheckLists,
+					existingItemIdPrefix: 'CheckListPickerExisting',
+					onSelectCheckList: checkList => {
+						this.isPickerMenuShown = false;
+						void this.handleSelectExistingCheckList(checkList, this.pickerText);
+					},
+					createNewItem: {
+						id: `CheckListPickerCreateNew-${this.taskId}`,
+						title: this.loc('TASKS_V2_CHECK_LIST_ITEM_FORWARD_MENU_CREATE'),
+						sectionCode: PICKER_MENU_CREATE_SECTION,
+						onClick: () => {
+							this.isPickerMenuShown = false;
+							void this.createCheckListFromText(this.pickerText);
+						}
+					}
+				});
+			},
+			pickerMenuOptions() {
+				return {
+					id: `check-list-picker-menu-${this.taskId}`,
+					// Bind to the live toolbar button node, since the toolbar stays open on click.
+					bindElement: this.pickerAnchor,
+					role: 'menu',
+					ariaLabel: this.loc('TASKS_V2_CHECK_LIST_PICKER_ARIA_LABEL'),
+					focusTrap: {
+						// true (not 'first-tabbable', which FocusTrap reads as a CSS selector) focuses the first item.
+						initialFocus: true,
+						restoreFocus: () => this.getPickerRestoreFocusTarget()
+					},
+					maxWidth: 400,
+					maxHeight: 300,
+					sections: [{
+						code: PICKER_MENU_CREATE_SECTION
+					}],
+					items: this.pickerMenuItems,
+					targetContainer: document.body
+				};
 			}
 		},
 		created() {
@@ -4628,6 +5878,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					checkLists: () => this.checkLists
 				}
 			});
+			this.checkListAddFromText = new CheckListAddFromText(this.taskId);
 		},
 		mounted() {
 			this.$bitrix.eventEmitter.subscribe(tasks_v2_const.EventName.AddCheckListFromText, this.handleAddFromText);
@@ -4651,17 +5902,138 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			},
 			async handleAddFromText(baseEvent) {
-				const checkListId = await this.buildCheckList(baseEvent.getData());
-				await this.highlightField();
-				this.checkListManager.scrollToCheckList(this.$root.$el, checkListId, 'smooth');
-				if (this.isEdit) {
-					void tasks_v2_provider_service_checkListService.checkListService.save(this.taskId, this.checkLists);
+				const {
+					text,
+					anchor
+				} = tasks_v2_const.normalizeAddCheckListFromTextPayload(baseEvent.getData());
+
+				// Nothing to add (e.g. whitespace-only selection): no picker, no highlight, no save.
+				if (splitTitles(text).length === 0) {
+					return;
 				}
+
+				// Without a stable anchor (the AI path) there's nowhere to place the picker, so create a new list.
+				if (anchor && this.editableParentCheckLists.length > 0) {
+					this.showCheckListPicker(text, anchor);
+					return;
+				}
+				await this.createCheckListFromText(text);
+			},
+			showCheckListPicker(text, anchor) {
+				this.pickerText = text;
+				this.pickerAnchor = anchor;
+				this.isPickerMenuShown = true;
+			},
+			async handleSelectExistingCheckList(checkList, text) {
+				const outcome = await this.checkListAddFromText.addToCheckList(checkList, text, this.isEdit);
+				this.emitCheckListAddResolved();
+
+				// Lead the user to the target list, including the all-duplicates case; not on failure.
+				if (outcome) {
+					this.persistExpandedState(checkList.id);
+					await this.showAddedCheckList(checkList.id);
+				}
+			},
+			async createCheckListFromText(text) {
+				const checkListId = await this.buildCheckList(text);
+
+				// Empty id means empty input: no list created, nothing to close.
+				if (checkListId === '') {
+					return;
+				}
+				if (this.isEdit) {
+					void tasks_v2_provider_service_checkListService.checkListService.save(this.taskId, this.checkLists).then(() => this.persistExpandedStateByNodeId(checkListId));
+				}
+				this.emitCheckListAddResolved();
+				await this.showAddedCheckList(checkListId);
+			},
+			async showAddedCheckList(checkListId) {
+				await this.expandCheckList(checkListId);
+
+				// The resolved event closes the description sheet; highlight only after its overlay
+				// is gone, otherwise the user sees just the tail of the animation.
+				await this.waitForOverlayHidden();
+				await this.highlightField();
+
+				// By now save() may have re-created the list under its server id, and the node is keyed by id.
+				this.checkListManager.scrollToCheckList(this.$root.$el, this.resolveActualCheckListId(checkListId), 'smooth');
+			},
+			resolveActualCheckListId(checkListId) {
+				if (this.checkLists.some(checkList => checkList.id === checkListId)) {
+					return checkListId;
+				}
+				return this.findCheckListByNodeId(checkListId)?.id ?? checkListId;
+			},
+			async expandCheckList(checkListId) {
+				// In the card preview every list but the first one is collapsed (isItemCollapsed),
+				// so the just added items would stay hidden behind a collapsed header.
+				await this.$store.dispatch(`${tasks_v2_const.Model.CheckList}/update`, {
+					id: checkListId,
+					fields: {
+						localCollapsedState: false
+					}
+				});
+
+				// Render the items before the scroll offset is measured.
+				await this.$nextTick();
+			},
+			persistExpandedStateByNodeId(nodeId) {
+				const savedCheckList = this.findCheckListByNodeId(nodeId);
+				if (!savedCheckList) {
+					return;
+				}
+
+				// The save response re-creates the list under its server id and drops the flag set for
+				// the temporary one, so re-apply it here: without that the list blinks shut until the
+				// slower expand response arrives.
+				void this.expandCheckList(savedCheckList.id);
+				this.persistExpandedState(savedCheckList.id);
+			},
+			persistExpandedState(checkListId) {
+				// The collapsed state is a per-user server option: without the endpoint the list
+				// would fold back on the next card load. Unsaved lists have no server id yet.
+				if (this.isEdit && main_core.Type.isNumber(checkListId)) {
+					tasks_v2_provider_service_checkListService.checkListService.expand(this.taskId, checkListId).catch(error => {
+						console.error('tasks: check-list expand failed', error);
+					});
+				}
+			},
+			findCheckListByNodeId(nodeId) {
+				// A saved list keeps the client nodeId but gets its real id from the server.
+				return this.checkLists.find(checkList => checkList.nodeId === nodeId) ?? null;
+			},
+			waitForOverlayHidden() {
+				return new Promise(resolve => {
+					const deadline = Date.now() + 2000;
+					const check = () => {
+						const overlay = this.$root.$el?.querySelector?.('.tasks-full-card-main.--overlay');
+						if (!overlay || Date.now() > deadline) {
+							resolve();
+							return;
+						}
+						requestAnimationFrame(check);
+					};
+					check();
+				});
+			},
+			emitCheckListAddResolved() {
+				this.$bitrix.eventEmitter.emit(tasks_v2_const.EventName.CheckListAddFromTextResolved);
 			},
 			handleFieldClose() {
 				if (this.isAutonomous) {
-					this.$el.focus();
+					this.getChipElement()?.focus();
 				}
+			},
+			getChipElement() {
+				// Multi-root component (Chip + BMenu), so this.$el is the fragment placeholder; get the chip via ref.
+				return this.$refs.chipRoot?.$el ?? null;
+			},
+			getPickerRestoreFocusTarget() {
+				// If the picker was cancelled the toolbar button is still focusable; after success fall back to the chip.
+				if (ui_a11y.InteractivityChecker.isFocusable(this.pickerAnchor)) {
+					return this.pickerAnchor;
+				}
+				return this.getChipElement();
 			},
 			async showCheckList() {
 				if (!this.isSelected) {
@@ -4688,10 +6060,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				});
 			},
 			async buildCheckList(baseText) {
-				if (!main_core.Type.isString(baseText) || baseText === '') {
-					return '';
-				}
-				const titles = baseText.split(/\r\n|\r|\n/g).map(line => line.trim()).filter(line => line !== '');
+				const titles = splitTitles(baseText);
 				if (titles.length === 0) {
 					return '';
 				}
@@ -4739,12 +6108,18 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		template: `
 		<Chip
+			ref="chipRoot"
 			:design
 			:icon
 			:text
 			:data-task-id="taskId"
 			:data-task-chip-id="checkListMeta.id"
 			@click="handleClick"
+		/>
+		<BMenu
+			v-if="isPickerMenuShown"
+			:options="pickerMenuOptions"
+			@close="isPickerMenuShown = false"
 		/>
 	`
 	};
@@ -4754,5 +6129,5 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	exports.CheckListList = CheckListList;
 	exports.checkListMeta = checkListMeta;
 
-})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX, BX.Event, BX.Vue3.Vuex, BX.Vue3.Components, BX.UI.Vue3.Components, BX.UI.IconSet, window, BX.Tasks.V2.Const, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Lib, BX.UI.Vue3.Components, BX.Tasks.V2.Component.Elements, BX.Vue3.Directives, window, BX.Tasks.V2.Component.Elements, BX.UI.DragAndDrop, window, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2, BX.Tasks.V2.Lib, BX.UI.System.Skeleton.Vue, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.UI.Notification, BX.UI.System.Chip.Vue, BX.Tasks.V2.Lib);
+})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX, BX.Event, BX.Vue3.Vuex, BX.Vue3, BX.Vue3.Components, BX.UI.System.Menu, BX.UI.IconSet, window, BX.Tasks.V2.Const, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Lib, BX.UI.Vue3.Components, BX.Tasks.V2.Component.Elements, BX.Vue3.Directives, window, BX.Tasks.V2.Component.Elements, BX.UI.DragAndDrop, window, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.UI.BBCode, BX.UI.BBCode, BX.Tasks.V2, BX.Tasks.V2.Lib, BX.UI.System.Skeleton.Vue, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX, BX.UI.Notification, BX.UI.Accessibility, BX.UI.System.Chip.Vue, BX.Tasks.V2.Lib);
 //# sourceMappingURL=check-list.bundle.js.map

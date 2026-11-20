@@ -1,3 +1,0 @@
-<?
-$MESS["LD_BLOCK_STORE_BREADCRUMB"] = "頁面痕跡";
-?>

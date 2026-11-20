@@ -169,24 +169,23 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	class UserFieldsManager {
 		getPreparedUserFields(userFields, userFieldScheme) {
 			const result = [];
-			for (const userField of userFields) {
+			for (const scheme of userFieldScheme) {
+				const userField = userFields.find(item => item.key === scheme.fieldName);
+				if (!userField) {
+					continue;
+				}
 				if (userField.value === null) {
 					continue;
 				}
-				const scheme = userFieldScheme.find(item => {
-					return item.fieldName === userField.key;
-				});
-				if (scheme) {
-					if (!this.validateField(userField.value, scheme.userTypeId)) {
-						continue;
-					}
-					result.push({
-						value: userField.value,
-						title: scheme.editFormLabel,
-						type: scheme.userTypeId,
-						mandatory: scheme.mandatory
-					});
+				if (!this.validateField(userField.value, scheme.userTypeId)) {
+					continue;
 				}
+				result.push({
+					value: userField.value,
+					title: scheme.editFormLabel,
+					type: scheme.userTypeId,
+					mandatory: scheme.mandatory
+				});
 			}
 			return result;
 		}

@@ -1,6 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_35_7_HEADER--CONTAINER"] = "บล็อก";
-$MESS["LANDING_BLOCK_35_7_HEADER--LOGO"] = "โลโก้";
-$MESS["LANDING_BLOCK_35_7_HEADER--NAME"] = "ส่วนหัวที่มีโลโก้และคำขวัญ";
-$MESS["LANDING_BLOCK_35_7_HEADER--SLOGAN"] = "คำขวัญ";
-?>

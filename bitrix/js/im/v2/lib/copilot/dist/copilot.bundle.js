@@ -2,9 +2,18 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, im_v2_application_core, im_v2_const, im_v2_lib_feature, im_v2_lib_utils, im_v2_provider_service_copilot) {
+(function (exports, im_v2_application_core, im_v2_const, im_v2_lib_feature, im_v2_lib_logger, im_v2_lib_rest, im_v2_lib_utils, im_v2_provider_service_copilot) {
 	'use strict';
 
+	function isCopilotGenerationActive(message, store) {
+		if (message.componentParams?.copilotGenerationActive === true) {
+			return true;
+		}
+
+		// transitional fallback: older pending messages come without the flag
+		const blocks = store.getters['messages/builder/getBlocks'](message.id);
+		return blocks.some(block => block.type === im_v2_const.AiAssistantSearchBlockName);
+	}
 	class CopilotManager {
 		#draftChatId = null;
 		#draftRealDialogId = null;
@@ -41,6 +50,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		draftChatGetRealPromise() {
 			return this.#draftFetchPromise;
+		}
+		getEmptyStateDraftKey() {
+			return `bgpt-empty-state-${im_v2_application_core.Core.getSiteId()}-${im_v2_application_core.Core.getUserId()}`;
 		}
 		draftChatDispose() {
 			if (!this.#draftChatId) {
@@ -96,7 +108,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!roles) {
 				return Promise.resolve();
 			}
-			return Promise.all([this.store.dispatch('copilot/setProvider', aiProvider), this.store.dispatch('copilot/roles/add', roles), this.store.dispatch('copilot/chats/set', chats), this.store.dispatch('copilot/messages/add', messages)]);
+			return Promise.all([this.store.dispatch('copilot/setProvider', aiProvider), this.store.dispatch('copilot/roles/add', roles), this.store.dispatch('copilot/chats/set', chats), this.store.dispatch('copilot/messages/add', messages), this.store.dispatch('copilot/votes/add', this.#extractVotesFromMessages(messages))]);
 		}
 		async handleRoleUpdate(copilotData) {
 			const {
@@ -117,7 +129,30 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!roles) {
 				return Promise.resolve();
 			}
-			return Promise.all([this.store.dispatch('copilot/roles/add', roles), this.store.dispatch('copilot/chats/set', chats), this.store.dispatch('copilot/messages/add', messages)]);
+			return Promise.all([this.store.dispatch('copilot/roles/add', roles), this.store.dispatch('copilot/chats/set', chats), this.store.dispatch('copilot/messages/add', messages), this.store.dispatch('copilot/votes/add', this.#extractVotesFromMessages(messages))]);
+		}
+		#extractVotesFromMessages(messages) {
+			if (!Array.isArray(messages)) {
+				return [];
+			}
+			const votes = [];
+			for (const message of messages) {
+				const vote = message?.vote;
+				let value = null;
+				if (vote?.like === true) {
+					value = 'like';
+				} else if (vote?.dislike === true) {
+					value = 'dislike';
+				}
+				if (value === null) {
+					continue;
+				}
+				votes.push({
+					messageId: message.id,
+					value
+				});
+			}
+			return votes;
 		}
 		getRoleAvatarUrl(payload) {
 			const {
@@ -147,6 +182,42 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			} = this.store.getters['chats/get'](dialogId);
 			return this.isCopilotChat(dialogId) && userCounter > 2;
 		}
+		isStopGenerationAvailable(dialogId) {
+			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptStopGenerationAvailable)) {
+				return false;
+			}
+			if (!this.isCopilotChat(dialogId) || this.isGroupCopilotChat(dialogId)) {
+				return false;
+			}
+			const generationState = this.store.getters['copilot/chats/getGenerationState'](dialogId);
+			return generationState?.status === im_v2_const.CopilotGenerationStatus.generating;
+		}
+		async stopGeneration(dialogId) {
+			// optimistic reset before the request: the button leaves the stop state,
+			// so a rapid second click cannot fire another request
+			void this.store.dispatch('copilot/chats/clearGenerationState', dialogId);
+			try {
+				const {
+					status,
+					initiatorId
+				} = await im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2CopilotGenerationStop, {
+					data: {
+						dialogId
+					}
+				});
+				void this.store.dispatch('copilot/chats/setGenerationState', {
+					dialogId,
+					generationState: {
+						status,
+						initiatorId
+					}
+				});
+			} catch (error) {
+				// the server rejected the stop request: the optimistic state is already
+				// cleared, chat-load and pull will restore the truth
+				im_v2_lib_logger.Logger.error('CopilotManager: stopGeneration failed', error);
+			}
+		}
 		isCopilotMessage(messageId) {
 			const message = this.store.getters['messages/getById'](messageId);
 			if (!message) {
@@ -156,6 +227,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return true;
 			}
 			return message.componentId === im_v2_const.MessageComponent.copilotCreation;
+		}
+		isProcessingMessage(messageId) {
+			const message = this.store.getters['messages/getById'](messageId);
+			return message?.componentParams?.copilotProcess === true;
+		}
+		isErrorMessage(messageId) {
+			const message = this.store.getters['messages/getById'](messageId);
+			return message?.componentParams?.copilotError === true;
+		}
+		isMessageFooterAvailable(messageId) {
+			return !this.isProcessingMessage(messageId) && !this.isErrorMessage(messageId);
 		}
 		getMessageRoleAvatar(messageId) {
 			return this.store.getters['copilot/messages/getRole'](messageId)?.avatar?.medium;
@@ -181,6 +263,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}
 
 	exports.CopilotManager = CopilotManager;
+	exports.isCopilotGenerationActive = isCopilotGenerationActive;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service);
 //# sourceMappingURL=copilot.bundle.js.map

@@ -1,6 +1,7 @@
 (() => {
 	const require = (extension) => jn.require(extension);
 	const { EntityReady } = require('entity-ready');
+	const { triggerNewProjectsPromo } = require('new-projects-promo/trigger');
 	const { ErrorLogger } = require('utils/logger/error-logger');
 	const { StorageCache } = require('storage-cache');
 	const { getFeatureRestriction, tariffPlanRestrictionsReady } = require('tariff-plan-restriction');
@@ -224,6 +225,7 @@
 					BX.onViewLoaded(() => {
 						this.bindEvents();
 						this.updateCounters();
+						triggerNewProjectsPromo();
 					});
 				})
 				.catch(this.logger.error)

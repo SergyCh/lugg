@@ -134,3 +134,5 @@ $MESS["TASKS_TITLE_SUBTASKS"] = "Қосымша міндеттер";
 $MESS["TASKS_UF_FIELD_BOOLEAN_NO"] = "жоқ";
 $MESS["TASKS_UF_FIELD_BOOLEAN_YES"] = "иә";
 $MESS["TASKS_VIEW_TASK"] = "Қарау";
+$MESS['TASKS_LIST_CRM_BIND_ERROR'] = 'CRM элементін байланыстыру мүмкін болмады.';
+$MESS['TASKS_LIST_CRM_BIND_RETRY'] = 'Қайталау';

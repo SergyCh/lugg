@@ -1,4 +1,4 @@
-import { Loc } from 'main.core';
+import { Extension, Loc, Type } from 'main.core';
 
 import { EventType } from 'im.v2.const';
 import { SmileManager } from 'im.v2.lib.smile-manager';
@@ -22,6 +22,7 @@ export const TabEmoji = {
 	data(): JsonObject
 	{
 		return {
+			excludedEmoji: new Set(),
 			recentEmoji: new Set(),
 		};
 	},
@@ -38,15 +39,33 @@ export const TabEmoji = {
 
 			return categoryTitles;
 		},
-		visibleRecentEmoji(): Array<String>
+		visibleEmoji(): Array<JsonObject>
 		{
-			const visibleEmoji = [...this.recentEmoji];
+			return this.emoji.map((category) => {
+				return {
+					...category,
+					emoji: category.emoji.filter((element) => !this.excludedEmoji.has(element.symbol)),
+				};
+			});
+		},
+		visibleRecentEmoji(): Array<string>
+		{
+			const visibleEmoji = [...this.recentEmoji]
+				.filter((symbol) => !this.excludedEmoji.has(symbol))
+			;
 
 			return visibleEmoji.slice(0, this.maxRecentEmoji);
 		},
 	},
 	created()
 	{
+		const settings = Extension.getSettings('im.v2.component.textarea');
+		const excludedEmoji = settings.get('emojiPickerExcluded');
+		if (Type.isArray(excludedEmoji) && excludedEmoji.every((symbol) => Type.isString(symbol)))
+		{
+			this.excludedEmoji = new Set(excludedEmoji);
+		}
+
 		const smileManager = SmileManager.getInstance();
 		if (!smileManager.recentEmoji)
 		{
@@ -63,7 +82,7 @@ export const TabEmoji = {
 	{
 		const smileManager = SmileManager.getInstance();
 
-		if (this.visibleRecentEmoji.length > smileManager.recentEmoji.size)
+		if (this.recentEmoji.size > smileManager.recentEmoji.size)
 		{
 			smileManager.updateRecentEmoji(new Set(this.recentEmoji));
 		}
@@ -87,6 +106,11 @@ export const TabEmoji = {
 		},
 		addEmojiToRecent(symbol: string)
 		{
+			if (this.recentEmoji.size >= this.maxRecentEmoji)
+			{
+				return;
+			}
+
 			this.recentEmoji.add(symbol);
 		},
 		getEmitter(): EventEmitter
@@ -98,7 +122,7 @@ export const TabEmoji = {
 		<div class="bx-im-emoji-content__scope">
 			<div class="bx-im-emoji-content__box">
 				<div
-					v-if="recentEmoji.size > 0"
+					v-if="visibleRecentEmoji.length > 0"
 					class="bx-im-emoji-content__box_category"
 					key="frequently-used"
 				>
@@ -116,7 +140,7 @@ export const TabEmoji = {
 					</span>
 				</div>
 				<div
-					v-for="category in emoji"
+					v-for="category in visibleEmoji"
 					:key="category.id"
 					class="bx-im-emoji-content__box_category"
 				>

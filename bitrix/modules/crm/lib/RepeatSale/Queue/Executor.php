@@ -29,8 +29,8 @@ final class Executor
 {
 	use Singleton;
 
-	private const ENTITY_ITEMS_LIMIT = 1000;
-	private const ENTITY_ITEMS_ONLY_CALC_LIMIT = 1000;
+	private const ENTITY_ITEMS_LIMIT = 2000;
+	private const ENTITY_ITEMS_ONLY_CALC_LIMIT = 2000;
 	private const MAX_RETRY_COUNT = 3;
 	private ?RepeatSaleQueueController $controller = null;
 	private ?AvailabilityChecker $availabilityChecker = null;

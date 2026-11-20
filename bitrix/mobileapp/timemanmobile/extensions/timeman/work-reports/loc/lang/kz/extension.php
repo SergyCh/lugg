@@ -31,6 +31,7 @@ $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_MONTH"] = "#COPILOT_NAME# ұсынған 
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_MONTH_ROBOT"] = "Бір айлық есеп";
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_WEEK"] = "#COPILOT_NAME# ұсынған біп апталық есеп";
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_WEEK_ROBOT"] = "Бір апталық есеп";
+$MESS["M_TIMEMAN_WORK_REPORTS_APPROVE_SELF_TOAST"] = "Есепті тек басшы бағалай алады";
 $MESS["M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION"] = "#BBCODE_START##COPILOT_NAME##BBCODE_END# автоматты түрде есептер шығарады және қызметкерлердің нәтижелерін объективті бағалауға көмектеседі";
 $MESS["M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION_ROBOT"] = "Есептер автоматты түрде жасалады — осылайша нәтижелерді объективті түрде бағалауға болады";
 $MESS["M_TIMEMAN_WORK_REPORTS_DETAIL_DISCUSS"] = "Есепті талқылау";

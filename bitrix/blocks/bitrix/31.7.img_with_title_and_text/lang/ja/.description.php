@@ -1,9 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_31_7_CARD"] = "ブロック要素";
-$MESS["LANDING_BLOCK_31_7_IMG"] = "画像";
-$MESS["LANDING_BLOCK_31_7_NAME"] = "タイトルとテキストの間に画像のあるページのリスト";
-$MESS["LANDING_BLOCK_31_7_READMORE"] = "リンク";
-$MESS["LANDING_BLOCK_31_7_SUBTITLE"] = "サブタイトル";
-$MESS["LANDING_BLOCK_31_7_TEXT"] = "テキスト";
-$MESS["LANDING_BLOCK_31_7_TITLE"] = "タイトル";
-?>

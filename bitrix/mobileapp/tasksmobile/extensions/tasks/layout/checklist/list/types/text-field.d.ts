@@ -14,7 +14,8 @@ export type ItemTextFieldProps = {
 	onBlur?: () => void,
 	onFocus?: () => void,
 	onSubmit?: () => void,
-	onChangeText?: (text: string, isFocused: boolean) => void,
+	onChangeText?: (text: string, isFocused: boolean, shouldSave?: boolean) => void,
+	onSelectionStylesChange?: (styles: string[]) => void,
 };
 
 export type ItemTextFieldState = {

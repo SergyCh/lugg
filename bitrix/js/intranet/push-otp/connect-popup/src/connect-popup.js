@@ -5,6 +5,18 @@ import { Popup } from 'main.popup';
 import { BaseView } from './view/base-view';
 import './popup.css';
 
+const POPUP_MAX_WIDTH = 700;
+const POPUP_SIDE_MARGIN = 16;
+
+export const getPopupWidth = (viewWidth, viewportWidth) => {
+	const popupMaxWidth = viewWidth ?? POPUP_MAX_WIDTH;
+	const availableViewportWidth = Math.max(1, viewportWidth - POPUP_SIDE_MARGIN * 2);
+
+	return Math.min(popupMaxWidth, availableViewportWidth);
+};
+
+export const isMobilePopup = (viewWidth) => Type.isNumber(viewWidth);
+
 export class ConnectPopup extends EventEmitter
 {
 	#cache: BaseCache = new MemoryCache();
@@ -194,9 +206,11 @@ export class ConnectPopup extends EventEmitter
 
 	#createPopup(): Popup
 	{
+		const viewWidth = this.#view.getPopupWidth();
+
 		return new Popup({
 			content: this.#renderContent(),
-			width: 700,
+			width: getPopupWidth(viewWidth, window.innerWidth),
 			closeByEsc: true,
 			contentColor: 'white',
 			autoHide: true,
@@ -204,6 +218,7 @@ export class ConnectPopup extends EventEmitter
 			fixed: true,
 			overlay: true,
 			disableScroll: true,
+			className: isMobilePopup(viewWidth) ? 'intranet-push-otp-connect-popup--mobile' : '',
 			events: {
 				onPopupShow: () => {
 					this.emit(

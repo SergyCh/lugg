@@ -58,6 +58,10 @@ export const Results = {
 			type: Boolean,
 			default: false,
 		},
+		isAnySheetShown: {
+			type: Boolean,
+			default: false,
+		},
 		sheetBindProps: {
 			type: Object,
 			required: true,
@@ -466,6 +470,7 @@ export const Results = {
 				<div ref="resultsContainer">
 					<ResultCardItem
 						:resultId="lastResultId"
+						:isAnySheetShown
 						@titleClick="openResultSheet"
 						@add="openAddResultSheet"
 						@edit="openEditSheet"

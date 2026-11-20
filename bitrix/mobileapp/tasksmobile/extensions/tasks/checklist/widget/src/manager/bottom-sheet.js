@@ -67,7 +67,7 @@ jn.define('tasks/checklist/widget/src/manager/bottom-sheet', (require, exports, 
 			}
 			else
 			{
-				this.handleOnClose();
+				void this.handleOnClose();
 			}
 		}
 

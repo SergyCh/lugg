@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList } from 'im.v2.component.list.items.base';
+import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
 import { RecentType } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
 import { CollabManager } from 'im.v2.lib.collab';
@@ -17,6 +17,7 @@ export { CollabUnreadList } from './unread/list';
 export const CollabList = {
 	name: 'CollabList',
 	components: { BaseRecentList, RecentEmptyState },
+	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -121,6 +122,7 @@ export const CollabList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>

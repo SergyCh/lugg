@@ -115,13 +115,7 @@ export const CallScoringV2 = {
 				return;
 			}
 
-			Router.openSlider(
-				`/crm/copilot-call-assessment/details/${assessmentSettingsId}/`,
-				{
-					width: 700,
-					cacheable: false,
-				},
-			);
+			Router.Instance.openCallAssessmentSlider(assessmentSettingsId);
 		},
 
 		showDetails(): void

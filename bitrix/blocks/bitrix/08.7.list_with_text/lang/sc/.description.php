@@ -1,8 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_8_7_BLOCK"] = "块";
-$MESS["LANDING_BLOCK_8_7_CARD"] = "块元素";
-$MESS["LANDING_BLOCK_8_7_ICON"] = "图标";
-$MESS["LANDING_BLOCK_8_7_NAME"] = "带图标的文本块";
-$MESS["LANDING_BLOCK_8_7_TEXT"] = "文本";
-$MESS["LANDING_BLOCK_8_7_TITLE"] = "标题";
-?>

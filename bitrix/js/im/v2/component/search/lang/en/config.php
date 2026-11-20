@@ -1,4 +1,5 @@
 <?php
+$MESS["IM_LIST_RECENT_CHAT_SELF_SUBTITLE"] = "Visible to you only";
 $MESS["IM_SEARCH_INPUT_PLACEHOLDER_V2"] = "Find employee or chat";
 $MESS["IM_SEARCH_ITEM_CHAT_TYPE_GROUP_V2"] = "Group chat";
 $MESS["IM_SEARCH_ITEM_COLLAB_TYPE"] = "Collab";

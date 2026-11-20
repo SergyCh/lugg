@@ -4,6 +4,7 @@ namespace Bitrix\Intranet\Settings;
 
 use Bitrix\Disk\Driver;
 use Bitrix\Disk\Internal\Access\UnifiedLink\UnifiedLinkAccessLevel;
+use Bitrix\Disk\Internal\Service\UnifiedLink\Configuration;
 use Bitrix\Disk\Public\Command\ChangeDefaultViewerServiceCommand;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\ChatFactory;
@@ -257,7 +258,22 @@ class CommunicationSettings extends AbstractSettings
 
 			if ($unifiedLinkDefaultAccessLevel !== null)
 			{
-				\Bitrix\Disk\Internal\Service\UnifiedLink\Configuration::setDefaultAccessLevel($unifiedLinkDefaultAccessLevel);
+				Configuration::setDefaultAccessLevel($unifiedLinkDefaultAccessLevel);
+			}
+		}
+
+		if (isset($this->data['unified_link_folder_default_access_level']))
+		{
+			$unifiedLinkFolderDefaultAccessLevel = UnifiedLinkAccessLevel::tryFrom(
+				value: $this->data['unified_link_folder_default_access_level'],
+			);
+
+			if (
+				$unifiedLinkFolderDefaultAccessLevel !== null
+				&& method_exists(Configuration::class, 'setFolderDefaultAccessLevel')
+			)
+			{
+				Configuration::setFolderDefaultAccessLevel($unifiedLinkFolderDefaultAccessLevel);
 			}
 		}
 
@@ -692,7 +708,7 @@ class CommunicationSettings extends AbstractSettings
 				$currentValue
 			);
 
-			$currentUnifiedLinkDefaultAccessLevel = \Bitrix\Disk\Internal\Service\UnifiedLink\Configuration::getDefaultAccessLevel()->value;
+			$currentUnifiedLinkDefaultAccessLevel = Configuration::getDefaultAccessLevel()->value;
 			$unifiedLinkAccessLevels = [];
 			foreach (UnifiedLinkAccessLevel::cases() as $unifiedLinkAccessLevel)
 			{
@@ -708,6 +724,34 @@ class CommunicationSettings extends AbstractSettings
 				Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_SELECT_UNIFIED_LINK_DEFAULT_ACCESS'),
 				$unifiedLinkAccessLevels,
 				$currentUnifiedLinkDefaultAccessLevel,
+			);
+
+			if (method_exists(Configuration::class, 'getFolderDefaultAccessLevel'))
+			{
+				$currentUnifiedLinkFolderDefaultAccessLevel = Configuration::getFolderDefaultAccessLevel()->value;
+			}
+			else
+			{
+				$currentUnifiedLinkFolderDefaultAccessLevel = UnifiedLinkAccessLevel::Denied->value;
+			}
+
+			$unifiedLinkFolderAccessLevels = [];
+
+			foreach (UnifiedLinkAccessLevel::cases() as $unifiedLinkAccessLevel)
+			{
+				$unifiedLinkFolderAccessLevels[] = [
+					'value' => $unifiedLinkAccessLevel->value,
+					'name' => $unifiedLinkAccessLevel->getTitle(),
+					'selected' => $unifiedLinkAccessLevel->value === $currentUnifiedLinkFolderDefaultAccessLevel,
+				];
+			}
+
+			$data['DISK_UNIFIED_LINK_FOLDER_DEFAULT_ACCESS_LEVEL'] = new Selector(
+				'settings-communication-field-disk_unified_link_folder_default_access_level',
+				'unified_link_folder_default_access_level',
+				Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_SELECT_UNIFIED_LINK_FOLDER_DEFAULT_ACCESS'),
+				$unifiedLinkFolderAccessLevels,
+				$currentUnifiedLinkFolderDefaultAccessLevel,
 			);
 		}
 

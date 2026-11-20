@@ -1030,21 +1030,23 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				required: true
 			}
 		},
-		computed: {
-			sections() {
-				return Object.keys(im_v2_const.Settings);
+		watch: {
+			// layout can be reopened without a section - restore it on every empty entityId
+			entityId: {
+				immediate: true,
+				handler() {
+					this.setInitialSection();
+				}
 			}
 		},
 		created() {
 			im_v2_lib_logger.Logger.warn('Content: Settings created');
-			this.setInitialSection();
 		},
 		methods: {
 			setInitialSection() {
 				if (!this.entityId) {
-					const [firstSection] = this.sections;
 					void im_public.Messenger.openSettings({
-						onlyPanel: firstSection
+						onlyPanel: im_v2_const.SettingsSection.appearance
 					});
 				}
 			},

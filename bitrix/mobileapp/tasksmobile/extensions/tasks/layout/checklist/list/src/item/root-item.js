@@ -110,9 +110,16 @@ jn.define('tasks/layout/checklist/list/src/item/root-item', (require, exports, m
 		/** @return {void} */
 		handleOnFocus()
 		{
-			const { item } = this.props;
+			const { item, updateMenu } = this.props;
 
 			this.toggleChecklistRootTitle(item, FOCUS);
+
+			// Keep the bottom panel targeting the focused root title, same as MainChecklistItem.
+			// Without this, BIUS actions are applied to a stale menu item instead of the root title.
+			if (updateMenu)
+			{
+				updateMenu(item);
+			}
 
 			super.handleOnFocus(item);
 		}
@@ -131,15 +138,19 @@ jn.define('tasks/layout/checklist/list/src/item/root-item', (require, exports, m
 			super.handleOnSubmit();
 		}
 
-		/** @param {string} title */
-		handleOnChangeTitle(title)
+		/**
+		 * @param {string} title
+		 * @param {boolean} [isFocused]
+		 * @param {boolean} [shouldSave]
+		 */
+		handleOnChangeTitle(title, isFocused, shouldSave = true)
 		{
 			if (this.isDefaultChecklistTitle(this.#getPrevTitle()) && !title)
 			{
 				return;
 			}
 
-			super.handleOnChangeTitle(title);
+			super.handleOnChangeTitle(title, isFocused, shouldSave);
 		}
 
 		/**

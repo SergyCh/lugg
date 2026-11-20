@@ -1147,6 +1147,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'fileIds',
 		targetFieldName: 'fileIds',
 		checkFunction: main_core.Type.isArray
+	}, {
+		fieldName: 'label',
+		targetFieldName: 'label',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'placeholder',
+		targetFieldName: 'placeholder',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'disabled',
+		targetFieldName: 'disabled',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'options',
+		targetFieldName: 'options',
+		checkFunction: main_core.Type.isArray,
+		formatFunction: target => {
+			return target.map(option => formatFieldsWithConfig(option, formFieldOptionFieldsConfig));
+		}
 	}];
 	const iconFieldsConfig = [{
 		fieldName: 'type',
@@ -1157,7 +1176,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'color',
 		checkFunction: main_core.Type.isString
 	}];
+	const formFieldOptionFieldsConfig = [{
+		fieldName: 'id',
+		targetFieldName: 'id',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'label',
+		targetFieldName: 'label',
+		checkFunction: main_core.Type.isString
+	}];
 	const buttonFieldsConfig = [{
+		fieldName: 'id',
+		targetFieldName: 'id',
+		checkFunction: isNumberOrString
+	}, {
 		fieldName: 'type',
 		targetFieldName: 'type',
 		checkFunction: main_core.Type.isString
@@ -1181,6 +1213,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'actionParams',
 		targetFieldName: 'actionParams',
 		checkFunction: main_core.Type.isPlainObject
+	}, {
+		fieldName: 'disabled',
+		targetFieldName: 'disabled',
+		checkFunction: main_core.Type.isBoolean
 	}];
 	const sourceItemFieldsConfig = [{
 		fieldName: 'url',
@@ -1558,6 +1594,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					store.commit('removeReaction', payload);
 				},
+				/** @function messages/reactions/delete */
+				delete: (store, payload) => {
+					if (!store.state.collection[payload.messageId]) {
+						return;
+					}
+					store.commit('delete', payload);
+				},
 				/** @function messages/reactions/clearCollection */
 				clearCollection: store => {
 					store.commit('clearCollection');
@@ -1624,6 +1667,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (reactions.reactionCounters[reaction] === 0) {
 						delete reactions.reactionCounters[reaction];
 					}
+				},
+				delete: (state, payload) => {
+					delete state.collection[payload.messageId];
 				},
 				clearCollection: state => {
 					state.collection = {};
@@ -4243,6 +4289,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'status',
 		checkFunction: [main_core.Type.isString, file => !main_core.Type.isUndefined(im_v2_const.FileStatus[file.status])]
 	}, {
+		fieldName: 'validationError',
+		targetFieldName: 'validationError',
+		checkFunction: [main_core.Type.isString, main_core.Type.isNull]
+	}, {
 		fieldName: 'progress',
 		targetFieldName: 'progress',
 		checkFunction: isNumberOrString,
@@ -4310,6 +4360,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				size: 0,
 				image: null,
 				status: im_v2_const.FileStatus.done,
+				validationError: null,
 				progress: 100,
 				authorId: 0,
 				authorName: '',
@@ -8910,7 +8961,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				reasoningEnabled: false,
 				forceSearchEnabled: false,
 				agentModeEnabled: false,
-				mcpAuth: null
+				mcpAuth: null,
+				generationState: null
 			};
 		}
 		getGetters() {
@@ -8972,6 +9024,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return false;
 					}
 					return state.collection[dialogId].agentModeEnabled;
+				},
+				/** @function copilot/chats/getGenerationState */
+				getGenerationState: state => dialogId => {
+					return state.collection[dialogId]?.generationState ?? null;
 				},
 				/** @function copilot/chats/getMcpAuth */
 				getMcpAuth: state => dialogId => {
@@ -9060,6 +9116,56 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					store.commit('toggleAgentMode', dialogId);
+				},
+				/** @function copilot/chats/setGenerationState */
+				setGenerationState: (store, payload) => {
+					const {
+						dialogId,
+						generationState
+					} = payload ?? {};
+					if (!main_core.Type.isStringFilled(dialogId)) {
+						return;
+					}
+
+					// only the active generation is kept; any terminal status clears the state
+					if (generationState?.status !== im_v2_const.CopilotGenerationStatus.generating) {
+						if (store.state.collection[dialogId]) {
+							store.commit('setGenerationState', {
+								dialogId,
+								generationState: null
+							});
+						}
+						return;
+					}
+					const preparedState = {
+						status: im_v2_const.CopilotGenerationStatus.generating,
+						initiatorId: Number(generationState.initiatorId) || 0
+					};
+					if (store.state.collection[dialogId]) {
+						store.commit('setGenerationState', {
+							dialogId,
+							generationState: preparedState
+						});
+						return;
+					}
+					store.commit('add', {
+						dialogId,
+						fields: {
+							...this.getElementState(),
+							dialogId,
+							generationState: preparedState
+						}
+					});
+				},
+				/** @function copilot/chats/clearGenerationState */
+				clearGenerationState: (store, dialogId) => {
+					if (!store.state.collection[dialogId]) {
+						return;
+					}
+					store.commit('setGenerationState', {
+						dialogId,
+						generationState: null
+					});
 				},
 				/** @function copilot/chats/setMcpAuth */
 				setMcpAuth: (store, payload) => {
@@ -9199,6 +9305,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				toggleAgentMode: (state, dialogId) => {
 					state.collection[dialogId].agentModeEnabled = !state.collection[dialogId].agentModeEnabled;
+				},
+				setGenerationState: (state, payload) => {
+					state.collection[payload.dialogId].generationState = payload.generationState;
 				},
 				setMcpAuth: (state, payload) => {
 					state.collection[payload.dialogId].mcpAuth = payload.mcpAuth;
@@ -9516,6 +9625,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					store.commit('delete', messageId);
+				},
+				/** @function copilot/votes/add */
+				add: (store, payload) => {
+					if (!main_core.Type.isArrayFilled(payload)) {
+						return;
+					}
+					payload.forEach(item => {
+						const preparedVote = this.formatFields(item);
+						if (main_core.Type.isUndefined(preparedVote.messageId) || main_core.Type.isUndefined(preparedVote.value)) {
+							return;
+						}
+						store.commit('set', preparedVote);
+					});
 				}
 			};
 		}
@@ -9703,6 +9825,110 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				setMcpAuthId: (state, mcpAuthId) => {
 					state.mcpAuthId = mcpAuthId;
+				}
+			};
+		}
+	}
+
+	/**
+	 * The web chat-level panel tracks exactly ONE AI-task operation per chat (keyed by chatId):
+	 * there is no per-bubble indicator on web. A second `start` in the same chat overwrites the
+	 * previous operation (its anchorMessageId), and from then on pull events of the overwritten
+	 * operation are dropped by the anchor check in `applyStatus`. This is intentional (SDD:
+	 * chat-level panel). The backend may run several operations for one chat independently
+	 * (e.g. voice/video), but the web panel does not track those — only the last started one.
+	 */
+
+	/* eslint-disable no-param-reassign */
+	class AiTaskModel extends ui_vue3_vuex.BuilderModel {
+		getName() {
+			return 'aiTask';
+		}
+		getState() {
+			return {
+				collection: {}
+			};
+		}
+		getGetters() {
+			return {
+				/** @function aiTask/getForChat */
+				getForChat: state => chatId => {
+					return state.collection[chatId] ?? null;
+				}
+			};
+		}
+		getActions() {
+			return {
+				/** @function aiTask/start */
+				start: (store, payload) => {
+					const {
+						chatId,
+						anchorMessageId,
+						type,
+						messageCount
+					} = payload;
+					// `Type.isNumber(NaN)` and `Type.isNumber(Infinity)` are both true (typeof === 'number'),
+					// so require a finite anchor explicitly: a NaN/Infinity anchor would never match a pull
+					// messageId and the panel would hang until the watchdog.
+					if (!main_core.Type.isNumber(chatId) || !Number.isFinite(anchorMessageId)) {
+						return;
+					}
+					store.commit('set', {
+						chatId,
+						operation: {
+							status: null,
+							anchorMessageId,
+							type: type ?? 'message',
+							messageCount: messageCount ?? 1,
+							visible: true
+						}
+					});
+				},
+				/** @function aiTask/applyStatus */
+				applyStatus: (store, payload) => {
+					const {
+						chatId,
+						messageId,
+						status,
+						type
+					} = payload;
+					const operation = store.state.collection[chatId];
+
+					// Correlation by anchor: react only to the operation shown in the panel.
+					if (!operation || operation.anchorMessageId !== messageId) {
+						return;
+					}
+					store.commit('set', {
+						chatId,
+						operation: {
+							...operation,
+							status,
+							type: type ?? operation.type,
+							visible: true
+						}
+					});
+				},
+				/** @function aiTask/clear */
+				clear: (store, payload) => {
+					const {
+						chatId
+					} = payload;
+					if (!store.state.collection[chatId]) {
+						return;
+					}
+					store.commit('delete', {
+						chatId
+					});
+				}
+			};
+		}
+		getMutations() {
+			return {
+				set: (state, payload) => {
+					state.collection[payload.chatId] = payload.operation;
+				},
+				delete: (state, payload) => {
+					delete state.collection[payload.chatId];
 				}
 			};
 		}
@@ -9907,6 +10133,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							...preparedStickerMessage
 						});
 					});
+				},
+				/** @function stickers/messages/delete */
+				delete: (store, payload) => {
+					store.commit('delete', payload.messageId);
 				},
 				/** @function stickers/messages/updateWithId */
 				updateWithId: (store, payload) => {
@@ -10269,6 +10499,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}
 
 	exports.AiAssistantModel = AiAssistantModel;
+	exports.AiTaskModel = AiTaskModel;
 	exports.ApplicationModel = ApplicationModel;
 	exports.ChatsModel = ChatsModel$1;
 	exports.CopilotModel = CopilotModel;

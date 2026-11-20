@@ -16,8 +16,10 @@ import {
 	CopilotChatType,
 	AnalyticsType,
 } from '../const';
+import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
 import { getChatType } from '../helpers/get-chat-type';
 import { getCopilotContext } from '../helpers/get-copilot-context';
+import { getUserType } from '../helpers/get-user-type';
 
 const CopilotEntryPoint = Object.freeze({
 	create_menu: 'create_menu',
@@ -315,6 +317,30 @@ export class Copilot
 			event: AnalyticsEvent.clickMcpIntegrations,
 			c_section: AnalyticsSection.chatTextarea,
 			p1: `chatType_${chatType}`,
+		});
+	}
+
+	onClickStopGeneration(dialogId: string): void
+	{
+		const chat = Core.getStore().getters['chats/get'](dialogId);
+		if (!chat)
+		{
+			return;
+		}
+
+		const generationState = Core.getStore().getters['copilot/chats/getGenerationState'](dialogId);
+		if (generationState?.initiatorId !== Core.getUserId())
+		{
+			return;
+		}
+
+		sendData({
+			tool: AnalyticsTool.im,
+			category: getCategoryByChatType(chat.type),
+			event: AnalyticsEvent.clickStopGeneration,
+			c_section: AnalyticsSection.chatTextarea,
+			p1: `chatType_${getChatType(chat)}`,
+			p2: getUserType(),
 		});
 	}
 

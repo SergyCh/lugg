@@ -1,7 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_5"] = "Çerçeveli akordeon";
-$MESS["LANDING_BLOCK_FAQ_5_CARD"] = "Blok";
-$MESS["LANDING_BLOCK_FAQ_5_COLUMN"] = "Sütun";
-$MESS["LANDING_BLOCK_FAQ_5_ICON"] = "Simge";
-$MESS["LANDING_BLOCK_FAQ_5_TEXT"] = "Metin";
-$MESS["LANDING_BLOCK_FAQ_5_TITLE"] = "Başlık";

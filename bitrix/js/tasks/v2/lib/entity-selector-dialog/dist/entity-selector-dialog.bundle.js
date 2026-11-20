@@ -54,7 +54,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		}
 		#inIds(item, items) {
 			const itemId = [item.getEntityId(), item.getId()];
-			return items.some(it => itemId[0] === it[0] && itemId[1] === it[1]);
+			return items.some(it => itemId[0] === it[0] && String(itemId[1]) === String(it[1]));
 		}
 	}
 

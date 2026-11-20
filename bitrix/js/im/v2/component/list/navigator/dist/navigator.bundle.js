@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core_events, im_v2_const, im_v2_lib_layout, im_v2_component_animation, im_v2_lib_escManager, im_v2_lib_utils, im_v2_component_list_container_collab, im_v2_lib_feature, im_v2_application_core, im_v2_provider_service_chat) {
+(function (exports, main_core_events, im_v2_const, im_v2_lib_layout, im_v2_component_animation, im_v2_lib_escManager, im_v2_lib_utils, im_v2_lib_a11y, im_v2_component_list_container_collab, im_v2_lib_feature, im_v2_application_core, im_v2_provider_service_chat) {
 	'use strict';
 
 	const SUPPORTED_CHAT_TYPES = new Set([im_v2_const.ChatType.collab]);
@@ -102,8 +102,22 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isNestedListActive() {
 				return this.nestedListParentChatId > 0;
 			},
+			isNestedListShown() {
+				// The nested list drawer overlays the root list (loading state included).
+				return this.isLoading || this.isNestedListActive;
+			},
 			isRootListAvatarsOnly() {
+				// Compact peek: only the 68px avatar strip of the root list stays visible beside the
+				// drawer, so it must remain mouse-clickable (switch collab without closing the drawer).
 				return this.isNestedListActive && this.nestedListCompactMode;
+			},
+			isRootListInert() {
+				// `inert` pulls the root list out of the tab order while the drawer is shown (Tab enters
+				// the drawer, not the main header). It also kills mouse + AT - fine when the drawer covers
+				// the whole list, wrong for the compact peek. There the strip stays clickable, so `inert`
+				// is dropped and keyboard access is removed inside the list instead (header `inert` + row
+				// focus zone off). Cleared on close before P3 restores focus to the parent row.
+				return this.isNestedListShown && !this.isRootListAvatarsOnly;
 			},
 			nestedListClasses() {
 				return {
@@ -239,14 +253,37 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (!this.closeEventMatchesActiveList(event)) {
 					return im_v2_lib_escManager.EscEventAction.ignored;
 				}
+				const parentChatId = this.nestedListParentChatId;
 				this.closeNestedList();
+				this.returnFocusToParentRow(parentChatId);
 				return im_v2_lib_escManager.EscEventAction.handled;
 			},
 			onCloseNestedListClick() {
+				const parentChatId = this.nestedListParentChatId;
 				if (im_v2_lib_layout.LayoutManager.getInstance().isChatLayout(this.layout.name)) {
 					im_v2_lib_layout.LayoutManager.getInstance().clearCurrentLayoutEntityId();
 				}
 				this.closeNestedList();
+				this.returnFocusToParentRow(parentChatId);
+			},
+			returnFocusToParentRow(parentChatId) {
+				// User dismissed the nested list (Escape / close control), so send focus back to the
+				// collab row it was opened from. Capture parentChatId before closeNestedList() resets it.
+				if (parentChatId <= 0 || !this.canMoveFocus()) {
+					return;
+				}
+				const dialogId = im_v2_lib_utils.Utils.dialog.buildChatDialogId(parentChatId);
+				// Root list re-expands from avatars-only on close; wait a tick so the row is laid out.
+				void this.$nextTick(() => {
+					const row = this.$refs.rootList?.$el?.querySelector?.(`[data-id="${dialogId}"]`);
+					if (row?.isConnected) {
+						row.focus();
+					}
+				});
+			},
+			canMoveFocus() {
+				// Do not steal focus from a popup/menu that currently owns it (active focus trap).
+				return !im_v2_lib_a11y.isFocusOwnedByPopup();
 			},
 			closeEventMatchesActiveList(event) {
 				if (!this.isNestedListActive) {
@@ -274,10 +311,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<KeepAlive>
-			<component :is="listComponent" :avatarsOnly="isRootListAvatarsOnly" @selectChat="onSelectChat" />
+			<component :is="listComponent" ref="rootList" :inert="isRootListInert || null" :avatarsOnly="isRootListAvatarsOnly" @selectChat="onSelectChat" />
 		</KeepAlive>
 		<SlideAnimation :entrySide="SlideEntrySide.right">
-			<div v-if="isLoading || isNestedListActive" :class="nestedListClasses" class="bx-im-list-navigator-nested-list__container">
+			<div v-if="isLoading || isNestedListActive" :class="nestedListClasses" class="bx-im-list-navigator-nested-list__container" data-testid="im-nested-list-drawer">
 				<NestedListLoadingState v-if="isLoading" :compactMode="nestedListCompactMode" @close="onCloseNestedListClick" />
 				<CollabNestedListContainer
 					v-else-if="isNestedListActive"
@@ -294,5 +331,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	exports.ListNavigator = ListNavigator;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Service);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Service);
 //# sourceMappingURL=navigator.bundle.js.map

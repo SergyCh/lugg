@@ -1,12 +1,14 @@
 /* eslint-disable */
 type MountContext = {
-	documentSessionHash: string;
+	documentSessionHash?: string;
 	adapter: EditorAdapter;
 	boostContainerId: string;
 	logoUrl: string;
 	editUrl: string;
+	presentationAdapter?: PresentationAdapter;
 	sessionBoost: SessionBoostContext | null;
 	shouldShowPromoImmediately: boolean;
+	shouldRenderNameAsPageHeading?: boolean;
 	composition?: unknown;
 };
 
@@ -26,6 +28,23 @@ type SaveStatus = {
  * the editor states that it saves by itself and reports no outcome. Everything else is an outcome.
  */
 type SaveState = 'neutral' | 'autosave' | 'saving' | 'saved' | 'failed';
+
+/**
+ * The presentation mode as the shell of the page owns it: the node which goes full-screen, the
+ * button of the exit, the cancel key and the announcements all belong to the page, and the header
+ * only asks. The adapter is optional: a shell which gives none carries no presentation element.
+ */
+interface PresentationAdapter {
+	enter(): void;
+	exit(): void;
+	/**
+	 * The header subscribes once on mount; the returned function unsubscribes. The listeners are told
+	 * in the order they subscribed, and the page counts on it: a shell subscribing before the header
+	 * is mounted has the page ready by the time the header takes the focus back.
+	 */
+	subscribeToState(listener: (isActive: boolean) => void): () => void;
+	isActive(): boolean;
+}
 
 /**
  * Everything about the widget of the boosts the header cannot learn from the composition. The decision
@@ -102,6 +121,8 @@ type CompositionObject = {
 
 type CompositionUrls = {
 	unifiedLink: string;
+	/** Empty when the opening hands out no downloading at all. */
+	download: string;
 };
 
 type CompositionAccess = {
@@ -164,13 +185,17 @@ type CompositionDto = {
 	objectType: string;
 	mode: string;
 	object: {
-		id: number;
+		/** `null` for an opening which offers the object none: a public one, a version, an attachment,
+			and the minimal header of a page whose description was refused. */
+		id: number | null;
 		name: string;
-		uniqueCode: string;
+		/** `null` for the same openings, for the same reason. */
+		uniqueCode: string | null;
 		extension: string;
 	};
 	urls: {
 		unifiedLink: string;
+		download: string;
 	};
 	access: {
 		controlType: string;
@@ -218,6 +243,23 @@ type PresenceRequest = {
 type RenameRequest = {
 	documentSessionHash: string;
 	newName: string;
+};
+
+/**
+ * The transport of the live channel of the roster: the heaviest thing the header could bring along,
+ * and it serves one element alone, so an opening whose composition carries no presence neither loads
+ * it nor runs the initialization declared next to it. A refusal is answered with `null`, and the next
+ * beat asks for the transport again.
+ */
+/**
+ * Written by hand instead of taken from `pull.client`: the extension is not a static dependency any
+ * more, and its own declaration describes a surface the client does not have - no `stop`, no
+ * `skipStorageInit` - so a binding to it would refuse this code rather than guard it.
+ */
+type PullClientInstance = {
+	start: (config: unknown) => Promise<unknown>;
+	stop: (reason: unknown, description?: string) => void;
+	subscribe: (handler: unknown) => unknown;
 };
 
 type LoadCompositionResult = {
@@ -275,6 +317,8 @@ type StartEditRequest = {
  */
 type StartEditOutcome = 'opened' | 'refused' | 'unavailable';
 
+type StateListener = (isActive: boolean) => void;
+
 type WidthAdaptation = {
 	level: HeaderWidthLevelValue;
 	showButtonCaptions: boolean;
@@ -286,10 +330,26 @@ type WidthAdaptation = {
 
 type HeaderWidthLevelValue = typeof BX.Disk.HeaderWidthLevel[keyof typeof BX.Disk.HeaderWidthLevel];
 
+type ActionBarContext = {
+	AirButtonStyle: typeof BX.Vue3.Components.AirButtonStyle;
+	ButtonSize: typeof BX.Vue3.Components.ButtonSize;
+	presentationAdapter: PresentationAdapter | null;
+};
+
 type ActionBarState = {
 	/** The bar carries out one action at a time, so a single element names the button which waits. */
 	waitingElement: HeaderElementValue | null;
 	spinner: BX.Disk.ButtonSpinner | null;
+	isPresentationActive: boolean;
+	unsubscribeFromPresentation: (() => void) | null;
+};
+
+/**
+ * What the shell of the page gave the header besides the composition. An action which needs it is
+ * only shown while the shell answers for it.
+ */
+type ActionContext = {
+	presentationAdapter: PresentationAdapter | null;
 };
 
 type HeaderAction = {
@@ -297,11 +357,12 @@ type HeaderAction = {
 	icon: string;
 	caption: string;
 	text: string;
+	linkUrl: string;
 	dataset: {
 		headerAction: HeaderElementValue;
 		testid: string;
 	};
-	run: () => void | Promise<void>;
+	run: (() => void | Promise<void>) | null;
 };
 
 type ActionDescriptor = {
@@ -309,10 +370,17 @@ type ActionDescriptor = {
 	icon: string;
 	phraseCode: string;
 	testId: string;
-	/** Only the access action carries a visible caption; the rest are icons on every width. */
+	/** The access and the downloading carry a visible caption; the rest are icons on every width. */
 	hasCaption: boolean;
+	/**
+	 * The address of an action which is a link: the browser does the work, so such an action carries
+	 * no `run` of its own.
+	 */
+	linkUrl?: (composition: CompositionModel) => string;
+	/** An action the shell of the page answers for is out of the bar while the shell does not. */
+	isAvailable?: (context: ActionContext) => boolean;
 	/** An action which gives its promise back keeps its own button waiting until the work is over. */
-	run: (composition: CompositionModel) => void | Promise<void>;
+	run?: (composition: CompositionModel, context: ActionContext) => void | Promise<void>;
 };
 
 type BaseButtonOptions = unknown;
@@ -330,6 +398,17 @@ type ButtonCounterOptions = {
 type ButtonOptions = unknown;
 
 type SystemMenuOptions = unknown;
+
+type ContentWarningContext = {
+	HeaderTestId: typeof BX.Disk.HeaderTestId;
+	IconSize: number;
+	WarningIcon: string;
+};
+
+type HintBinding = {
+	text: string;
+	popupOptions: Object;
+};
 
 type EditActionContext = {
 	AirButtonStyle: typeof BX.Vue3.Components.AirButtonStyle;
@@ -400,6 +479,15 @@ type DeferredPopover = {
 	alignment: string;
 };
 
+type ObjectNameContext = {
+	shouldRenderNameAsPageHeading: boolean;
+	HeaderTestId: typeof BX.Disk.HeaderTestId;
+	CheckIcon: string;
+	CheckSize: number;
+	PencilIcon: string;
+	PencilSize: number;
+};
+
 type ObjectNameState = {
 	draft: string;
 	errorMessage: string;
@@ -428,6 +516,11 @@ type PresenceStackState = {
 	/** The bubble of the design system arrives on the first opening and stays for the next ones. */
 	popover: DeferredPopover | null;
 	isPopoverLoading: boolean;
+	/** The faces arrive with the first roster to draw; until they do, the block holds their place. */
+	avatar: DeferredComponent | null;
+	isAvatarLoading: boolean;
+	/** Asks made for the faces, counted so a refusal which repeats stops being answered. */
+	avatarAttempts: number;
 	spinner: BX.Disk.ButtonSpinner | null;
 };
 
@@ -503,6 +596,7 @@ declare namespace BX.Disk {
 	const HeaderElement: Readonly<{
 		readonly Logo: "logo";
 		readonly Name: "name";
+		readonly ContentWarning: "contentWarning";
 		readonly Rename: "rename";
 		readonly SaveStatus: "saveStatus";
 		readonly Boost: "boost";
@@ -510,11 +604,19 @@ declare namespace BX.Disk {
 		readonly Presence: "presence";
 		readonly Access: "access";
 		readonly CopyLink: "copyLink";
+		readonly Download: "download";
+		readonly Presentation: "presentation";
 	}>;
 
 	const EditorAdapterInjectionKey = "diskDocumentHeaderEditorAdapter";
 
 	const EditUrlInjectionKey = "diskDocumentHeaderEditUrl";
+
+	/** The header stands on a page of its own, so the name of the object is the heading of that page. */
+	const NameAsPageHeadingInjectionKey = "diskDocumentHeaderNameAsPageHeading";
+
+	/** The shell of the page which owns the presentation mode; absent for a shell which has none. */
+	const PresentationAdapterInjectionKey = "diskDocumentHeaderPresentationAdapter";
 
 	/**
 	 * Keys the wrapper of the application puts the context of the opening under. Everything here belongs
@@ -621,7 +723,7 @@ declare namespace BX.Disk {
 	 * confirmed roster and adds nothing to it, while the beat keeps trying to open the channel again.
 	 */
 	class PresenceChannel {
-		constructor(componentName: string, pageClient?: BX.PullClient | null);
+		constructor(componentName: string, pageClient?: PullClientInstance | null);
 		/**
 		 * @returns whether the live channel is open; a refused one leaves the block on its last roster.
 		 */
@@ -643,7 +745,7 @@ declare namespace BX.Disk {
 	 * the service knows nothing about the store, so the two are put together here; a refusal is handed
 	 * over to the caller, which decides that the header simply does not appear.
 	 */
-	function loadComposition(documentSessionHash: string): Promise<LoadCompositionResult>;
+	function loadComposition(documentSessionHash: string | undefined): Promise<LoadCompositionResult>;
 
 	/**
 	 * Renaming of the opened object: the new name is shown at once and rolled back if the server refuses
@@ -651,7 +753,7 @@ declare namespace BX.Disk {
 	 *
 	 * @param newName the name without the extension: the extension is appended by the server
 	 */
-	function renameObject(documentSessionHash: string, newName: string): Promise<RenameResult>;
+	function renameObject(documentSessionHash: string | undefined, newName: string): Promise<RenameResult>;
 
 	/**
 	 * The presence configuration the server gave to this opening. The name of the pull command comes from
@@ -671,7 +773,7 @@ declare namespace BX.Disk {
 	 * already applied describes a state which is no longer true, so it confirms the block and changes
 	 * nothing else.
 	 */
-	function loadInitialPresence(documentSessionHash: string): Promise<PresenceLoadResult>;
+	function loadInitialPresence(documentSessionHash: string | undefined): Promise<PresenceLoadResult>;
 
 	/**
 	 * A change of the roster reported by the live channel. The event carries named participants only, so the
@@ -741,6 +843,22 @@ declare namespace BX.Disk {
 	 */
 	function startEdit(request: StartEditRequest): Promise<StartEditOutcome>;
 
+	/**
+	 * The presentation mode of a page over the full-screen mode of the browser. The shell of the page
+	 * owns it and builds its adapter around the node which goes full-screen.
+	 *
+	 * The mode is turned on at once, without waiting for the browser: a refused request, or a browser
+	 * without the mode at all, still leaves the mode on - only the full screen of the window is missing.
+	 */
+	class FullscreenPresentation implements PresentationAdapter {
+		constructor(container: HTMLElement);
+		enter(): void;
+		exit(): void;
+		isActive(): boolean;
+		subscribeToState(listener: StateListener): () => void;
+		destroy(): void;
+	}
+
 	/** Captions fit while the container is wider than this; 960 is the narrow layout of the mockups. */
 	const CaptionsFitWidth = 960;
 
@@ -773,16 +891,16 @@ declare namespace BX.Disk {
 	function resolveAdaptation(containerWidth: number): WidthAdaptation;
 
 	/**
-	 * Actions of the header: access and copying of the link. An action belongs to the bar only while its
-	 * element belongs to the composition; the bar keeps no rules of its own and asks the features of the
-	 * extension to do the work.
+	 * Actions of the header. An action belongs to the bar only while its element belongs to the
+	 * composition; the bar keeps no rules of its own and asks the features to do the work.
 	 */
 	const ActionBar: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
 		showCaptions: {
 			type: BooleanConstructor;
 			default: boolean;
 		};
-	}>, Object, ActionBarState, {
+	}>, ActionBarContext, ActionBarState, {
+		actionContext(): ActionContext;
 		actions(): HeaderAction[];
 		hasElement: () => (element: HeaderElementValue) => boolean;
 		composition: () => {
@@ -797,6 +915,7 @@ declare namespace BX.Disk {
 			};
 			urls: {
 				unifiedLink: string;
+				download: string;
 			};
 			access: {
 				controlType: string;
@@ -808,14 +927,17 @@ declare namespace BX.Disk {
 			}[];
 		} | null;
 	}, {
-		createAction(descriptor: ActionDescriptor, composition: CompositionModel): HeaderAction;
+		/** The mode is turned on and off from outside the header as well, so the state is asked for. */
+		subscribeToPresentation(): void;
+		createAction(descriptor: ActionDescriptor, composition: CompositionModel, linkUrl: string): HeaderAction;
+		focusAction(element: HeaderElementValue): void;
+		findActionNode(element: HeaderElementValue): HTMLElement | null;
 		handleAction(action: HeaderAction): Promise<void>;
 		/**
-		 * The button of the design system takes no accessible name through its props, and a button which
-		 * shows only an icon has no name of its own: the name is put onto the rendered node instead.
-		 *
-		 * The wait is told the same way. A waiting button is never `disabled`: that would take it out of
-		 * the tab order and drop the focus of the person who has just pressed it.
+		 * The button of the design system carries neither the accessible name of an icon-only button, nor
+		 * the mark of a downloading link, nor the wait through its props, so they are put onto the
+		 * rendered node. A waiting button is never `disabled`: that would take it out of the tab order and
+		 * drop the focus of the person who has just pressed it.
 		 */
 		syncButtonAttributes(): void;
 		syncSpinner(): void;
@@ -1259,6 +1381,108 @@ declare namespace BX.Disk {
 	}>> & Readonly<{}>, {}, {}, {}, {}, string, BX.Vue3.ComponentProvideOptions, true, {}, any>;
 
 	/**
+	 * The warning about content the portal does not vet. The text is the same for every opening which
+	 * carries the element, so it lives in the phrases of the extension rather than in the composition.
+	 * The hint is the only place the text is written, hence the icon carries it as its accessible name.
+	 */
+	const ContentWarning: BX.Vue3.DefineComponent<{}, ContentWarningContext, {}, {
+		isPresent(): boolean;
+		warningText(): string;
+		/** The bubble is raised above the frame of the document, which lies right under the header. */
+		hintParams(): HintBinding;
+		hasElement: () => (element: HeaderElementValue) => boolean;
+	}, {
+		showHint: typeof showHint;
+		hideHint: typeof hideHint;
+	}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {
+		BIcon: {
+			props: {
+				name: {
+					type: StringConstructor;
+					required: boolean;
+					validator(value: string): boolean;
+				};
+				color: {
+					type: StringConstructor;
+					required: boolean;
+					default: null;
+				};
+				size: {
+					type: NumberConstructor;
+					required: boolean;
+					default: null;
+				};
+				hoverable: {
+					type: BooleanConstructor;
+					default: boolean;
+				};
+				hoverableAlt: {
+					type: BooleanConstructor;
+					default: boolean;
+				};
+				responsive: {
+					type: BooleanConstructor;
+					default: boolean;
+				};
+			};
+			computed: {
+				className(): string[];
+				hoverableClassnameModifier(): string;
+				responsiveClassnameModifier(): string;
+				inlineSize(): string;
+				inlineColor(): string;
+				inlineStyle(): string;
+			};
+			template: string;
+		};
+	}, {
+		hint: {
+			mounted(element: HTMLElement, { value }: {
+				value: import("ui.vue3.directives.hint").HintParams | Function;
+			}): void;
+			updated(element: HTMLElement, { value }: {
+				value: import("ui.vue3.directives.hint").HintParams | Function;
+			}): void;
+			beforeUnmount(element: HTMLElement): void;
+		};
+	}, string, BX.Vue3.ComponentProvideOptions, true, {}, any>;
+
+	/**
+	 * Anchors of the header for the autotests. One header serves every viewer, so a name tells the
+	 * element it marks and never the engine of the page behind it.
+	 */
+	const HeaderTestId: Readonly<{
+		readonly Root: "disk-document-header";
+		readonly Logo: "disk-document-header-logo";
+		readonly Name: "disk-document-header-name";
+		readonly NameField: "disk-document-header-name-field";
+		readonly NameSubmit: "disk-document-header-name-submit";
+		readonly ContentWarning: "disk-document-header-content-warning";
+		readonly SaveStatus: "disk-document-header-save-status";
+		readonly SaveStatusRetry: "disk-document-header-save-status-retry";
+		readonly Boost: "disk-document-header-boost";
+		readonly Edit: "disk-document-header-edit";
+		readonly EditMenu: "disk-document-header-edit-menu";
+		readonly Presence: "disk-document-header-presence";
+		readonly PresenceTrigger: "disk-document-header-presence-trigger";
+		readonly PresenceAvatar: "disk-document-header-presence-avatar";
+		readonly PresenceList: "disk-document-header-presence-list";
+		readonly PresenceItem: "disk-document-header-presence-item";
+		readonly Access: "disk-document-header-access";
+		readonly CopyLink: "disk-document-header-copy-link";
+		readonly Download: "disk-document-header-download";
+		readonly Presentation: "disk-document-header-presentation";
+	}>;
+
+	/**
+	 * The hint directive of the design system listens to the mouse alone. A hint which is the only
+	 * place a text is written has to be reachable without a pointer too.
+	 */
+	function showHint(event: FocusEvent | KeyboardEvent): void;
+
+	function hideHint(event: FocusEvent | KeyboardEvent): void;
+
+	/**
 	 * The transition to editing: the button itself and the menu of the editors next to it. The list of
 	 * the editors comes with the composition and is neither completed nor filtered here; an object which
 	 * cannot be edited carries no such element at all, so there is no inactive button to press.
@@ -1292,6 +1516,7 @@ declare namespace BX.Disk {
 			};
 			urls: {
 				unifiedLink: string;
+				download: string;
 			};
 			access: {
 				controlType: string;
@@ -1348,30 +1573,6 @@ declare namespace BX.Disk {
 	}, {}, string, BX.Vue3.ComponentProvideOptions, true, {}, any>;
 
 	/**
-	 * Anchors of the header for the autotests. One header serves every viewer, so a name tells the
-	 * element it marks and never the engine of the page behind it.
-	 */
-	const HeaderTestId: Readonly<{
-		readonly Root: "disk-document-header";
-		readonly Logo: "disk-document-header-logo";
-		readonly Name: "disk-document-header-name";
-		readonly NameField: "disk-document-header-name-field";
-		readonly NameSubmit: "disk-document-header-name-submit";
-		readonly SaveStatus: "disk-document-header-save-status";
-		readonly SaveStatusRetry: "disk-document-header-save-status-retry";
-		readonly Boost: "disk-document-header-boost";
-		readonly Edit: "disk-document-header-edit";
-		readonly EditMenu: "disk-document-header-edit-menu";
-		readonly Presence: "disk-document-header-presence";
-		readonly PresenceTrigger: "disk-document-header-presence-trigger";
-		readonly PresenceAvatar: "disk-document-header-presence-avatar";
-		readonly PresenceList: "disk-document-header-presence-list";
-		readonly PresenceItem: "disk-document-header-presence-item";
-		readonly Access: "disk-document-header-access";
-		readonly CopyLink: "disk-document-header-copy-link";
-	}>;
-
-	/**
 	 * The header of the viewer: the logo, the name of the object, the actions and the mount point of the
 	 * boosts. It measures the width it actually got - the header lives on a full page and inside a slider
 	 * alike - and gives up the captions of the buttons before anything else.
@@ -1379,7 +1580,7 @@ declare namespace BX.Disk {
 	const Header: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
 		documentSessionHash: {
 			type: StringConstructor;
-			required: true;
+			default: string;
 		};
 		boostContainerId: {
 			type: StringConstructor;
@@ -1404,7 +1605,7 @@ declare namespace BX.Disk {
 	}, {}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
 		documentSessionHash: {
 			type: StringConstructor;
-			required: true;
+			default: string;
 		};
 		boostContainerId: {
 			type: StringConstructor;
@@ -1419,6 +1620,7 @@ declare namespace BX.Disk {
 			default: string;
 		};
 	}>> & Readonly<{}>, {
+		documentSessionHash: string;
 		logoUrl: string;
 	}, {}, {
 		ActionBar: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
@@ -1426,20 +1628,30 @@ declare namespace BX.Disk {
 				type: BooleanConstructor;
 				default: boolean;
 			};
-		}>, Object, {
+		}>, {
+			AirButtonStyle: typeof import("../../../../../../../../ui/install/js/ui/buttons/src").AirButtonStyle;
+			ButtonSize: typeof import("../../../../../../../../ui/install/js/ui/buttons/src").ButtonSize;
+			presentationAdapter: PresentationAdapter | null;
+		}, {
 			waitingElement: HeaderElementValue | null;
 			spinner: BX.Disk.ButtonSpinner | null;
+			isPresentationActive: boolean;
+			unsubscribeFromPresentation: (() => void) | null;
 		}, {
+			actionContext(): {
+				presentationAdapter: PresentationAdapter | null;
+			};
 			actions(): {
 				element: HeaderElementValue;
 				icon: string;
 				caption: string;
 				text: string;
+				linkUrl: string;
 				dataset: {
 					headerAction: HeaderElementValue;
 					testid: string;
 				};
-				run: () => void | Promise<void>;
+				run: (() => void | Promise<void>) | null;
 			}[];
 			hasElement: () => (element: HeaderElementValue) => boolean;
 			composition: () => {
@@ -1454,6 +1666,7 @@ declare namespace BX.Disk {
 				};
 				urls: {
 					unifiedLink: string;
+					download: string;
 				};
 				access: {
 					controlType: string;
@@ -1465,34 +1678,45 @@ declare namespace BX.Disk {
 				}[];
 			} | null;
 		}, {
+			subscribeToPresentation(): void;
 			createAction(descriptor: {
 				element: HeaderElementValue;
 				icon: string;
 				phraseCode: string;
 				testId: string;
 				hasCaption: boolean;
-				run: (composition: CompositionModel) => void | Promise<void>;
-			}, composition: CompositionModel): {
+				linkUrl?: (composition: CompositionModel) => string;
+				isAvailable?: (context: {
+					presentationAdapter: PresentationAdapter | null;
+				}) => boolean;
+				run?: (composition: CompositionModel, context: {
+					presentationAdapter: PresentationAdapter | null;
+				}) => void | Promise<void>;
+			}, composition: CompositionModel, linkUrl: string): {
 				element: HeaderElementValue;
 				icon: string;
 				caption: string;
 				text: string;
+				linkUrl: string;
 				dataset: {
 					headerAction: HeaderElementValue;
 					testid: string;
 				};
-				run: () => void | Promise<void>;
+				run: (() => void | Promise<void>) | null;
 			};
+			focusAction(element: HeaderElementValue): void;
+			findActionNode(element: HeaderElementValue): HTMLElement | null;
 			handleAction(action: {
 				element: HeaderElementValue;
 				icon: string;
 				caption: string;
 				text: string;
+				linkUrl: string;
 				dataset: {
 					headerAction: HeaderElementValue;
 					testid: string;
 				};
-				run: () => void | Promise<void>;
+				run: (() => void | Promise<void>) | null;
 			}): Promise<void>;
 			syncButtonAttributes(): void;
 			syncSpinner(): void;
@@ -1523,6 +1747,73 @@ declare namespace BX.Disk {
 				required: true;
 			};
 		}>> & Readonly<{}>, {}, {}, {}, {}, string, BX.Vue3.ComponentProvideOptions, true, {}, any>;
+		ContentWarning: BX.Vue3.DefineComponent<{}, {
+			HeaderTestId: typeof HeaderTestId;
+			IconSize: number;
+			WarningIcon: string;
+		}, {}, {
+			isPresent(): boolean;
+			warningText(): string;
+			hintParams(): {
+				text: string;
+				popupOptions: Object;
+			};
+			hasElement: () => (element: HeaderElementValue) => boolean;
+		}, {
+			showHint: BX.Disk.showHint;
+			hideHint: BX.Disk.hideHint;
+		}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {
+			BIcon: {
+				props: {
+					name: {
+						type: StringConstructor;
+						required: boolean;
+						validator(value: string): boolean;
+					};
+					color: {
+						type: StringConstructor;
+						required: boolean;
+						default: null;
+					};
+					size: {
+						type: NumberConstructor;
+						required: boolean;
+						default: null;
+					};
+					hoverable: {
+						type: BooleanConstructor;
+						default: boolean;
+					};
+					hoverableAlt: {
+						type: BooleanConstructor;
+						default: boolean;
+					};
+					responsive: {
+						type: BooleanConstructor;
+						default: boolean;
+					};
+				};
+				computed: {
+					className(): string[];
+					hoverableClassnameModifier(): string;
+					responsiveClassnameModifier(): string;
+					inlineSize(): string;
+					inlineColor(): string;
+					inlineStyle(): string;
+				};
+				template: string;
+			};
+		}, {
+			hint: {
+				mounted(element: HTMLElement, { value }: {
+					value: import("../../../../../../../../ui/install/js/ui/vue3/directives/hint/src/tooltip").HintParams | Function;
+				}): void;
+				updated(element: HTMLElement, { value }: {
+					value: import("../../../../../../../../ui/install/js/ui/vue3/directives/hint/src/tooltip").HintParams | Function;
+				}): void;
+				beforeUnmount(element: HTMLElement): void;
+			};
+		}, string, BX.Vue3.ComponentProvideOptions, true, {}, any>;
 		EditAction: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
 			showCaption: {
 				type: BooleanConstructor;
@@ -1571,6 +1862,7 @@ declare namespace BX.Disk {
 				};
 				urls: {
 					unifiedLink: string;
+					download: string;
 				};
 				access: {
 					controlType: string;
@@ -1660,9 +1952,16 @@ declare namespace BX.Disk {
 		ObjectName: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
 			documentSessionHash: {
 				type: StringConstructor;
-				required: true;
+				default: string;
 			};
-		}>, Object, {
+		}>, {
+			shouldRenderNameAsPageHeading: boolean;
+			HeaderTestId: typeof HeaderTestId;
+			CheckIcon: string;
+			CheckSize: number;
+			PencilIcon: string;
+			PencilSize: number;
+		}, {
 			draft: string;
 			errorMessage: string;
 			fieldWidth: number;
@@ -1677,6 +1976,8 @@ declare namespace BX.Disk {
 		}, {
 			isPresent(): boolean;
 			canRename(): boolean;
+			nameTag(): string;
+			triggerTag(): string;
 			extension(): string;
 			displayName(): string;
 			triggerLabel(): string | null;
@@ -1700,6 +2001,7 @@ declare namespace BX.Disk {
 				};
 				urls: {
 					unifiedLink: string;
+					download: string;
 				};
 				access: {
 					controlType: string;
@@ -1723,14 +2025,16 @@ declare namespace BX.Disk {
 			fieldNode(): HTMLElement | null;
 			syncSpinner(): void;
 			destroySpinner(): void;
-			showHint(event: FocusEvent | KeyboardEvent): void;
-			hideHint(event: FocusEvent | KeyboardEvent): void;
+			showHint: BX.Disk.showHint;
+			hideHint: BX.Disk.hideHint;
 		}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
 			documentSessionHash: {
 				type: StringConstructor;
-				required: true;
+				default: string;
 			};
-		}>> & Readonly<{}>, {}, {}, {
+		}>> & Readonly<{}>, {
+			documentSessionHash: string;
+		}, {}, {
 			BIcon: {
 				props: {
 					name: {
@@ -1837,13 +2141,19 @@ declare namespace BX.Disk {
 			closedAt: number;
 			popover: DeferredPopover | null;
 			isPopoverLoading: boolean;
+			avatar: DeferredComponent | null;
+			isAvatarLoading: boolean;
+			avatarAttempts: number;
 			spinner: BX.Disk.ButtonSpinner | null;
 		}, {
+			hasRoster(): boolean;
 			isPresent(): boolean;
+			isAwaited(): boolean;
 			visibleParticipants(): PresenceParticipant[];
 			hiddenCount(): number;
 			triggerLabel(): string;
 			listLabel(): string;
+			stackSizeStyle(): Record<string, string>;
 			popoverOptions(): {
 				target: HTMLElement | null;
 				positioning: {
@@ -1861,6 +2171,7 @@ declare namespace BX.Disk {
 			isAvailable: () => boolean;
 			hasElement: () => (element: HeaderElementValue) => boolean;
 		}, {
+			loadFaces(): Promise<void>;
 			avatarOptions(participant: PresenceParticipant, size: number): {
 				size: number;
 				userName: string;
@@ -1876,7 +2187,6 @@ declare namespace BX.Disk {
 			syncSpinner(trigger: HTMLElement): void;
 			destroySpinner(): void;
 		}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {
-			Avatar: import("ui.vue3").BitrixVueComponentProps;
 			TextSm: {
 				extends: {
 					name: string;
@@ -2115,11 +2425,19 @@ declare namespace BX.Disk {
 	const ObjectName: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
 		documentSessionHash: {
 			type: StringConstructor;
-			required: true;
+			default: string;
 		};
-	}>, Object, ObjectNameState, {
+	}>, ObjectNameContext, ObjectNameState, {
 		isPresent(): boolean;
 		canRename(): boolean;
+		/**
+		 * A header standing on a page of its own gives that page the only heading it has - the name of
+		 * what is open. In a shell of an editor the page is not the header's to name, and the name is
+		 * text like the rest of the strip.
+		 */
+		nameTag(): string;
+		/** A heading is flow content, so what holds it cannot stay a span. */
+		triggerTag(): string;
 		extension(): string;
 		/** The stored name carries the extension, the header shows the name without it. */
 		displayName(): string;
@@ -2147,6 +2465,7 @@ declare namespace BX.Disk {
 			};
 			urls: {
 				unifiedLink: string;
+				download: string;
 			};
 			access: {
 				controlType: string;
@@ -2190,14 +2509,16 @@ declare namespace BX.Disk {
 		fieldNode(): HTMLElement | null;
 		syncSpinner(): void;
 		destroySpinner(): void;
-		showHint(event: FocusEvent | KeyboardEvent): void;
-		hideHint(event: FocusEvent | KeyboardEvent): void;
+		showHint: typeof showHint;
+		hideHint: typeof hideHint;
 	}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
 		documentSessionHash: {
 			type: StringConstructor;
-			required: true;
+			default: string;
 		};
-	}>> & Readonly<{}>, {}, {}, {
+	}>> & Readonly<{}>, {
+		documentSessionHash: string;
+	}, {}, {
 		BIcon: {
 			props: {
 				name: {
@@ -2306,11 +2627,17 @@ declare namespace BX.Disk {
 	 * the avatar the server gave: seeing the list grants no rights on the object nor on the profiles.
 	 */
 	const PresenceStack: BX.Vue3.DefineComponent<{}, Object, PresenceStackState, {
+		/** A roster worth drawing; the faces of it are asked for only once there is one. */
+		hasRoster(): boolean;
 		isPresent(): boolean;
+		/** The row holds the place of the faces while an ask for them is still left to make. */
+		isAwaited(): boolean;
 		visibleParticipants(): PresenceParticipant[];
 		hiddenCount(): number;
 		triggerLabel(): string;
 		listLabel(): string;
+		/** The faces take their size as an option, and the row is drawn to the very same size. */
+		stackSizeStyle(): Record<string, string>;
 		popoverOptions(): PopoverBinding | null;
 		participants: () => {
 			id: number;
@@ -2321,6 +2648,11 @@ declare namespace BX.Disk {
 		isAvailable: () => boolean;
 		hasElement: () => (element: HeaderElementValue) => boolean;
 	}, {
+		/**
+		 * A refusal leaves the block undrawn, and the next roster asks for the faces again - up to the
+		 * ceiling of the asks, after which the page draws no roster until it is opened anew.
+		 */
+		loadFaces(): Promise<void>;
 		avatarOptions(participant: PresenceParticipant, size: number): AvatarOptions;
 		/**
 		 * The list closes itself on a click outside, and the stack is outside it: such a click reaches the
@@ -2354,7 +2686,6 @@ declare namespace BX.Disk {
 		syncSpinner(trigger: HTMLElement): void;
 		destroySpinner(): void;
 	}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {
-		Avatar: import("ui.vue3").BitrixVueComponentProps;
 		TextSm: {
 			extends: {
 				name: string;

@@ -409,7 +409,7 @@ class CIntranetEventHandlers
 						&& $arFields["ACTIVE_TO"] <> ''
 					)
 					{
-						$agent = "CIntranetEventHandlers::DeleteLogEntry(".$arFields["ID"].");";
+						$agent = "CIntranetEventHandlers::DeleteLogEntry(".(int)$arFields["ID"].");";
 						CAgent::RemoveAgent($agent, "intranet");
 						CAgent::AddAgent($agent, "intranet", "N", 0, $arFields["ACTIVE_TO"], "Y", $arFields["ACTIVE_TO"]);
 					}

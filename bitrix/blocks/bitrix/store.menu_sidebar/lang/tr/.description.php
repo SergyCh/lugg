@@ -1,6 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_BOTTOM"] = "Alt menü seçenekleri";
-$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_LINK"] = "Bağlantı";
-$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_NAME_3"] = "CRM için dikey menü + Çevrimiçi mağaza şablonu";
-$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_NODES_MENU_ITEM"] = "Menü seçeneği";
-$MESS["LANDING_BLOCK_STORE_MENU_SIDEBAR_TOP"] = "Üst menü seçenekleri";

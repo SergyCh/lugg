@@ -28,16 +28,30 @@ export class HistoryApi
 
 	// [API-03] Requires a prior compact() of the patch window — see the 409 retry flow in
 	// VersionTimelineComponent.restoreCurrentVersion().
+	//
+	// `operationId` is the caller's name for this restore. The server does not store it - it echoes the
+	// value in the documentContentOverwritten push, which is how the tab that asked for the restore tells
+	// the answer to its own request from a rewrite somebody else made in the meantime. Optional, and a
+	// caller that has no use for the distinction sends nothing, exactly as before.
 	static async restoreVersion(
-		{ documentId, versionId }: { documentId: number, versionId: number },
+		{ documentId, versionId, operationId = null }: {
+			documentId: number,
+			versionId: number,
+			operationId?: string | null,
+		},
 	): Promise<Object>
 	{
-		return ajax.runAction('note.infrastructure.DocumentController.restoreVersion', {
-			data: {
-				documentId: Number(documentId),
-				versionId: Number(versionId),
-			},
-		});
+		const data: Object = {
+			documentId: Number(documentId),
+			versionId: Number(versionId),
+		};
+
+		if (Type.isStringFilled(operationId))
+		{
+			data.operationId = operationId;
+		}
+
+		return ajax.runAction('note.infrastructure.DocumentController.restoreVersion', { data });
 	}
 
 	// [API-04, P2.T4] Keyset feed page — role visibility is applied server-side before the

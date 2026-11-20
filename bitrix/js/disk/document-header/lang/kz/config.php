@@ -1,7 +1,9 @@
 <?php
 $MESS["DISK_DOCUMENT_HEADER_ACCESS_ACTION"] = "Сілтеме арқылы қолжетімділік";
+$MESS["DISK_DOCUMENT_HEADER_CONTENT_WARNING"] = "Құжатты қазір басқа пайдаланушы қарап отыр. Құпиясөз, растау коды және басқа жеке деректерді енгізбеңіз";
 $MESS["DISK_DOCUMENT_HEADER_COPY_LINK_ACTION"] = "Сілтемені көшіру";
 $MESS["DISK_DOCUMENT_HEADER_COPY_LINK_ERROR"] = "Сілтемені көшіру мүмкін болмады";
+$MESS["DISK_DOCUMENT_HEADER_DOWNLOAD_ACTION"] = "Жүктеу";
 $MESS["DISK_DOCUMENT_HEADER_EDIT_ACTION"] = "Өңдеу";
 $MESS["DISK_DOCUMENT_HEADER_EDIT_MENU_ACTION"] = "Көмегімен ашу";
 $MESS["DISK_DOCUMENT_HEADER_LINK_COPIED"] = "Сілтеме көшірілді";
@@ -9,6 +11,10 @@ $MESS["DISK_DOCUMENT_HEADER_LOGO_LABEL"] = "Битрикс24";
 $MESS["DISK_DOCUMENT_HEADER_NAME_FIELD_LABEL"] = "Атауы";
 $MESS["DISK_DOCUMENT_HEADER_PRESENCE_ACTION"] = "Қазір кім қарап отыр";
 $MESS["DISK_DOCUMENT_HEADER_PRESENCE_LIST"] = "Қазір қарап отыр";
+$MESS["DISK_DOCUMENT_HEADER_PRESENTATION_ACTION"] = "Презентация режимін қосу";
+$MESS["DISK_DOCUMENT_HEADER_PRESENTATION_ENTERED"] = "Презентация режимі қосылған";
+$MESS["DISK_DOCUMENT_HEADER_PRESENTATION_EXITED"] = "Презентация режимі өшірілген";
+$MESS["DISK_DOCUMENT_HEADER_PRESENTATION_EXIT_ACTION"] = "Презентация режимін өшіру";
 $MESS["DISK_DOCUMENT_HEADER_RENAME_ACTION"] = "«#NAME#» атауын өзгерту";
 $MESS["DISK_DOCUMENT_HEADER_RENAME_EMPTY_NAME_ERROR"] = "Аты толтырылмаған";
 $MESS["DISK_DOCUMENT_HEADER_RENAME_ERROR"] = "Атауын өзгерту мүмкін болмады, қайталап көріңіз";

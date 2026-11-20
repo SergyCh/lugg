@@ -52,6 +52,19 @@ class Result extends \Bitrix\Main\Result
 		return $this->data['object'] ?? null;
 	}
 
+	/**
+	 * Merges the given key-value pairs into the result data without replacing existing keys.
+	 */
+	public function setDataValues(array $values): self
+	{
+		foreach ($values as $key => $value)
+		{
+			$this->data[$key] = $value;
+		}
+
+		return $this;
+	}
+
 	public function getDataByKey(string $key): mixed
 	{
 		return $this->data[$key] ?? null;

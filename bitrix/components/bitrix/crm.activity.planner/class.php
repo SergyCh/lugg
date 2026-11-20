@@ -775,6 +775,7 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 	{
 		$result = array();
 		$companyTypes = CCrmStatus::GetStatusListEx('COMPANY_TYPE');
+		$userPermissions = CCrmPerms::GetCurrentUserPermissions();
 
 		foreach($communications as $communication)
 		{
@@ -786,6 +787,9 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 			}
 
 			CCrmActivity::PrepareCommunicationInfo($communication);
+			CCrmActivity::MaskCommunicationForUser($communication, $userPermissions);
+			$entityTypeId = (int)$communication['ENTITY_TYPE_ID'];
+			$entityId = (int)$communication['ENTITY_ID'];
 
 			$communication['VIEW_URL'] = CCrmOwnerType::GetEntityShowPath($entityTypeId, $entityId);
 
@@ -1118,10 +1122,12 @@ class CrmActivityPlannerComponent extends \Bitrix\Crm\Component\Base
 	private function getCommunicationsData(array $communications)
 	{
 		$result = [];
+		$userPermissions = CCrmPerms::GetCurrentUserPermissions();
 
 		foreach($communications as $arComm)
 		{
 			CCrmActivity::PrepareCommunicationInfo($arComm);
+			CCrmActivity::MaskCommunicationForUser($arComm, $userPermissions);
 			$result[] = [
 				'id' => $arComm['ID'] ?? null,
 				'type' => $arComm['TYPE'] ?? null,

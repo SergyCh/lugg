@@ -5,7 +5,7 @@ import { Utils } from 'im.v2.lib.utils';
 import { UploadingService } from 'im.v2.provider.service.uploading';
 
 import { resolveFileUploadPolicy } from './policy/policy-resolver';
-import { getMaxParallelLoads, makeChunks, takeWithinBatchLimit } from './utils/chunks';
+import { getMaxParallelLoads, makeChunks } from './utils/chunks';
 import {
 	FileValidationError,
 	validateFileList,
@@ -32,6 +32,17 @@ export type ResolvedValidationError = {
 	text: string,
 };
 
+type AddLocalFilesParams = {
+	files: File[],
+	dialogId: string,
+	autoUpload?: boolean,
+	sendAsFile?: boolean,
+};
+
+type AddLocalFilesResult = MultiUploadingResult & {
+	errors: ResolvedValidationError[],
+};
+
 type DiskFileRaw = {
 	id: string,
 	name: string,
@@ -42,22 +53,10 @@ type DiskFileRaw = {
 type AddDiskFilesParams = {
 	files: DiskFileRaw[],
 	dialogId: string,
+	replyId?: number,
 };
 
 type AddDiskFilesResult = MultiUploadingResult & {
-	errors: ResolvedValidationError[],
-};
-
-type AddFilesToPreviewParams = {
-	files: File[],
-	dialogId: string,
-	sendAsFile?: boolean,
-};
-
-type AddFilesToPreviewResult = {
-	sessionId: string,
-	addedCount: number,
-	overLimitCount: number,
 	errors: ResolvedValidationError[],
 };
 
@@ -97,58 +96,52 @@ export class UploadManager
 		return policy.allowedExtensions.map((ext: string) => `.${ext}`).join(',');
 	}
 
-	/**
-	 * Adds files to the dialog preview session, validating them against the batch already composed.
-	 * Files over the batch limit are not taken in, so the batch never grows past it; no policy error
-	 * covers that limit, so their count goes back to the caller as overLimitCount.
-	 * Session state lives in UploadingService; this facade only validates and delegates.
-	 */
-	async addFilesToPreview(params: AddFilesToPreviewParams): Promise<AddFilesToPreviewResult>
+	async addLocalFiles(params: AddLocalFilesParams): Promise<AddLocalFilesResult>
 	{
-		const { files, dialogId, sendAsFile = false } = params;
+		const { files, dialogId, autoUpload = false, sendAsFile = false } = params;
 		const policy = resolveFileUploadPolicy(dialogId);
-		const service = this.#getUploadingService();
 
-		let sessionId: string | null = service.getPreviewSessionId(dialogId) ?? null;
+		const { annotated, errors } = validateFileList(files, [], policy);
+		const acceptedFiles = annotated.map((item) => item.file);
 
-		// a batch never mixes sources, so a session composed from disk is replaced, not joined
-		if (sessionId !== null && service.getPreviewSessionOrigin(sessionId) !== 'local')
-		{
-			service.destroyPreviewSession(sessionId);
-			sessionId = null;
-		}
+		const multiUploadingResult = await this.upload({
+			files: acceptedFiles,
+			dialogId,
+			autoUpload,
+			sendAsFile,
+			maxFilesCount: policy?.maxFilesPerMessage,
+		});
 
-		sessionId = sessionId ?? await service.createPreviewSession({ dialogId, origin: 'local' });
-
-		const existing: FileLike[] = service.getPreviewSessionFiles(sessionId).map((file: UploaderFile) => ({
-			name: file.getName(),
-			size: file.getSize(),
-		}));
-
-		const { annotated, errors } = validateFileList(files, existing, policy);
-		const withinLimit = takeWithinBatchLimit(annotated, existing.length);
-		const accepted = withinLimit.map((item) => item.file);
-
-		service.addFilesToPreviewSession({ sessionId, files: accepted, sendAsFile });
-
-		this.#annotateValidationErrors([sessionId], withinLimit, policy);
+		this.#annotateValidationErrors(multiUploadingResult.uploaderIds, annotated, policy);
 
 		const setLevelErrors = errors.filter((error: ValidationError) => SET_LEVEL_ERROR_CODES.has(error.code));
 
 		return {
-			sessionId,
-			addedCount: accepted.length,
-			overLimitCount: annotated.length - withinLimit.length,
+			...multiUploadingResult,
 			errors: this.#resolveErrors(setLevelErrors, policy),
 		};
 	}
 
 	async addDiskFiles(params: AddDiskFilesParams): Promise<AddDiskFilesResult>
 	{
-		const { files, dialogId } = params;
+		const { files, dialogId, replyId } = params;
 		const policy = resolveFileUploadPolicy(dialogId);
 
 		const diskFiles: DiskFileRaw[] = Object.values(files ?? {});
+
+		if (!policy)
+		{
+			this.#getUploadingService().uploadFileFromDisk(diskFiles, dialogId, replyId);
+
+			return {
+				uploadingId: '',
+				uploaderIds: [],
+				sourceFilesCount: diskFiles.length,
+				loadAllComplete: Promise.resolve(),
+				uploadAllComplete: Promise.resolve(),
+				errors: [],
+			};
+		}
 
 		const normalized = diskFiles.map((file: DiskFileRaw) => ({
 			name: file.name ?? '',

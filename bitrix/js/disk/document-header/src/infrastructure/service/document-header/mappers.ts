@@ -55,6 +55,7 @@ export function mapCompositionDtoToModel(response: unknown): CompositionModel | 
 		},
 		urls: {
 			unifiedLink: readString(urls, 'unifiedLink'),
+			download: readString(urls, 'download'),
 		},
 		access: {
 			controlType: readString(access, 'controlType'),

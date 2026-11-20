@@ -1,7 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_5"] = "Akordeon dengan bingkai";
-$MESS["LANDING_BLOCK_FAQ_5_CARD"] = "Blok";
-$MESS["LANDING_BLOCK_FAQ_5_COLUMN"] = "Kolom";
-$MESS["LANDING_BLOCK_FAQ_5_ICON"] = "Ikon";
-$MESS["LANDING_BLOCK_FAQ_5_TEXT"] = "Teks";
-$MESS["LANDING_BLOCK_FAQ_5_TITLE"] = "Judul";

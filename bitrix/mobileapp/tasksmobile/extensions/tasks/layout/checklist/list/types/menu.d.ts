@@ -6,6 +6,7 @@ export type ChecklistActionsMenuProps = {
 	item: CheckListFlatTreeItem,
 	ref?: (ref: Object) => void,
 	parentWidget?: LayoutWidget,
+	onTextFormat?: (type: string, item: CheckListFlatTreeItem | null) => void,
 	onToggleImportant: () => void,
 	onAddFile: (targetRef: Object) => void,
 	onBlur: () => void,

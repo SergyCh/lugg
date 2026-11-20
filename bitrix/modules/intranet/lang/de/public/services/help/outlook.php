@@ -46,7 +46,7 @@ wählen Sie in der Auswahlliste den Befehl <b>Mit Outlook synchronisieren</b> au
   <table style='BORDER-COLLAPSE: collapse' border='0' cellspacing='1' cellpadding='1'>
     <tbody>
       <tr><td>
-          <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook.png', 1109, 824, 'Hinzugefügte Mitarbeiter')\"><img title='Hinzugefügte Mitarbeiter' border='0' alt='Hinzugefügte Mitarbeiter' src='/images/de/docs/outlook_sm.png' width='300' height='223' /> </a>
+          <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook.webp', 1109, 824, 'Hinzugefügte Mitarbeiter')\"><img title='Hinzugefügte Mitarbeiter' border='0' alt='Hinzugefügte Mitarbeiter' src='/images/de/docs/outlook_sm.webp' width='300' height='223' /> </a>
           </div>
 
           <div align='center'><i>Hinzugefügte Mitarbeiter</i>
@@ -65,7 +65,7 @@ Dies bleibt das Privileg des Portaladministrators.</p>
 oder auch allgemeine Unternehmenskalender sein. Versuchen Sie jetzt eine solche Synchronisierung durchzuführen: Wechseln Sie dafür auf eine Seite mit einem Kalender,
 wählen Sie den Menüpunkt <b>Mit Outlook synchronisieren</b> aus und schon wird der Synchronisierungsprozess initiiert!</p>
 
-<div align='center'><img src='#SITE#images/de/docs/outlook_1.png'  />
+<div align='center'><img src='#SITE#images/de/docs/outlook_1.webp'  />
 <br><i>Mit Outlook verbinden</i></div>
 
 <p>Sie brauchen die Popup-Mitteilungen von Outlook nicht sonderlich zu beachten, da sie meistens rein informativ sind. Stimmen Sie diesen Mitteilungen einfach zu.
@@ -74,7 +74,7 @@ auf dem Bildschirm, können Sie ruhig auf <b>Ja</b> klicken, denn die Integratio
 so dass es keine Probleme entstehen werden!</p>
 
 <div align='center'>
-<a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_2.png', 576, 198)\"><img border='0' src='#SITE#images/de/docs/outlook_2_sm.png' width='300' height='104' /> </a>
+<a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_2.webp', 576, 198)\"><img border='0' src='#SITE#images/de/docs/outlook_2_sm.webp' width='300' height='104' /> </a>
   <br />
 </div>
 
@@ -84,7 +84,7 @@ so dass es keine Probleme entstehen werden!</p>
   <table style='BORDER-COLLAPSE: collapse' border='0' cellspacing='1' cellpadding='1'>
     <tbody>
       <tr><td>
-          <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_3.png', 790, 472, 'Kalenderbeschreibung')\"><img title='Kalenderbeschreibung' border='0' alt='Kalenderbeschreibung' src='#SITE#images/de/docs/outlook_3_sm.png' /> </a>
+          <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_3.webp', 790, 472, 'Kalenderbeschreibung')\"><img title='Kalenderbeschreibung' border='0' alt='Kalenderbeschreibung' src='#SITE#images/de/docs/outlook_3_sm.webp' /> </a>
           </div>
 
           <div align='center'><i>Kalenderbeschreibung</i>
@@ -104,7 +104,7 @@ Unternehmensleben Schritt und bleiben immer bestens informiert!</p>
   <table style='BORDER-COLLAPSE: collapse' border='0' cellspacing='1' cellpadding='1'>
     <tbody>
       <tr><td>
-          <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_4.png', 1060, 777, 'Ein neuer Kalender wurde zu Outlook hinzugefügt')\"><img title='Ein neuer Kalender wurde zu Outlook hinzugefügt' border='0' alt='Ein neuer Kalender wurde zu Outlook hinzugefügt' src='#SITE#images/de/docs/outlook_4_sm.png'  /> </a>
+          <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_4.webp', 1060, 777, 'Ein neuer Kalender wurde zu Outlook hinzugefügt')\"><img title='Ein neuer Kalender wurde zu Outlook hinzugefügt' border='0' alt='Ein neuer Kalender wurde zu Outlook hinzugefügt' src='#SITE#images/de/docs/outlook_4_sm.webp'  /> </a>
             <br />
           </div>
 
@@ -123,7 +123,7 @@ Unternehmensleben Schritt und bleiben immer bestens informiert!</p>
   <table style='BORDER-COLLAPSE: collapse' border='0' cellspacing='1' cellpadding='1'>
     <tbody>
       <tr><td>
-          <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_5.png', 1060, 773, 'Kalender im Outlook in einem Netz')\"><img title='Kalender im Outlook in einem Netz' border='0' alt='Kalender im Outlook in einem Netz' src='#SITE#images/de/docs/outlook_5_sm.png'  /> </a>
+          <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_5.webp', 1060, 773, 'Kalender im Outlook in einem Netz')\"><img title='Kalender im Outlook in einem Netz' border='0' alt='Kalender im Outlook in einem Netz' src='#SITE#images/de/docs/outlook_5_sm.webp'  /> </a>
           </div>
 
           <div align='center'><i>Kalender im Outlook in einem Netz</i>
@@ -147,16 +147,16 @@ Portal-Kalender</b>. Machen Sie dafür Folgendes:</p>
 
 <p>Ein neues Ereignis wurde zum <b>Outlook-Kalender hinzugefügt</b>.</p>
 
-<div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_6.png',1027,658,'New Event')\"> <img height='193' border='0' width='300' src='#SITE#images/de/docs/outlook_6_sm.png' title='Click to Enlarge' style='cursor: pointer;' /></a></p>
+<div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_6.webp',1027,658,'New Event')\"> <img height='193' border='0' width='300' src='#SITE#images/de/docs/outlook_6_sm.webp' title='Click to Enlarge' style='cursor: pointer;' /></a></p>
   </div>
 <p class='a1'><a name='sinhr'></a>Sie brauchen sich um regelmäßige Synchronisierung von Outlook mit dem Portal-Kalender nicht zu kümmern.
 Sie erfolgt automatisch und entsprechend dem bei Outlook eingestellten Turnus zum Senden und Empfangen von E-Mails. <b>Der Synchronisierungsprozess</b> wird in der unteren
 rechten Ecke des Programms angezeigt.</p>
 
-<p class='a1' align='center'><img src='#SITE#images/de/docs/outlook_8.png' /></p>
+<p class='a1' align='center'><img src='#SITE#images/de/docs/outlook_8.webp' /></p>
 <p>Dasselbe Ereignis sieht im <b>Portal-Kalender</b> so aus:</p>
 
-<div align='center'><img src='#SITE#images/de/docs/outlook_9_sm.png' /></div>
+<div align='center'><img src='#SITE#images/de/docs/outlook_9_sm.webp' /></div>
 
 <p>Auf dieselbe Art und Weise können <b>Sie Ereignisse bearbeiten und/oder löschen</b>, und zwar sowohl von Outlook als auch von den Kalendern des Portals aus.
 Dabei erfolgen die vorgenommenen Änderungen wiederum <b>in beide Richtungen gleichzeitig</b>, also <b>synchron</b>. </p>
@@ -169,7 +169,7 @@ egal wo sie vorgenommen wurden (im Outlook- oder im Portal-Kalender), werden imm
 aktive Beteiligung ab.</p>
 
 <div align='center'>
-  <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_13.png', 1062, 777, 'Synchronisierung persönlicher Aufgaben')\"><img title='Synchronisierung persönlicher Aufgaben' border='0' alt='Synchronisierung persönlicher Aufgaben' src='#SITE#images/de/docs/outlook_13_sm.png' width='300' height='220' /> </a>
+  <div align='center'><a href=\"javascript:ShowImg('#SITE#images/de/docs/big/outlook_13.webp', 1062, 777, 'Synchronisierung persönlicher Aufgaben')\"><img title='Synchronisierung persönlicher Aufgaben' border='0' alt='Synchronisierung persönlicher Aufgaben' src='#SITE#images/de/docs/outlook_13_sm.webp' width='300' height='220' /> </a>
     <br />
   </div>
   <div align='center'><i>Synchronisierung persönlicher Aufgaben</i>

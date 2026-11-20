@@ -1,29 +1,34 @@
-import { Runtime, type JsonObject } from 'main.core';
+import { type JsonObject, Runtime } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 import 'ui.design-tokens';
 import 'ui.fonts.opensans';
 
 import { Core } from 'im.v2.application.core';
+import { Loader } from 'im.v2.component.elements.loader';
 import { ScrollWithGradient } from 'im.v2.component.elements.scroll-with-gradient';
-import { EventType } from 'im.v2.const';
+import { EventType, ParentChatScope, RecentType } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
-import { getRecentListItems, sortByDate, type SearchResultItem } from 'im.v2.lib.search';
+import { type EntitySearchConfigType, type SearchResultItem, sortByDate } from 'im.v2.lib.search';
 import { Utils } from 'im.v2.lib.utils';
 import { SearchService } from 'im.v2.provider.service.search';
 
-import { EntitySearchType, EntitySearchConfig } from '../../const/const';
+import { EntitySearchConfig, EntitySearchType, ForwardAllSection, type ForwardSectionId } from '../../const/const';
 import { getFirstItemFromSearchResults } from '../../helpers/get-first-search-item';
 import { getMinTokenSize } from '../../helpers/get-min-token-size';
 import { mergeSearchItems } from '../../helpers/merge-search-items';
+import { RecentEmptyState } from '../elements/empty-state/recent';
 import { SearchEmptyState } from '../elements/empty-state/search';
 import { SearchItem } from '../elements/search-item';
 
 import '../css/chat-search.css';
 
+const SectionsWithNotes: Set<ForwardSectionId> = new Set([ForwardAllSection, RecentType.default]);
+const SectionsWithNestedChats: Set<ForwardSectionId> = new Set([ForwardAllSection, RecentType.taskComments]);
+
 // @vue/component
 export const ForwardSearch = {
 	name: 'ForwardSearch',
-	components: { ScrollWithGradient, SearchItem, SearchEmptyState },
+	components: { ScrollWithGradient, SearchItem, RecentEmptyState, SearchEmptyState, Loader },
 	props: {
 		query: {
 			type: String,
@@ -33,14 +38,20 @@ export const ForwardSearch = {
 			type: String,
 			required: true,
 		},
+		recentSection: {
+			type: String,
+			default: null,
+		},
 	},
 	emits: ['clickItem', 'loading'],
 	data(): JsonObject
 	{
 		return {
 			isLoading: false,
+			isRecentLoading: false,
 
 			currentServerQueries: 0,
+			recentItemsBySection: {},
 			searchResult: [],
 		};
 	},
@@ -49,22 +60,37 @@ export const ForwardSearch = {
 		{
 			return this.query.length === 0;
 		},
+		currentSection(): ForwardSectionId
+		{
+			return this.recentSection ?? RecentType.default;
+		},
+		needShowNotes(): boolean
+		{
+			return SectionsWithNotes.has(this.currentSection);
+		},
+		recentItems(): SearchResultItem[]
+		{
+			return this.recentItemsBySection[this.currentSection] ?? [];
+		},
 		recentSearchItems(): SearchResultItem[]
 		{
-			const filteredRecent = this.recentListItems.filter(({ dialogId }) => {
-				return dialogId !== Core.getUserId().toString();
-			});
+			const selfChatId = Core.getUserId().toString();
+			const filteredRecent = this.recentItems.filter(({ dialogId }) => dialogId !== selfChatId);
 
-			filteredRecent.unshift({
-				dialogId: Core.getUserId().toString(),
-				dateMessage: '',
-			});
+			if (this.needShowNotes)
+			{
+				filteredRecent.unshift({ dialogId: selfChatId, dateMessage: '' });
+			}
 
 			return filteredRecent;
 		},
 		isEmptyState(): boolean
 		{
 			return this.searchResult.length === 0;
+		},
+		showRecentEmptyState(): boolean
+		{
+			return this.showLatestSearchResult && !this.isRecentLoading && this.recentSearchItems.length === 0;
 		},
 	},
 	watch: {
@@ -77,6 +103,11 @@ export const ForwardSearch = {
 
 			this.startSearch(newQuery);
 		},
+		recentSection()
+		{
+			this.switchSearchService();
+			void this.loadRecentItems();
+		},
 		isLoading(newValue: boolean)
 		{
 			this.$emit('loading', newValue);
@@ -84,17 +115,69 @@ export const ForwardSearch = {
 	},
 	created()
 	{
-		this.searchService = new SearchService(EntitySearchConfig[EntitySearchType.messageForward]);
+		this.searchServices = {};
+		this.searchService = this.getSearchService(this.currentSection);
 		this.searchOnServerDelayed = Runtime.debounce(this.searchOnServer, 400, this);
-		this.recentListItems = getRecentListItems({ withFakeUsers: true });
 
 		this.getEmitter().subscribe(EventType.search.keyPressed, this.onKeyPressed);
+
+		void this.loadRecentItems();
 	},
 	beforeUnmount()
 	{
 		this.getEmitter().unsubscribe(EventType.search.keyPressed, this.onKeyPressed);
 	},
 	methods: {
+		getSearchService(section: ForwardSectionId): SearchService
+		{
+			this.searchServices[section] ??= new SearchService(this.getSectionSearchConfig(section));
+
+			return this.searchServices[section];
+		},
+		getSectionSearchConfig(section: ForwardSectionId): EntitySearchConfigType
+		{
+			const withNestedChats = SectionsWithNestedChats.has(section);
+			const searchConfig = {
+				...EntitySearchConfig[EntitySearchType.messageForward],
+				parentId: withNestedChats ? ParentChatScope.all : ParentChatScope.topLevel,
+			};
+
+			if (section === ForwardAllSection)
+			{
+				return { ...searchConfig, searchAllChats: true };
+			}
+
+			return { ...searchConfig, searchRecentSection: section };
+		},
+		async loadRecentItems(): Promise<void>
+		{
+			const requestedSection = this.currentSection;
+			if (this.recentItemsBySection[requestedSection])
+			{
+				this.isRecentLoading = false;
+
+				return;
+			}
+
+			this.isRecentLoading = true;
+
+			this.recentItemsBySection[requestedSection] = await this.getSearchService(requestedSection).loadLatestResults();
+
+			if (requestedSection === this.currentSection)
+			{
+				this.isRecentLoading = false;
+			}
+		},
+		switchSearchService()
+		{
+			this.searchService = this.getSearchService(this.currentSection);
+			this.cleanSearchResult();
+
+			if (this.query.length > 0)
+			{
+				this.startSearch(this.query);
+			}
+		},
 		startSearch(query: string)
 		{
 			if (query.length > 0)
@@ -157,6 +240,7 @@ export const ForwardSearch = {
 			Analytics.getInstance().messageForward.onSelectRecipientFromRecent({
 				dialogId: this.dialogId,
 				position: itemIndex + 1,
+				section: this.currentSection,
 			});
 			this.$emit('clickItem', event);
 		},
@@ -195,9 +279,9 @@ export const ForwardSearch = {
 		},
 	},
 	template: `
-		<ScrollWithGradient> 
+		<ScrollWithGradient>
 			<div class="bx-im-chat-search__container">
-				<div class="bx-im-chat-search__title">
+				<div v-if="!showRecentEmptyState" class="bx-im-chat-search__title">
 					{{ loc('IM_SEARCH_SECTION_RECENT_CHATS') }}
 				</div>
 				<template v-if="showLatestSearchResult">
@@ -207,6 +291,8 @@ export const ForwardSearch = {
 						:dialogId="item.dialogId"
 						@clickItem="onClickRecentItem($event, index)"
 					/>
+					<Loader v-if="isRecentLoading" class="bx-im-chat-search__loader" />
+					<RecentEmptyState v-if="showRecentEmptyState" />
 				</template>
 				<template v-else>
 					<SearchItem
@@ -221,6 +307,6 @@ export const ForwardSearch = {
 					<SearchEmptyState v-if="isEmptyState" />
 				</template>
 			</div>
-		</ScrollWithGradient> 
+		</ScrollWithGradient>
 	`,
 };

@@ -1120,10 +1120,10 @@ this.BX = this.BX || {};
 			}
 		}
 		initDialog() {
-			return EntitySelector.initDialogExtension().then(exports => {
+			return EntitySelector.initDialogExtension().then(exports$1 => {
 				const {
 					Dialog
-				} = exports;
+				} = exports$1;
 				this.dialog = new Dialog({
 					...this.dialogOptions,
 					id: this.getDialogId(),
@@ -1625,6 +1625,7 @@ this.BX = this.BX || {};
 				}
 				BX.bind(this.getInput(), 'keydown', BX.delegate(this._onKeyDown, this));
 				BX.bind(this.getFindButton(), 'click', BX.delegate(this._onSearchClick, this));
+				BX.bind(this.getButtonsContainer(), 'mousedown', BX.delegate(this._onButtonsMouseDown, this));
 				BX.bind(this.getContainer(), 'click', BX.delegate(this._onSearchContainerClick, this));
 				this.removeAutofocus();
 				this.firstInit = true;
@@ -1844,6 +1845,9 @@ this.BX = this.BX || {};
 			 */
 			removeSquare: function (square) {
 				!!square && BX.remove(square);
+			},
+			_onButtonsMouseDown: function (event) {
+				event.preventDefault();
 			},
 			_onSearchContainerClick: function (event) {
 				var Filter = this.parent;
@@ -2185,7 +2189,7 @@ this.BX = this.BX || {};
 				if (moreSquares.moreSquares.length) {
 					square = {
 						block: 'main-ui-search-square',
-						name: this.parent.getParam('MAIN_UI_FILTER__AND') + ' ' + this.parent.getParam('MAIN_UI_FILTER__MORE') + ' ' + moreSquares.moreSquares.length,
+						name: this.parent.getParam('MAIN_UI_FILTER__AND_MORE').replace('#N#', moreSquares.moreSquares.length),
 						item: moreSquares.moreSquares,
 						title: moreSquares.moreSquares.map(function (curr) {
 							let title = curr.title;
@@ -5573,8 +5577,12 @@ this.BX = this.BX || {};
 				this.disableEdit();
 				!!this.getSaveForAllCheckbox() && (this.getSaveForAllCheckbox().checked = null);
 			},
+			// A grid can be rebuilt in place: its consumer destroys the instance and inits a new
+			// one over fresh markup under the same container id. The filter always takes the
+			// latest one - a destroyed instance has lost its listeners, so the update it
+			// announces after a reload reaches neither the live grid nor anybody else.
 			_onGridReady: function (grid) {
-				if (!this.grid && grid.getContainerId() === this.getParam('GRID_ID')) {
+				if (grid.getContainerId() === this.getParam('GRID_ID')) {
 					this.grid = grid;
 				}
 			},

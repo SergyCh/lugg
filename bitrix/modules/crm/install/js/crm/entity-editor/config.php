@@ -83,5 +83,6 @@ return [
 		'crm.entity-editor.analytics-controller',
 		'main.popup',
 		'intranet.old-interface.intranet-common',
+		'crm.entity-editor.unavailable-fields-checker',
 	],
 ];

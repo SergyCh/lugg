@@ -863,6 +863,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			placeholder: {
 				type: String,
 				default: main_core.Loc.getMessage('IM_SEARCH_INPUT_PLACEHOLDER_V2')
+			},
+			activateOnEnter: {
+				type: Boolean,
+				default: false
 			}
 		},
 		emits: ['closeSearch', 'openSearch', 'updateSearch'],
@@ -893,6 +897,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			:withLoader="true"
 			:delayForFocusOnStart="delayForFocusOnStart"
 			:withIcon="withIcon"
+			:activateOnEnter="activateOnEnter"
 			@inputFocus="onInputFocus"
 			@queryChange="onInputUpdate"
 			@keyPressed="onKeyPressed"
@@ -906,13 +911,27 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		addToChat: 'addToChat',
 		messageForward: 'messageForward'
 	};
+
+	// pseudo-section of the forward picker: search runs across all recent sections at once
+	const ForwardAllSection = 'all';
 	const EntitySearchConfig = {
 		[EntitySearchType.addToChat]: {
 			exclude: [im_v2_lib_search.EntitySearch.chats],
 			excludeGuests: true
 		},
 		[EntitySearchType.messageForward]: {
-			exclude: []
+			exclude: [],
+			onlyWithManageMessagesRight: true,
+			fillDialogByRecent: true,
+			// entityConfig holds fields of the ui.EntitySelector entity itself, not provider options;
+			// getSearchConfig lifts them onto the entity, while everything else goes to entity.options.
+			entityConfig: {
+				// The forward picker shows "Recent" strictly by chat activity, not by the EntitySelector
+				// usage history (the IM_CHAT_SEARCH context is shared with the regular messenger search).
+				// Otherwise items previously picked in search float up as pseudo-pinned and push active
+				// task chats past the recent limit. Read on the server in ui/lib/entityselector/entity.php.
+				fillRecentItems: false
+			}
 		}
 	};
 
@@ -1099,13 +1118,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	const SectionsWithNotes = new Set([ForwardAllSection, im_v2_const.RecentType.default]);
+	const SectionsWithNestedChats = new Set([ForwardAllSection, im_v2_const.RecentType.taskComments]);
+
 	// @vue/component
 	const ForwardSearch = {
 		name: 'ForwardSearch',
 		components: {
 			ScrollWithGradient: im_v2_component_elements_scrollWithGradient.ScrollWithGradient,
 			SearchItem,
-			SearchEmptyState
+			RecentEmptyState,
+			SearchEmptyState,
+			Loader: im_v2_component_elements_loader.Loader
 		},
 		props: {
 			query: {
@@ -1115,13 +1139,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			dialogId: {
 				type: String,
 				required: true
+			},
+			recentSection: {
+				type: String,
+				default: null
 			}
 		},
 		emits: ['clickItem', 'loading'],
 		data() {
 			return {
 				isLoading: false,
+				isRecentLoading: false,
 				currentServerQueries: 0,
+				recentItemsBySection: {},
 				searchResult: []
 			};
 		},
@@ -1129,20 +1159,33 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			showLatestSearchResult() {
 				return this.query.length === 0;
 			},
+			currentSection() {
+				return this.recentSection ?? im_v2_const.RecentType.default;
+			},
+			needShowNotes() {
+				return SectionsWithNotes.has(this.currentSection);
+			},
+			recentItems() {
+				return this.recentItemsBySection[this.currentSection] ?? [];
+			},
 			recentSearchItems() {
-				const filteredRecent = this.recentListItems.filter(({
+				const selfChatId = im_v2_application_core.Core.getUserId().toString();
+				const filteredRecent = this.recentItems.filter(({
 					dialogId
-				}) => {
-					return dialogId !== im_v2_application_core.Core.getUserId().toString();
-				});
-				filteredRecent.unshift({
-					dialogId: im_v2_application_core.Core.getUserId().toString(),
-					dateMessage: ''
-				});
+				}) => dialogId !== selfChatId);
+				if (this.needShowNotes) {
+					filteredRecent.unshift({
+						dialogId: selfChatId,
+						dateMessage: ''
+					});
+				}
 				return filteredRecent;
 			},
 			isEmptyState() {
 				return this.searchResult.length === 0;
+			},
+			showRecentEmptyState() {
+				return this.showLatestSearchResult && !this.isRecentLoading && this.recentSearchItems.length === 0;
 			}
 		},
 		watch: {
@@ -1152,22 +1195,65 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 				this.startSearch(newQuery);
 			},
+			recentSection() {
+				this.switchSearchService();
+				void this.loadRecentItems();
+			},
 			isLoading(newValue) {
 				this.$emit('loading', newValue);
 			}
 		},
 		created() {
-			this.searchService = new im_v2_provider_service_search.SearchService(EntitySearchConfig[EntitySearchType.messageForward]);
+			this.searchServices = {};
+			this.searchService = this.getSearchService(this.currentSection);
 			this.searchOnServerDelayed = main_core.Runtime.debounce(this.searchOnServer, 400, this);
-			this.recentListItems = im_v2_lib_search.getRecentListItems({
-				withFakeUsers: true
-			});
 			this.getEmitter().subscribe(im_v2_const.EventType.search.keyPressed, this.onKeyPressed);
+			void this.loadRecentItems();
 		},
 		beforeUnmount() {
 			this.getEmitter().unsubscribe(im_v2_const.EventType.search.keyPressed, this.onKeyPressed);
 		},
 		methods: {
+			getSearchService(section) {
+				this.searchServices[section] ??= new im_v2_provider_service_search.SearchService(this.getSectionSearchConfig(section));
+				return this.searchServices[section];
+			},
+			getSectionSearchConfig(section) {
+				const withNestedChats = SectionsWithNestedChats.has(section);
+				const searchConfig = {
+					...EntitySearchConfig[EntitySearchType.messageForward],
+					parentId: withNestedChats ? im_v2_const.ParentChatScope.all : im_v2_const.ParentChatScope.topLevel
+				};
+				if (section === ForwardAllSection) {
+					return {
+						...searchConfig,
+						searchAllChats: true
+					};
+				}
+				return {
+					...searchConfig,
+					searchRecentSection: section
+				};
+			},
+			async loadRecentItems() {
+				const requestedSection = this.currentSection;
+				if (this.recentItemsBySection[requestedSection]) {
+					this.isRecentLoading = false;
+					return;
+				}
+				this.isRecentLoading = true;
+				this.recentItemsBySection[requestedSection] = await this.getSearchService(requestedSection).loadLatestResults();
+				if (requestedSection === this.currentSection) {
+					this.isRecentLoading = false;
+				}
+			},
+			switchSearchService() {
+				this.searchService = this.getSearchService(this.currentSection);
+				this.cleanSearchResult();
+				if (this.query.length > 0) {
+					this.startSearch(this.query);
+				}
+			},
 			startSearch(query) {
 				if (query.length > 0) {
 					const result = this.searchService.searchLocal(query);
@@ -1213,7 +1299,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			async onClickRecentItem(event, itemIndex) {
 				im_v2_lib_analytics.Analytics.getInstance().messageForward.onSelectRecipientFromRecent({
 					dialogId: this.dialogId,
-					position: itemIndex + 1
+					position: itemIndex + 1,
+					section: this.currentSection
 				});
 				this.$emit('clickItem', event);
 			},
@@ -1246,9 +1333,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<ScrollWithGradient> 
+		<ScrollWithGradient>
 			<div class="bx-im-chat-search__container">
-				<div class="bx-im-chat-search__title">
+				<div v-if="!showRecentEmptyState" class="bx-im-chat-search__title">
 					{{ loc('IM_SEARCH_SECTION_RECENT_CHATS') }}
 				</div>
 				<template v-if="showLatestSearchResult">
@@ -1258,6 +1345,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						:dialogId="item.dialogId"
 						@clickItem="onClickRecentItem($event, index)"
 					/>
+					<Loader v-if="isRecentLoading" class="bx-im-chat-search__loader" />
+					<RecentEmptyState v-if="showRecentEmptyState" />
 				</template>
 				<template v-else>
 					<SearchItem
@@ -1272,12 +1361,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					<SearchEmptyState v-if="isEmptyState" />
 				</template>
 			</div>
-		</ScrollWithGradient> 
+		</ScrollWithGradient>
 	`
 	};
 
 	exports.AddToChatSearch = AddToChatSearch;
 	exports.ChatSearchInput = ChatSearchInput;
+	exports.ForwardAllSection = ForwardAllSection;
 	exports.ForwardSearch = ForwardSearch;
 	exports.RecentSearch = RecentSearch;
 	exports.RecentSearchView = RecentSearchView;

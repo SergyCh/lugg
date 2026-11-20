@@ -1,4 +1,5 @@
 <?php
+$MESS["IM_LIST_RECENT_CHAT_SELF_SUBTITLE"] = "Тек сізге көрінеді";
 $MESS["IM_SEARCH_INPUT_PLACEHOLDER_V2"] = "Қызметкерді немесе чатты іздеу";
 $MESS["IM_SEARCH_ITEM_CHAT_TYPE_GROUP_V2"] = "Топтық чат";
 $MESS["IM_SEARCH_ITEM_COLLAB_TYPE"] = "Коллаб";

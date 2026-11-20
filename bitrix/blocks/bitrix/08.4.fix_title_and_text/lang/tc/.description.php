@@ -1,6 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_8_4-CONTAINER"] = "項目集合";
-$MESS["LANDING_BLOCK_8_4-NAME"] = "帶文字和分隔符號的標題";
-$MESS["LANDING_BLOCK_8_4-TEXT"] = "文字";
-$MESS["LANDING_BLOCK_8_4-TITLE"] = "標題";
-?>

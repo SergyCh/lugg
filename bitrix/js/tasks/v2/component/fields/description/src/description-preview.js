@@ -9,7 +9,7 @@ import {
 	type TypeDataQuote,
 } from 'tasks.v2.component.tasks-popup-button-quote';
 
-import { Analytics } from 'tasks.v2.const';
+import { Analytics, EventName } from 'tasks.v2.const';
 import { analytics } from 'tasks.v2.lib.analytics';
 import { fileService } from 'tasks.v2.provider.service.file-service';
 import { DiskUserFieldWidgetComponent } from 'tasks.v2.component.elements.user-field-widget-component';
@@ -62,9 +62,14 @@ export const DescriptionPreview = {
 			elementAnchorQuote: null,
 			elementScrollContainerQuote: null,
 			opened: false,
+			quoteButtonKey: 0,
 		};
 	},
 	computed: {
+		isTaskTemplate(): boolean
+		{
+			return String(this.task.id).startsWith('template');
+		},
 		taskDescription(): string
 		{
 			return this.task.description ?? '';
@@ -77,19 +82,20 @@ export const DescriptionPreview = {
 		{
 			return this.files.length;
 		},
-		// TODO: add checklist option for actions menu when they are approved
 		actionsQuote(): []
 		{
 			const actionQuoteMessage = {
 				type: TYPES_QUOTE_ACTIONS.MESSAGE,
 				chatId: this.task.chatId,
 			};
-			// const actionQuoteChecklist = {
-			// 	type: TYPES_QUOTE_ACTIONS.CHECKLIST,
-			// 	icon: Outline.MOVE_TO_CHECKLIST,
-			// };
+			const actionQuoteChecklist = this.task.rights.checklistAdd && {
+				type: TYPES_QUOTE_ACTIONS.CHECKLIST,
+				icon: Outline.MOVE_TO_CHECKLIST,
+				// Keep the panel open as the picker's anchor; it closes on CheckListAddFromTextResolved.
+				isClosingPrevented: true,
+			};
 
-			return [actionQuoteMessage];
+			return [actionQuoteMessage, actionQuoteChecklist].filter(Boolean);
 		},
 		widgetOptions(): UserFieldWidgetOptions
 		{
@@ -112,6 +118,12 @@ export const DescriptionPreview = {
 	{
 		this.elementAnchorQuote = this.$refs.collapsible.$el.parentNode?.querySelector('.tasks-card-entity-collapsible-text');
 		this.elementScrollContainerQuote = this.elementAnchorQuote?.closest('.tasks-full-card-content');
+
+		this.$bitrix.eventEmitter.subscribe(EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
+	},
+	beforeUnmount(): void
+	{
+		this.$bitrix.eventEmitter.unsubscribe(EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
 	},
 	methods: {
 		editButtonClick(): void
@@ -141,7 +153,25 @@ export const DescriptionPreview = {
 			}
 		},
 		handleClickButtonQuote(dataQuote: TypeDataQuote): void
-		{},
+		{
+			if (dataQuote.type !== TYPES_QUOTE_ACTIONS.CHECKLIST)
+			{
+				return;
+			}
+
+			// Live button node (the panel stays open); fall back to the description container.
+			const anchor = dataQuote.event?.currentTarget ?? this.elementAnchorQuote;
+
+			this.$bitrix.eventEmitter.emit(EventName.AddCheckListFromText, {
+				text: dataQuote.quote,
+				anchor,
+			});
+		},
+		handleCheckListAddResolved(): void
+		{
+			// Bump the key to remount and reset the panel, which keeps isOpened internally.
+			this.quoteButtonKey += 1;
+		},
 	},
 	template: `
 		<div class="tasks-full-card-field-container print-no-box-shadow">
@@ -168,7 +198,8 @@ export const DescriptionPreview = {
 			</EntityCollapsibleText>
 		</div>
 		<TasksPopupButtonQuote
-			v-if="elementAnchorQuote"
+			v-if="elementAnchorQuote && !isTaskTemplate"
+			:key="quoteButtonKey"
 			:isQuoteTrimmed="true"
 			:elementAnchor="elementAnchorQuote"
 			:elementScrollContainer="elementScrollContainerQuote"

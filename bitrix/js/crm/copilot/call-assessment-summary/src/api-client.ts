@@ -4,7 +4,7 @@ import type { Settings } from './types';
 
 class ApiClient
 {
-	async saveSettings(settings: Settings): Promise<Settings>
+	saveSettings(settings: Settings): Promise<Settings>
 	{
 		return ajax.runAction(SAVE_AJAX_ACTION, {
 			data: { settings },

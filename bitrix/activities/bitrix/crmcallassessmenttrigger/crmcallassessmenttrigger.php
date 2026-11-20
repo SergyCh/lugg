@@ -22,7 +22,6 @@ use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
-use Bitrix\Main\Type\DateTime;
 
 class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivity, IBPActivityExternalEventListener
 {
@@ -46,7 +45,6 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 			'ActivityId' => null,
 			'AssessmentSettingsId' => null,
 			'UserId' => null,
-			'EventDateTime' => null,
 			//return
 			'Transcription' => null,
 			'ClientType' => null,
@@ -57,7 +55,6 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 			'ActivityId' => ['Type' => FieldType::INT],
 			'AssessmentSettingsId' => ['Type' => FieldType::INT],
 			'UserId' => ['Type' => FieldType::INT],
-			'EventDateTime' => ['Type' => FieldType::DATETIME],
 			'Transcription' => ['Type' => FieldType::STRING],
 			'ClientType' => ['Type' => FieldType::INT],
 			'CallType' => ['Type' => FieldType::INT],
@@ -112,7 +109,6 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 			'ActivityId' => $activityId,
 			'AssessmentSettingsId' => $assessmentSettingsId,
 			'UserId' => $userId,
-			'EventDateTime' => (new DateTime())->format(DateTime::getFormat()),
 		]);
 
 		$transcriptionResult = JobRepository::getInstance()
@@ -143,7 +139,7 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 				'CallType' => $this->resolveCallType($activityId),
 			]);
 
-			return CBPActivityExecutionStatus::Closed;
+			return parent::execute();
 		}
 
 		// Job failed and retries are exhausted

@@ -271,7 +271,13 @@ jn.define('im/messenger/lib/element/dialog/message/element/audio/audio', (requir
 		 */
 		#canAiAnimation()
 		{
-			return Feature.isAiTaskCreationUISupported && Feature.isAiTaskCreationUIAvailable;
+			// When the AI-task panel is actually available on the portal, AI-task indication lives on the
+			// chat-level panel, so the per-bubble animation is disabled to avoid double indication.
+			// Otherwise (panel not available on the portal) the per-bubble animation stays as a fallback,
+			// so messages that still carry aiTaskStatus keep showing indication instead of losing it.
+			return !Feature.isAiTaskCreationFromMessagesAvailable
+				&& Feature.isAiTaskCreationUISupported
+				&& Feature.isAiTaskCreationUIAvailable;
 		}
 	}
 

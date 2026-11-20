@@ -2,7 +2,7 @@ import { Extension, Type, Event, type JsonObject } from 'main.core';
 import { type BaseEvent, EventEmitter } from 'main.core.events';
 import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
-import { getFilesFromDataTransfer, isFilePasted } from 'ui.uploader.core';
+import { FileOrigin, getFilesFromDataTransfer, isFilePasted, type UploaderFile } from 'ui.uploader.core';
 
 import { Core } from 'im.v2.application.core';
 import { SendButton } from 'im.v2.component.elements.send-button';
@@ -16,6 +16,7 @@ import {
 	type InsertMentionEvent,
 } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
+import { CopilotManager } from 'im.v2.lib.copilot';
 import { DraftManager } from 'im.v2.lib.draft';
 import { EscEventAction } from 'im.v2.lib.esc-manager';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
@@ -24,14 +25,20 @@ import { InputAction } from 'im.v2.lib.input-action';
 import { LocalStorageManager } from 'im.v2.lib.local-storage';
 import { Logger } from 'im.v2.lib.logger';
 import { MessageManager } from 'im.v2.lib.message';
+import { Notifier } from 'im.v2.lib.notifier';
 import { Parser } from 'im.v2.lib.parser';
 import { SoundNotificationManager } from 'im.v2.lib.sound-notification';
 import { Textarea } from 'im.v2.lib.textarea';
+import {
+	UploadManager,
+	type MultiUploadingResult,
+	type ResolvedValidationError,
+} from 'im.v2.lib.uploading';
 import { Utils } from 'im.v2.lib.utils';
 import { type ImModelChat, type ImModelMessage } from 'im.v2.model';
 import { MessageService } from 'im.v2.provider.service.message';
 import { SendingService, type PanelContextWithMultipleIds } from 'im.v2.provider.service.sending';
-import { UploadingService, MultiUploadingService, type MultiUploadingResult } from 'im.v2.provider.service.uploading';
+import { UploadingService } from 'im.v2.provider.service.uploading';
 
 import { FormatToolbarManager, type BindPosition } from './classes/format-toolbar-manager';
 import { InputSenderService } from './classes/input-sender-service';
@@ -49,7 +56,9 @@ import { UploadPreviewPopup } from './components/upload-preview/upload-preview-p
 import './css/textarea.css';
 
 export const BeforeSendMessageAction = {
+	proceed: 'proceed',
 	cancel: 'cancel',
+	cancelKeepText: 'cancelKeepText',
 };
 const MESSAGE_ACTION_PANELS = new Set([PanelType.edit, PanelType.reply, PanelType.forward]);
 const TextareaHeight = {
@@ -90,7 +99,8 @@ export const ChatTextarea = {
 			default: true,
 		},
 		withDraft: {
-			type: Boolean,
+			/** @type boolean | { draftDialogId: string } */
+			type: [Boolean, Object],
 			default: true,
 		},
 		withUploadMenu: {
@@ -121,13 +131,18 @@ export const ChatTextarea = {
 			type: Object,
 			default: null,
 		},
+		heightConfig: {
+			/** @type {{ storageKey?: string, minHeight?: number }} */
+			type: Object,
+			default: () => ({}),
+		},
 	},
 	emits: ['mounted'],
 	data(): JsonObject
 	{
 		return {
 			text: '',
-			textareaHeight: TextareaHeight.min,
+			textareaHeight: this.heightConfig.minHeight ?? TextareaHeight.min,
 
 			showMention: false,
 			mentionQuery: '',
@@ -152,6 +167,23 @@ export const ChatTextarea = {
 	{
 		OutlineIcons: () => OutlineIcons,
 		ICON_SIZE: () => ICON_SIZE,
+		heightStorageKey(): string
+		{
+			return this.heightConfig.storageKey ?? LocalStorageKey.textareaHeight;
+		},
+		minHeight(): number
+		{
+			return this.heightConfig.minHeight ?? TextareaHeight.min;
+		},
+		draftKey(): string
+		{
+			if (Type.isPlainObject(this.withDraft))
+			{
+				return this.withDraft.draftDialogId || this.dialogId;
+			}
+
+			return this.dialogId;
+		},
 		isMarkdownInputAvailable(): boolean
 		{
 			return FeatureManager.isFeatureAvailable(Feature.isMarkdownAvailable);
@@ -198,6 +230,23 @@ export const ChatTextarea = {
 			}
 
 			return this.text.trim() === '' && !this.editMode && !this.forwardMode;
+		},
+		isAudioInputDisabled(): boolean
+		{
+			if (!this.dialogReady)
+			{
+				return true;
+			}
+			if (Utils.dialog.isTempAiAssistantDialogId(this.dialogId))
+			{
+				return true;
+			}
+
+			return false;
+		},
+		isStopGenerationState(): boolean
+		{
+			return !this.editMode && this.copilotManager.isStopGenerationAvailable(this.dialogId);
 		},
 		baseTextareaPlaceholder(): string
 		{
@@ -278,7 +327,7 @@ export const ChatTextarea = {
 
 			if (this.withDraft)
 			{
-				this.getDraftManager().setDraftText(this.dialogId, newValue);
+				this.getDraftManager().setDraftText(this.draftKey, newValue);
 			}
 
 			if (Type.isStringFilled(newValue))
@@ -289,6 +338,7 @@ export const ChatTextarea = {
 	},
 	created()
 	{
+		this.copilotManager = new CopilotManager();
 		this.initResizeManager();
 		this.restoreTextareaHeight();
 		this.initSendingService();
@@ -317,6 +367,11 @@ export const ChatTextarea = {
 
 		this.$emit('mounted');
 
+		if (Type.isPlainObject(this.withDraft))
+		{
+			void this.restoreOwnDraft();
+		}
+
 		await this.getDialogReadyPromise();
 	},
 	beforeUnmount()
@@ -342,6 +397,11 @@ export const ChatTextarea = {
 	},
 	methods:
 	{
+		stopGeneration()
+		{
+			Analytics.getInstance().copilot.onClickStopGeneration(this.dialogId);
+			void this.copilotManager.stopGeneration(this.dialogId);
+		},
 		onGetText(event: BaseEvent<{ dialogId: string }>): string
 		{
 			const { dialogId } = event.getData();
@@ -361,13 +421,32 @@ export const ChatTextarea = {
 				return;
 			}
 
+			// the send button acts as a stop button while BitrixGPT is generating: sending is unavailable
+			if (this.isStopGenerationState)
+			{
+				return;
+			}
+
 			await this.getDialogReadyPromise();
 
-			const eventResult = EventEmitter.emit(EventType.textarea.onBeforeSendMessage);
+			const sentText = this.text;
+			const eventResult = await EventEmitter.emitAsync(EventType.textarea.onBeforeSendMessage, {
+				dialogId: this.dialogId,
+				text: sentText,
+			});
+
 			if (eventResult.includes(BeforeSendMessageAction.cancel))
 			{
-				this.resetTextarea();
+				if (this.text === sentText)
+				{
+					this.resetTextarea();
+				}
 
+				return;
+			}
+
+			if (eventResult.includes(BeforeSendMessageAction.cancelKeepText))
+			{
 				return;
 			}
 
@@ -393,7 +472,7 @@ export const ChatTextarea = {
 		{
 			this.getInputActionService().stopAction(InputAction.writing);
 			this.clear();
-			this.getDraftManager().clearDraft(this.dialogId);
+			this.getDraftManager().clearDraft(this.draftKey);
 			this.focus();
 		},
 		handlePanelAction(text: string)
@@ -460,7 +539,7 @@ export const ChatTextarea = {
 				messageId: 0,
 			};
 
-			this.getDraftManager().setDraftPanel(this.dialogId, this.panelType, this.panelContext);
+			this.getDraftManager().setDraftPanel(this.draftKey, this.panelType, this.panelContext);
 		},
 		openEditPanel(messageId: number)
 		{
@@ -484,9 +563,9 @@ export const ChatTextarea = {
 			this.text = Parser.prepareEdit(message);
 			this.focus();
 
-			this.getDraftManager().setDraftText(this.dialogId, this.text);
-			this.getDraftManager().setDraftPanel(this.dialogId, this.panelType, this.panelContext);
-			this.getDraftManager().setDraftMentions(this.dialogId, mentions);
+			this.getDraftManager().setDraftText(this.draftKey, this.text);
+			this.getDraftManager().setDraftPanel(this.draftKey, this.panelType, this.panelContext);
+			this.getDraftManager().setDraftMentions(this.draftKey, mentions);
 		},
 		openReplyPanel(messageId: number)
 		{
@@ -498,7 +577,7 @@ export const ChatTextarea = {
 			this.panelContext.messageId = messageId;
 			this.focus();
 
-			this.getDraftManager().setDraftPanel(this.dialogId, this.panelType, this.panelContext);
+			this.getDraftManager().setDraftPanel(this.draftKey, this.panelType, this.panelContext);
 		},
 		openForwardPanel(messagesIds: number[])
 		{
@@ -508,7 +587,7 @@ export const ChatTextarea = {
 			this.clear();
 			this.focus();
 
-			this.getDraftManager().setDraftPanel(this.dialogId, this.panelType, this.panelContext);
+			this.getDraftManager().setDraftPanel(this.draftKey, this.panelType, this.panelContext);
 		},
 		toggleMarketPanel()
 		{
@@ -534,27 +613,28 @@ export const ChatTextarea = {
 				return;
 			}
 
-			this.textareaHeight = Math.max(newMaxPoint, TextareaHeight.min);
+			this.textareaHeight = Math.max(newMaxPoint, this.minHeight);
 		},
 		saveTextareaHeight()
 		{
 			const WRITE_TO_STORAGE_TIMEOUT = 200;
 			clearTimeout(this.saveTextareaTimeout);
 			this.saveTextareaTimeout = setTimeout(() => {
-				LocalStorageManager.getInstance().set(LocalStorageKey.textareaHeight, this.resizedTextareaHeight);
+				LocalStorageManager.getInstance().set(this.heightStorageKey, this.resizedTextareaHeight);
 			}, WRITE_TO_STORAGE_TIMEOUT);
 		},
 		restoreTextareaHeight()
 		{
-			const rawSavedHeight = LocalStorageManager.getInstance().get(LocalStorageKey.textareaHeight);
+			const rawSavedHeight = LocalStorageManager.getInstance().get(this.heightStorageKey);
 			const savedHeight = Number.parseInt(rawSavedHeight, 10);
 			if (!savedHeight)
 			{
 				return;
 			}
 
-			this.resizedTextareaHeight = savedHeight;
-			this.textareaHeight = savedHeight;
+			const clampedHeight = Math.max(savedHeight, this.minHeight);
+			this.resizedTextareaHeight = clampedHeight;
+			this.textareaHeight = clampedHeight;
 		},
 		checkMessageExists(messageId: number): boolean
 		{
@@ -577,7 +657,7 @@ export const ChatTextarea = {
 				panelContext = {
 					messageId: 0,
 				},
-			} = await this.getDraftManager().getDraft(this.dialogId);
+			} = await this.getDraftManager().getDraft(this.draftKey);
 
 			const noPanel = this.panelType === PanelType.none;
 
@@ -712,28 +792,57 @@ export const ChatTextarea = {
 		},
 		async onFileSelect({ event, sendAsFile }: Event)
 		{
-			const multiUploadingService: MultiUploadingService = this.getMultiUploadingService();
-			const multiUploadingResult: MultiUploadingResult = await multiUploadingService.upload({
+			const multiUploadingResult: MultiUploadingResult = await this.getUploadManager().addLocalFiles({
 				files: Object.values(event.target.files),
 				sendAsFile,
 				dialogId: this.dialogId,
 				autoUpload: false,
 			});
 
+			this.notifyValidationErrors(multiUploadingResult.errors);
+
+			if (!Type.isArrayFilled(multiUploadingResult.uploaderIds))
+			{
+				return;
+			}
+
 			this.showUploadPreviewPopup = true;
 			this.previewPopupUploaderIds = multiUploadingResult.uploaderIds;
 			this.previewPopupUploadingId = multiUploadingResult.uploadingId;
 			this.previewPopupSourceFilesCount = multiUploadingResult.sourceFilesCount;
 		},
-		onDiskFileSelect({ files })
+		async onDiskFileSelect({ files })
 		{
 			const replyId = this.replyIdForContent;
-			this.getUploadingService().uploadFileFromDisk(files, this.dialogId, replyId);
+			const multiUploadingResult: MultiUploadingResult = await this.getUploadManager().addDiskFiles({
+				files,
+				dialogId: this.dialogId,
+				replyId,
+			});
 
+			this.notifyValidationErrors(multiUploadingResult.errors);
+
+			if (Type.isArrayFilled(multiUploadingResult.uploaderIds))
+			{
+				this.showUploadPreviewPopup = true;
+				this.previewPopupUploaderIds = multiUploadingResult.uploaderIds;
+				this.previewPopupUploadingId = multiUploadingResult.uploadingId;
+				this.previewPopupSourceFilesCount = multiUploadingResult.sourceFilesCount;
+
+				return;
+			}
+
+			// no policy: files are sent instantly inside addDiskFiles
 			if (replyId > 0)
 			{
 				this.closePanel();
 			}
+		},
+		notifyValidationErrors(errors: ResolvedValidationError[])
+		{
+			errors.forEach((error: ResolvedValidationError) => {
+				Notifier.file.showValidationError(error.text);
+			});
 		},
 		onInsertMention(event: BaseEvent<InsertMentionEvent>)
 		{
@@ -745,7 +854,7 @@ export const ChatTextarea = {
 			}
 
 			const mentions = this.mentionManager.addMentionReplacement(mentionText, mentionReplacement);
-			this.getDraftManager().setDraftMentions(this.dialogId, mentions);
+			this.getDraftManager().setDraftMentions(this.draftKey, mentions);
 
 			const mentionSymbol = isMentionSymbol ? this.mentionManager.getMentionSymbol() : '';
 			textToReplace = `${mentionSymbol}${textToReplace}`;
@@ -817,12 +926,13 @@ export const ChatTextarea = {
 
 			event.preventDefault();
 
-			const multiUploadingService: MultiUploadingService = this.getMultiUploadingService();
-			const multiUploadingResult: MultiUploadingResult = await multiUploadingService.upload({
+			const multiUploadingResult: MultiUploadingResult = await this.getUploadManager().addLocalFiles({
 				files: await getFilesFromDataTransfer(event.clipboardData),
 				dialogId: this.dialogId,
 				autoUpload: false,
 			});
+
+			this.notifyValidationErrors(multiUploadingResult.errors);
 
 			if (!Type.isArrayFilled(multiUploadingResult.uploaderIds))
 			{
@@ -880,7 +990,7 @@ export const ChatTextarea = {
 			this.resizeManager = new ResizeManager({
 				direction: ResizeDirection.up,
 				maxHeight: TextareaHeight.max,
-				minHeight: TextareaHeight.min,
+				minHeight: this.minHeight,
 			});
 
 			this.resizeManager.subscribe(ResizeManager.events.onHeightChange, ({ data: { newHeight } }) => {
@@ -927,7 +1037,8 @@ export const ChatTextarea = {
 				await this.$nextTick();
 			}
 
-			if (this.text === '' && this.withDraft)
+			// the object form of withDraft owns its restore in restoreOwnDraft()
+			if (this.text === '' && this.withDraft && !Type.isPlainObject(this.withDraft))
 			{
 				void this.restorePanel();
 			}
@@ -939,11 +1050,21 @@ export const ChatTextarea = {
 
 			this.dialogReady = true;
 		},
+		async restoreOwnDraft(): Promise<void>
+		{
+			// re-read storage first so a draft sent in another tab does not resurface (AC-013)
+			await this.getDraftManager().reloadDraftFromStorage(this.draftKey);
+
+			if (this.text === '')
+			{
+				void this.restorePanel();
+			}
+		},
 		async initMentionManager()
 		{
 			const {
 				mentions = {},
-			} = await this.getDraftManager().getDraft(this.dialogId);
+			} = await this.getDraftManager().getDraft(this.draftKey);
 
 			this.mentionManager = new MentionManager({
 				textareaElement: this.$refs.textarea,
@@ -1039,14 +1160,14 @@ export const ChatTextarea = {
 			this.uploadingService.unsubscribe(UploadingService.event.uploadCancel, this.stopFileUploadAction);
 			this.uploadingService.unsubscribe(UploadingService.event.uploadError, this.stopFileUploadAction);
 		},
-		getMultiUploadingService(): MultiUploadingService
+		getUploadManager(): UploadManager
 		{
-			if (!this.multiUploadingService)
+			if (!this.uploadManager)
 			{
-				this.multiUploadingService = new MultiUploadingService();
+				this.uploadManager = new UploadManager();
 			}
 
-			return this.multiUploadingService;
+			return this.uploadManager;
 		},
 		async onSendFilesFromPreviewPopup(event)
 		{
@@ -1056,24 +1177,47 @@ export const ChatTextarea = {
 			const { text, files, sendAsFile } = event;
 			const textWithMentions = this.mentionManager.replaceMentions(text);
 
-			const multiUploadingResult = await this.getMultiUploadingService().upload({
-				files,
-				dialogId: this.dialogId,
-				autoUpload: false,
-				sendAsFile,
-			});
+			const diskFiles = files.filter((file: UploaderFile) => file.getOrigin() === FileOrigin.SERVER);
+			const localFiles = files.filter((file: UploaderFile) => file.getOrigin() !== FileOrigin.SERVER);
 
-			await multiUploadingResult.loadAllComplete;
+			let sentSomething = false;
 
-			multiUploadingResult.uploaderIds.forEach((uploaderId: string, index) => {
-				this.getUploadingService().sendMessageWithFiles({
-					uploaderId,
-					text: index === 0 ? textWithMentions : '',
+			if (Type.isArrayFilled(diskFiles))
+			{
+				this.getUploadingService().sendDiskFilesFromPreview({
+					files: diskFiles,
+					dialogId: this.dialogId,
+					text: textWithMentions,
 					replyId,
+					sendAsFile,
 				});
-			});
+				sentSomething = true;
+			}
 
-			if (Type.isArrayFilled(multiUploadingResult.uploaderIds))
+			if (Type.isArrayFilled(localFiles))
+			{
+				const multiUploadingResult = await this.getUploadManager().upload({
+					files: localFiles,
+					dialogId: this.dialogId,
+					autoUpload: false,
+					sendAsFile,
+					maxFilesCount: this.getUploadManager().getPolicy(this.dialogId)?.maxFilesPerMessage,
+				});
+
+				await multiUploadingResult.loadAllComplete;
+
+				multiUploadingResult.uploaderIds.forEach((uploaderId: string, index) => {
+					this.getUploadingService().sendMessageWithFiles({
+						uploaderId,
+						text: index === 0 && diskFiles.length === 0 ? textWithMentions : '',
+						replyId,
+					});
+				});
+
+				sentSomething = sentSomething || Type.isArrayFilled(multiUploadingResult.uploaderIds);
+			}
+
+			if (sentSomething)
 			{
 				this.closePanel();
 			}
@@ -1156,6 +1300,7 @@ export const ChatTextarea = {
 							class="bx-im-textarea__element"
 							ref="textarea"
 							rows="1"
+							data-testid="im-textarea-input"
 						></textarea>
 					</div>
 					<div class="bx-im-textarea__bottom">
@@ -1178,8 +1323,8 @@ export const ChatTextarea = {
 							:dialogId="dialogId"
 						/>
 						<AudioInput
-							v-if="dialogReady"
 							:dialogId="dialogId"
+							:isDisabled="isAudioInputDisabled"
 							@inputStart="onAudioInputStart"
 							@inputResult="onAudioInputResult"
 						/>
@@ -1187,7 +1332,10 @@ export const ChatTextarea = {
 							:dialogId="dialogId"
 							:editMode="editMode"
 							:isDisabled="isDisabled"
+							:isStopGenerationState="isStopGenerationState"
+							:data-testid="isStopGenerationState ? 'copilot-generation-stop-btn' : 'im-textarea-send-btn'"
 							@click="sendMessage"
+							@stop="stopGeneration"
 						/>
 					</div>
 				</div>

@@ -1,8 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_58_3-BUTTON"] = "按钮";
-$MESS["LANDING_BLOCK_58_3-CARD"] = "新闻条目";
-$MESS["LANDING_BLOCK_58_3-IMG"] = "图像";
-$MESS["LANDING_BLOCK_58_3-NAME"] = "侧边栏附加组件：带有文本和图像的块";
-$MESS["LANDING_BLOCK_58_3-TEXT"] = "文本";
-$MESS["LANDING_BLOCK_58_3-TITLE"] = "标题";
-?>

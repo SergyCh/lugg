@@ -13,6 +13,8 @@ export type CompositionObject = {
 
 export type CompositionUrls = {
 	unifiedLink: string,
+	/** Empty when the opening hands out no downloading at all. */
+	download: string,
 };
 
 export type CompositionAccess = {

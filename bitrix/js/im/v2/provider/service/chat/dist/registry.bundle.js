@@ -161,6 +161,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		getCopilot() {
 			return this.#restResult.copilot;
 		}
+		getCopilotGenerationState() {
+			return this.#restResult.chat.copilotGenerationState ?? null;
+		}
 		getAutoDeleteConfig() {
 			return this.#restResult.messagesAutoDeleteConfigs;
 		}
@@ -361,7 +364,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				pinnedMessages: extractor.getPinnedMessageIds()
 			}), this.#store.dispatch('messages/reactions/set', extractor.getReactions()), this.#store.dispatch('messages/comments/set', extractor.getCommentInfo())]);
 			const copilotManager = new im_v2_lib_copilot.CopilotManager();
-			const copilotPromise = copilotManager.handleChatLoadResponse(extractor.getCopilot());
+			const dialogId = extractor.getDialogId();
+			const copilotGenerationState = extractor.getCopilotGenerationState();
+			// chat-load is the source of truth for the generation state, but there is nothing to sync when
+			// the server sends none and the store has none either — skip the dispatch on every regular chat load
+			const hasStoredGenerationState = this.#store.getters['copilot/chats/getGenerationState'](dialogId) !== null;
+			const copilotPromise = Promise.all([copilotManager.handleChatLoadResponse(extractor.getCopilot()), copilotGenerationState || hasStoredGenerationState ? this.#store.dispatch('copilot/chats/setGenerationState', {
+				dialogId,
+				generationState: copilotGenerationState
+			}) : null]);
 			const collabPromise = this.#store.dispatch('chats/collabs/set', {
 				chatId: extractor.getChatId(),
 				collabInfo: extractor.getCollabInfo()
@@ -991,14 +1002,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	// join чата комментариев каскадно подписывает и на родительский канал — уведомления канальные
+	const CHANNEL_TYPES = new Set([im_v2_const.ChatType.channel, im_v2_const.ChatType.openChannel, im_v2_const.ChatType.generalChannel, im_v2_const.ChatType.comment]);
 	class UserService {
 		#store;
 		#restClient;
+
+		// static: every component creates its own service instance, but in-flight guards must be app-wide
+		static #joiningChats = new Set();
+		static #leavingChats = new Set();
 		constructor() {
 			this.#store = im_v2_application_core.Core.getStore();
 			this.#restClient = im_v2_application_core.Core.getRestClient();
 		}
 		async leaveChat(dialogId) {
+			if (UserService.#leavingChats.has(dialogId)) {
+				return;
+			}
+			UserService.#leavingChats.add(dialogId);
 			const queryParams = {
 				dialogId,
 				userId: im_v2_application_core.Core.getUserId()
@@ -1009,6 +1030,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			} catch (result) {
 				console.error('UserService: leave chat error', result.error());
 				im_v2_lib_notifier.Notifier.chat.handleLeaveError(result.error());
+			} finally {
+				UserService.#leavingChats.delete(dialogId);
 			}
 		}
 		async leaveCollab(dialogId) {
@@ -1059,19 +1082,44 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				throw result.error();
 			});
 		}
-		joinChat(dialogId) {
+		async joinChat(dialogId) {
+			if (UserService.#joiningChats.has(dialogId)) {
+				return false;
+			}
+			UserService.#joiningChats.add(dialogId);
 			im_v2_lib_logger.Logger.warn(`UserService: join chat ${dialogId}`);
+			const {
+				role: previousRole,
+				type
+			} = this.#store.getters['chats/get'](dialogId, true);
+			const isChannel = CHANNEL_TYPES.has(type);
 			void this.#store.dispatch('chats/update', {
 				dialogId,
 				fields: {
 					role: im_v2_const.UserRole.member
 				}
 			});
-			this.#restClient.callMethod(im_v2_const.RestMethod.imV2ChatJoin, {
-				dialogId
-			}).catch(result => {
+			try {
+				await this.#restClient.callMethod(im_v2_const.RestMethod.imV2ChatJoin, {
+					dialogId
+				});
+				if (isChannel) {
+					im_v2_lib_notifier.Notifier.chat.onChannelSubscribeComplete();
+				}
+				return true;
+			} catch (result) {
 				console.error('UserService: error joining chat', result.error());
-			});
+				void this.#store.dispatch('chats/update', {
+					dialogId,
+					fields: {
+						role: previousRole
+					}
+				});
+				im_v2_lib_notifier.Notifier.chat.handleJoinError(isChannel);
+				return false;
+			} finally {
+				UserService.#joiningChats.delete(dialogId);
+			}
 		}
 		addManager(dialogId, userId) {
 			im_v2_lib_logger.Logger.warn(`UserService: add manager ${userId} to ${dialogId}`);
@@ -1124,9 +1172,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			});
 		}
 		#onChatLeave(dialogId) {
+			// open channel stays readable after unsubscribe: keep its load state and show the join CTA again
+			const {
+				type
+			} = this.#store.getters['chats/get'](dialogId, true);
+			const isOpenChannel = type === im_v2_const.ChatType.openChannel;
 			void this.#store.dispatch('chats/update', {
 				dialogId,
-				fields: {
+				fields: isOpenChannel ? {
+					role: im_v2_const.UserRole.guest
+				} : {
 					inited: false,
 					role: im_v2_const.UserRole.guest
 				}
@@ -1139,7 +1194,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				dialogId
 			});
 			const chatIsOpened = this.#store.getters['application/isChatOpen'](dialogId);
-			if (chatIsOpened) {
+			if (chatIsOpened && !isOpenChannel) {
 				im_v2_lib_layout.LayoutManager.getInstance().clearCurrentLayoutEntityId();
 				void im_v2_lib_layout.LayoutManager.getInstance().deleteLastOpenedElementById(dialogId);
 			}
@@ -1372,7 +1427,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return this.#userService.addToChat(addConfig);
 		}
 		joinChat(dialogId) {
-			this.#userService.joinChat(dialogId);
+			return this.#userService.joinChat(dialogId);
 		}
 		addManager(dialogId, userId) {
 			this.#userService.addManager(dialogId, userId);

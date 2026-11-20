@@ -199,6 +199,12 @@ return [
 		],
 		'readonly' => true,
 	],
+	'rest' => [
+		'value' => [
+			'defaultNamespace' => '\\Bitrix\\Crm\\V2\\Infrastructure\\Rest\\Controller',
+			'controllerProvider' => \Bitrix\Crm\V2\Infrastructure\Rest\CustomController\SchemaProvider::class,
+		],
+	],
 	'ui.selector' => [
 		'value' => [
 			'crm.selector',
@@ -673,6 +679,28 @@ return [
 
 				return new \Bitrix\Crm\Service\Logger\StackLogger(...$loggers);
 			},
+			'Import' => static function () {
+				if (\Bitrix\Main\Config\Option::get('crm', 'is_log_import', 'N') !== 'Y')
+				{
+					return new \Psr\Log\NullLogger();
+				}
+
+				$loggers = [
+					(new \Bitrix\Crm\Service\Logger\DbLogger('Import', 168))
+						->setLevel(\Psr\Log\LogLevel::INFO)
+					,
+				];
+
+				if (\Bitrix\Main\Loader::includeModule('bitrix24'))
+				{
+					$loggers[] =
+						(new \Bitrix\Crm\Service\Logger\Message2LogLogger('crm.Import', 9))
+							->setLevel(\Psr\Log\LogLevel::INFO)
+					;
+				}
+
+				return new \Bitrix\Crm\Service\Logger\StackLogger(...$loggers);
+			},
 			'Agent' => static function () {
 				$loggers = [
 					(new \Bitrix\Crm\Service\Logger\DbLogger('crm.agent', 168))
@@ -796,6 +824,7 @@ return [
 			'agents' => [
 				Bitrix\Crm\Integration\AiAssistant\Agents\CrmExecutorAgent::class,
 				Bitrix\Crm\Integration\AiAssistant\Agents\CrmExecutorPlannerAgent::class,
+				Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\Agent\Mail\CrmMailAgent::class,
 			],
 			'scenarios' => [
 				Bitrix\Crm\Integration\AiAssistant\Scenario\EmptyCrmSetupScenario::class,
@@ -805,6 +834,7 @@ return [
 				Bitrix\Crm\Integration\AiAssistant\ToolSets\TuningToolSet::class,
 				OpenLineToolSet::class,
 				Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\ToolSet\SmartProcessToolSet::class,
+				Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\ToolSet\Mail\MailToolSet::class,
 			],
 			'profileDataProviders' => [
 				Bitrix\Crm\Integration\AiAssistant\DataProviders\CrmProvider::class,

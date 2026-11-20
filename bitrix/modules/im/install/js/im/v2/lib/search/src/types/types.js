@@ -1,4 +1,4 @@
-import { RecentType } from 'im.v2.const';
+import { RecentType, type ParentChatIdType } from 'im.v2.const';
 
 import { EntitySearch } from '../const/const';
 
@@ -36,11 +36,18 @@ export type SearchResultItem = {
 	isChatParticipant: boolean | null,
 };
 
+// Fields of the ui.EntitySelector entity itself (not provider options): getSearchConfig lifts
+// them onto the entity rather than into entity.options.
+export type EntitySelectorEntityConfigType = {
+	fillRecentItems?: boolean,
+};
+
 type EntitySelectorProviderEntity = {
 	id: string,
 	options: SearchConfig,
 	dynamicLoad: boolean,
 	dynamicSearch: boolean,
+	fillRecentItems?: boolean,
 };
 
 export type EntitySelectorRequestConfig = {
@@ -55,7 +62,7 @@ export type EntitySelectorRequestConfig = {
 
 type RecentSectionSearchConfigType = {
 	searchRecentSection: ?$Values<typeof RecentType>,
-	parentId: number,
+	parentId: ParentChatIdType,
 	onlyWithManageUsersAddRight?: boolean,
 	onlyWithOwnerRight?: boolean,
 };
@@ -63,6 +70,12 @@ type RecentSectionSearchConfigType = {
 export type EntitySearchConfigType = {
 	exclude: $Values<typeof EntitySearch>[],
 	excludeGuests?: boolean,
+	searchRecentSection?: ?$Values<typeof RecentType>,
+	searchAllChats?: boolean,
+	parentId?: ParentChatIdType,
+	onlyWithManageMessagesRight?: boolean,
+	fillDialogByRecent?: boolean,
+	entityConfig?: EntitySelectorEntityConfigType,
 }
 
 export type MentionSearchConfigType = {

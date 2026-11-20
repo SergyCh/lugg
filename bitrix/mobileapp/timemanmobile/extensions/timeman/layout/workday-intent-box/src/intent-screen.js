@@ -28,7 +28,7 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 			this.onShiftSelect = this.#onShiftSelect.bind(this);
 
 			this.state = {
-				intentId: WorkdayIntentId.WORKDAY,
+				intentId: props.preselectedIntentId,
 				isSending: false,
 			};
 		}
@@ -43,7 +43,7 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 
 		render()
 		{
-			const { intentList, shifts, parentWidget, testId } = this.props;
+			const { intentList, shifts, parentWidget, preselectedIntentId, testId } = this.props;
 
 			return Slider(
 				{
@@ -55,6 +55,7 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 				new IntentSelectionSlide({
 					intentList,
 					parentWidget,
+					preselectedIntentId,
 					testId,
 					isSending: this.state.isSending,
 					onIntentSent: this.onIntentSent,
@@ -76,6 +77,11 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 			{
 				void this.#startWorkday();
 			}
+			else if (this.#isPreselectedAbsence(intentId))
+			{
+				// the absence record already exists (it caused the preselect), confirm without creating a duplicate
+				this.props.onIntentSent(intentId);
+			}
 			else if (shifts.length > 1)
 			{
 				this.setState({ intentId }, () => this.sliderRef?.nextSlide());
@@ -84,6 +90,15 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 			{
 				void this.#addAbsence(intentId, shifts);
 			}
+		}
+
+		#isPreselectedAbsence(intentId)
+		{
+			return (
+				intentId === this.props.preselectedIntentId
+				&& intentId !== WorkdayIntentId.WORKDAY
+				&& intentId !== WorkdayIntentId.WEEKEND
+			);
 		}
 
 		#onBack()
@@ -159,6 +174,7 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 
 	IntentScreen.defaultProps = {
 		parentWidget: PageManager,
+		preselectedIntentId: WorkdayIntentId.WORKDAY,
 	};
 
 	IntentScreen.propTypes = {
@@ -180,6 +196,7 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 		testId: PropTypes.string.isRequired,
 		onIntentSent: PropTypes.func.isRequired,
 		parentWidget: PropTypes.object,
+		preselectedIntentId: PropTypes.string,
 	};
 
 	module.exports = { IntentScreen };

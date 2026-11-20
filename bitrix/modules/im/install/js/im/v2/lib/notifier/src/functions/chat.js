@@ -38,6 +38,20 @@ export const ChatNotifier = {
 		showNotification(notificationText);
 	},
 
+	handleJoinError(isChannel: boolean = false): void
+	{
+		const notificationText = isChannel
+			? Loc.getMessage('IM_NOTIFIER_CHANNEL_SUBSCRIBE_ERROR')
+			: Loc.getMessage('IM_NOTIFIER_CHAT_JOIN_ERROR')
+		;
+		showNotification(notificationText);
+	},
+
+	onChannelSubscribeComplete(): void
+	{
+		showNotification(Loc.getMessage('IM_NOTIFIER_CHANNEL_SUBSCRIBE_COMPLETE'));
+	},
+
 	handleUserKickError(error: RestError): void
 	{
 		const errorCode = extractRestErrorCode(error);

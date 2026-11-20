@@ -40,9 +40,9 @@ export const MessageText = {
 			type: Object,
 			required: true,
 		},
-		withDraft: {
+		isDraftActive: {
 			type: Boolean,
-			default: true,
+			default: false,
 		},
 		forceOwnMessage: {
 			type: Boolean,
@@ -177,10 +177,6 @@ export const MessageText = {
 
 			return Utils.text.insertUnseenWhitespace(this.messageText, SPLIT_INDEX);
 		},
-		showDraft(): boolean
-		{
-			return this.withDraft && this.recentItem.draft.text;
-		},
 		isUser(): boolean
 		{
 			return this.dialog.type === ChatType.user;
@@ -203,7 +199,7 @@ export const MessageText = {
 	template: `
 		<div class="bx-im-list-recent-item__message_container">
 			<span class="bx-im-list-recent-item__message_text">
-				<MessageDraft v-if="showDraft" :draftText="recentItem.draft.text" />
+				<MessageDraft v-if="isDraftActive" :draftText="recentItem.draft.text" />
 				<InvitationPlaceholder v-else-if="needsInvitationPlaceholder" />
 				<BirthdayPlaceholder v-else-if="needsBirthdayPlaceholder" />
 				<VacationPlaceholder v-else-if="needsVacationPlaceholder" :vacationDate="user.absent" />

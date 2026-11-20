@@ -30,6 +30,9 @@ use Bitrix\Main\Type\DateTime;
  * <li> IS_MAIN bool mandatory
  * <li> ARCHIVED_AT datetime optional
  * <li> ARCHIVED_BY int optional
+ * <li> CONTENT_UPDATED_AT datetime optional
+ * <li> MATERIALIZED_UPTO_ID int optional
+ * <li> IS_DERIVED_STALE bool mandatory
  * <li> CREATED_BY int mandatory
  * <li> UPDATED_BY int mandatory
  * <li> CONTENT_FORMAT string optional default 'yjs'
@@ -63,6 +66,11 @@ class DocumentTable extends DataManager
 	// "main document" that carries the knowledge base description; 'N' is a regular document.
 	public const IS_MAIN_YES = 'Y';
 	public const IS_MAIN_NO = 'N';
+
+	// IS_DERIVED_STALE flag values (BooleanField CHAR(1)). 'Y' means the derived projections
+	// (full-text search, link index) need a rebuild; 'N' means they are in step with MARKDOWN.
+	public const DERIVED_STALE_YES = 'Y';
+	public const DERIVED_STALE_NO = 'N';
 
 	public static function getTableName()
 	{
@@ -147,6 +155,20 @@ class DocumentTable extends DataManager
 			),
 			(new DatetimeField('ARCHIVED_AT'))->configureNullable(),
 			(new IntegerField('ARCHIVED_BY'))->configureNullable(),
+			// Moment the MARKDOWN projection was built (distinct from UPDATED_AT). NULL until first written.
+			(new DatetimeField('CONTENT_UPDATED_AT'))->configureNullable(),
+			// Internal materialization cursor: last patch id folded into MARKDOWN (yjs only).
+			// Size 8 - the column is bigint in the schema (see install/migrations/tables.php).
+			(new IntegerField('MATERIALIZED_UPTO_ID'))->configureNullable()->configureSize(8),
+			// Dirty flag: derived projections (search, links) require a rebuild by the freshness agent.
+			new BooleanField(
+				'IS_DERIVED_STALE',
+				[
+					'required' => true,
+					'values' => [self::DERIVED_STALE_NO, self::DERIVED_STALE_YES],
+					'default_value' => self::DERIVED_STALE_NO,
+				],
+			),
 			new IntegerField(
 				'CREATED_BY',
 				[

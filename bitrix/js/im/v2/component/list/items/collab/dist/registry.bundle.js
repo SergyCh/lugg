@@ -25,6 +25,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseRecentList: im_v2_component_list_items_base.BaseRecentList,
 			RecentEmptyState: im_v2_component_list_items_elements_emptyState.RecentEmptyState
 		},
+		mixins: [im_v2_component_list_items_base.ItemContextMenuMixin],
 		emits: ['selectChat'],
 		data() {
 			return {
@@ -128,6 +129,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 			data-test-id="im_container-recent__unread-list"
@@ -149,6 +151,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseRecentList: im_v2_component_list_items_base.BaseRecentList,
 			RecentEmptyState: im_v2_component_list_items_elements_emptyState.RecentEmptyState
 		},
+		mixins: [im_v2_component_list_items_base.ItemContextMenuMixin],
 		emits: ['selectChat'],
 		data() {
 			return {
@@ -237,6 +240,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>
@@ -375,6 +379,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseRecentList: im_v2_component_list_items_base.BaseRecentList,
 			CreateChatStatus: im_v2_component_list_items_elements_createChatStatus.CreateChatStatus
 		},
+		mixins: [im_v2_component_list_items_base.ItemContextMenuMixin],
 		props: {
 			parentChatId: {
 				type: Number,
@@ -503,6 +508,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>
@@ -746,6 +752,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseRecentList: im_v2_component_list_items_base.BaseRecentList,
 			RecentEmptyState: im_v2_component_list_items_elements_emptyState.RecentEmptyState
 		},
+		mixins: [im_v2_component_list_items_base.ItemContextMenuMixin],
 		props: {
 			parentChatId: {
 				type: Number,
@@ -871,6 +878,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 			data-test-id="im_container-recent__unread-list"

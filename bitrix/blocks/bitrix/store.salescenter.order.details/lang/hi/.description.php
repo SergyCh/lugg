@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_STORE_SALESCENTER_ORDER_DETAIL-ALERT"] = "यह ब्लॉक ग्राहक के ऑर्डर का विवरण दिखाएगा।";
-$MESS["LANDING_BLOCK_STORE_SALESCENTER_ORDER_DETAIL-NAME"] = "ऑर्डर विवरण";
-?>

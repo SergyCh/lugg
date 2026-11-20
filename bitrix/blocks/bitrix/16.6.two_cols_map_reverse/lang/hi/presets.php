@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_16_6_TWO_COLS_MAP--PRESET_LINK"] = "संपर्क लिंक";
-$MESS["LANDING_BLOCK_16_6_TWO_COLS_MAP--PRESET_TEXT"] = "संपर्क टेक्स्ट";
-?>

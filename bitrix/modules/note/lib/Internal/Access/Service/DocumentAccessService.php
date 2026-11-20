@@ -1427,6 +1427,108 @@ final class DocumentAccessService
 	}
 
 	/**
+	 * [ALG-05] Full visibility predicate of a LISTING: the document-grant core above OR the
+	 * collection-VIEW branch. This is what list queries put in their WHERE instead of fetching a
+	 * window and dropping rows in PHP afterwards; the caller supplies the two field names of its
+	 * own query, so the same builder serves backlinks (SOURCE_ID / SOURCE.COLLECTION_ID) and
+	 * favorites (DOCUMENT.ID / DOCUMENT.COLLECTION_ID over a joined document).
+	 *
+	 * Collection visibility stays a flat id list resolved in PHP by
+	 * {@see CollectionAccessService::getAllUserLevels()} — it already folds the '*' policy and the
+	 * max(personal, policy) rule, and re-expressing that in SQL would be the second copy this
+	 * builder exists to prevent.
+	 *
+	 * FAIL-CLOSED, and not incidentally: ConditionTree::whereIn() SKIPS the condition entirely when
+	 * given an empty array, so calling the core with no personal codes would silently drop the
+	 * SUBJECT_CODE restriction inside its sub-queries and turn the predicate into "anything anyone
+	 * was ever granted". Both branches are therefore added only when they have input, and a
+	 * predicate with no branches at all must be false rather than empty — an empty ConditionTree
+	 * means "no conditions", i.e. everything. The PHP path this replaces behaves the same way
+	 * ({@see batchGetEffectiveLevels()} yields no levels without codes).
+	 *
+	 * Portal admins are NOT handled here: the caller skips the predicate for them, because what an
+	 * admin may see is a per-surface decision (backlinks and favorites show everything, /shared/
+	 * shows nothing).
+	 *
+	 * @param string $documentField document-id field of the OUTER query
+	 * @param string $collectionField collection-id field of the OUTER query
+	 * @param string[] $codesPersonal access codes without '*'
+	 * @param int[] $accessibleCollectionIds collections the user holds VIEW+ on
+	 */
+	public static function buildListVisibilityFilter(
+		string $documentField,
+		string $collectionField,
+		array $codesPersonal,
+		array $accessibleCollectionIds,
+	): ConditionTree
+	{
+		$filter = Query::filter()->logic('or');
+		$hasBranch = false;
+
+		if (!empty($codesPersonal))
+		{
+			$filter->where(self::buildDocumentGrantFilter($documentField, $codesPersonal));
+			$hasBranch = true;
+		}
+
+		if (!empty($accessibleCollectionIds))
+		{
+			$filter->whereIn($collectionField, $accessibleCollectionIds);
+			$hasBranch = true;
+		}
+
+		if (!$hasBranch)
+		{
+			// Deliberately unsatisfiable: ids are always positive, so this yields an empty page for
+			// a user with neither codes nor collections. NULL (a LEFT JOIN miss) compares false too.
+			return Query::filter()->where($documentField, '<', 0);
+		}
+
+		return $filter;
+	}
+
+	/**
+	 * Access codes minus '*': a '*' row is a collection policy, never a document grant. Feeds the
+	 * $codesPersonal argument above.
+	 *
+	 * @param array<int, string> $accessCodes
+	 * @return array<int, string>
+	 */
+	public static function personalCodes(array $accessCodes): array
+	{
+		return array_values(array_filter(
+			$accessCodes,
+			static fn($code): bool => is_string($code) && $code !== '' && $code !== '*',
+		));
+	}
+
+	/**
+	 * Collections of the given level map the user may read. Feeds the $accessibleCollectionIds
+	 * argument above.
+	 *
+	 * Lives next to the predicate rather than in each caller: the VIEW threshold is what decides
+	 * whether a whole knowledge base shows up in a list, and two copies of it would eventually be
+	 * raised in one place only.
+	 *
+	 * @param array<int|string, int|string> $collectionLevels collectionId => effective level, as
+	 *        {@see CollectionAccessService::getAllUserLevels()} returns under 'effective'
+	 * @return int[]
+	 */
+	public static function accessibleCollectionIds(array $collectionLevels): array
+	{
+		$ids = [];
+		foreach ($collectionLevels as $collectionId => $level)
+		{
+			if ((int)$level >= CollectionAccessService::LEVEL_VIEW)
+			{
+				$ids[] = (int)$collectionId;
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
 	 * Returns ids of archived documents accessible to the user via either collection-VIEW
 	 * or a document-level grant; respects NONE-overrides on the document.
 	 * Ordered by (ARCHIVED_AT DESC, ID DESC) using a composite cursor.

@@ -6,8 +6,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 (function (exports, main_core, ui_textEditor, ui_vue3_components_button, ui_iconSet_api_vue, ui_iconSet_outline, tasks_v2_core, tasks_v2_provider_service_fileService, tasks_v2_component_entityText, main_core_events, tasks_v2_const, ui_dialogs_messagebox, tasks_v2_provider_service_taskService, tasks_v2_lib_promotion, tasks_v2_component_tasksPopupButtonQuote, tasks_v2_lib_analytics, tasks_v2_component_elements_userFieldWidgetComponent, tasks_v2_component_elements_bottomSheet, tasks_v2_component_dropZone) {
 	'use strict';
 
-	const emitAddCheckListDebounced = main_core.Runtime.debounce((component, checklistString) => {
-		component.$emit('addCheckList', checklistString);
+	const emitAddCheckListDebounced = main_core.Runtime.debounce((component, payload) => {
+		component.$emit('addCheckList', payload);
 	}, 500);
 
 	// @vue/component
@@ -57,8 +57,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					this.handleCloseWithCheckList(checklistString);
 				}
 			},
-			handleCloseWithCheckList(checklistString) {
-				emitAddCheckListDebounced(this, checklistString);
+			handleCloseWithCheckList(payload) {
+				// The AI path passes a string, the button path an object; normalize to one payload shape.
+				emitAddCheckListDebounced(this, tasks_v2_const.normalizeAddCheckListFromTextPayload(payload));
 			},
 			async handleBaasError(errorResult, bindElement) {
 				const {
@@ -465,7 +466,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	};
 
 	const TYPES_QUOTE_ACTIONS = {
-		MESSAGE: tasks_v2_component_tasksPopupButtonQuote.TYPES_DEFAULT_QUOTE_ACTIONS.MESSAGE};
+		MESSAGE: tasks_v2_component_tasksPopupButtonQuote.TYPES_DEFAULT_QUOTE_ACTIONS.MESSAGE,
+		CHECKLIST: 'TYPE_QUOTE_ACTION_CHECKLIST'
+	};
 
 	// @vue/component
 	const DescriptionPreview = {
@@ -503,10 +506,14 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			return {
 				elementAnchorQuote: null,
 				elementScrollContainerQuote: null,
-				opened: false
+				opened: false,
+				quoteButtonKey: 0
 			};
 		},
 		computed: {
+			isTaskTemplate() {
+				return String(this.task.id).startsWith('template');
+			},
 			taskDescription() {
 				return this.task.description ?? '';
 			},
@@ -516,18 +523,18 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			filesCount() {
 				return this.files.length;
 			},
-			// TODO: add checklist option for actions menu when they are approved
 			actionsQuote() {
 				const actionQuoteMessage = {
 					type: TYPES_QUOTE_ACTIONS.MESSAGE,
 					chatId: this.task.chatId
 				};
-				// const actionQuoteChecklist = {
-				// 	type: TYPES_QUOTE_ACTIONS.CHECKLIST,
-				// 	icon: Outline.MOVE_TO_CHECKLIST,
-				// };
-
-				return [actionQuoteMessage];
+				const actionQuoteChecklist = this.task.rights.checklistAdd && {
+					type: TYPES_QUOTE_ACTIONS.CHECKLIST,
+					icon: ui_iconSet_api_vue.Outline.MOVE_TO_CHECKLIST,
+					// Keep the panel open as the picker's anchor; it closes on CheckListAddFromTextResolved.
+					isClosingPrevented: true
+				};
+				return [actionQuoteMessage, actionQuoteChecklist].filter(Boolean);
 			},
 			widgetOptions() {
 				return {
@@ -548,6 +555,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		mounted() {
 			this.elementAnchorQuote = this.$refs.collapsible.$el.parentNode?.querySelector('.tasks-card-entity-collapsible-text');
 			this.elementScrollContainerQuote = this.elementAnchorQuote?.closest('.tasks-full-card-content');
+			this.$bitrix.eventEmitter.subscribe(tasks_v2_const.EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
+		},
+		beforeUnmount() {
+			this.$bitrix.eventEmitter.unsubscribe(tasks_v2_const.EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
 		},
 		methods: {
 			editButtonClick() {
@@ -576,7 +587,22 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					});
 				}
 			},
-			handleClickButtonQuote(dataQuote) {}
+			handleClickButtonQuote(dataQuote) {
+				if (dataQuote.type !== TYPES_QUOTE_ACTIONS.CHECKLIST) {
+					return;
+				}
+
+				// Live button node (the panel stays open); fall back to the description container.
+				const anchor = dataQuote.event?.currentTarget ?? this.elementAnchorQuote;
+				this.$bitrix.eventEmitter.emit(tasks_v2_const.EventName.AddCheckListFromText, {
+					text: dataQuote.quote,
+					anchor
+				});
+			},
+			handleCheckListAddResolved() {
+				// Bump the key to remount and reset the panel, which keeps isOpened internally.
+				this.quoteButtonKey += 1;
+			}
 		},
 		template: `
 		<div class="tasks-full-card-field-container print-no-box-shadow">
@@ -603,7 +629,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			</EntityCollapsibleText>
 		</div>
 		<TasksPopupButtonQuote
-			v-if="elementAnchorQuote"
+			v-if="elementAnchorQuote && !isTaskTemplate"
+			:key="quoteButtonKey"
 			:isQuoteTrimmed="true"
 			:elementAnchor="elementAnchorQuote"
 			:elementScrollContainer="elementScrollContainerQuote"
@@ -783,10 +810,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			this.updateChecksum();
 			this.fileService.subscribe('onFileRemove', this.onFileRemove);
 			this.fileService.subscribe('onFilesDetachComplete', this.reloadTaskOnFileRemove);
+			this.$bitrix.eventEmitter.subscribe(tasks_v2_const.EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
 		},
 		beforeUnmount() {
 			this.fileService.unsubscribe('onFileRemove', this.onFileRemove);
 			this.fileService.unsubscribe('onFilesDetachComplete', this.reloadTaskOnFileRemove);
+			this.$bitrix.eventEmitter.unsubscribe(tasks_v2_const.EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
 		},
 		methods: {
 			expandDescription() {
@@ -809,9 +838,16 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				await this.handleSave();
 				this.setSheetShown(false);
 			},
-			async addCheckListFromSheet(checklistString) {
-				await this.closeEditMode();
-				this.addCheckList(checklistString);
+			addCheckListFromSheet(payload) {
+				// Don't close the form yet: a picker may still appear. Close on CheckListAddFromTextResolved.
+				this.addCheckList(payload);
+			},
+			async handleCheckListAddResolved() {
+				// Close the floating toolbar now the action finished; it stayed open as the picker's anchor.
+				this.entityTextEditor.closeFloatingToolbar();
+				if (this.isSheetShown) {
+					await this.closeEditMode();
+				}
 			},
 			async handleTextChanges() {
 				if (this.isEdit) {
@@ -824,12 +860,13 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					await this.save();
 				}
 			},
-			async addCheckListFromMiniForm(checklistString) {
+			async addCheckListFromMiniForm(payload) {
 				await this.handleTextChanges();
-				this.addCheckList(checklistString);
+				this.addCheckList(payload);
 			},
-			addCheckList(checklistString) {
-				this.$bitrix.eventEmitter.emit(tasks_v2_const.EventName.AddCheckListFromText, checklistString);
+			addCheckList(payload) {
+				// anchor is optional: without it the receiver creates a new checklist.
+				this.$bitrix.eventEmitter.emit(tasks_v2_const.EventName.AddCheckListFromText, payload);
 			},
 			handleFilesChanges() {
 				if (!this.isSheetShown) {

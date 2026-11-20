@@ -1,3 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_STORE.CART_NAME"] = "資源回收筒";
-?>

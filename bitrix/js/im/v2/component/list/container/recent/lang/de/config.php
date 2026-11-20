@@ -1,8 +1,10 @@
 <?php
 $MESS["IM_RECENT_CREATE_CHANNEL_SUBTITLE_MSGVER_1"] = "News, Ankündigungen, Kommentare";
 $MESS["IM_RECENT_CREATE_CHANNEL_TITLE_V2"] = "Kanal";
+$MESS["IM_RECENT_CREATE_CHAT_MENU_BUTTON_ARIA"] = "Einen Chat erstellen";
 $MESS["IM_RECENT_CREATE_CHAT_WHAT_TO_CHOOSE"] = "Was passt mir am Besten?";
 $MESS["IM_RECENT_CREATE_COLLAB_DESCRIPTION_BANNER"] = "[color_highlight]Aufgaben, Dateien, Kalender[/color_highlight] und andere Tools";
+$MESS["IM_RECENT_CREATE_COLLAB_DESCRIPTION_BANNER_CLOSE_ARIA"] = "Schließen";
 $MESS["IM_RECENT_CREATE_COLLAB_NEW_BADGE"] = "Neu";
 $MESS["IM_RECENT_CREATE_COLLAB_SUBTITLE_MSGVER_1"] = "Zusammenarbeit mit externen Teams und Gästen";
 $MESS["IM_RECENT_CREATE_COLLAB_TITLE"] = "Collab";
@@ -13,8 +15,11 @@ $MESS["IM_RECENT_CREATE_CONFERENCE_TITLE"] = "Videokonferenz";
 $MESS["IM_RECENT_CREATE_COPILOT_ROLE_SELECTION_TITLE_MSGVER_1"] = "Rolle für #COPILOT_NAME# auswählen";
 $MESS["IM_RECENT_CREATE_COPILOT_SUBTITLE_MSGVER_1"] = "KI-gestützte Problemlösung";
 $MESS["IM_RECENT_CREATE_COPILOT_TITLE_MSGVER_1"] = "Chat mit #COPILOT_NAME#";
+$MESS["IM_RECENT_CREATE_FOLDER_SUBTITLE"] = "Ähnliche Chats und Kanäle können gruppiert werden";
+$MESS["IM_RECENT_CREATE_FOLDER_TITLE"] = "Ordner";
 $MESS["IM_RECENT_CREATE_GROUP_CHAT_SUBTITLE_MSGVER_1"] = "Diskussionen";
 $MESS["IM_RECENT_CREATE_GROUP_CHAT_TITLE_V2"] = "Gruppenchat";
+$MESS["IM_RECENT_CREATE_INVITE_CLOSE_ARIA"] = "Schließen";
 $MESS["IM_RECENT_CREATE_INVITE_SUBTITLE"] = "Mehrere Nutzer auf einmal einladen";
 $MESS["IM_RECENT_CREATE_INVITE_TITLE"] = "Laden Sie Nutzer ein";
 $MESS["IM_RECENT_HEADER_MENU_CHAT_GROUPS_SUBTITLE"] = "Chats in Ordner für schnelleren Zugriff organisieren.";

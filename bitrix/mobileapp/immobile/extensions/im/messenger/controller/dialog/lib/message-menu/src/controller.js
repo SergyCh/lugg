@@ -119,6 +119,13 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/controller', (require
 				return;
 			}
 
+			if (this.isMenuBlockedByActiveGeneration(messageModel))
+			{
+				Haptics.notifyFailure();
+
+				return;
+			}
+
 			this.createMenuManager(messageModel);
 
 			await this.showMenu(message);
@@ -329,6 +336,21 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/controller', (require
 			}
 
 			return componentId?.includes('CreationMessage');
+		}
+
+		/**
+		 * @desc The backend places COPILOT_GENERATION_ACTIVE on the placeholder together with the
+		 * aiAssistantSearch block (see aiassistant PendingPlaceholderCreator), so the flag alone is
+		 * enough here. Unlike the web (im.v2.lib.copilot isCopilotGenerationActive) we deliberately
+		 * skip the transitional fallback over the search block: it only covered legacy pending
+		 * messages created before the flag existed, which do not survive in the mobile flow, and it
+		 * would add a block scan to the hot long-tap path.
+		 * @param {MessagesModelState} message
+		 * @return {Boolean}
+		 */
+		isMenuBlockedByActiveGeneration(message)
+		{
+			return message.params?.COMPONENT_PARAMS?.copilotGenerationActive === true;
 		}
 
 		/**

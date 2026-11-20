@@ -210,18 +210,24 @@ jn.define('tasks/checklist/widget', (require, exports, module) => {
 
 			if (onSave)
 			{
-				onSave(this.getChecklistId());
+				return onSave(this.getChecklistId());
 			}
+
+			return true;
 		};
 
 		/** @private */
-		handleOnClose = () => {
+		handleOnClose = async () => {
 			const { onClose } = this.props;
+
+			this.checklistComponent?.syncFocusedItemText?.(false, true);
 
 			if (onClose)
 			{
-				onClose(this.getChecklistId());
+				return onClose(this.getChecklistId());
 			}
+
+			return true;
 		};
 	}
 

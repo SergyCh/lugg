@@ -5,12 +5,14 @@ export type { HeaderElementValue } from './const/element';
 export {
 	EditorAdapterInjectionKey,
 	EditUrlInjectionKey,
+	NameAsPageHeadingInjectionKey,
+	PresentationAdapterInjectionKey,
 	SaveStatusInjectionKey,
 	ShowPromoImmediatelyInjectionKey,
 } from './const/injection';
 export { PresenceActionContract, PresencePullContract } from './const/presence';
 export type { PresenceActions, PresenceConfig } from './const/presence';
-export type { EditorAdapter, SaveState, SaveStatus } from './const/adapter';
+export type { EditorAdapter, PresentationAdapter, SaveState, SaveStatus } from './const/adapter';
 export { useCompositionStore } from './model/composition/composition';
 export { usePresenceStore } from './model/presence/presence';
 export { documentHeaderService, HeaderServiceErrorCode } from './infrastructure/service/document-header/document-header';
@@ -55,6 +57,7 @@ export type { PromoGate } from './feature/promo-gate/promo-gate';
 export { openAccess, openAccessPopup } from './feature/open-access-popup/open-access-popup';
 export { BeforeStartEditEvent, ServerChosenEditor, startEdit } from './feature/start-edit/start-edit';
 export type { StartEditOutcome, StartEditRequest } from './feature/start-edit/start-edit';
+export { FullscreenPresentation } from './feature/presentation/presentation';
 export {
 	CaptionsFitWidth,
 	HeaderWidthLevel,
@@ -65,6 +68,7 @@ export {
 export type { HeaderWidthLevelValue, WidthAdaptation } from './lib/container-width/container-width';
 export { ActionBar } from './component/action-bar/action-bar';
 export { BoostSlot } from './component/boost-slot/boost-slot';
+export { ContentWarning } from './component/content-warning/content-warning';
 export { EditAction } from './component/edit-action/edit-action';
 export { Header } from './component/header/header';
 export { ObjectName } from './component/object-name/object-name';

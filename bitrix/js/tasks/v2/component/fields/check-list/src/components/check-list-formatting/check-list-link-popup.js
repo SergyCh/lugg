@@ -1,10 +1,8 @@
-import { Text } from 'main.core';
-
 import { Popup } from 'ui.vue3.components.popup';
 import 'ui.forms';
 import 'ui.icon-set.outline';
 
-import { CheckListBbCode } from 'tasks.v2.lib.check-list-bb-code';
+import { CheckListBbCode } from '../../lib/bb-code/check-list-bb-code';
 
 function isLinkUrlSafe(url: string): boolean
 {
@@ -28,7 +26,6 @@ export const CheckListLinkPopup = {
 	{
 		return {
 			url: '',
-			labelId: `tasks-check-list-link-label-${Text.getRandom()}`,
 		};
 	},
 	computed: {
@@ -42,8 +39,6 @@ export const CheckListLinkPopup = {
 				bindElement: this.bindElement,
 				autoHide: true,
 				closeByEsc: true,
-				focusTrap: true,
-				ariaLabel: this.loc('TASKS_V2_CHECK_LIST_LINK_POPUP_LABEL'),
 				cacheable: false,
 				animation: 'fading',
 				targetContainer: document.body,
@@ -84,7 +79,7 @@ export const CheckListLinkPopup = {
 			>
 				<div class="ui-text-editor-link-form">
 					<div class="ui-ctl ui-ctl-textbox ui-ctl-s ui-ctl-inline ui-ctl-w100 ui-text-editor-link-textbox">
-						<div class="ui-ctl-tag" :id="labelId">
+						<div class="ui-ctl-tag">
 							{{ loc('TASKS_V2_CHECK_LIST_ITEM_FORMAT_LINK_URL_LABEL') }}
 						</div>
 						<input
@@ -93,7 +88,6 @@ export const CheckListLinkPopup = {
 							type="text"
 							class="ui-ctl-element"
 							placeholder="https://"
-							:aria-labelledby="labelId"
 							data-testid="link-textbox-input"
 							@keydown.enter.prevent="handleApply"
 						>
@@ -102,20 +96,18 @@ export const CheckListLinkPopup = {
 						type="button"
 						class="ui-text-editor-link-form-button"
 						data-testid="save-link-btn"
-						:aria-label="loc('TASKS_V2_CHECK_LIST_LINK_SAVE_LABEL')"
 						:disabled="!canApply"
 						@click="handleApply"
 					>
-						<span class="ui-icon-set --check-l" aria-hidden="true"></span>
+						<span class="ui-icon-set --check-l"></span>
 					</button>
 					<button
 						type="button"
 						class="ui-text-editor-link-form-button"
 						data-testid="cancel-link-btn"
-						:aria-label="loc('TASKS_V2_CHECK_LIST_LINK_CANCEL_LABEL')"
 						@click="$emit('close')"
 					>
-						<span class="ui-icon-set --cross-l" aria-hidden="true"></span>
+						<span class="ui-icon-set --cross-l"></span>
 					</button>
 				</div>
 			</div>

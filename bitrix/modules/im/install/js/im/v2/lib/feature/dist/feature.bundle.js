@@ -133,6 +133,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		isCopilotFileUploadAvailable: 'isCopilotFileUploadAvailable',
 		isTaskCardAvailable: 'isMountedTasksCardAvailable',
 		isBitrixGptV2Available: 'isBitrixGptV2Available',
+		isBitrixGptStopGenerationAvailable: 'isBitrixGptStopGenerationAvailable',
 		isCopilotDraftChatAvailable: 'isCopilotDraftChatAvailable',
 		isCollabV2Available: 'isNestedChatAvailable',
 		isCollabPreviewSourceEnabled: 'collabPreviewSourceEnabled',
@@ -145,8 +146,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		isAiAssistantAgentModeAvailable: 'isAiAssistantAgentModeAvailable',
 		isChatFoldersWebAvailable: 'isChatFoldersWebAvailable',
 		isAttachToCollabV2Available: 'isAttachChatToProjectAvailable',
+		isAiTaskFromMessageAvailable: 'isAiTaskCreationFromMessagesAvailable',
+		isAirDesignEnabled: 'isAirDesignEnabled',
 		isReplyWithMediaAvailable: 'isReplyWithMediaAvailable',
-		isMarkdownAvailable: 'isMarkdownAvailable'
+		isMarkdownAvailable: 'isMarkdownAvailable',
+		isTaskResultButtonAvailable: 'isTaskResultButtonAvailable',
+		isMessageFormBlockAvailable: 'isMessageFormBlockAvailable'
 	};
 	const FeatureManager = {
 		isFeatureAvailable(featureName) {

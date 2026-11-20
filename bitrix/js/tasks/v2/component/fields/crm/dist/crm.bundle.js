@@ -80,13 +80,12 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		#onClose;
 		fillDialog(taskId) {
 			this.#taskId = taskId;
-			this.#fillDialog(this.#ids);
+			this.#syncSelectedItems();
 		}
 		show(params) {
 			this.#taskId = params.taskId;
 			this.#onClose = params.onClose;
-			this.#fillDialog(this.#ids);
-			this.#dialog.selectItemsByIds(this.#items);
+			this.#syncSelectedItems();
 			this.#dialog.showTo(params.targetNode);
 		}
 		get #dialog() {
@@ -115,7 +114,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				})),
 				preselectedItems: this.#items,
 				events: {
-					onLoad: this.#fillStore
+					onLoad: () => {
+						this.#syncSelectedItems();
+						void this.#fillStore();
+					}
 				},
 				popupOptions: {
 					events: {
@@ -141,6 +143,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			await tasks_v2_core.Core.getStore().dispatch(`${tasks_v2_const.Model.CrmItems}/upsertMany`, crmItems);
 			return crmItems;
 		};
+		#syncSelectedItems() {
+			this.#fillDialog(this.#ids);
+			this.#dialog.selectItemsByIds(this.#items);
+		}
 		#fillDialog(ids) {
 			if (!this.#dialog.isLoaded()) {
 				return;
@@ -153,6 +159,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					return;
 				}
 				const crmItem = tasks_v2_core.Core.getStore().getters[`${tasks_v2_const.Model.CrmItems}/getById`](crmItemId);
+				if (!crmItem) {
+					return;
+				}
 				this.#dialog.addItem({
 					id,
 					entityId,

@@ -196,6 +196,22 @@ final class ErrorCode
 		);
 	}
 
+	public static function getInvalidPayloadMarkersForSelectCallScoreScriptError(): Error
+	{
+		return new Error(
+			Loc::getMessage('CRM_INTEGRATION_AI_ERROR_WRONG_SELECT_CALL_SCORE_PAYLOAD_MARKERS'),
+			self::INVALID_ARG_VALUE,
+		);
+	}
+
+	public static function getInvalidPayloadMarkersForScoreCallV2Error(): Error
+	{
+		return new Error(
+			Loc::getMessage('CRM_INTEGRATION_AI_ERROR_WRONG_SCORE_CALL_V2_PAYLOAD_MARKERS'),
+			self::INVALID_ARG_VALUE,
+		);
+	}
+
 	public static function getNotEnoughMessagesError(): Error
 	{
 		return new Error(

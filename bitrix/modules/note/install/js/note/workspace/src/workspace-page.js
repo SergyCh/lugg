@@ -23,6 +23,8 @@ const PAGE_SIZE = 50;
 const TAB_ABOUT = 'about';
 const TAB_ALL = 'all';
 const TAB_MINE = 'mine';
+// [API-05] Refusal of a subscription on a knowledge base that is not in the favorites list.
+const FAVORITE_REQUIRED_ERROR = 'FAVORITE_REQUIRED';
 
 export const NoteWorkspacePageComponent = {
 	name: 'NoteWorkspacePage',
@@ -67,7 +69,12 @@ export const NoteWorkspacePageComponent = {
 			aboutSaving: false,
 			aboutEmpty: true,
 			aboutCanEdit: false,
+			// Why saving the description is unavailable, or null when it is available. The right to edit
+			// is unaffected: the body stays editable so the text in it can be copied out, and only the
+			// top-bar "Done" is closed.
+			aboutSaveBlockedReason: null,
 			isTogglingSubscription: false,
+			isTogglingFavorite: false,
 			selection: createSelection(),
 			// "Select all in collection" latch: routes bulk archive/delete to the over-collection
 			// endpoints (covers unloaded documents). Any manual toggle drops it.
@@ -81,6 +88,30 @@ export const NoteWorkspacePageComponent = {
 		isSubscribed(): boolean
 		{
 			return Boolean(this.collection?.subscribed);
+		},
+		// [TPL-01] Is this knowledge base in the personal favorites list. The sidebar store is the owner
+		// of the flag when the sidebar is on the page (its stars and EVENT-01 pushes both land there), so
+		// adding the base with a star lights the bell here without a reload; the meta of the first page
+		// answers when there is no sidebar.
+		isFavorite(): boolean
+		{
+			const favorites = this.sidebarState?.favorites;
+			if (favorites && typeof favorites.isFavorite === 'function')
+			{
+				return favorites.isFavorite('collection', Number(this.collectionId));
+			}
+
+			return Boolean(this.collection?.isFavorite);
+		},
+		// [AC-045] Notifications live on favorites: the bell is offered for a base in the list, and for
+		// one whose subscription is still in force after the star came off - otherwise there would be no
+		// way to switch that subscription off.
+		showSubscribeToggle(): boolean
+		{
+			return Boolean(this.collection)
+				&& this.notificationsEnabled
+				&& (this.isFavorite || this.isSubscribed)
+			;
 		},
 		collection(): ?Object
 		{
@@ -164,6 +195,8 @@ export const NoteWorkspacePageComponent = {
 				archive: Loc.getMessage('NOTE_WORKSPACE_ARCHIVE') || '',
 				errorArchive: Loc.getMessage('NOTE_COLLECTION_ARCHIVE_ERROR') || '',
 				errorDelete: Loc.getMessage('NOTE_COLLECTION_DELETE_ERROR') || '',
+				favoriteOn: Loc.getMessage('NOTE_WORKSPACE_FAVORITE_ON') || '',
+				favoriteOff: Loc.getMessage('NOTE_WORKSPACE_FAVORITE_OFF') || '',
 				subscribe: Loc.getMessage('NOTE_WORKSPACE_SUBSCRIBE') || '',
 				subscribed: Loc.getMessage('NOTE_WORKSPACE_SUBSCRIBED') || '',
 				subscriptionError: Loc.getMessage('NOTE_WORKSPACE_SUBSCRIPTION_ERROR') || '',
@@ -246,6 +279,18 @@ export const NoteWorkspacePageComponent = {
 		showAboutDone(): boolean
 		{
 			return this.isAboutTab && this.aboutReady && !this.aboutError && this.aboutEditMode;
+		},
+		isAboutDoneBlocked(): boolean
+		{
+			return Type.isStringFilled(this.aboutSaveBlockedReason);
+		},
+		// Keeps the visible label first, so voice control still reaches the button by what it reads
+		// (WCAG 2.5.3), and appends the reason a sighted user gets from the tooltip.
+		aboutDoneAriaLabel(): string
+		{
+			return this.isAboutDoneBlocked
+				? `${this.messages.descriptionDone}. ${this.aboutSaveBlockedReason}`
+				: this.messages.descriptionDone;
 		},
 		aboutEditLabel(): string
 		{
@@ -470,6 +515,7 @@ export const NoteWorkspacePageComponent = {
 			this.aboutSaving = Boolean(payload?.isSaving);
 			this.aboutEmpty = Boolean(payload?.isEmpty);
 			this.aboutCanEdit = Boolean(payload?.canEdit);
+			this.aboutSaveBlockedReason = payload?.saveBlockedReason ?? null;
 		},
 		resetAboutState(): void
 		{
@@ -479,6 +525,7 @@ export const NoteWorkspacePageComponent = {
 			this.aboutSaving = false;
 			this.aboutEmpty = true;
 			this.aboutCanEdit = false;
+			this.aboutSaveBlockedReason = null;
 		},
 		onAboutEdit(): void
 		{
@@ -499,6 +546,15 @@ export const NoteWorkspacePageComponent = {
 		onAboutDone(): void
 		{
 			this.$refs.about?.finishEdit?.();
+
+			// Blocked means the session did not end: the controller answers with the reason and keeps
+			// the body editable, because the text in it is the only copy left. Moving focus away from it
+			// then would take the caret out of the field the user has to select and copy from.
+			if (this.isAboutDoneBlocked)
+			{
+				return;
+			}
+
 			// A11Y (WCAG 2.4.3 Focus Order): the "Done" button unmounts on exit, so return focus
 			// to the "..." button that now carries the edit action. Wait one tick for the DOM to settle.
 			this.$nextTick(() => {
@@ -699,6 +755,31 @@ export const NoteWorkspacePageComponent = {
 
 			BX.UI.Notification.Center.notify({ content: text, position: 'top-right' });
 		},
+		// [TPL-01] Star of the knowledge base, next to the bell exactly as in the activity line of a
+		// document. The store owns the flag and the transport (optimistic flip, EVENT-01, the local
+		// announcement every other star listens to), so the page only asks it to toggle.
+		async onToggleFavorite(): Promise<void>
+		{
+			const collectionId = Number(this.collectionId);
+			if (this.isTogglingFavorite || !(collectionId > 0) || !this.sidebarStore?.toggleFavorite)
+			{
+				return;
+			}
+
+			this.isTogglingFavorite = true;
+			try
+			{
+				await this.sidebarStore.toggleFavorite(
+					{ entityType: 'collection', entityId: collectionId },
+					// The name the page already shows, so the row of the block appears with the press.
+					{ title: this.title },
+				);
+			}
+			finally
+			{
+				this.isTogglingFavorite = false;
+			}
+		},
 		// Collection bell: a plain on/off toggle (no scope popover — the whole knowledge base is the
 		// only scope for a collection subscription, MODE_ALL). Optimistically flips the store this
 		// frame and rolls back on failure. State is bundled into the list response (see
@@ -737,6 +818,16 @@ export const NoteWorkspacePageComponent = {
 			catch (error)
 			{
 				this.sidebarStore?.updateCollectionLocal?.(collectionId, { subscribed: wasSubscribed });
+				// [API-05] The base left the favorites list between the read and the press. The roll-back
+				// above is already the server's answer about the subscription; what is stale is the list,
+				// so it is re-read instead of reporting a technical failure.
+				if (String(error?.errors?.[0]?.code || '') === FAVORITE_REQUIRED_ERROR)
+				{
+					void this.sidebarStore?.reloadFavorites?.();
+
+					return;
+				}
+
 				this.showErrorToast(this.messages.subscriptionError);
 			}
 			finally
@@ -1406,6 +1497,10 @@ export const NoteWorkspacePageComponent = {
 									v-if="showAboutDone"
 									type="button"
 									class="ui-btn --air ui-btn-md --style-filled ui-btn-no-caps"
+									:class="{ 'ui-btn-disabled': isAboutDoneBlocked }"
+									:aria-disabled="isAboutDoneBlocked ? 'true' : null"
+									:title="isAboutDoneBlocked ? aboutSaveBlockedReason : null"
+									:aria-label="aboutDoneAriaLabel"
 									data-testid="note-workspace-description-done-btn"
 									@click="onAboutDone"
 								>
@@ -1448,6 +1543,10 @@ export const NoteWorkspacePageComponent = {
 									v-if="showAboutDone"
 									type="button"
 									class="ui-btn --air ui-btn-md --style-filled ui-btn-no-caps"
+									:class="{ 'ui-btn-disabled': isAboutDoneBlocked }"
+									:aria-disabled="isAboutDoneBlocked ? 'true' : null"
+									:title="isAboutDoneBlocked ? aboutSaveBlockedReason : null"
+									:aria-label="aboutDoneAriaLabel"
 									data-testid="note-workspace-description-done-btn"
 									@click="onAboutDone"
 								>
@@ -1503,13 +1602,26 @@ export const NoteWorkspacePageComponent = {
 					@keydown.escape="onTitleEscape"
 					@blur="onTitleBlur"
 				/>
-				<h2 v-else class="note-workspace-page__title">{{ title }}<button
+				<!-- The controls sit inside the heading to ride its baseline, so its accessible name is
+				     pinned to the title alone: computed from the content it would read out the label of every
+				     button after it. The buttons keep their own names and stay reachable. -->
+				<h2 v-else class="note-workspace-page__title" :aria-label="title">{{ title }}<button
 					v-if="canRenameCollection"
 					type="button"
 					class="note-workspace-page__title-edit"
 					@click="onStartRenameTitle"
 				><span class="ui-icon-set --edit-m"></span></button><button
-					v-if="collection && notificationsEnabled"
+					v-if="collection"
+					type="button"
+					class="note-workspace-page__favorite"
+					:class="{ '--on': isFavorite }"
+					:title="isFavorite ? messages.favoriteOff : messages.favoriteOn"
+					:aria-label="isFavorite ? messages.favoriteOff : messages.favoriteOn"
+					:aria-pressed="isFavorite ? 'true' : 'false'"
+					:disabled="isTogglingFavorite"
+					@click="onToggleFavorite"
+				><BIcon :name="isFavorite ? Solid.FAVORITE : Outline.FAVORITE" :size="20" class="note-workspace-page__favorite-icon" /></button><button
+					v-if="showSubscribeToggle"
 					type="button"
 					class="note-workspace-page__subscribe"
 					:class="{ '--on': isSubscribed }"
@@ -1537,6 +1649,7 @@ export const NoteWorkspacePageComponent = {
 				<button
 					type="button"
 					class="note-workspace-page__tab"
+					data-testid="note-workspace-all-tab"
 					:class="{ 'note-workspace-page__tab--active': activeTab === '${TAB_ALL}' }"
 					role="tab"
 					:aria-selected="activeTab === '${TAB_ALL}'"
@@ -1547,6 +1660,7 @@ export const NoteWorkspacePageComponent = {
 				<button
 					type="button"
 					class="note-workspace-page__tab"
+					data-testid="note-workspace-mine-tab"
 					:class="{ 'note-workspace-page__tab--active': activeTab === '${TAB_MINE}' }"
 					role="tab"
 					:aria-selected="activeTab === '${TAB_MINE}'"

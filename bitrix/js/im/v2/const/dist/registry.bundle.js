@@ -40,6 +40,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatMessagePin: 'im.v2.Chat.Message.pin',
 		imV2ChatMessageUnpin: 'im.v2.Chat.Message.unpin',
 		imV2ChatMessageVoteSend: 'im.v2.Chat.Message.Vote.send',
+		imV2ChatMessageBlockFormSubmit: 'im.v2.Chat.Message.Block.Form.submit',
 		imV2ChatMessageTailViewers: 'im.v2.Chat.Message.tailViewers',
 		imV2ChatMessageDeleteRichUrl: 'im.v2.Chat.Message.deleteRichUrl',
 		imV2ChatMessageCommentInfoList: 'im.v2.Chat.Message.CommentInfo.list',
@@ -62,6 +63,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2BetaEnable: 'im.v2.Beta.enable',
 		imV2BetaDisable: 'im.v2.Beta.disable',
 		imV2ChatTaskPrepare: 'im.v2.Chat.Task.prepare',
+		imV2ChatTaskCreateByAi: 'im.v2.Chat.Task.createByAi',
 		imV2ChatFlowPrepare: 'im.v2.Chat.Flow.prepare',
 		imV2RecentChannelTail: 'im.v2.Recent.Channel.Tail',
 		imV2RecentCollabTail: 'im.v2.Recent.Collab.Tail',
@@ -71,6 +73,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatCopilotUpdateRole: 'im.v2.Chat.Copilot.updateRole',
 		imV2ChatCopilotUpdateAiModel: 'im.v2.Chat.Copilot.updateEngine',
 		imV2CopilotDraftChatGet: 'im.v2.Copilot.DraftChat.get',
+		imV2CopilotGenerationStop: 'im.v2.Copilot.Generation.stop',
 		imV2AccessCheck: 'im.v2.Access.check',
 		imV2ChatMemberEntitiesList: 'im.v2.Chat.MemberEntities.list',
 		imV2ChatMemberCheckMembership: 'im.v2.Chat.Member.checkMembership',
@@ -269,6 +272,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			onFilterAuthorTagRemove: 'IM:Notification:Filter:onAuthorTagRemove'
 		},
 		// external
+		messenger: {
+			onReady: 'IM:Messenger:onReady',
+			// MessengerRoot is mounted
+			onClose: 'IM:Messenger:onClose' // the surface is gone: unmount or slider close
+		},
 		layout: {
 			onLayoutChange: 'IM.Layout:onLayoutChange',
 			onOpenNotifications: 'IM.Layout:onOpenNotifications'
@@ -370,6 +378,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const CopilotRole = Object.freeze({
 		universalCode: 'copilot_assistant'
 	});
+	const CopilotGenerationStatus = Object.freeze({
+		generating: 'generating',
+		stopped: 'stopped',
+		completed: 'completed',
+		error: 'error'
+	});
+	const AiAssistantSearchBlockName = 'aiAssistantSearch';
 
 	const FileStatus = Object.freeze({
 		upload: 'upload',
@@ -752,6 +767,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		taskCommentsSidebarOpened: 'taskCommentsSidebarOpened',
 		textareaMarketOpened: 'textareaMarketOpened',
 		textareaHeight: 'textareaHeight',
+		textareaHeightAiAssistantWidget: 'textareaHeightAiAssistantWidget',
+		textareaHeightAiAssistantEmptyState: 'textareaHeightAiAssistantEmptyState',
 		lastCallType: 'lastCallType',
 		lastNotificationId: 'lastNotificationId',
 		layoutConfig: 'layoutConfig',
@@ -1133,6 +1150,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		'ai-assistant': 'ai-assistant'
 	};
 	const MessageBuilderBackgroundPlainToken = 'plain';
+	const FormFieldType = Object.freeze({
+		singleLineText: 'singleLineText',
+		multilineText: 'multilineText',
+		select: 'select',
+		radio: 'radio',
+		checkbox: 'checkbox'
+	});
 
 	const ParentChatScope = {
 		all: null,
@@ -1144,8 +1168,34 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		personal: 'personal'
 	};
 
+	/**
+	 * Statuses and content types of the "AI task from messages" flow. Single source of truth
+	 * shared by im.v2.model (ai-task) and im.v2.provider.pull, so the client union cannot drift
+	 * from the backend.
+	 *
+	 * Backend counterparts:
+	 * - statuses: Bitrix\Im\V2\Integration\AI\TaskCreation\Status (enum Status: string)
+	 * - content types: Bitrix\Im\V2\Pull\Event\AutoTaskStatus::getMessageType()
+	 */
+	const AiTaskStatus = Object.freeze({
+		search: 'search',
+		taskCreationStarted: 'taskCreationStarted',
+		taskCreationCompleted: 'taskCreationCompleted',
+		resultCreationStarted: 'resultCreationStarted',
+		resultCreationCompleted: 'resultCreationCompleted',
+		notFound: 'notFound'
+	});
+	const AiTaskContentType = Object.freeze({
+		voiceNote: 'voiceNote',
+		videoNote: 'videoNote',
+		message: 'message'
+	});
+
 	exports.ActionByRole = ActionByRole;
 	exports.ActionByUserType = ActionByUserType;
+	exports.AiAssistantSearchBlockName = AiAssistantSearchBlockName;
+	exports.AiTaskContentType = AiTaskContentType;
+	exports.AiTaskStatus = AiTaskStatus;
 	exports.AnchorType = AnchorType;
 	exports.AttachDescription = AttachDescription;
 	exports.AttachType = AttachType;
@@ -1161,6 +1211,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.CollabEntityType = CollabEntityType;
 	exports.Color = Color;
 	exports.ColorToken = ColorToken;
+	exports.CopilotGenerationStatus = CopilotGenerationStatus;
 	exports.CopilotRole = CopilotRole;
 	exports.DataAttribute = DataAttribute;
 	exports.DesktopBroadcastAction = DesktopBroadcastAction;
@@ -1178,6 +1229,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.FileType = FileType;
 	exports.FileViewerContext = FileViewerContext;
 	exports.FolderType = FolderType;
+	exports.FormFieldType = FormFieldType;
 	exports.GetParameter = GetParameter;
 	exports.KeyboardButtonAction = KeyboardButtonAction;
 	exports.KeyboardButtonContext = KeyboardButtonContext;

@@ -1,4 +1,5 @@
 import { ActivityProvider } from 'crm.ai.call';
+import { Router } from 'crm.router';
 import { DatetimeConverter } from 'crm.timeline.tools';
 import { ajax as Ajax, Event, Loc, Runtime, Text } from 'main.core';
 import { EventEmitter } from 'main.core.events';
@@ -57,6 +58,11 @@ export class OpenLines extends CopilotBase
 		if (action === 'Openline:ShowCopilotSummary' && actionData)
 		{
 			void this.#showCopilotSummary(item, actionData);
+		}
+
+		if (action === 'Openline:ShowCopilotSummaryDrawer' && actionData)
+		{
+			void this.#showCopilotSummaryDrawer(actionData);
 		}
 
 		if (action === 'Openline:LaunchCopilot' && actionData)
@@ -161,6 +167,17 @@ export class OpenLines extends CopilotBase
 		}
 
 		this.#copilotSummaryMenu.show();
+	}
+
+	#showCopilotSummaryDrawer(actionData: Object): void
+	{
+		void Router.Instance.openAiReportDrawer('summary-history', {
+			activityId: actionData.activityId,
+			ownerTypeId: actionData.ownerTypeId,
+			ownerId: actionData.ownerId,
+			jobId: null,
+			assessmentSettingsId: null,
+		});
 	}
 
 	#runCompleteAction(activityId: Number, ownerTypeId: Number, ownerId: Number, animationCallbacks: ?Object): Promise

@@ -14,8 +14,10 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 		NavigationTabByRecentTab,
 		NavigationTabId,
 		ROOT_PARENT_CHAT_ID,
+		SUBTREE_MAX_DEPTH,
 	} = require('im/messenger/const');
 	const { DateFormatter } = require('im/messenger/lib/date-formatter');
+	const { Feature } = require('im/messenger/lib/feature');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { ModelUtils } = require('im/messenger/lib/utils');
 	const { recentDefaultElement } = require('im/messenger/model/recent/default-element');
@@ -197,6 +199,27 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 			},
 
 			/**
+			 * @function recentModel/getAllFirstPage
+			 * @description Aggregated first page across chats, tasks, collabs, channels and copilot.
+			 *   The id-collections are unioned into a single Set (deduplicated by id),
+			 *   then paged via getFirstPageByIdCollection with the default pinned-first sorter.
+			 *   Copilot joins only while it is enabled: locally cached copilot chats must not
+			 *   leak into the aggregate once the portal turns the copilot off.
+			 * @return {Array<RecentModelState>}
+			 */
+			getAllFirstPage: (state, getters) => () => {
+				const idCollection = new Set([
+					...getters.getChatIdCollection(),
+					...getters.getTaskIdCollection(),
+					...getters.getCollabIdCollection(),
+					...getters.getChannelIdCollection(),
+					...(Feature.isCopilotEnabled ? getters.getCopilotIdCollection() : []),
+				]);
+
+				return getters.getFirstPageByIdCollection(idCollection);
+			},
+
+			/**
 			 * @function recentModel/getFirstPageByIdCollection
 			 * @return {Array<RecentModelState>}
 			 */
@@ -239,6 +262,30 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 			 */
 			getCollection: (state) => () => {
 				return Object.values(state.collection).map((item) => ({ ...item }));
+			},
+
+			/**
+			 * chatIds of recent items that belong to recentSection (optionally bounded to a parent subtree).
+			 * Used to clear anchors on "read all by recent section": anchors of type REACTION don't bump a
+			 * counter, so the set of chats with anchors is the recent section itself, not just chats with counters.
+			 * @function recentModel/getChatIdListByRecentSection
+			 * @param {string} recentSection
+			 * @param {?number} [parentChatId]
+			 * @return {Array<number>}
+			 */
+			getChatIdListByRecentSection: (state, getters, rootState, rootGetters) => (recentSection, parentChatId = null) => {
+				const recentIds = collectIdsForReadByRecentSection({ state, rootGetters }, recentSection, parentChatId);
+
+				const chatIdList = [];
+				recentIds.forEach((dialogId) => {
+					const chatId = rootGetters['dialoguesModel/getById'](dialogId)?.chatId;
+					if (Type.isNumber(chatId))
+					{
+						chatIdList.push(chatId);
+					}
+				});
+
+				return chatIdList;
 			},
 
 			/**
@@ -1227,24 +1274,9 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 
 			/** @function recentModel/readByRecentSection */
 			readByRecentSection: (store, payload) => {
-				const { recentSection } = payload;
-				const idCollection = getSectionSet(store.state, recentSection);
-				if (!idCollection)
-				{
-					return;
-				}
-
-				const recentItemList = Object.values(store.state.collection)
-					.filter((recentItem) => {
-						return recentItem.unread === true && idCollection.has(recentItem.id);
-					})
-					.map((recentItem) => ({
-						fields: {
-							id: recentItem.id,
-							unread: false,
-						},
-					}))
-				;
+				const { recentSection, parentChatId = null } = payload;
+				const idsToUnread = collectIdsForReadByRecentSection(store, recentSection, parentChatId);
+				const recentItemList = buildUnreadUpdateList(store.state.collection, idsToUnread);
 
 				if (!Type.isArrayFilled(recentItemList))
 				{
@@ -1409,6 +1441,134 @@ jn.define('im/messenger/model/recent/model', (require, exports, module) => {
 	function getSectionSet(state, recentSection, parentChatId = ROOT_PARENT_CHAT_ID)
 	{
 		return state.nestedIdCollection[parentChatId]?.[recentSection];
+	}
+
+	/**
+	 * Dispatches to the right id collector based on parentChatId semantics.
+	 * @param {object} store
+	 * @param {string} recentSection
+	 * @param {?number} parentChatId
+	 * @returns {Set<string>}
+	 */
+	function collectIdsForReadByRecentSection(store, recentSection, parentChatId)
+	{
+		if (parentChatId === null || Type.isUndefined(parentChatId))
+		{
+			return collectIdsFromAllBuckets(store.state, recentSection);
+		}
+
+		if (parentChatId === ROOT_PARENT_CHAT_ID)
+		{
+			return collectIdsFromRootBucket(store.state, recentSection);
+		}
+
+		return collectIdsFromSubtree(store, recentSection, parentChatId);
+	}
+
+	/**
+	 * Every recent id of recentSection across all parent buckets.
+	 * @param {object} state
+	 * @param {string} recentSection
+	 * @returns {Set<string>}
+	 */
+	function collectIdsFromAllBuckets(state, recentSection)
+	{
+		const ids = new Set();
+		for (const bucketKey of Object.keys(state.nestedIdCollection))
+		{
+			const set = state.nestedIdCollection[bucketKey]?.[recentSection];
+			if (set)
+			{
+				set.forEach((id) => ids.add(id));
+			}
+		}
+
+		return ids;
+	}
+
+	/**
+	 * Recent ids of recentSection only in the top-level bucket.
+	 * @param {object} state
+	 * @param {string} recentSection
+	 * @returns {Set<string>}
+	 */
+	function collectIdsFromRootBucket(state, recentSection)
+	{
+		const ids = new Set();
+		const set = getSectionSet(state, recentSection, ROOT_PARENT_CHAT_ID);
+		if (set)
+		{
+			set.forEach((id) => ids.add(id));
+		}
+
+		return ids;
+	}
+
+	/**
+	 * Recent ids for the parentChatId subtree filtered by recentSection. Mirrors the backend
+	 * ChatAncestorFilter that applies typeCondition to every subtree level — without this filter
+	 * we would clear chats from other sections under the same parent (e.g. collabChat/calendar
+	 * when reading the task subtab).
+	 *
+	 * Note: server starts the subtree filter at depth=1, so the entry chat is never cleared
+	 * on the backend. We mirror that and only clear the entry's dialogId locally when it
+	 * itself belongs to the requested section.
+	 *
+	 * The traversal is bounded by SUBTREE_MAX_DEPTH: the same bound the counters clear uses.
+	 * Without it a recent item deeper than the server's ChatTreeScope would lose its unread flag
+	 * while its counter stays untouched, which leaves the list contradicting the badges.
+	 * @param {object} store
+	 * @param {string} recentSection
+	 * @param {number} parentChatId
+	 * @returns {Set<string>}
+	 */
+	function collectIdsFromSubtree(store, recentSection, parentChatId)
+	{
+		const ids = new Set();
+
+		const entryCounter = store.rootGetters['counterModel/getByChatId'](parentChatId);
+		if (entryCounter && store.rootGetters['counterModel/belongsToRecentSection'](entryCounter, recentSection))
+		{
+			const entryDialogId = store.rootGetters['dialoguesModel/getByChatId'](parentChatId)?.dialogId;
+			if (entryDialogId)
+			{
+				ids.add(entryDialogId);
+			}
+		}
+
+		const subtreeChatIds = new Set([parentChatId]);
+		const descendants = store.rootGetters['counterModel/getDescendantChatIds'](parentChatId, SUBTREE_MAX_DEPTH);
+		descendants.forEach((id) => subtreeChatIds.add(id));
+
+		for (const chatId of subtreeChatIds)
+		{
+			const set = store.state.nestedIdCollection[chatId]?.[recentSection];
+			if (set)
+			{
+				set.forEach((id) => ids.add(id));
+			}
+		}
+
+		return ids;
+	}
+
+	/**
+	 * Maps recent ids to the mutation payload that flips unread to false.
+	 * @param {Record<string, RecentModelState>} collection
+	 * @param {Set<string>} idsToUnread
+	 * @returns {Array<{fields: {id: string, unread: false}}>}
+	 */
+	function buildUnreadUpdateList(collection, idsToUnread)
+	{
+		return [...idsToUnread]
+			.map((id) => collection[id])
+			.filter((item) => item && item.unread === true)
+			.map((item) => ({
+				fields: {
+					id: item.id,
+					unread: false,
+				},
+			}));
 	}
 
 	/**

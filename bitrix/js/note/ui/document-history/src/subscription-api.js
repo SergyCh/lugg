@@ -12,6 +12,14 @@ export const SUBSCRIPTION_MODE_ALL = 'all';
 // suppresses this document's notifications without touching the inherited subscription.
 export const SUBSCRIPTION_MODE_MUTED = 'muted';
 
+// [API-05] Refusal of a positive subscription on an object that is not in the favorites list.
+export const SUBSCRIPTION_ERROR_FAVORITE_REQUIRED = 'FAVORITE_REQUIRED';
+
+export function isFavoriteRequiredError(error: mixed): boolean
+{
+	return String(error?.errors?.[0]?.code || '') === SUBSCRIPTION_ERROR_FAVORITE_REQUIRED;
+}
+
 export class SubscriptionApi
 {
 	// [API-07] Subscribe / change scope — idempotent upsert. `mode` is `self`/`subtree`

@@ -160,8 +160,9 @@ export const CollabListContainer = {
 		},
 	},
 	template: `
-		<div class="bx-im-list-container-collab__container" ref="collab-container">
-			<div class="bx-im-list-container-collab__header_container">
+		<div class="bx-im-list-container-collab__container" data-testid="im-list-collab" ref="collab-container">
+			<!-- In the compact collab peek the header is occluded by the drawer; keep it out of the tab order (mouse there is moot). -->
+			<div class="bx-im-list-container-collab__header_container" :inert="avatarsOnly || null">
 				<HeaderMenu
 					:unreadMode="unreadMode"
 					:recentSection="RecentType.collab"
@@ -172,6 +173,7 @@ export const CollabListContainer = {
 						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
 						:placeholder="searchInputText"
+						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseSearch"
 						@updateSearch="onUpdateSearch"

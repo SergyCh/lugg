@@ -47,6 +47,11 @@ type RawCollabEntityInfo = {
 	url: string,
 };
 
+export type RawCopilotGenerationState = {
+	status: 'generating' | 'stopped' | 'completed' | 'error',
+	initiatorId: number,
+};
+
 export type RawChat = {
 	avatar: string,
 	color: string,
@@ -88,6 +93,7 @@ export type RawChat = {
 	userCounter: number,
 	backgroundId: string | null,
 	textFieldEnabled: boolean,
+	copilotGenerationState?: ?RawCopilotGenerationState,
 };
 
 export type RawRecentChat = {

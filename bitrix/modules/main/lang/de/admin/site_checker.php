@@ -60,7 +60,7 @@ $MESS["MAIN_SC_GOT_ERRORS"] = "Die Website enthält Fehler. <a href=\"#LINK#\">P
 $MESS["MAIN_SC_MAIL_INTEGRATION"] = "Integration mit den externen E-Mail-Account ist n Ordnung, aber kein Nutzer hat die Integrationseinstellungen vorgenommen.";
 $MESS["MAIN_SC_MAIL_IS_NOT_INSTALLED"] = "Das Modul E-Mail ist nicht installiert.";
 $MESS["MAIN_SC_MAIL_TEST"] = "E-Mail-Benachrichtigungen";
-$MESS["MAIN_SC_MCRYPT"] = "Verschlüsselungsfunktionen";
+$MESS["MAIN_SC_MCRYPT"] = "Verschlüsselungsfunktionen OpenSSL";
 $MESS["MAIN_SC_METHOD_NOT_SUP"] = "Der Server unterstützt nicht die Methode #METHOD#.";
 $MESS["MAIN_SC_NOT_AVAIL"] = "Nicht verfügbar";
 $MESS["MAIN_SC_NOT_SUPPORTED"] = "Der Server unterstützt nicht diese Funktion.";

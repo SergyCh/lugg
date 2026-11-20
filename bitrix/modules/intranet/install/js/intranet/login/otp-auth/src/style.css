@@ -66,11 +66,11 @@
 }
 
 .intranet-island-otp-recover-access__icon.--request {
-	background-image: image-set(url("./images/recoverAccessX1.png") 1x, url("./images/recoverAccessX2.png") 2x);
+	background-image: image-set(url("./images/recoverAccessX1.webp") 1x, url("./images/recoverAccessX2.webp") 2x);
 }
 
 .intranet-island-otp-recover-access__icon.--request-sent {
-	background-image: image-set(url("./images/recoverAccessRequestSentX1.png") 1x, url("./images/recoverAccessRequestSentX2.png") 2x);
+	background-image: image-set(url("./images/recoverAccessRequestSentX1.webp") 1x, url("./images/recoverAccessRequestSentX2.webp") 2x);
 }
 
 .intranet-island-otp-push-sms__wrapper {
@@ -232,7 +232,7 @@
 }
 
 .intranet-island-otp-push__mobile {
-	background-image: image-set(url("./images/mobileX1.png") 1x, url("./images/mobileX2.png") 2x);
+	background-image: image-set(url("./images/mobileX1.webp") 1x, url("./images/mobileX2.webp") 2x);
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: contain;
@@ -251,7 +251,7 @@
 }
 
 .intranet-island-otp-offline-code__mobile {
-	background-image: image-set(url("./images/mobile-offlineX1.png") 1x, url("./images/mobile-offlineX2.png") 2x);
+	background-image: image-set(url("./images/mobile-offlineX1.webp") 1x, url("./images/mobile-offlineX2.webp") 2x);
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: contain;

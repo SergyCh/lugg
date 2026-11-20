@@ -29,6 +29,7 @@ return [
 		'ui.system.label',
 		'ui.system.menu',
 		'ui.vue3',
+		'ui.vue3.components.button',
 		'ui.vue3.directives.hint',
 	],
 	'skip_core' => false,

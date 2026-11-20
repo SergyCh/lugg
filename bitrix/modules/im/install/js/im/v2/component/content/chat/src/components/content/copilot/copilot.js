@@ -19,15 +19,28 @@ export const CopilotContent = {
 			type: String,
 			default: null,
 		},
+		heightConfig: {
+			/** @type {{ storageKey?: string, minHeight?: number }} */
+			type: Object,
+			default: undefined,
+		},
 	},
 	computed: {
 		isFileUploadEnabled(): boolean
 		{
 			return FeatureManager.isFeatureAvailable(Feature.isCopilotFileUploadAvailable);
 		},
+		isTempChat(): boolean
+		{
+			return this.$store.getters['copilot/chats/isTempChat'](this.dialogId);
+		},
+		withDropArea(): boolean
+		{
+			return this.dialogId !== '' && !this.isTempChat && this.isFileUploadEnabled;
+		},
 	},
 	template: `
-		<BaseChatContent :dialogId="dialogId" :backgroundId="backgroundId" :withDropArea="false">
+		<BaseChatContent :dialogId="dialogId" :backgroundId="backgroundId" :withDropArea="withDropArea">
 			<template #header>
 				<slot name="header">
 					<CopilotChatHeader :dialogId="dialogId" :key="dialogId"/>
@@ -40,6 +53,7 @@ export const CopilotContent = {
 				<CopilotTextarea
 					:dialogId="dialogId"
 					:isFileUploadEnabled="isFileUploadEnabled"
+					:heightConfig="heightConfig"
 					:key="dialogId"
 					@mounted="onTextareaMount"
 				/>

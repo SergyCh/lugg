@@ -9,6 +9,7 @@ use Bitrix\Crm\Integration\AI\Enum\GlobalSetting;
 use \Bitrix\Crm\Integration\AI\ErrorCode as AIErrorCode;
 use Bitrix\Crm\Copilot\CallAssessment\CallAssessmentItem;
 use Bitrix\Crm\Copilot\CallAssessment\Controller\CopilotCallAssessmentController;
+use Bitrix\Crm\Copilot\CallAssessment\CriteriaLoader;
 use Bitrix\Crm\Copilot\CallAssessment\Entity\CopilotCallAssessmentTable;
 use Bitrix\Crm\Copilot\CallAssessment\ItemFactory;
 use Bitrix\Crm\Integration\VoxImplantManager;
@@ -117,9 +118,16 @@ final class CallCardPlacement extends Controller
 			$this->pull->subscribe($this->getCurrentUser()?->getId());
 		}
 
+		$isV2Enabled = AIManager::isCallScoringV2Enabled();
+		if ($isV2Enabled && $assessment !== null && $assessment->getId() !== null)
+		{
+			$assessment->setCriteria((new CriteriaLoader())->loadForAssessment($assessment->getId()));
+		}
+
 		return [
 			'callAssessment' => $assessment?->toArray() ?? [],
 			'hasAvailableSelectorItems' => $hasAvailableSelectorItems,
+			'isCallScoringV2Enabled' => $isV2Enabled,
 		];
 	}
 

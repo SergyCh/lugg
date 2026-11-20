@@ -40,63 +40,47 @@
 	align-self: stretch;
 }
 
-.disk-picker-toolbar__search-button {
-	display: flex;
-	align-items: center;
-	justify-content: center;
+/* The buttons keep the corner their size gives them: at ButtonSize.MEDIUM the design
+   system resolves --ui-btn-radius to --ui-border-radius-md, and the view group below is
+   spelled with the same token so the two neighbours share one arc. Overriding the property
+   from here would not work anyway — the design system sets it through `.ui-btn.--air
+   .ui-btn-md`, which outweighs a single class. */
+.disk-picker-toolbar__button {
 	flex-shrink: 0;
-	width: 34px;
-	height: 34px;
-	border: 1px solid var(--ui-color-divider-default);
-	border-radius: var(--ui-border-radius-sm);
-	background: var(--ui-color-bg-content-primary);
-	color: var(--ui-color-base-70);
-	cursor: pointer;
-	transition: background-color 200ms ease;
 }
 
-.disk-picker-toolbar__search-button:hover {
-	background: var(--ui-color-bg-state-hover-default);
+/* The search carries no fill of its own: on the light header a tinted plate read as a second
+   active control beside the view group, which is the only one that marks a state. */
+.disk-picker-toolbar__button.--search {
+	--ui-icon-set__icon-color: var(--ui-color-base-2);
 }
 
-.disk-picker-toolbar__search-button:focus-visible {
-	outline: 2px solid var(--ui-color-accent-main-primary);
-	outline-offset: -2px;
+.disk-picker-toolbar__button.--search:hover {
+	--ui-icon-set__icon-color: var(--ui-color-base-1);
 }
 
+/* The two view buttons stand on the header itself: the group is a row and a corner, no fill of
+   its own. What tells the modes apart is the colour of the glyphs and the hairline between
+   them, and a track behind them only added a slab to a header that carries none. */
 .disk-picker-toolbar__view-toggle {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
+	gap: var(--ui-space-inline-3xs);
 	flex-shrink: 0;
+	padding: var(--ui-space-inset-3xs);
+	/* The same token the medium button resolves to, not a pill: the group is the search
+	   button's neighbour and has to repeat its corner. The group is taller by its own
+	   inset, so an equal radius reads as the same arc rather than a rounder one. */
+	border-radius: var(--ui-border-radius-md);
 }
 
-.disk-picker-toolbar__view-button {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 34px;
-	height: 34px;
-	border: 1px solid var(--ui-color-divider-default);
-	background: var(--ui-color-bg-content-primary);
-	color: var(--ui-color-base-70);
-	cursor: pointer;
-	transition: background-color 200ms ease;
-}
-
-.disk-picker-toolbar__view-button.--active {
-	color: var(--ui-color-accent-main-primary);
-}
-
-.disk-picker-toolbar__view-button:first-child {
-	border-radius: var(--ui-border-radius-sm) 0 0 var(--ui-border-radius-sm);
-}
-
-.disk-picker-toolbar__view-button:last-child {
-	border-radius: 0 var(--ui-border-radius-sm) var(--ui-border-radius-sm) 0;
-	border-left: none;
-}
-
-.disk-picker-toolbar__view-button.--active {
-	background: var(--ui-color-bg-state-hover-default);
+/* The hairline between the two modes. A flat token line, not the fading gradient it once was:
+   that gradient was built from the vibrant scale, which stays white in every context and
+   painted white on white here. The share is the one the design gives it. */
+.disk-picker-toolbar__view-divider {
+	flex-shrink: 0;
+	width: var(--ui-border-width-thin);
+	height: var(--ui-size-md);
+	background: color-mix(in srgb, var(--ui-color-base-5) 28%, transparent);
 }

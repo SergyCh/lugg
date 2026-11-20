@@ -19,6 +19,7 @@ return [
 		'im.v2.lib.logger',
 		'im.v2.lib.navigation',
 		'im.v2.lib.phone',
+		'im.v2.lib.recent',
 		'im.v2.lib.slider',
 		'im.v2.lib.utils',
 		'im.v2.provider.service.bot',

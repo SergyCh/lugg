@@ -27,6 +27,7 @@ export type File = {
 	size: number,
 	image: null | boolean | {width: number, height: number},
 	status: string,
+	validationError: ?string,
 	progress: number,
 	urlPreview: string,
 	urlDownload: string,

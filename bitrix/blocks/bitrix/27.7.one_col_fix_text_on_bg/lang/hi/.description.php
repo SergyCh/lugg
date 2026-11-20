@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_27_7_ONE_COL_FIX_TEXT_BG_NAME_NEW"] = "कलर बैकग्राउंड पर निश्चित लंबाई का टेक्स्ट";
-$MESS["LANDING_BLOCK_27_7_ONE_COL_FIX_TEXT_BG_NODES_LANDINGBLOCKNODE_TEXT"] = "टेक्स्ट";
-?>

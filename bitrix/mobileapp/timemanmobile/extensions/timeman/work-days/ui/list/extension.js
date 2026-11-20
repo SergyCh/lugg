@@ -132,6 +132,11 @@ jn.define('timeman/work-days/ui/list', (require, exports, module) => {
 			const days = [];
 
 			dayMap.forEach(({ dayType, records, reports }, dateKey) => {
+				if (!dayType)
+				{
+					return;
+				}
+
 				days.push({
 					id: dateKey,
 					timestamp: new Date(dateKey).getTime(),

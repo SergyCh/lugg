@@ -56,6 +56,5 @@ declare namespace BX.Crm.AI {
 		private destroyConfirmationPopup;
 		private loadData;
 		private parseData;
-		private parseBlocks;
 	}
 }

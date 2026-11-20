@@ -32,3 +32,5 @@ $MESS['NOTE_WORKSPACE_NOT_FOUND'] = 'Недостаточно прав на пр
 $MESS['NOTE_APP_ARCHIVE'] = 'Да, перенести';
 $MESS['NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT_TITLE'] = 'Перенести документ в архив?';
 $MESS['NOTE_APP_CONFIRM_ARCHIVE_DOCUMENT'] = 'Документ из архива можно восстановить в любое время';
+$MESS['NOTE_APP_AI_CHAT_OPEN'] = 'Открыть #NAME#';
+$MESS['NOTE_APP_AI_CHAT_MOUNT_ERROR'] = 'Не удалось открыть #NAME#, попробуйте ещё раз';

@@ -2,6 +2,7 @@
 $MESS["TAB_DISK_NAVIGATION_TAB_COMPANY_FILES"] = "Company files";
 $MESS["TAB_DISK_NAVIGATION_TAB_MY_FILES"] = "My files";
 $MESS["TAB_DISK_NAVIGATION_TAB_RECENT"] = "Recent items";
+$MESS["TAB_NAME_APPS"] = "Apps";
 $MESS["TAB_NAME_CALENDAR"] = "Calendar";
 $MESS["TAB_NAME_CALENDAR_SHORT"] = "Calendar";
 $MESS["TAB_NAME_CALL_LIST"] = "Calls";
@@ -15,6 +16,7 @@ $MESS["TAB_NAME_IM_RECENT"] = "Chats";
 $MESS["TAB_NAME_IM_RECENT_FULL"] = "Chats and Calls";
 $MESS["TAB_NAME_IM_RECENT_SHORT"] = "Chats";
 $MESS["TAB_NAME_MAIL"] = "Email";
+$MESS["TAB_NAME_MARKETPLACE"] = "Market";
 $MESS["TAB_NAME_MORE"] = "Menu";
 $MESS["TAB_NAME_MORE_SHORT"] = "Menu";
 $MESS["TAB_NAME_NEWS"] = "Feed";

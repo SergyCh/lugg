@@ -192,6 +192,14 @@ jn.define('im/messenger/controller/dialog/lib/message-menu/src/message-action-he
 				&& UserPermission.canPerformActionByUserType(ActionByUserType.createAnyTask);
 		}
 
+		isPossibleAiTaskCreate()
+		{
+			return this.isPossibleCreate()
+				&& Feature.isAiTaskCreationFromMessagesAvailable
+				&& Feature.isAiTaskPanelSupported
+				&& Feature.isAiTaskCreationUIAvailable;
+		}
+
 		isPossibleEventCreate()
 		{
 			return this.isPossibleCreate()

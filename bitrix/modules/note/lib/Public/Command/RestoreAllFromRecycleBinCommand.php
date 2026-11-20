@@ -12,6 +12,7 @@ use Bitrix\Note\Public\Event\OnDocumentLifecycleEvent;
 use Bitrix\Note\Internal\Model\EventTable;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Service\DomainEventPublisher;
+use Bitrix\Note\Internal\Service\Link\BacklinkLifecycleNotifier;
 use Bitrix\Note\Internal\Repository\RecycleBinRepository;
 use Bitrix\Note\Internal\Service\Bulk\RestoreOrderer;
 use Bitrix\Note\Internal\Service\History\EventLogService;
@@ -35,6 +36,7 @@ class RestoreAllFromRecycleBinCommand extends AbstractCommand
 		private readonly DocumentRepository $documentRepository = new DocumentRepository(),
 		private readonly RestoreOrderer $restoreOrderer = new RestoreOrderer(),
 		private readonly EventLogService $eventLogService = new EventLogService(),
+		private readonly BacklinkLifecycleNotifier $backlinkNotifier = new BacklinkLifecycleNotifier(),
 	) {}
 
 	protected function execute(): Result
@@ -156,6 +158,7 @@ class RestoreAllFromRecycleBinCommand extends AbstractCommand
 		}
 
 		// EVENT-NOTE-01 `restored`, grouped per owning collection; archive-bound restores excluded.
+		$restoredLiveIds = [];
 		foreach ($restoredLiveIdsByCollection as $collectionId => $ids)
 		{
 			$this->eventPublisher->emitLifecycle(
@@ -163,7 +166,11 @@ class RestoreAllFromRecycleBinCommand extends AbstractCommand
 				$collectionId,
 				$ids,
 			);
+			$restoredLiveIds = [...$restoredLiveIds, ...$ids];
 		}
+
+		// [D1] refresh the backlinks of the documents these restored sources point at.
+		$this->backlinkNotifier->sourcesChanged($restoredLiveIds);
 
 		$result = new Result();
 		$result->setData([

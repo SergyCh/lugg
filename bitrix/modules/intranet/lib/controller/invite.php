@@ -203,7 +203,9 @@ class Invite extends Main\Engine\Controller
 			],
 			'regenerateLinkByCollabId' => [
 				'+prefilters' => [
+					new Main\Engine\ActionFilter\HttpMethod([Main\Engine\ActionFilter\HttpMethod::METHOD_POST]),
 					new Intranet\ActionFilter\InviteToCollabAccessControl(),
+					new Intranet\ActionFilter\CollabInvitationLinkAccessControl(),
 				],
 				'-prefilters' => [
 					Intranet\Infrastructure\Controller\ActionFilter\InviteIntranetAccessControl::class,

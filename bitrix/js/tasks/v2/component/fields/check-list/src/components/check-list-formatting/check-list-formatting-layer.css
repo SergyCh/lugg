@@ -8,12 +8,8 @@
 	font-family: inherit;
 	overflow: hidden;
 	display: -webkit-box;
+	-webkit-line-clamp: 3;
 	-webkit-box-orient: vertical;
 	text-overflow: ellipsis;
 	white-space: pre-wrap;
-}
-
-.tasks-check-list-formatting-layer-display:focus-visible {
-	outline: 1px solid var(--ui-color-accent-main-link);
-	outline-offset: 2px;
 }

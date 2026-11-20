@@ -13,6 +13,7 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		AttachColorToken,
 	} = require('im/messenger/const/attach');
 	const { AttachPickerId } = require('im/messenger/const/attach-picker');
+	const { AttachFileStatus } = require('im/messenger/const/attach-file-status');
 	const {
 		CacheNamespace,
 		CacheName,
@@ -95,6 +96,7 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		BlockButtonDesignMap,
 	} = require('im/messenger/const/block');
 	const { CopilotButtonType, CopilotPromptType } = require('im/messenger/const/copilot-button');
+	const { CopilotGenerationStatus } = require('im/messenger/const/copilot-generation-status');
 	const { CopilotRoleType } = require('im/messenger/const/copilot-role');
 	const { ComponentCode } = require('im/messenger/const/component-code');
 	const { Analytics } = require('im/messenger/const/analytics');
@@ -130,7 +132,7 @@ jn.define('im/messenger/const', (require, exports, module) => {
 	const { OpenlineStatus } = require('im/messenger/const/openline');
 	const { RecordMediaType } = require('im/messenger/const/record-media-type');
 	const { UploaderClientEvent } = require('im/messenger/const/upload');
-	const { COUNTER_OVERFLOW_LIMIT } = require('im/messenger/const/src/counter');
+	const { COUNTER_OVERFLOW_LIMIT, SUBTREE_MAX_DEPTH } = require('im/messenger/const/src/counter');
 	const { ChatSearchSelectorSection } = require('im/messenger/const/chat-search-selector-section');
 	const { RecentFilterId, RecentActionId } = require('im/messenger/const/recent-filter');
 	const { RecentMenuSection } = require('im/messenger/const/recent-menu-section');
@@ -146,6 +148,7 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		ChatEntityType,
 		AttachType,
 		AttachPickerId,
+		AttachFileStatus,
 		AttachDescription,
 		AttachGridItemDisplay,
 		AttachColorToken,
@@ -210,6 +213,7 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		ButtonDesignType,
 		CopilotButtonType,
 		CopilotPromptType,
+		CopilotGenerationStatus,
 		CopilotRoleType,
 		ComponentCode,
 		NavigationTabId,
@@ -245,6 +249,7 @@ jn.define('im/messenger/const', (require, exports, module) => {
 		RecordMediaType,
 		UploaderClientEvent,
 		COUNTER_OVERFLOW_LIMIT,
+		SUBTREE_MAX_DEPTH,
 		ChatSearchSelectorSection,
 		RecentFilterId,
 		RecentActionId,

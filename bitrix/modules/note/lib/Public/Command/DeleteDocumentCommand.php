@@ -12,6 +12,7 @@ use Bitrix\Note\Internal\Configuration;
 use Bitrix\Note\Internal\Exceptions\MainDocumentOperationException;
 use Bitrix\Note\Internal\Model\EventTable;
 use Bitrix\Note\Internal\Service\DomainEventPublisher;
+use Bitrix\Note\Internal\Service\Link\BacklinkLifecycleNotifier;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Repository\RecycleBinRepository;
 use Bitrix\Note\Internal\Service\Analytics\AnalyticsDictionary;
@@ -35,6 +36,7 @@ class DeleteDocumentCommand extends AbstractCommand
 	private readonly ReparentService $reparentService;
 	private readonly bool $notifyInitiator;
 	private readonly DomainEventPublisher $eventPublisher;
+	private readonly BacklinkLifecycleNotifier $backlinkNotifier;
 	private readonly bool $withNested;
 	private readonly string $analyticsType;
 	// Failure is signalled via data['success']=false, so track the real delete outcome here.
@@ -58,6 +60,7 @@ class DeleteDocumentCommand extends AbstractCommand
 		bool $withNested = true,
 		?ReparentService $reparentService = null,
 		string $analyticsType = AnalyticsDictionary::TYPE_BK,
+		?BacklinkLifecycleNotifier $backlinkNotifier = null,
 	)
 	{
 		$this->analyticsType = $analyticsType;
@@ -73,6 +76,7 @@ class DeleteDocumentCommand extends AbstractCommand
 		$this->eventLogService = $eventLogService ?? new EventLogService();
 		$this->withNested = $withNested;
 		$this->reparentService = $reparentService ?? new ReparentService();
+		$this->backlinkNotifier = $backlinkNotifier ?? new BacklinkLifecycleNotifier();
 	}
 
 	protected function execute(): Result
@@ -142,6 +146,8 @@ class DeleteDocumentCommand extends AbstractCommand
 			(int)$document->getCollectionId(),
 			$trashedIds,
 		);
+		// [D1] trashing changes this source's visibility; refresh the backlinks of what it points at.
+		$this->backlinkNotifier->sourcesChanged($trashedIds);
 
 		$this->succeeded = true;
 

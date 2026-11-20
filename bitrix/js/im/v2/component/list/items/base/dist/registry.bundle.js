@@ -3,12 +3,15 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_date, im_v2_component_elements_avatar, im_v2_component_elements_chatTitle, im_v2_component_list_items_elements_inputActionIndicator, im_v2_const, im_v2_lib_dateFormatter, im_v2_lib_recent, im_v2_lib_layout, im_v2_lib_counter, im_v2_application_core, main_core, im_v2_lib_utils, im_v2_lib_parser, im_v2_lib_feature, ui_vue3_components_richLoc, im_v2_component_elements_listLoadingState, im_v2_component_animation) {
+(function (exports, main_date, im_v2_component_elements_avatar, im_v2_component_elements_chatTitle, im_v2_component_list_items_elements_inputActionIndicator, im_v2_const, im_v2_css_classes, im_v2_lib_dateFormatter, im_v2_lib_recent, im_v2_lib_layout, im_v2_lib_permission, ui_cnt, ui_vue3_components_counter, im_v2_lib_counter, im_v2_lib_feature, im_v2_application_core, ui_iconSet_api_vue, ui_iconSet_outline, main_core, im_v2_lib_utils, im_v2_lib_parser, ui_vue3_components_richLoc, ui_vue3, im_v2_component_elements_listLoadingState, im_v2_lib_a11y, im_v2_component_animation, im_v2_lib_menu) {
 	'use strict';
 
 	// @vue/component
 	const AvatarCounter = {
 		name: 'AvatarCounter',
+		components: {
+			BCounter: ui_vue3_components_counter.Counter
+		},
 		props: {
 			item: {
 				type: Object,
@@ -17,7 +20,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isChatMuted: {
 				type: Boolean,
 				default: false
+			},
+			isSelected: {
+				type: Boolean,
+				default: false
 			}
+		},
+		setup() {
+			return {
+				CounterSize: ui_cnt.CounterSize
+			};
 		},
 		computed: {
 			recentItem() {
@@ -38,6 +50,24 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			formattedCounter() {
 				return im_v2_lib_counter.CounterManager.formatCounter(this.totalCounter);
 			},
+			maxCounterValue() {
+				return im_v2_lib_counter.CounterManager.getCounterDisplayLimit() - 1;
+			},
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
+			counterStyle() {
+				if (this.isSelected) {
+					return ui_cnt.CounterStyle.FILLED_INVERTED;
+				}
+				if (this.isChatMuted) {
+					return ui_cnt.CounterStyle.FILLED_NO_ACCENT;
+				}
+				if (this.chatCounter === 0 && this.childrenCounter > 0) {
+					return ui_cnt.CounterStyle.FILLED_SUCCESS;
+				}
+				return ui_cnt.CounterStyle.FILLED;
+			},
 			isChatMarkedUnread() {
 				return this.$store.getters['counters/getUnreadStatus'](this.dialog.chatId);
 			},
@@ -54,7 +84,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return {
 					'--muted': this.isChatMuted,
 					'--no-counter': this.showUnreadWithoutCounter,
-					'--with-unread': this.showUnreadWithCounter
+					'--with-unread': this.showUnreadWithCounter,
+					'--air-counter': this.isAirDesignEnabled && this.totalCounter > 0
 				};
 			}
 		},
@@ -64,7 +95,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:class="counterClasses"
 			class="bx-im-list-recent-item__avatar_counter"
 		>
-			<span v-if="totalCounter > 0">{{ formattedCounter }}</span>
+			<BCounter
+				v-if="isAirDesignEnabled && totalCounter > 0"
+				:value="totalCounter"
+				:maxValue="maxCounterValue"
+				:style="counterStyle"
+				:size="CounterSize.LARGE"
+			/>
+			<span v-else-if="totalCounter > 0">{{ formattedCounter }}</span>
 		</div>
 	`
 	};
@@ -72,6 +110,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	// @vue/component
 	const ItemCounters = {
 		name: 'ItemCounters',
+		components: {
+			BCounter: ui_vue3_components_counter.Counter
+		},
 		props: {
 			item: {
 				type: Object,
@@ -81,6 +122,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				type: Boolean,
 				required: true
 			},
+			isSelected: {
+				type: Boolean,
+				default: false
+			},
 			withPinStatus: {
 				type: Boolean,
 				default: true
@@ -89,6 +134,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				type: Boolean,
 				default: true
 			}
+		},
+		setup() {
+			return {
+				CounterSize: ui_cnt.CounterSize
+			};
 		},
 		computed: {
 			recentItem() {
@@ -127,6 +177,30 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			formattedCounter() {
 				return this.formatCounter(this.totalCounter);
 			},
+			maxCounterValue() {
+				return im_v2_lib_counter.CounterManager.getCounterDisplayLimit() - 1;
+			},
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
+			isChildrenOnly() {
+				return this.chatCounter === 0 && this.childrenCounter > 0;
+			},
+			hasChildrenLayer() {
+				return this.chatCounter > 0 && this.childrenCounter > 0;
+			},
+			counterStyle() {
+				if (this.isSelected) {
+					return ui_cnt.CounterStyle.FILLED_INVERTED;
+				}
+				if (this.isChatMuted) {
+					return ui_cnt.CounterStyle.FILLED_NO_ACCENT;
+				}
+				if (this.isChildrenOnly) {
+					return ui_cnt.CounterStyle.FILLED_SUCCESS;
+				}
+				return ui_cnt.CounterStyle.FILLED;
+			},
 			showCounterContainer() {
 				return !this.invitation.isActive;
 			},
@@ -158,13 +232,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return true;
 			},
 			containerClasses() {
-				const childrenOnly = this.chatCounter === 0 && this.childrenCounter > 0;
-				const withChildren = this.chatCounter > 0 && this.childrenCounter > 0;
 				const withMentionAndCounter = this.chatCounter > 0 && this.showMention;
 				return {
 					'--muted': this.isChatMuted,
-					'--children-only': childrenOnly,
-					'--with-children': withChildren,
+					'--children-only': this.isChildrenOnly,
+					'--with-children': this.hasChildrenLayer,
 					'--with-mention-and-counter': withMentionAndCounter
 				};
 			}
@@ -183,11 +255,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						<div class="bx-im-list-recent-item__mention-icon"></div>
 					</div>
 					<div v-if="showUnreadWithoutCounter" class="bx-im-list-recent-item__counter_number --no-counter"></div>
-					<div v-else-if="showUnreadWithCounter" class="bx-im-list-recent-item__counter_number --with-unread">
-						{{ formattedCounter }}
-					</div>
-					<div v-else-if="showCounter" class="bx-im-list-recent-item__counter_number">
-						{{ formattedCounter }}
+					<div
+						v-else-if="showUnreadWithCounter || showCounter"
+						class="bx-im-list-recent-item__counter_number"
+						:class="{ '--with-unread': showUnreadWithCounter, '--air-counter': isAirDesignEnabled }"
+					>
+						<BCounter
+							v-if="isAirDesignEnabled"
+							:value="totalCounter"
+							:maxValue="maxCounterValue"
+							:style="counterStyle"
+							:size="CounterSize.LARGE"
+						/>
+						<template v-else>{{ formattedCounter }}</template>
 					</div>
 				</div>
 			</div>
@@ -197,14 +277,34 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	const StatusIcon = {
 		none: '',
-		like: 'like'};
+		like: 'like',
+		sending: 'sending',
+		sent: 'sent',
+		viewed: 'viewed'
+	};
+	const AirIconName = {
+		[StatusIcon.sending]: ui_iconSet_api_vue.Outline.CLOCK,
+		[StatusIcon.sent]: ui_iconSet_api_vue.Outline.CHECK_M,
+		[StatusIcon.viewed]: ui_iconSet_api_vue.Outline.DOUBLE_CHECK
+	};
 
 	// @vue/component
 	const MessageStatus = {
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
 		props: {
 			item: {
 				type: Object,
 				required: true
+			},
+			isSelected: {
+				type: Boolean,
+				default: false
+			},
+			isDraftActive: {
+				type: Boolean,
+				default: false
 			}
 		},
 		computed: {
@@ -245,10 +345,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (this.showLike) {
 					return StatusIcon.like;
 				}
-				if (!this.isLastMessageAuthor || this.needsBirthdayPlaceholder || this.hasDraft) {
+				if (!this.isLastMessageAuthor || this.needsBirthdayPlaceholder || this.isDraftActive) {
 					return StatusIcon.none;
 				}
 				return this.messageStatus;
+			},
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
+			showAirIcon() {
+				return this.isAirDesignEnabled && AirIconName[this.statusIcon] !== undefined;
+			},
+			airIconName() {
+				return AirIconName[this.statusIcon] ?? '';
 			},
 			isLastMessageAuthor() {
 				return this.message?.authorId === im_v2_application_core.Core.getUserId();
@@ -265,9 +374,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				return false;
 			},
-			hasDraft() {
-				return Boolean(this.recentItem.draft.text);
-			},
 			needsBirthdayPlaceholder() {
 				if (!this.isUser) {
 					return false;
@@ -276,7 +382,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-list-recent-item__status-icon" :class="'--' + statusIcon"></div>
+		<BIcon
+			v-if="showAirIcon"
+			:name="airIconName"
+			class="bx-im-list-recent-item__status-icon --air"
+			:class="{ '--accent': statusIcon === 'viewed', '--selected': isSelected }"
+		/>
+		<div v-else class="bx-im-list-recent-item__status-icon" :class="'--' + statusIcon"></div>
 	`
 	};
 
@@ -411,9 +523,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				type: Object,
 				required: true
 			},
-			withDraft: {
+			isDraftActive: {
 				type: Boolean,
-				default: true
+				default: false
 			},
 			forceOwnMessage: {
 				type: Boolean,
@@ -512,9 +624,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				const SPLIT_INDEX = 27;
 				return im_v2_lib_utils.Utils.text.insertUnseenWhitespace(this.messageText, SPLIT_INDEX);
 			},
-			showDraft() {
-				return this.withDraft && this.recentItem.draft.text;
-			},
 			isUser() {
 				return this.dialog.type === im_v2_const.ChatType.user;
 			},
@@ -533,7 +642,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		template: `
 		<div class="bx-im-list-recent-item__message_container">
 			<span class="bx-im-list-recent-item__message_text">
-				<MessageDraft v-if="showDraft" :draftText="recentItem.draft.text" />
+				<MessageDraft v-if="isDraftActive" :draftText="recentItem.draft.text" />
 				<InvitationPlaceholder v-else-if="needsInvitationPlaceholder" />
 				<BirthdayPlaceholder v-else-if="needsBirthdayPlaceholder" />
 				<VacationPlaceholder v-else-if="needsVacationPlaceholder" :vacationDate="user.absent" />
@@ -659,6 +768,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				return this.layout.entityId === this.recentItem.dialogId;
 			},
+			accessibleName() {
+				// Explicit accessible name = chat title only, so the screen reader announces the
+				// chat instead of reading the whole row (unread counter, indicators, preview).
+				if (this.isSelfChat) {
+					return this.loc('IM_CHAT_TITLE_MY_NOTES');
+				}
+				if (this.dialog.type === im_v2_const.ChatType.user) {
+					return this.$store.getters['users/get'](this.recentItem.dialogId, true).name;
+				}
+				return this.dialog.name;
+			},
 			hasActiveInputAction() {
 				return this.$store.getters['chats/inputActions/isChatActive'](this.recentItem.dialogId);
 			},
@@ -670,6 +790,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			showLastMessage() {
 				return this.$store.getters['application/settings/get'](im_v2_const.Settings.recent.showLastMessage);
+			},
+			canSend() {
+				if (this.dialog.isTextareaEnabled === false) {
+					return false;
+				}
+				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.send, this.dialog.dialogId);
+			},
+			isDraftActive() {
+				return this.withDraft && this.canSend && Boolean(this.recentItem.draft.text);
 			},
 			invitation() {
 				return this.recentItem.invitation;
@@ -684,6 +813,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		methods: {
 			formatDate(date) {
+				// у элемента может не быть даты вовсе (например, канал без сообщений и активности)
+				if (!date) {
+					return '';
+				}
 				return im_v2_lib_dateFormatter.DateFormatter.formatByTemplate(date, im_v2_lib_dateFormatter.DateTemplate.recent);
 			},
 			loc(phraseCode) {
@@ -691,7 +824,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div :data-id="recentItem.dialogId" :class="wrapClasses" class="bx-im-list-recent-item__wrap">
+		<div
+			:data-id="recentItem.dialogId"
+			:data-testid="'im-recent-item-' + recentItem.dialogId"
+			:class="wrapClasses"
+			class="bx-im-list-recent-item__wrap --focus-visible"
+			role="button"
+			tabindex="-1"
+			:aria-current="isChatSelected"
+			:aria-label="accessibleName"
+		>
 			<div class="bx-im-list-recent-item__container">
 				<div class="bx-im-list-recent-item__avatar_container">
 					<div v-if="invitation.isActive" class="bx-im-list-recent-item__avatar_invitation"></div>
@@ -709,6 +851,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						v-if="avatarsOnly"
 						:item="recentItem"
 						:isChatMuted="dialog.isMuted"
+						:isSelected="isChatSelected"
 					/>
 				</div>
 				<div class="bx-im-list-recent-item__content_container">
@@ -723,18 +866,28 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 							/>
 						</slot>
 						<div class="bx-im-list-recent-item__date">
-							<MessageStatus v-if="withMessageStatus" :item="item" />
+							<MessageStatus 
+								v-if="withMessageStatus" 
+								:item="item" 
+								:isDraftActive="isDraftActive" 
+								:isSelected="isChatSelected" 
+							/>
 							<span>{{ formattedDate }}</span>
 						</div>
 					</div>
 					<div class="bx-im-list-recent-item__content_bottom">
-						<MessageText :item="recentItem" :withDraft="withDraft" :forceOwnMessage="forceOwnMessage" />
+						<MessageText
+							:item="recentItem"
+							:isDraftActive="isDraftActive"
+							:forceOwnMessage="forceOwnMessage"
+						/>
 						<ItemCounters
 							v-if="withCounter"
 							:withPinStatus="withPinStatus"
 							:withChildrenCounter="withChildrenCounter"
 							:item="recentItem"
 							:isChatMuted="dialog.isMuted"
+							:isSelected="isChatSelected"
 						/>
 					</div>
 				</div>
@@ -762,6 +915,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			FixedItemContainer,
 			FadeAnimation: im_v2_component_animation.FadeAnimation
 		},
+		inject: {
+			// Provided by the list container. True only in the compact collab peek, where this list is
+			// reduced to a mouse-only avatar strip beside the nested drawer (see avatarsOnly watcher).
+			avatarsOnly: {
+				default: false
+			}
+		},
 		props: {
 			collection: {
 				type: Array,
@@ -780,7 +940,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				default: false
 			}
 		},
-		emits: ['listScroll', 'loadNextPage', 'selectChat', 'itemRightClick', 'closeMenu'],
+		emits: ['listScroll', 'loadNextPage', 'selectChat', 'itemRightClick', 'itemContextMenu', 'closeMenu'],
 		computed: {
 			preparedItems() {
 				return this.collection.filter(item => im_v2_lib_recent.RecentManager.needToShowItem(item));
@@ -801,6 +961,55 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.withPinnedItems && this.pinnedItems.length > 0;
 			}
 		},
+		watch: {
+			// Rows live behind `v-if="!showMainLoader"` + FadeAnimation, so the scroll container
+			// is only in the DOM once the main loader is gone. The immediate handler also covers
+			// the already-loaded first render, including lists mounted outside <KeepAlive>.
+			showMainLoader: {
+				immediate: true,
+				handler(isLoading) {
+					if (isLoading) {
+						// The scroll container is `v-if="!showMainLoader"`, so it is being torn down now.
+						// A FocusZone binds to a single node for life (no rebind API), so drop it here: the
+						// next enable (once loading ends and Vue builds a *new* container) rebinds to the live
+						// node instead of syncing the detached original with an empty roving set. Lists that
+						// load in created() start with the loader on and never hit this with a live zone;
+						// channels load in activated(), so their container is rebuilt on open and every
+						// re-entry - without this the roving set stays empty and arrows/Home/End do nothing.
+						this.destroyFocusZone();
+						return;
+					}
+					void this.$nextTick(() => {
+						this.enableFocusZone();
+					});
+				}
+			},
+			avatarsOnly(isAvatarsOnly) {
+				// Compact collab peek: the list is a mouse-only avatar strip beside the nested drawer.
+				// Drop the roving tab stop (deactivate -> rows fall back to their template tabindex="-1")
+				// so Tab enters the drawer, not this strip; clicks and programmatic focus still work.
+				// The scroll container itself leaves the tab order via :tabindex in the template (with no
+				// focusable rows left, Chromium would otherwise expose it as a focusable scroller).
+				// Re-arm the zone once the peek is gone - before P3 restores focus to the parent row.
+				if (isAvatarsOnly) {
+					this.disableFocusZone();
+					return;
+				}
+				this.enableFocusZone();
+			}
+		},
+		created() {
+			this.focusZone = null;
+		},
+		activated() {
+			this.enableFocusZone();
+		},
+		deactivated() {
+			this.disableFocusZone();
+		},
+		beforeUnmount() {
+			this.destroyFocusZone();
+		},
 		methods: {
 			async onScroll(event) {
 				const listIsScrolled = event.target.scrollTop > 0;
@@ -820,6 +1029,79 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					event
 				});
 			},
+			onRowKeydown(event) {
+				const isEnter = event.key === 'Enter';
+				const isSpace = event.key === ' ';
+				const isContextMenu = im_v2_lib_utils.Utils.key.isCombination(event, ['Shift+F10', 'ContextMenu']);
+				if (!isEnter && !isSpace && !isContextMenu) {
+					return;
+				}
+				const row = event.target?.closest?.('[data-id]');
+				if (!row) {
+					return;
+				}
+				const item = this.preparedItems.find(current => {
+					return String(current.dialogId) === row.dataset.id;
+				});
+				if (!item) {
+					return;
+				}
+
+				// Shift+F10 / ContextMenu open the same menu as a right click, anchored to the focused
+				// row element (not cursor coordinates); preventDefault stops the browser's native menu.
+				if (isContextMenu) {
+					event.preventDefault();
+					this.$emit('itemContextMenu', {
+						item,
+						anchor: row
+					});
+					return;
+				}
+
+				// Space would otherwise scroll the page; Enter would otherwise leak a newline into the
+				// chat input that autofocuses on open (that stray newline also makes Escape clear the
+				// input instead of closing the chat). Both open the focused chat via selectChat.
+				if (isSpace || isEnter) {
+					event.preventDefault();
+				}
+				this.onClick(item);
+			},
+			enableFocusZone() {
+				if (this.avatarsOnly) {
+					// Compact peek must not hold a tab stop; the avatarsOnly watcher keeps the zone off.
+					return;
+				}
+				const container = this.$refs.scrollContainer;
+				if (!container) {
+					return;
+				}
+				if (!this.focusZone) {
+					this.focusZone = ui_vue3.markRaw(im_v2_lib_a11y.createListFocusZone(container, {
+						// Keep the create-chat draft (row plus cancel cross) out of the roving set so both
+						// stay natural tab stops via their own tabindex. No-op for lists without a draft.
+						focusableElementFilter: element => {
+							return !element.closest('.bx-im-list-recent-create-chat__container');
+						}
+					}));
+				}
+
+				// Idempotent: the fade-in enter transition holds the rows at opacity 0, so the
+				// first activate() (from the showMainLoader watcher) collects an empty set. Once
+				// the fade finishes (@afterEnter) the rows are visible - re-sync so the first row
+				// gets tabindex=0. MutationObserver ignores opacity, so this has to be explicit.
+				if (this.focusZone.isActive()) {
+					this.focusZone.refreshElements();
+				} else {
+					this.focusZone.activate();
+				}
+			},
+			disableFocusZone() {
+				this.focusZone?.deactivate();
+			},
+			destroyFocusZone() {
+				this.disableFocusZone();
+				this.focusZone = null;
+			},
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
@@ -828,8 +1110,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		<div class="bx-im-list-base__container">
 			<slot name="before-scroll"></slot>
 			<LoadingState v-if="showMainLoader" />
-			<FadeAnimation :duration="200">
-				<div v-if="!showMainLoader" @scroll="onScroll" class="bx-im-list-base__scroll-container">
+			<FadeAnimation :duration="200" @afterEnter="enableFocusZone">
+				<!-- Compact peek: aria-hidden drops the keyboard-inaccessible scroller from the AT tree (axe scrollable-region-focusable); the nested drawer is the SR-equivalent, mouse clicks still hit the strip. -->
+				<div v-if="!showMainLoader" ref="scrollContainer" @scroll="onScroll" @keydown="onRowKeydown" :tabindex="avatarsOnly ? -1 : null" :aria-hidden="avatarsOnly ? 'true' : null" class="bx-im-list-base__scroll-container">
 					<slot name="before-list"></slot>
 					<slot v-if="isEmptyCollection" name="empty-state" />
 					<FixedItemContainer v-if="showPinnedItems" class="bx-im-list-base__pinned_container">
@@ -861,9 +1144,48 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	// @vue/component
+	// Keyboard context menu for list rows. Any list that renders BaseRecentList and owns a
+	// `contextMenuManager` (a BaseMenu subclass) gets the keyboard path by adding this mixin and binding
+	// `@itemContextMenu="onItemContextMenu"`. The mouse path stays in each list's own onItemRightClick.
+	const ItemContextMenuMixin = {
+		methods: {
+			onItemContextMenu(payload) {
+				const {
+					item,
+					anchor
+				} = payload;
+				const context = {
+					dialogId: item.dialogId,
+					recentItem: item
+				};
+
+				// Keyboard: anchor the menu to the focused row element itself.
+				this.contextMenuManager.openMenu(context, anchor);
+				this.returnFocusAfterMenuClose(anchor);
+			},
+			returnFocusAfterMenuClose(anchor) {
+				// With an active focus trap the popup captures the opener and restores focus to it on
+				// close by itself, so subscribing here as well would move focus twice. The trap is
+				// opt-in (useFocusTrapInDialogs) and off by default in production, where we restore it.
+				const focusTrap = this.contextMenuManager.menuInstance?.getPopup()?.getFocusTrap() ?? null;
+				if (focusTrap !== null) {
+					return;
+				}
+
+				// subscribeOnce auto-removes the listener after the first close, so repeated keyboard
+				// opens never accumulate subscriptions (both re-open and unmount emit close).
+				this.contextMenuManager.subscribeOnce(im_v2_lib_menu.BaseMenu.events.close, () => {
+					anchor.focus();
+				});
+			}
+		}
+	};
+
 	exports.BaseRecentItem = BaseRecentItem;
 	exports.BaseRecentList = BaseRecentList;
 	exports.FixedItemContainer = FixedItemContainer;
+	exports.ItemContextMenuMixin = ItemContextMenuMixin;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Main, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.List, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.Vue3.Components, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Main, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.List, BX.Messenger.v2.Const, BX.Messenger.v2.Css, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI, BX.UI.Vue3.Components, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.UI.IconSet, window, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.Vue3.Components, BX.Vue3, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib);
 //# sourceMappingURL=registry.bundle.js.map

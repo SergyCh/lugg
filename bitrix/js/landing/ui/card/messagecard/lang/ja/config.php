@@ -1,3 +1,0 @@
-<?php
-$MESS["LANDING_MESSAGE_CARD_HIDE"] = "通知を非表示";
-$MESS["LANDING_MESSAGE_CARD_READ_MORE"] = "詳細";

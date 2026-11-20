@@ -33,6 +33,7 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		isCopilotMentionAvailable: false,
 		videoNoteTranscriptionAvailable: false,
 		isBitrixGptV2Available: false,
+		isBitrixGptStopGenerationAvailable: false,
 		aiAssistantMcpSelectorAvailable: false,
 		isAiAssistantAgentModeAvailable: false,
 		isCopilotForceSearchAvailable: false,
@@ -46,6 +47,8 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		isAiAssistantRegenerateAvailable: false,
 		collabPreviewSourceEnabled: false,
 		isCopilotDraftChatAvailable: false,
+		isAiTaskCreationFromMessagesAvailable: false,
+		isMessageFormBlockAvailable: false,
 	};
 
 	/**
@@ -338,6 +341,14 @@ jn.define('im/messenger/lib/params', (require, exports, module) => {
 		getCopilotAvailableEngines()
 		{
 			return this.get('COPILOT_AVAILABLE_ENGINES', []);
+		}
+
+		/**
+		 * @return {?CopilotFileUploadPolicy}
+		 */
+		getCopilotFileUploadPolicy()
+		{
+			return this.get('COPILOT_FILE_UPLOAD_POLICY', null);
 		}
 
 		getTasksRecentListAvailable()

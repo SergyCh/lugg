@@ -24,7 +24,7 @@ TODO:
 $arParams['OUTPUT'] = $arParams['OUTPUT'] == 'N' ? 'N' : 'Y';
 
 $arParams['IBLOCK_ID'] = intval($arParams['IBLOCK_ID']);
-if ($arParams['IBLOCK_ID'] <= 0 && $arParams['MODE'] != 'test')
+if ($arParams['IBLOCK_ID'] <= 0)
 {
 	ShowError(GetMessage('SL_ERROR_NO_IBLOCK'));
 	return false;
@@ -35,7 +35,7 @@ if (!CModule::IncludeModule('intranet'))
 	return false;
 }
 
-if ($arParams['IBLOCK_ID'] > 0 && !CIntranetSharepoint::CheckAccess($arParams['IBLOCK_ID']))
+if (!CIntranetSharepoint::CheckAccess($arParams['IBLOCK_ID']))
 {
 	if ($arParams['OUTPUT'] == 'Y')
 	{
@@ -345,9 +345,9 @@ else
 			if (!check_bitrix_sessid())
 				return;
 
-			$sp_server = $_REQUEST['sp_server'];
-			$sp_user = $_REQUEST['sp_user'];
-			$sp_pass = $_REQUEST['sp_pass'];
+			$sp_server = is_string($_REQUEST['sp_server'] ?? null) ? $_REQUEST['sp_server'] : '';
+			$sp_user = is_string($_REQUEST['sp_user'] ?? null) ? $_REQUEST['sp_user'] : '';
+			$sp_pass = is_string($_REQUEST['sp_pass'] ?? null) ? $_REQUEST['sp_pass'] : '';
 
 			$arResult['SERVER'] = 0; $arResult['AUTH'] = 0;
 			if ($sp_server && $sp_server != 'http://')
@@ -355,7 +355,14 @@ else
 				$URL = new Uri($sp_server);
 				if ($URL->getHost() && ($URL->getScheme() == 'http' || $URL->getScheme() == 'https'))
 				{
-					$ob = (new HttpClient())
+					$ob = (new HttpClient([
+							// on-premise SharePoint usually lives in a private network, in the cloud a private address is never a valid target
+							'privateIp' => !IsModuleInstalled('bitrix24'),
+							// the check needs the status code only, so the body of a user-supplied address is never read
+							'waitResponse' => false,
+							'socketTimeout' => 5,
+							'streamTimeout' => 10,
+						]))
 						->setRedirect(false)
 					;
 
@@ -364,7 +371,7 @@ else
 						$ob->setAuthorization($sp_user, $sp_pass);
 					}
 
-					if ($ob->get($sp_server) !== false)
+					if ($ob->get((string)$URL) !== false)
 					{
 						$status = $ob->getStatus();
 						if ($status == 200 || $status == 302 || $status == 401)

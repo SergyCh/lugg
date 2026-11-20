@@ -40,6 +40,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			resultId: {
 				type: [Number, String],
 				required: true
+			},
+			isAnySheetShown: {
+				type: Boolean,
+				default: false
 			}
 		},
 		emits: ['titleClick', 'edit', 'highlightField'],
@@ -195,6 +199,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					return;
 				}
 				this.$emit('highlightField');
+				if (this.isAnySheetShown || !this.hasMenuItems) {
+					return;
+				}
 				if (!tasks_v2_lib_ahaMoments.ahaMoments.shouldShow(tasks_v2_const.Option.AhaResultFromMessagePopup)) {
 					return;
 				}
@@ -239,7 +246,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					/>
 					<BMenu v-if="isMenuShown" :options="menuOptions" @close="isMenuShown = false"/>
 					<Hint
-						v-if="showResultFromMessageHint"
+						v-if="showResultFromMessageHint && hasMenuItems"
 						:bindElement="$refs.moreIcon.$el"
 						:options="{
 							closeIcon: true,
@@ -252,7 +259,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 						}"
 						@close="handleResultFromMessageHintClose"
 					>
-						<div class="tasks-field-results-hint-info">
+						<div class="tasks-field-results-hint-info --from-message">
 							<TextMd className="tasks-field-results-hint-info-text">
 								{{ loc('TASKS_V2_RESULT_AHA_RESULT_FROM_MESSAGE') }}
 							</TextMd>
@@ -1350,6 +1357,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				type: Boolean,
 				default: false
 			},
+			isAnySheetShown: {
+				type: Boolean,
+				default: false
+			},
 			sheetBindProps: {
 				type: Object,
 				required: true
@@ -1665,6 +1676,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				<div ref="resultsContainer">
 					<ResultCardItem
 						:resultId="lastResultId"
+						:isAnySheetShown
 						@titleClick="openResultSheet"
 						@add="openAddResultSheet"
 						@edit="openEditSheet"
@@ -1793,8 +1805,6 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			task: {},
 			taskId: {},
 			isEdit: {},
-			analytics: {},
-			cardType: {},
 			isTemplate: {},
 			embedded: {}
 		},
@@ -1875,13 +1885,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			}
 		},
 		mounted() {
-			main_core.Event.EventEmitter.subscribe(tasks_v2_const.EventName.AddResultFromChat, this.handleAddResultFromChat);
-			main_core.Event.EventEmitter.subscribe(tasks_v2_const.EventName.DeleteResultFromChat, this.handleDeleteResultFromChat);
 			main_core.Event.EventEmitter.subscribe(tasks_v2_const.EventName.OpenPrefilledResultForm, this.handleOpenPrefilledResultForm);
 		},
 		beforeUnmount() {
-			main_core.Event.EventEmitter.unsubscribe(tasks_v2_const.EventName.AddResultFromChat, this.handleAddResultFromChat);
-			main_core.Event.EventEmitter.unsubscribe(tasks_v2_const.EventName.DeleteResultFromChat, this.handleDeleteResultFromChat);
 			main_core.Event.EventEmitter.unsubscribe(tasks_v2_const.EventName.OpenPrefilledResultForm, this.handleOpenPrefilledResultForm);
 		},
 		methods: {
@@ -1899,57 +1905,6 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				} else {
 					this.openAddResultSheet();
 				}
-			},
-			async handleAddResultFromChat(event) {
-				const {
-					taskId,
-					messageId,
-					text,
-					authorId
-				} = event.data;
-				if (taskId !== this.taskId || event.isDefaultPrevented()) {
-					return;
-				}
-				event.preventDefault();
-				const payload = {
-					text: main_core.Type.isStringFilled(text) ? text : this.loc('TASKS_V2_RESULT_DEFAULT_TITLE_FROM_MESSAGE'),
-					author: this.getUserDto(authorId),
-					id: main_core.Text.getRandom(),
-					taskId: this.taskId,
-					createdAtTs: Date.now() / 1000,
-					updatedAtTs: Date.now() / 1000,
-					rights: {
-						edit: true,
-						remove: true
-					}
-				};
-				const isSuccess = await tasks_v2_provider_service_resultService.resultService.addResultFromMessage(taskId, messageId, payload);
-				this.sendAnalyticsResultFromMessageAdd(isSuccess);
-				if (isSuccess) {
-					main_core.Event.EventEmitter.emit(tasks_v2_const.EventName.ResultFromMessageAdded, {
-						taskId
-					});
-				}
-			},
-			sendAnalyticsResultFromMessageAdd(isSuccess) {
-				tasks_v2_lib_analytics.analytics.sendStatusSummaryAdd(this.analytics, {
-					isSuccess,
-					cardType: this.cardType,
-					taskId: main_core.Type.isNumber(this.taskId) ? this.taskId : 0,
-					element: tasks_v2_const.Analytics.Element.ChatContextMenu,
-					subSection: tasks_v2_const.Analytics.SubSection.Chat
-				});
-			},
-			handleDeleteResultFromChat(event) {
-				const {
-					taskId,
-					resultId
-				} = event.data;
-				if (taskId !== this.taskId || event.isDefaultPrevented()) {
-					return;
-				}
-				event.preventDefault();
-				void tasks_v2_provider_service_resultService.resultService.delete(resultId);
 			},
 			openAddResultSheet(text = null) {
 				const id = main_core.Text.getRandom();
@@ -1997,9 +1952,6 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			},
 			getUser(userId) {
 				return this.$store.getters[`${tasks_v2_const.Model.Users}/getById`](userId);
-			},
-			getUserDto(userId) {
-				return tasks_v2_provider_service_userService.UserMappers.mapModelToDto(this.getUser(userId));
 			},
 			setSheetShown(isShown) {
 				this.$emit('update:isSheetShown', isShown);

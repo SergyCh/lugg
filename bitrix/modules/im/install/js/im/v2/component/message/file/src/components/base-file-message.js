@@ -77,8 +77,9 @@ export const BaseFileMessage = {
 	},
 	template: `
 		<BaseMessage :item="item" :dialogId="dialogId">
-			<template v-if="isReply && !isForward" #before-message>
-				<Reply :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
+			<template #before-message>
+				<slot name="before-message"/>
+				<Reply v-if="isReply && !isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
 			</template>
 			<div class="bx-im-message-base-file__container">
 				<MessageHeader :withTitle="withTitle" :item="item" class="bx-im-message-base-file__author-title" />

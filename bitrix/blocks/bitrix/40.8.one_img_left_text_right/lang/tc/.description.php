@@ -1,8 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_40_8_CONTAINER"] = "項目集合";
-$MESS["LANDING_BLOCK_40_8_IMG"] = "圖像";
-$MESS["LANDING_BLOCK_40_8_LINK"] = "連結";
-$MESS["LANDING_BLOCK_40_8_NAME"] = "右側為帶有連結的文字，左側為文字下方的圖像";
-$MESS["LANDING_BLOCK_40_8_SEPARATOR"] = "分隔符號";
-$MESS["LANDING_BLOCK_40_8_TEXT"] = "文字";
-$MESS["LANDING_BLOCK_40_8_TITLE"] = "標題";

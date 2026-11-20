@@ -31,6 +31,7 @@ $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_MONTH"] = "#COPILOT_NAME#-gestützter mon
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_MONTH_ROBOT"] = "Monatlicher Bericht";
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_WEEK"] = "#COPILOT_NAME#-gestützter wöchentlicher Arbeitsbericht";
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_WEEK_ROBOT"] = "Wöchentlicher Bericht";
+$MESS["M_TIMEMAN_WORK_REPORTS_APPROVE_SELF_TOAST"] = "Nur der Vorgesetzte des Mitarbeiters kann den Bericht bewerten.";
 $MESS["M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION"] = "#BBCODE_START##COPILOT_NAME##BBCODE_END# erstellt tägliche Berichte, damit die Mitarbeiterleistungen objektiv bewertet werden können.";
 $MESS["M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION_ROBOT"] = "Berichte werden aus Gründen der Objektivität und Genauigkeit automatisiert.";
 $MESS["M_TIMEMAN_WORK_REPORTS_DETAIL_DISCUSS"] = "Besprechen";

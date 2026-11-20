@@ -45,6 +45,7 @@ return [
 		'./src/mention',
 		'./src/vote',
 		'./src/search',
+		'./src/forward',
 		'./src/recent',
 		'./src/message-menu',
 		'./src/folder',

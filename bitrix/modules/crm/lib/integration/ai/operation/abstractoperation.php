@@ -129,6 +129,25 @@ abstract class AbstractOperation
 		return $result;
 	}
 
+	private static function isHarmlessDuplicateResult(\Bitrix\Main\Result $checkJobsResult): bool
+	{
+		$errors = $checkJobsResult->getErrors();
+		if (empty($errors))
+		{
+			return false;
+		}
+
+		foreach ($errors as $error)
+		{
+			if ($error->getCode() !== ErrorCode::JOB_ALREADY_EXISTS)
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	protected static function findDuplicateJob(ItemIdentifier $target, int $parentId): ?EO_Queue
 	{
 		return QueueTable::query()
@@ -369,7 +388,12 @@ abstract class AbstractOperation
 
 			$result->addErrors($checkJobsResult->getErrors());
 
-			static::notifyAboutJobError($result, false);
+			// A harmless duplicate (operation already running/finished) must not be reported to the
+			// timeline as a scoring failure - only genuine failures (e.g. retries exceeded) are.
+			if (!self::isHarmlessDuplicateResult($checkJobsResult))
+			{
+				static::notifyAboutJobError($result, false);
+			}
 
 			return $result;
 		}

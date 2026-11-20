@@ -204,15 +204,17 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		ShowOverlay: 'tasks:card:showOverlay',
 		HideOverlay: 'tasks:card:hideOverlay',
 		AdjustPosition: 'tasks:card:adjustPosition',
+		// Payload: { text, anchor? }. Without anchor (the AI path) the receiver creates a new checklist.
 		AddCheckListFromText: 'tasks:card:check-list:addFromText',
+		// Fires when the action finished; not emitted when the picker is cancelled without a choice.
+		CheckListAddFromTextResolved: 'tasks:card:check-list:addFromTextResolved',
 		CloseCheckList: 'tasks:card:check-list:close',
 		OpenDeadlinePicker: 'tasks:deadline:openPicker',
 		OpenResultFromChat: 'task:card:open-result-from-chat',
-		AddResultFromChat: 'task:card:add-result-from-chat',
-		DeleteResultFromChat: 'task:card:delete-result-from-chat',
 		RequiredResultsMissing: 'task:card:required-results-missing',
 		ResultAdded: 'task:card:result-added',
 		ResultSuccessfulAdded: 'task:card:result-successful-added',
+		ResultSuccessfulDeleted: 'task:card:result-successful-deleted',
 		ResultUpdated: 'task:card:result-updated',
 		ResultFromMessageAdded: 'task:card:result-from-message-added',
 		OpenPrefilledResultForm: 'task:card:open-prefilled-result-form',
@@ -232,6 +234,23 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		OpenTimeTrackingPopup: 'task:card:open-time-tracking-popup',
 		CloseAllBottomSheets: 'tasks:card:close-all-bottom-sheets'
 	});
+
+	/**
+	 * Normalizes the AddCheckListFromText payload to { text, anchor } (a string becomes { text, anchor: null }).
+	 * Uses native typeof: const is a leaf module with no BX dependency.
+	 */
+	function normalizeAddCheckListFromTextPayload(data) {
+		if (typeof data === 'string') {
+			return {
+				text: data,
+				anchor: null
+			};
+		}
+		return {
+			text: data?.text ?? '',
+			anchor: data?.anchor ?? null
+		};
+	}
 
 	const GroupType = Object.freeze({
 		Group: 'group',
@@ -461,6 +480,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		TaskResultUpdate: 'Task.Result.update',
 		TaskResultDelete: 'Task.Result.delete',
 		TaskResultMessageAdd: 'Task.Result.Message.add',
+		TaskResultMessageGetCurrentUserMap: 'Task.Result.Message.getCurrentUserMap',
 		TaskReminderList: 'Task.Reminder.list',
 		TaskReminderSet: 'Task.Reminder.set',
 		TaskReminderAdd: 'Task.Reminder.add',
@@ -583,6 +603,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	exports.TaskStatus = TaskStatus;
 	exports.TemplateType = TemplateType;
 	exports.UserFieldType = UserFieldType;
+	exports.normalizeAddCheckListFromTextPayload = normalizeAddCheckListFromTextPayload;
 
 })(this.BX.Tasks.V2.Const = this.BX.Tasks.V2.Const || {});
 //# sourceMappingURL=const.bundle.js.map

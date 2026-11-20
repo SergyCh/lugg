@@ -1645,7 +1645,7 @@ export default class Menu
 			icon: 'o-rocket',
 			className: 'menu-license-all-button',
 			onclick: () => {
-				BX.SidePanel.Instance.open(Options.licenseButtonPath, { width: 1250, cacheable: false });
+				BX.SidePanel.Instance.open(Options.licenseButtonPath, { cacheable: false });
 			},
 		});
 	}

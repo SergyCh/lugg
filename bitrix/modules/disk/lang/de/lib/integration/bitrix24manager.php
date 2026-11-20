@@ -9,4 +9,3 @@ $MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_1_DESCR"] = "Sie sollten auf einen 
 $MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_1_TITLE"] = "Sie sollten auf einen kostenpflichtigen Tarif upgraden, wenn Sie Ihre Drive-Ordner und -Dateien mit anderen Mitarbeitern teilen möchten.";
 $MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_DESCR"] = "Mit Ihrem jetzigen Tarif können Sie lediglich einzelne Dateien auf Ihrem Drive mit Ihren Kollegen teilen. Möchten Sie den ganzen Ordner für andere Nutzer verfügbar machen, sodass sie Dateien anzeigen, bearbeiten oder hochladen können, sollten Sie auf einen kostenpflichtigen Tarif upgraden. Ordner können auf bestimmten kostenpflichtigen Tarifen geteilt werden.";
 $MESS["DISK_B24_FEATURES_DISK_FOLDER_SHARING_TITLE"] = "Sie sollten auf einen kostenpflichtigen Tarif upgraden, wenn Sie Ihre Drive-Ordner mit anderen Mitarbeitern teilen möchten.";
-?>

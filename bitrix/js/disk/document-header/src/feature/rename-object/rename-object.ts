@@ -30,8 +30,17 @@ export type RenameResult =
  *
  * @param newName the name without the extension: the extension is appended by the server
  */
-export async function renameObject(documentSessionHash: string, newName: string): Promise<RenameResult>
+export async function renameObject(
+	documentSessionHash: string | undefined,
+	newName: string,
+): Promise<RenameResult>
 {
+	// the controller stores the name by the session of the opening; without one the name is not touched
+	if (!Type.isStringFilled(documentSessionHash))
+	{
+		return { success: false, refusal: RenameRefusal.Refused, message: '' };
+	}
+
 	const store = useCompositionStore();
 	const previousName = store.composition?.object.name ?? '';
 	const extension = store.composition?.object.extension ?? '';

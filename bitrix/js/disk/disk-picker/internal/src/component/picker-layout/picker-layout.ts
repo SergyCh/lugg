@@ -17,8 +17,8 @@ export const PickerLayout = defineComponent({
 		},
 	},
 	template: `
-		<div class="disk-picker-layout" :class="{ '--table': isTable }">
-			<div class="disk-picker-layout__sidebar">
+		<div class="disk-picker-layout --ui-context-content-light" :class="{ '--table': isTable }">
+			<div class="disk-picker-layout__sidebar --ui-context-edge-dark">
 				<slot name="sidebar"/>
 			</div>
 			<div class="disk-picker-layout__workarea">

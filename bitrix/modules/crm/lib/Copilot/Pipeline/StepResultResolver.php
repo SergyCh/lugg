@@ -11,6 +11,7 @@ use Bitrix\Crm\Integration\AI\Operation\ExtractScoringCriteria;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\FillRepeatSaleTips;
 use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
 use Bitrix\Crm\Integration\AI\Operation\ScreeningRepeatSaleItem;
 use Bitrix\Crm\Integration\AI\Operation\SummarizeCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
@@ -39,7 +40,7 @@ final class StepResultResolver
 				=> $this->jobRepository->getSummarizeCallTranscriptionResultByActivity($activityId),
 			FillItemFieldsFromCallTranscription::class
 				=> $this->resolveFillResult($context),
-			ScoreCall::class
+			ScoreCall::class, ScoreCallV2::class
 				=> $this->jobRepository->getCallScoringResult($activityId),
 			AnalyzeCommunication::class
 				=> $this->resolveAnalyzeCommunication($context),

@@ -1,6 +1,8 @@
 import { type JsonObject } from 'main.core';
 import { type MenuOptions } from 'main.popup';
 import { FeaturePromoter } from 'ui.info-helper';
+import { BIcon, Outline } from 'ui.icon-set.api.vue';
+import 'ui.icon-set.outline';
 
 import { Messenger } from 'im.public';
 import { CopilotRolesDialog } from 'im.v2.component.elements.copilot-roles-dialog';
@@ -40,6 +42,7 @@ export const CreateChatMenu = {
 		CopilotRolesDialog,
 		InvitePromo,
 		DescriptionBanner,
+		BIcon,
 	},
 	data(): JsonObject
 	{
@@ -57,6 +60,11 @@ export const CreateChatMenu = {
 	{
 		ChatType: () => ChatType,
 		MenuItemIcon: () => MenuItemIcon,
+		Outline: () => Outline,
+		isAirDesignEnabled(): boolean
+		{
+			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
+		},
 		hasMenuAccess(): boolean
 		{
 			const actions = [
@@ -337,12 +345,25 @@ export const CreateChatMenu = {
 	template: `
 		<div
 			v-if="hasMenuAccess"
-			class="bx-im-list-container-recent__create-chat_icon"
+			class="bx-im-list-container-recent__create-chat_icon --focus-visible"
 			:class="{'--active': showMenu}"
+			role="button"
+			tabindex="0"
+			data-testid="im-create-chat-menu-trigger"
+			:aria-label="loc('IM_RECENT_CREATE_CHAT_MENU_BUTTON_ARIA')"
+			:aria-expanded="showMenu"
 			@click="handleShowPopup"
+			@keydown.enter.prevent="handleShowPopup"
+			@keydown.space.prevent="handleShowPopup"
 			ref="icon"
 		>
+			<BIcon
+				v-if="isAirDesignEnabled && !isLoading"
+				:name="Outline.CREATE_CHAT"
+				class="bx-im-list-container-recent__create-chat_icon-air"
+			/>
 			<div
+				v-else
 				class="bx-im-list-container-recent__create-chat_icon_status"
 				:class="iconStatusClasses"
 			></div>
@@ -350,6 +371,7 @@ export const CreateChatMenu = {
 		<MessengerMenu v-if="showMenu" :config="menuConfig" @close="showMenu = false">
 			<MenuItem
 				v-if="canCreateChat"
+				data-testid="im-create-chat-menu-item-chat"
 				:icon="MenuItemIcon.chat"
 				:title="loc('IM_RECENT_CREATE_GROUP_CHAT_TITLE_V2')"
 				:subtitle="loc('IM_RECENT_CREATE_GROUP_CHAT_SUBTITLE_MSGVER_1')"
@@ -357,9 +379,11 @@ export const CreateChatMenu = {
 			/>
 			<MenuItem
 				v-if="isCopilotAvailableAndCreatable"
+				data-testid="im-create-chat-menu-item-copilot"
 				:icon="copilotIcon"
 				:title="createCopilotTitle"
 				:subtitle="loc('IM_RECENT_CREATE_COPILOT_SUBTITLE_MSGVER_1')"
+				hasInteractiveAfterContent
 				@click.stop="onDefaultCopilotCreateClick"
 			>
 				<template #after-content>
@@ -368,6 +392,7 @@ export const CreateChatMenu = {
 			</MenuItem>
 			<MenuItem
 				v-if="canCreateChannel"
+				data-testid="im-create-chat-menu-item-channel"
 				:icon="MenuItemIcon.channel"
 				:title="loc('IM_RECENT_CREATE_CHANNEL_TITLE_V2')"
 				:subtitle="loc('IM_RECENT_CREATE_CHANNEL_SUBTITLE_MSGVER_1')"
@@ -377,6 +402,7 @@ export const CreateChatMenu = {
 				<MenuItem
 					v-if="isCollabV2Available"
 					:disabled="!isCollabV2AvailableByTariff"
+					data-testid="im-create-chat-menu-item-collab"
 					:icon="MenuItemIcon.collabV2"
 					:title="loc('IM_RECENT_CREATE_COLLAB_V2_TITLE')"
 					:subtitle="loc('IM_RECENT_CREATE_COLLAB_V2_SUBTITLE')"
@@ -384,6 +410,7 @@ export const CreateChatMenu = {
 				/>
 				<MenuItem
 					v-else
+					data-testid="im-create-chat-menu-item-collab"
 					:icon="MenuItemIcon.collab"
 					:title="loc('IM_RECENT_CREATE_COLLAB_TITLE')"
 					:subtitle="loc('IM_RECENT_CREATE_COLLAB_SUBTITLE_MSGVER_1')"
@@ -396,6 +423,7 @@ export const CreateChatMenu = {
 			</template>
 			<MenuItem
 				v-if="canCreateConference"
+				data-testid="im-create-chat-menu-item-conference"
 				:icon="MenuItemIcon.conference"
 				:title="loc('IM_RECENT_CREATE_CONFERENCE_TITLE')"
 				:subtitle="loc('IM_RECENT_CREATE_CONFERENCE_SUBTITLE_MSGVER_1')"

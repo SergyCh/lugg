@@ -3,10 +3,14 @@
 return [
 	'extensions' => [
 		'analytics',
+		'type',
+		'tokens',
 		'utils/uuid',
+		'native/filesystem',
 		'im:messenger/const',
 		'im:messenger/loc',
 		'im:messenger/lib/params',
+		'im:messenger/lib/copilot/file-validator',
 		'im:messenger/lib/logger',
 		'im:messenger/lib/feature',
 		'im:messenger/lib/reasoning',

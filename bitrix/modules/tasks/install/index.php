@@ -268,6 +268,8 @@ class tasks extends CModule
 
 		CModule::includeModule('tasks');
 
+		\Bitrix\Tasks\Internals\DataBase\CrmItemIndex::ensure();
+
 		(new \Bitrix\Tasks\Access\Install\AccessInstaller($DB))->install();
 		(new \Bitrix\Tasks\Access\Install\Migration($DB))->migrateTemplateRights();
 
@@ -578,6 +580,10 @@ class tasks extends CModule
 				'nextExec' => \Bitrix\Main\Type\DateTime::createFromTimestamp(time() + (86400 - (time() % 86400)))->toString(),  // without daylight saving time, leap years, etc.
 				'period' => 'Y',
 			],
+			[
+				'name' => '\Bitrix\Tasks\V2\Infrastructure\Agent\ClearOldViewedAbsence::execute();',
+				'interval' => 604800,
+			],
 		];
 		foreach ($agents as $agent)
 		{
@@ -825,22 +831,29 @@ class tasks extends CModule
 			'tasks',
 			'OnTaskAdd',
 			'tasks',
-			'\Bitrix\Tasks\Flow\Internal\FlowTaskTable',
-			'onTaskAdd'
+			'\Bitrix\Tasks\Flow\Internal\Event\FlowEventListener',
+			'OnTaskAdd'
 		);
 		$eventManager->unRegisterEventHandler(
 			'tasks',
 			'OnTaskUpdate',
 			'tasks',
-			'\Bitrix\Tasks\Flow\Internal\FlowTaskTable',
+			'\Bitrix\Tasks\Flow\Internal\Event\FlowEventListener',
 			'onTaskUpdate'
 		);
 		$eventManager->unRegisterEventHandler(
 			'tasks',
 			'OnTaskDelete',
 			'tasks',
-			'\Bitrix\Tasks\Flow\Internal\FlowTaskTable',
+			'\Bitrix\Tasks\Flow\Internal\Event\FlowEventListener',
 			'onTaskDelete'
+		);
+		$eventManager->unRegisterEventHandler(
+			'socialnetwork',
+			'OnBeforeSocNetGroupDelete',
+			'tasks',
+			'\Bitrix\Tasks\Flow\Internal\Event\FlowEventListener',
+			'OnBeforeSocNetGroupDelete'
 		);
 		$eventManager->unRegisterEventHandler(
 			'main',

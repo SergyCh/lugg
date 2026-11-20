@@ -12,9 +12,10 @@ export const App = defineComponent({
 		Header,
 	},
 	props: {
+		/** Absent for an opening which is not a session of a document: nothing is then asked of the controller. */
 		documentSessionHash: {
 			type: String,
-			required: true,
+			default: '',
 		},
 		boostContainerId: {
 			type: String,

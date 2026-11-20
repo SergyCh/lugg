@@ -522,9 +522,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const messagesPromise = im_v2_application_core.Core.getStore().dispatch('messages/store', messages);
 			const filesPromise = im_v2_application_core.Core.getStore().dispatch('files/set', files);
 			const recentPromise = this.saveRecentItems(restResult);
+			// sticker messages have no text, recent preview detects them through the stickers model
+			const stickerMessages = this.#getStickerMessages(messages);
+			const stickersPromise = im_v2_application_core.Core.getStore().dispatch('stickers/messages/set', stickerMessages);
 			const copilotManager = new im_v2_lib_copilot.CopilotManager();
 			const copilotPromise = copilotManager.handleRecentListResponse(copilot);
-			return Promise.all([usersPromise, chatsPromise, messagesPromise, filesPromise, recentPromise, autoDeletePromise, copilotPromise]);
+			return Promise.all([usersPromise, chatsPromise, messagesPromise, filesPromise, recentPromise, autoDeletePromise, copilotPromise, stickersPromise]);
+		}
+		#getStickerMessages(messages) {
+			const stickerMessages = [];
+			if (!messages) {
+				return stickerMessages;
+			}
+			messages.forEach(message => {
+				const stickerParams = message.params?.STICKER_PARAMS;
+				if (!main_core.Type.isPlainObject(stickerParams)) {
+					return;
+				}
+				stickerMessages.push({
+					messageId: message.id,
+					...stickerParams
+				});
+			});
+			return stickerMessages;
 		}
 		#getChatsWithCounters(chats, recentItems) {
 			const chatMap = {};

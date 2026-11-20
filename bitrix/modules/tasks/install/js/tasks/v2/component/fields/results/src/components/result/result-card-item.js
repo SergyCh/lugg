@@ -6,9 +6,9 @@ import { hint, type HintParams } from 'ui.vue3.directives.hint';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import { TextMd, TextXs, TextSm } from 'ui.system.typography.vue';
 import { BMenu, type MenuOptions, type MenuItemOptions } from 'ui.vue3.components.menu';
-import type { VueUploaderAdapter } from 'ui.uploader.vue';
+import { type VueUploaderAdapter } from 'ui.uploader.vue';
 
-import type { UserFieldWidgetOptions } from 'disk.uploader.user-field-widget';
+import { type UserFieldWidgetOptions } from 'disk.uploader.user-field-widget';
 import {
 	TasksPopupButtonQuote,
 	TYPES_DEFAULT_QUOTE_ACTIONS,
@@ -24,8 +24,8 @@ import { DiskUserFieldWidgetComponent } from 'tasks.v2.component.elements.user-f
 import { userService } from 'tasks.v2.provider.service.user-service';
 import { EntityTypes, fileService, type FileService } from 'tasks.v2.provider.service.file-service';
 import { resultService } from 'tasks.v2.provider.service.result-service';
-import type { ResultModel } from 'tasks.v2.model.results';
-import type { UserModel } from 'tasks.v2.model.users';
+import { type ResultModel } from 'tasks.v2.model.results';
+import { type UserModel } from 'tasks.v2.model.users';
 
 import { resultsMeta } from '../../results-meta';
 
@@ -59,6 +59,10 @@ export const ResultCardItem = {
 		resultId: {
 			type: [Number, String],
 			required: true,
+		},
+		isAnySheetShown: {
+			type: Boolean,
+			default: false,
 		},
 	},
 	emits: ['titleClick', 'edit', 'highlightField'],
@@ -245,6 +249,11 @@ export const ResultCardItem = {
 
 			this.$emit('highlightField');
 
+			if (this.isAnySheetShown || !this.hasMenuItems)
+			{
+				return;
+			}
+
 			if (!ahaMoments.shouldShow(Option.AhaResultFromMessagePopup))
 			{
 				return;
@@ -296,7 +305,7 @@ export const ResultCardItem = {
 					/>
 					<BMenu v-if="isMenuShown" :options="menuOptions" @close="isMenuShown = false"/>
 					<Hint
-						v-if="showResultFromMessageHint"
+						v-if="showResultFromMessageHint && hasMenuItems"
 						:bindElement="$refs.moreIcon.$el"
 						:options="{
 							closeIcon: true,
@@ -309,7 +318,7 @@ export const ResultCardItem = {
 						}"
 						@close="handleResultFromMessageHintClose"
 					>
-						<div class="tasks-field-results-hint-info">
+						<div class="tasks-field-results-hint-info --from-message">
 							<TextMd className="tasks-field-results-hint-info-text">
 								{{ loc('TASKS_V2_RESULT_AHA_RESULT_FROM_MESSAGE') }}
 							</TextMd>

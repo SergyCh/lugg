@@ -14,6 +14,9 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 		#parentWidget = PageManager;
 		#api = new WorkReportsApi();
 
+		/**
+		 * @param {FullReportBoxOptions} [options]
+		 */
 		constructor({ parentWidget } = {})
 		{
 			if (parentWidget)
@@ -112,31 +115,44 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 			});
 		}
 
-		#onSendReport = ({ layoutWidget, onSent, reportId }) => ({ report }) => {
-			layoutWidget.close(async () => {
-				try
-				{
-					await this.#api.saveFullReport({
-						reportId,
-						comment: report ?? '',
-					});
+		/**
+		 * The send runs before the sheet is closed on purpose: the widget takes its JS context down with
+		 * it, so anything awaited inside a `close()` callback never resumes and the toast is never shown.
+		 *
+		 * @param {SendReportParams} params
+		 * @returns {function(WorkReportFormOnClick): Promise<void>}
+		 */
+		#onSendReport = ({ layoutWidget, onSent, reportId }) => async ({ report }) => {
+			let error = null;
+			try
+			{
+				await this.#api.saveFullReport({
+					reportId,
+					comment: report ?? '',
+				});
+			}
+			catch (caught)
+			{
+				error = caught;
+			}
 
-					showToast({
-						message: Loc.getMessage('M_TIMEMAN_FULL_REPORT_SEND_SUCCESS'),
-					});
+			layoutWidget.close();
 
-					onSent?.();
-				}
-				catch (error)
-				{
-					showErrorToast();
-					console.error(error);
-				}
-			});
+			if (error)
+			{
+				showErrorToast();
+				console.error(error);
+
+				return;
+			}
+
+			showToast({ message: Loc.getMessage('M_TIMEMAN_FULL_REPORT_SEND_SUCCESS') });
+
+			onSent?.();
 		};
 
 		/**
-		 * @param {{ title: string, component: Function, height: number }} params
+		 * @param {OpenSheetOptions} params
 		 */
 		#openSheet({ title, component, height })
 		{

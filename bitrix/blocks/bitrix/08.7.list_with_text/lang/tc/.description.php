@@ -1,8 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_8_7_BLOCK"] = "區塊";
-$MESS["LANDING_BLOCK_8_7_CARD"] = "區塊元素";
-$MESS["LANDING_BLOCK_8_7_ICON"] = "圖示";
-$MESS["LANDING_BLOCK_8_7_NAME"] = "帶圖示的文字區塊";
-$MESS["LANDING_BLOCK_8_7_TEXT"] = "文字";
-$MESS["LANDING_BLOCK_8_7_TITLE"] = "標題";
-?>

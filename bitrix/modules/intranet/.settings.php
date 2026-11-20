@@ -104,6 +104,9 @@ return [
 					'teamService' => new \Bitrix\Intranet\Internal\Integration\Humanresources\TeamRepository(),
 				],
 			],
+			'intranet.service.user.self-delete' => [
+				'className' => \Bitrix\Intranet\Public\Service\User\SelfDeleteService::class,
+			],
 			'intranet.service.invite.status' => [
 				'className' => \Bitrix\Intranet\Service\InviteStatusService::class
 			],

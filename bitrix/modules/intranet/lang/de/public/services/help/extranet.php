@@ -7,7 +7,7 @@ $MESS["SERVICES_INFO"] = "<h3>Zusammenführung von zwei Informationsressourcen</
 <p><span style='FONT-WEIGHT: bold'>Extranet</span> ist ein <b>gesicherte</b> <b>Schnittstelle</b> für die Kollaboration mit der 'Außenwelt'. Dies ist eine Online-Plattform, die auf eine effektive Zusammenarbeit mit anderen Unternehmen ausgerichtet ist. Laden Sie in die Extranet-Arbeitsgruppen Ihre Kollegen aus 'befreundeten' Firmen ein (z.B. Lieferanten, Distributoren, Partner, etc.) und lösen Sie mit ihnen gemeinsame Aufgaben. Die Verbindung mit externen Nutzern bleibt dabei gesichert und die Sicherheit des Intranets wird nicht beeinträchtigt.
 </p>
 
-<div align='center'> <img width='302' height='217' src='#SITE#images/de/docs/cp/extranet_main-s300.png' complete='complete' />
+<div align='center'> <img width='302' height='217' src='#SITE#images/de/docs/cp/extranet_main-s300.webp' complete='complete' />
   <br />
 <i>Startseite des Extranets</i>   </div>
 
@@ -29,7 +29,7 @@ Extranet</b> ohne Zugriffsmöglichkeiten auf die internen Intranet-Bereiche. Ihr
 
 <p>Um die Arbeit mit Ihrem Extranet zu starten, müssen Sie das <a href='/bitrix/admin/module_admin.php' >Extranet-Modul installieren</a>. </p>
 
-<div align='center'><img width='354' height='200' src='#SITE#images/de/docs/cp/extranet_setup.png' complete='complete' />
+<div align='center'><img width='354' height='200' src='#SITE#images/de/docs/cp/extranet_setup.webp' complete='complete' />
   <br />
 <i>Installation des Extranet-Moduls</i> </div>
 

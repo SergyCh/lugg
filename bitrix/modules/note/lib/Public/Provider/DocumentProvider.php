@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bitrix\Note\Public\Provider;
 
+use Bitrix\Main\Type\DateTime;
 use Bitrix\Note\Internal\Access\Service\CollectionAccessService;
 use Bitrix\Note\Internal\Access\Service\DocumentAccessService;
 use Bitrix\Note\Internal\Access\PortalAdmin;
@@ -11,9 +12,11 @@ use Bitrix\Note\Internal\Exceptions\AccessDeniedException;
 use Bitrix\Note\Internal\Exceptions\CollectionNotFoundException;
 use Bitrix\Note\Internal\Exceptions\DocumentNotFoundException;
 use Bitrix\Note\Internal\Model\Document;
+use Bitrix\Note\Internal\Model\FavoriteTable;
 use Bitrix\Note\Internal\Model\SubscriptionTable;
 use Bitrix\Note\Internal\Repository\CollectionRepository;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
+use Bitrix\Note\Internal\Repository\FavoriteRepository;
 use Bitrix\Note\Internal\Repository\SubscriptionRepository;
 use Bitrix\Note\Internal\Service\Document\DocumentCardMetaResolver;
 use Bitrix\Note\Internal\Service\User\SystemUser;
@@ -108,6 +111,10 @@ final class DocumentProvider
 			// REST-only read path: datetime is returned in UTC (ISO 8601 with Z).
 			createdAt: gmdate('Y-m-d\TH:i:s\Z', $document->getCreatedAt()->getTimestamp()),
 			updatedAt: gmdate('Y-m-d\TH:i:s\Z', $document->getUpdatedAt()->getTimestamp()),
+			// [DTO-01] Content build time, separate from updatedAt; null until the projection materializes.
+			contentUpdatedAt: $document->getContentUpdatedAt() !== null
+				? gmdate('Y-m-d\TH:i:s\Z', $document->getContentUpdatedAt()->getTimestamp())
+				: null,
 		);
 	}
 
@@ -146,7 +153,7 @@ final class DocumentProvider
 				'parentId' => $document->getParentId() !== null ? (int)$document->getParentId() : null,
 				'title' => (string)$document->getTitle(),
 				'position' => (int)$document->getPosition(),
-				'updatedAt' => $document->getUpdatedAt()->format('c'),
+				'updatedAt' => $this->observedUpdatedAt($document)->format('c'),
 				'hasChildren' => false,
 				'excerpt' => $meta['excerpt'],
 				'author' => $meta['author'],
@@ -256,7 +263,7 @@ final class DocumentProvider
 				'parentId' => $document->getParentId() !== null ? (int)$document->getParentId() : null,
 				'title' => (string)$document->getTitle(),
 				'position' => $position,
-				'updatedAt' => $document->getUpdatedAt()->format('c'),
+				'updatedAt' => $this->observedUpdatedAt($document)->format('c'),
 				'excerpt' => $meta['excerpt'],
 				'author' => $meta['author'],
 				'hasChildren' => $hasChildrenMap[$id] ?? false,
@@ -276,6 +283,13 @@ final class DocumentProvider
 			$collectionMeta['subscribed'] = $this->subscriptionRepository->getUserState(
 				$userId,
 				SubscriptionTable::SCOPE_COLLECTION,
+				$collectionId,
+			) !== null;
+			// [TPL-01] Star state of the knowledge base, alongside its bell state: under the "notifications
+			// only on favorites" invariant the header bell is gated by one of the two.
+			$collectionMeta['isFavorite'] = (new FavoriteRepository())->findRow(
+				$userId,
+				FavoriteTable::ENTITY_TYPE_COLLECTION,
 				$collectionId,
 			) !== null;
 		}
@@ -408,6 +422,18 @@ final class DocumentProvider
 	public function listArchivedIdsForUserWithManageAccess(int $userId): array
 	{
 		return DocumentAccessService::listArchivedIdsForUserWithManageAccess($userId);
+	}
+
+	/**
+	 * The change moment a list shows is the content date: the date a user sees moves when the text
+	 * changes and stays put when the document is merely moved, renamed or archived. Taking the later
+	 * of CONTENT_UPDATED_AT and the structural UPDATED_AT would let those operations push it forward
+	 * again. Legacy rows carry NULL in CONTENT_UPDATED_AT (no backfill) and fall back to UPDATED_AT.
+	 * Display only: no list orders or pages by this value, so no index is given up for it.
+	 */
+	private function observedUpdatedAt(Document $document): DateTime
+	{
+		return $document->getContentUpdatedAt() ?? $document->getUpdatedAt();
 	}
 
 	/**

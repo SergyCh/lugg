@@ -1,3 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_WIDGET_VIBE_BOARDS_NAME"] = "Tableros Vibe";
-$MESS["LANDING_BLOCK_WIDGET_VIBE_BOARDS_NAME_NEW"] = "Plantilla: Tableros";

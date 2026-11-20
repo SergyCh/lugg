@@ -1,5 +1,0 @@
-<?php
-$MESS["LANDING_SEPARATOR_HEADER"] = "ส่วนหัวของข้อความ";
-$MESS["LANDING_SEPARATOR_PAGE"] = "หน้าแบบฟอร์ม";
-$MESS["LANDING_SEPARATOR_PANEL_TITLE"] = "ตัวแยก";
-$MESS["LANDING_SEPARATOR_SOLID_LINE"] = "เส้น";

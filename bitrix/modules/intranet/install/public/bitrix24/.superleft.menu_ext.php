@@ -496,7 +496,13 @@ if (CModule::IncludeModule("intranet") && CIntranetUtils::IsExternalMailAvailabl
 
 if ($isNewProjectsOn)
 {
-	$projectSubLink = "javascript: BX.Messenger.Public.openChatCreation('collab');";
+	$trackCreateStart = "BX.Socialnetwork.V2.Lib.trackProjectCreateStart({ element: 'left_menu', kind: 'project' });";
+
+	$projectSubLink = 'javascript:'
+		. " BX.Runtime.loadExtension('socialnetwork.v2.lib.event-sender')"
+		. ' .then(function() { ' . $trackCreateStart . ' })'
+		. ' .catch(function() {});'
+		. " BX.Messenger.Public.openChatCreation('collab');";
 }
 else
 {

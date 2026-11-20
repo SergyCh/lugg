@@ -34,6 +34,8 @@ $MESS["IM_CONTENT_BLOCKED_TEXTAREA_DISABLE_NOTIFICATIONS"] = "Выключить
 $MESS["IM_CONTENT_BLOCKED_TEXTAREA_JOIN_CHAT"] = "Вступить в чат";
 
 $MESS["IM_CONTENT_BULK_ACTIONS_PANEL_FORWARD"] = "Переслать";
+$MESS["IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK"] = "Создать задачу с AI";
+$MESS["IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK_LIMIT"] = "Можно выбрать не больше #LIMIT# сообщений";
 $MESS["IM_CONTENT_BULK_ACTIONS_PANEL_DELETE"] = "Удалить";
 $MESS["IM_CONTENT_BULK_ACTIONS_COUNT_MESSAGES"] = "Сообщений";
 $MESS["IM_CONTENT_BULK_ACTIONS_SELECT_MESSAGES"] = "Выберите сообщения";
@@ -46,3 +48,8 @@ $MESS['IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_ONE_DAY_TEXT'] = "Ваша к
 $MESS['IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_FOUR_DAYS_TITLE'] = "В коллабе всё ещё никого нет";
 $MESS['IM_CONTENT_COLLAB_ONBOARDING_INVITE_MEMBERS_FOUR_DAYS_TEXT'] = "Пригласите коллег <br> или внешнюю команду. <br> Это первое, с чего нужно начать";
 $MESS["IM_CONTENT_COPILOT_DISCLAIMER_MSGVER_1"] = "#COPILOT_NAME# может ошибаться. [link]Подробнее[/link]";
+$MESS["IM_CONTENT_AI_TASK_PANEL_ANALYZING"] = "Анализирую сообщение";
+$MESS["IM_CONTENT_AI_TASK_PANEL_ANALYZING_MULTIPLE"] = "Анализирую сообщения";
+$MESS["IM_CONTENT_AI_TASK_PANEL_CREATING_TASK"] = "Создаю задачу";
+$MESS["IM_CONTENT_AI_TASK_PANEL_ERROR"] = "Не удалось создать задачу";
+$MESS["IM_CONTENT_AI_TASK_PANEL_CLOSE"] = "Закрыть";

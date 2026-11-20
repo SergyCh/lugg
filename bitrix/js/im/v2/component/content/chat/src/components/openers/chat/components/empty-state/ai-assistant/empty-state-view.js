@@ -1,10 +1,14 @@
 import { Type } from 'main.core';
 
+import { LocalStorageKey } from 'im.v2.const';
+
 import { CopilotTextarea } from '../../../../../content/copilot/components/textarea';
 
 import { AiAssistantSuggestion, AiAssistantSuggestionDesign } from './suggestion';
 
 import './css/empty-state-view.css';
+
+const EMPTY_STATE_TEXTAREA_MIN_HEIGHT = 100;
 
 type SuggestionInput = string | { text: string };
 type SuggestionItem = { text: string };
@@ -21,6 +25,11 @@ export const AiAssistantEmptyStateView = {
 		dialogId: {
 			type: String,
 			default: '',
+		},
+		withDraft: {
+			/** @type boolean | { draftDialogId: string } */
+			type: [Boolean, Object],
+			default: false,
 		},
 		withTextArea: {
 			type: Boolean,
@@ -50,6 +59,13 @@ export const AiAssistantEmptyStateView = {
 		{
 			return this.$Bitrix.Loc.getMessage('IM_CONTENT_AI_ASSISTANT_EMPTY_STATE_TITLE');
 		},
+		textareaHeightConfig(): { storageKey: string, minHeight: number }
+		{
+			return {
+				storageKey: LocalStorageKey.textareaHeightAiAssistantEmptyState,
+				minHeight: EMPTY_STATE_TEXTAREA_MIN_HEIGHT,
+			};
+		},
 		normalizedSuggestions(): SuggestionItem[]
 		{
 			return this.suggestions
@@ -65,15 +81,16 @@ export const AiAssistantEmptyStateView = {
 		},
 	},
 	template: `
-		<div class="bx-im-ai-assistant-empty-state-view bx-im-ai-assistant-empty-state-view__scope">
+		<div class="bx-im-ai-assistant-empty-state-view bx-im-ai-assistant-empty-state-view__scope" data-testid="im-ai-assistant-empty-state">
 			<div v-if="title" class="bx-im-ai-assistant-empty-state-view__title">{{ title }}</div>
 			<div v-if="withTextArea" class="bx-im-ai-assistant-empty-state-view__textarea">
 				<CopilotTextarea
 					:dialogId="dialogId"
 					:disabled="disabled"
-					:withDraft="false"
+					:withDraft="withDraft"
 					:deferredDialogPromise="deferredDialogPromise"
 					:isFileUploadEnabled="isFileUploadEnabled"
+					:heightConfig="textareaHeightConfig"
 				/>
 			</div>
 			<div
@@ -85,6 +102,7 @@ export const AiAssistantEmptyStateView = {
 					:key="index"
 					:text="item.text"
 					:design="suggestionDesign"
+					data-testid="im-ai-assistant-empty-state-suggestion"
 					@click="onChipClick(item)"
 				/>
 			</div>

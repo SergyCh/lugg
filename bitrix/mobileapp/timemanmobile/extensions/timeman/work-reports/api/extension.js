@@ -243,6 +243,20 @@ jn.define('timeman/work-reports/api', (require, exports, module) => {
 
 			return true;
 		}
+
+		/**
+		 * @param {number} reportId
+		 * @returns {Promise<{ dialogId: string, created: boolean }>}
+		 */
+		async discussReport(reportId)
+		{
+			const response = await this.#runAction('timeman.V2.ReportDiscussion.discuss', { reportId });
+
+			return {
+				dialogId: response?.data?.dialogId,
+				created: response?.data?.created,
+			};
+		}
 	}
 
 	module.exports = { WorkReportsApi };

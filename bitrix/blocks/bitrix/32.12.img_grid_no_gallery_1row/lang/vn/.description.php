@@ -1,6 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_32_12-IMG"] = "Ảnh";
-$MESS["LANDING_BLOCK_32_12-NAME"] = "2 ảnh toàn cảnh";
-$MESS["LANDING_BLOCK_32_12-ROW"] = "Chuỗi";
-$MESS["LANDING_BLOCK_32_12-TITLE"] = "Tên";
-?>

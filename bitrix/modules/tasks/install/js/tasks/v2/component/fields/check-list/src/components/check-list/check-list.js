@@ -2,28 +2,30 @@ import { Dom, Event, Text, Type } from 'main.core';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 
 import { mapActions, mapGetters } from 'ui.vue3.vuex';
-import { type BitrixVueComponentProps } from 'ui.vue3';
+import { markRaw, type BitrixVueComponentProps } from 'ui.vue3';
 import { type MenuItemOptions, type MenuOptions } from 'ui.system.menu';
 import { Button as UiButton, AirButtonStyle, ButtonSize, ButtonIcon } from 'ui.vue3.components.button';
-import { BMenu } from 'ui.vue3.components.menu';
+import { BMenu } from 'ui.system.menu.vue';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
 
 import { Model } from 'tasks.v2.const';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import { checkListService } from 'tasks.v2.provider.service.check-list-service';
-import { EntityTypes, FileService, fileService } from 'tasks.v2.provider.service.file-service';
+import { EntityTypes, fileService, type FileService } from 'tasks.v2.provider.service.file-service';
 import { highlighter } from 'tasks.v2.lib.highlighter';
 import { type CheckListModel } from 'tasks.v2.model.check-list';
 import { type TaskModel } from 'tasks.v2.model.tasks';
 
 import { checkListMeta } from '../../lib/check-list-meta';
+import { buildCheckListPickerMenuItems } from '../../lib/check-list-picker-menu';
 import { CheckListStub } from './check-list-stub';
 import { CheckListPopup } from '../check-list-popup/check-list-popup';
 import { CheckListSheet } from '../check-list-sheet/check-list-sheet';
 import { CheckListList } from '../check-list-list/check-list-list';
 import { CheckListWidget } from '../check-list-widget/check-list-widget';
 import { CheckListItemPanel } from '../check-list-item-panel/check-list-item-panel';
+import { CheckListLinkPopup } from '../check-list-formatting/check-list-link-popup';
 
 import { Context } from '../../lib/check-list-const';
 import { CheckListManager } from '../../lib/check-list-manager';
@@ -40,6 +42,7 @@ export const CheckList = {
 	components: {
 		CheckListWidget,
 		CheckListItemPanel,
+		CheckListLinkPopup,
 		CheckListStub,
 		UiButton,
 		BIcon,
@@ -89,7 +92,7 @@ export const CheckList = {
 		return {
 			shownPopups: new Set(),
 			resizeObserver: null,
-			notifiers: new Map(),
+			notifiers: markRaw(new Map()),
 			AirButtonStyle,
 			ButtonSize,
 			ButtonIcon,
@@ -111,6 +114,8 @@ export const CheckList = {
 			isForwardMenuShown: false,
 			forwardMenuSectionCode: 'createSection',
 			forwardBindElement: null,
+			linkPopupBindElement: null,
+			selectedFormattingActions: [],
 			isFreeze: false,
 			closing: false,
 		};
@@ -200,37 +205,29 @@ export const CheckList = {
 		},
 		forwardMenuItems(): MenuItemOptions[]
 		{
-			const checklistItems = this.parentCheckLists
-				.filter((checkList: CheckListModel) => checkList.id !== this.currentItem.parentId)
-				.map((checkList: CheckListModel) => ({
-					title: checkList.title,
-					dataset: {
-						id: `ForwardMenuCheckList-${checkList.id}`,
-					},
-					onClick: () => {
-						this.hideItemPanel();
-						if (this.itemGroupModeSelected)
-						{
-							void this.forwardGroupItemsToChecklist(this.currentItem.id, checkList.id);
-						}
-						else
-						{
-							this.forwardToChecklist(this.currentItem.id, checkList.id);
-						}
-					},
-				}));
-
-			return [
-				...checklistItems,
-				{
-					sectionCode: this.forwardMenuSectionCode,
+			// Unlike the picker, forwarding doesn't filter lists by edit right (preserves prior behavior).
+			return buildCheckListPickerMenuItems({
+				checkLists: this.parentCheckLists,
+				excludedCheckListId: this.currentItem.parentId,
+				existingItemIdPrefix: 'ForwardMenuCheckList',
+				onSelectCheckList: (checkList: CheckListModel) => {
+					this.hideItemPanel();
+					if (this.itemGroupModeSelected)
+					{
+						void this.forwardGroupItemsToChecklist(this.currentItem.id, checkList.id);
+					}
+					else
+					{
+						this.forwardToChecklist(this.currentItem.id, checkList.id);
+					}
+				},
+				createNewItem: {
+					id: `ForwardMenuCreateNew-${this.currentItem.id}`,
 					title: this.loc('TASKS_V2_CHECK_LIST_ITEM_FORWARD_MENU_CREATE'),
-					dataset: {
-						id: `ForwardMenuCreateNew-${this.currentItem.id}`,
-					},
+					sectionCode: this.forwardMenuSectionCode,
 					onClick: this.forwardToNewChecklist.bind(this, this.currentItem.id),
 				},
-			];
+			});
 		},
 		stub(): boolean
 		{
@@ -338,6 +335,8 @@ export const CheckList = {
 	},
 	async beforeUnmount(): Promise<void>
 	{
+		this.cleanNotifiers();
+
 		if (this.isAutonomous || this.isPreview)
 		{
 			this.unsubscribeFromEvents();
@@ -681,6 +680,15 @@ export const CheckList = {
 				this.removeItem(itemId);
 			}
 		},
+		handleFormattingSelectionChange(itemId: number | string, actions: string[]): void
+		{
+			if (!this.currentItem || String(this.currentItem.id) !== String(itemId))
+			{
+				return;
+			}
+
+			this.selectedFormattingActions = actions;
+		},
 		handleGroupMode(itemId: number | string): void
 		{
 			this.itemId = itemId;
@@ -711,6 +719,13 @@ export const CheckList = {
 		},
 		handlePanelAction({ action, node }: {action: string, node: HTMLElement}): void
 		{
+			if (this.isFormattingAction(action))
+			{
+				this.handleFormattingAction(action, node);
+
+				return;
+			}
+
 			const actionHandlers = {
 				[PanelAction.SetImportant]: (n) => this.setImportant(n),
 				[PanelAction.AttachFile]: (n) => this.attachFile(n),
@@ -734,6 +749,64 @@ export const CheckList = {
 			};
 
 			actionHandlers[action]?.(node);
+		},
+		isFormattingAction(action: string): boolean
+		{
+			return [
+				PanelAction.Bold,
+				PanelAction.Italic,
+				PanelAction.Underline,
+				PanelAction.Strikethrough,
+				PanelAction.Link,
+			].includes(action);
+		},
+		handleFormattingAction(action: string, node: HTMLElement): void
+		{
+			if (action === PanelAction.Link)
+			{
+				this.isItemPanelFreeze = true;
+				this.linkPopupBindElement = node;
+
+				return;
+			}
+
+			this.applyFormatting(action, node);
+		},
+		applyFormatting(action: string, node: ?HTMLElement = null, url: string = ''): void
+		{
+			if (!this.currentItem || this.currentItem.actions.modify !== true || this.itemGroupModeSelected)
+			{
+				return;
+			}
+
+			this.getItemsRef(this.currentItem.id)?.applyFormatting(action, node, url);
+		},
+		handleLinkPopupApply(url: string): void
+		{
+			this.applyFormatting(PanelAction.Link, this.linkPopupBindElement, url);
+
+			this.closeLinkPopup();
+		},
+		handleLinkPopupClose(): void
+		{
+			const bindElement = this.closeLinkPopup();
+
+			this.focusLinkPopupBindElement(bindElement);
+		},
+		closeLinkPopup(): ?HTMLElement
+		{
+			const bindElement = this.linkPopupBindElement;
+
+			this.linkPopupBindElement = null;
+			this.isItemPanelFreeze = false;
+
+			return bindElement;
+		},
+		focusLinkPopupBindElement(bindElement: ?HTMLElement): void
+		{
+			void this.$nextTick(() => {
+				bindElement?.focus({ preventScroll: true });
+			});
 		},
 		handleOpenCheckList(checkListId: number | string): void
 		{
@@ -775,7 +848,7 @@ export const CheckList = {
 
 			if (this.checkListChangeTracker.hasChanges() && this.isEdit)
 			{
-				// Удаляемые пункты и их потомки отсеиваются внутри checkListService.save() (#excludeDeletingItems)
+				// Deleting items and their children are filtered inside checkListService.save().
 				await checkListService.save(this.taskId, this.checkLists);
 			}
 
@@ -981,10 +1054,14 @@ export const CheckList = {
 		{
 			this.removeCheckListItemFromDeleting(itemId);
 
-			if (this.isPreview && this.isEdit && Type.isNumber(itemId))
+			if (this.isPreview && this.isEdit && Type.isNumber(itemId) && !this.hasUnfilledCheckListItems())
 			{
 				void checkListService.delete(this.taskId, itemId);
 			}
+		},
+		hasUnfilledCheckListItems(): boolean
+		{
+			return this.checkLists.some((item: CheckListModel) => !Type.isStringFilled(item.title));
 		},
 		resortItemsAfterIndex(parentId: number | string, sortIndex: number): void
 		{
@@ -1019,7 +1096,10 @@ export const CheckList = {
 
 			void this.updateCheckList(itemId, { panelIsShown: true });
 
-			void this.$nextTick(() => this.updatePanelPosition());
+			void this.$nextTick(() => {
+				this.updatePanelPosition();
+				this.updateSelectedFormattingActions();
+			});
 		},
 		hideItemPanel(itemId: number | string): void
 		{
@@ -1029,6 +1109,7 @@ export const CheckList = {
 			}
 
 			this.itemPanelIsShown = false;
+			this.selectedFormattingActions = [];
 
 			if (this.hasActiveGroupMode() && this.checkListManager.getAllSelectedItems().length === 0)
 			{
@@ -1045,7 +1126,6 @@ export const CheckList = {
 		},
 		showItemPanelOnNearestSelectedItem(itemId: number | string): void
 		{
-			// eslint-disable-next-line no-lonely-if
 			const nearestSelectedItem = this.checkListManager.findNearestItem(this.currentItem, true);
 			if (nearestSelectedItem)
 			{
@@ -1087,18 +1167,17 @@ export const CheckList = {
 			const panelWidth = panelRect.width === 0 ? 304 : panelRect.width;
 			const panelHeight = panelRect.height === 0 ? 40 : panelRect.height;
 
-			const top = itemRect.top - 28;
-			const topLimitValue = isParentItem ? -30 : 40;
+			// Panel (40px) bottom aligns with the row top, like the editor's floating toolbar over a selection.
+			const top = itemRect.top - 40;
+			const topLimitValue = isParentItem ? -42 : 28;
 			const panelTopLimit = listVisibleBottom - panelHeight;
 			const panelVisible = top > topLimitValue && top < panelTopLimit;
 
-			const topPopupLimitValue = isParentItem ? 0 : 70;
+			const topPopupLimitValue = isParentItem ? -12 : 58;
 			const popupVisible = top > topPopupLimitValue && top < listVisibleBottom;
 			if (!popupVisible)
 			{
-				// Clear the set before closing: popup.close() emits onClose synchronously,
-				// which can re-enter updatePanelPosition (e.g. via participant dialog handleClose)
-				// and otherwise iterate the same popup again, causing infinite recursion.
+				// Clear the set first: popup.close() emits onClose synchronously and can re-enter this method.
 				const popupsToClose = [...this.shownPopups];
 				this.shownPopups.clear();
 				popupsToClose.forEach((popup) => {
@@ -1127,6 +1206,13 @@ export const CheckList = {
 					display,
 				};
 			}
+		},
+		updateSelectedFormattingActions(): void
+		{
+			this.selectedFormattingActions = (
+				this.getItemsRef(this.currentItem?.id)?.$refs.growingTextArea?.getSelectedFormattingActions?.()
+				?? []
+			);
 		},
 		setImportant(): void
 		{
@@ -1603,6 +1689,7 @@ export const CheckList = {
 							@focus="handleFocus"
 							@blur="handleBlur"
 							@emptyBlur="handleEmptyBlur"
+							@formattingSelectionChange="handleFormattingSelectionChange"
 							@startGroupMode="handleGroupMode"
 							@toggleGroupModeSelected="handleGroupModeSelect"
 							@openCheckList="handleOpenCheckList"
@@ -1628,6 +1715,7 @@ export const CheckList = {
 						v-if="itemPanelIsShown && !isPreview"
 						ref="panel"
 						:currentItem
+						:selectedFormattingActions
 						:style="itemPanelStyles"
 						@action="handlePanelAction"
 					/>
@@ -1635,6 +1723,12 @@ export const CheckList = {
 						v-if="isForwardMenuShown"
 						:options="forwardMenuOptions"
 						@close="isForwardMenuShown = false"
+					/>
+					<CheckListLinkPopup
+						v-if="linkPopupBindElement"
+						:bindElement="linkPopupBindElement"
+						@apply="handleLinkPopupApply"
+						@close="handleLinkPopupClose"
 					/>
 				</div>
 			</template>

@@ -165,7 +165,7 @@ class CIntranetUserProfileComponentAjaxController extends \Bitrix\Main\Engine\Co
 		return true;
 	}
 
-	public function moveToIntranetAction($departmentId, $isEmail = false)
+	public function moveToIntranetAction($departmentIds, $isEmail = false)
 	{
 		if (
 			!(
@@ -177,7 +177,7 @@ class CIntranetUserProfileComponentAjaxController extends \Bitrix\Main\Engine\Co
 			return false;
 		}
 
-		if (intval($departmentId) <= 0)
+		if (!is_array($departmentIds) || empty($departmentIds))
 		{
 			$this->addError(new \Bitrix\Main\Error(Loc::getMessage("INTRANET_USER_PROFILE_EMPTY_DEPARTMENT_ERROR")));
 
@@ -187,7 +187,7 @@ class CIntranetUserProfileComponentAjaxController extends \Bitrix\Main\Engine\Co
 		if ($isEmail == 'Y')
 		{
 			$ID_TRANSFERRED = CIntranetInviteDialog::TransferEmailUser($this->userId, [
-				'UF_DEPARTMENT' => (int)$departmentId,
+				'UF_DEPARTMENT' => $departmentIds,
 			]);
 
 			if (!$ID_TRANSFERRED)
@@ -218,7 +218,7 @@ class CIntranetUserProfileComponentAjaxController extends \Bitrix\Main\Engine\Co
 
 				$arNewFields = [
 					"GROUP_ID" => $arGroups,
-					"UF_DEPARTMENT" => [intval($departmentId)],
+					"UF_DEPARTMENT" => $departmentIds,
 				];
 
 				$ID = $obUser->Update($this->userId, $arNewFields);

@@ -18,6 +18,7 @@ class SearchOptions
 	public const EXCLUDE_OPTION = 'exclude';
 	public const SEARCH_CHAT_TYPES_OPTION = 'searchChatTypes';
 	public const EXCLUDE_CHAT_TYPES_OPTION = 'excludeChatTypes';
+	public const SEARCH_ALL_CHATS_OPTION = 'searchAllChats';
 
 	// Filters
 	public const FILL_DIALOG_BY_RECENT_OPTION = 'fillDialogByRecent';
@@ -51,10 +52,15 @@ class SearchOptions
 	private ?int $parentId = null;
 
 	private readonly TypeRegistry $typeRegistry;
+	private readonly SearchAllChatsTypeConditionProvider $searchAllChatsTypeConditionProvider;
 
 	public function __construct(array $rawOptions)
 	{
 		$this->typeRegistry = ServiceLocator::getInstance()->get(TypeRegistry::class);
+		$this->searchAllChatsTypeConditionProvider =
+			ServiceLocator::getInstance()
+				->get(SearchAllChatsTypeConditionProvider::class)
+		;
 		$this->setDefaultState();
 		$this->resolve($rawOptions);
 	}
@@ -172,11 +178,22 @@ class SearchOptions
 
 	private function resolve(array $rawOptions): void
 	{
-		$isRecentSectionSearchEnabled = isset($rawOptions[self::SEARCH_RECENT_SECTION_OPTION]) && is_string($rawOptions[self::SEARCH_RECENT_SECTION_OPTION]);
-		$needToFillDialogByRecent = isset($rawOptions[self::FILL_DIALOG_BY_RECENT_OPTION]) && $rawOptions[self::FILL_DIALOG_BY_RECENT_OPTION] === true;
+		$isSearchAllChatsEnabled =
+			isset($rawOptions[self::SEARCH_ALL_CHATS_OPTION])
+			&& $rawOptions[self::SEARCH_ALL_CHATS_OPTION] === true
+		;
+		$isRecentSectionSearchEnabled =
+			isset($rawOptions[self::SEARCH_RECENT_SECTION_OPTION])
+			&& is_string($rawOptions[self::SEARCH_RECENT_SECTION_OPTION])
+		;
+		$needToFillDialogByRecent =
+			isset($rawOptions[self::FILL_DIALOG_BY_RECENT_OPTION])
+			&& $rawOptions[self::FILL_DIALOG_BY_RECENT_OPTION] === true
+		;
 
 		match (true)
 		{
+			$isSearchAllChatsEnabled => $this->resolveAsSearchAllChatsMode(),
 			$isRecentSectionSearchEnabled, $needToFillDialogByRecent => $this->resolveAsRecentSectionMode($rawOptions),
 			default => $this->resolveAsDefaultMode($rawOptions),
 		};
@@ -188,6 +205,12 @@ class SearchOptions
 		{
 			$this->flagOption->merge(FlagOption::byTypeCondition($this->chatTypeCondition));
 		}
+	}
+
+	private function resolveAsSearchAllChatsMode(): void
+	{
+		$this->shouldToFillDefaultItems = false;
+		$this->chatTypeCondition = $this->searchAllChatsTypeConditionProvider->getCondition();
 	}
 
 	private function resolveAsRecentSectionMode(array $rawOptions): void

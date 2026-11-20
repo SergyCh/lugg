@@ -80,6 +80,11 @@
 	width: 100%;
 }
 
+/* Air design: author-group avatar (size L) grows to 44px. */
+.--air-design .bx-im-message-list-author-group__container {
+	--im-message-list-author-group__height_avatar-container: 44px;
+}
+
 .bx-im-message-list-author-group__container.--has-avatar {
 	grid-template-columns: 0 auto calc(100% - var(--im-message-list-author-group__width_select-button));
 }

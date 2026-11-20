@@ -1,5 +1,0 @@
-<?
-$MESS["BACKUP_CANCEL_BUTTON"] = "Hủy bỏ";
-$MESS["BACKUP_SAVE_BUTTON"] = "Lưu";
-$MESS["BACKUP_STOP_BUTTON"] = "Hủy bỏ";
-?>

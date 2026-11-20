@@ -13,6 +13,7 @@ jn.define('timeman/work-days/settings/src/api', (require, exports, module) => {
 			void new RunActionExecutor(actionName)
 				.setHandler((response) => resolve(response?.status === 'success'))
 				.call()
+				.catch(console.error)
 			;
 		});
 	}
@@ -26,6 +27,7 @@ jn.define('timeman/work-days/settings/src/api', (require, exports, module) => {
 			void new RunActionExecutor('timemanmobile.WorkDays.getSettings')
 				.setHandler((response) => resolve(response?.status === 'success' ? response.data : null))
 				.call()
+				.catch(console.error)
 			;
 		});
 	}

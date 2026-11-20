@@ -45,10 +45,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	function getMaxParallelLoads(chunks) {
 		return Math.floor(MAX_PARALLEL_LOADS / chunks.length);
 	}
-	function takeWithinBatchLimit(files, existingCount, maxFilesCount = MAX_FILES_COUNT) {
-		const capacity = Math.max(0, maxFilesCount - existingCount);
-		return files.slice(0, capacity);
-	}
 
 	const FileValidationError = {
 		INVALID_FILE_FORMAT: 'INVALID_FILE_FORMAT',
@@ -158,54 +154,52 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return policy.allowedExtensions.map(ext => `.${ext}`).join(',');
 		}
-		async addFilesToPreview(params) {
+		async addLocalFiles(params) {
 			const {
 				files,
 				dialogId,
+				autoUpload = false,
 				sendAsFile = false
 			} = params;
 			const policy = resolveFileUploadPolicy(dialogId);
-			const service = this.#getUploadingService();
-			let sessionId = service.getPreviewSessionId(dialogId) ?? null;
-			if (sessionId !== null && service.getPreviewSessionOrigin(sessionId) !== 'local') {
-				service.destroyPreviewSession(sessionId);
-				sessionId = null;
-			}
-			sessionId = sessionId ?? (await service.createPreviewSession({
-				dialogId,
-				origin: 'local'
-			}));
-			const existing = service.getPreviewSessionFiles(sessionId).map(file => ({
-				name: file.getName(),
-				size: file.getSize()
-			}));
 			const {
 				annotated,
 				errors
-			} = validateFileList(files, existing, policy);
-			const withinLimit = takeWithinBatchLimit(annotated, existing.length);
-			const accepted = withinLimit.map(item => item.file);
-			service.addFilesToPreviewSession({
-				sessionId,
-				files: accepted,
-				sendAsFile
+			} = validateFileList(files, [], policy);
+			const acceptedFiles = annotated.map(item => item.file);
+			const multiUploadingResult = await this.upload({
+				files: acceptedFiles,
+				dialogId,
+				autoUpload,
+				sendAsFile,
+				maxFilesCount: policy?.maxFilesPerMessage
 			});
-			this.#annotateValidationErrors([sessionId], withinLimit, policy);
+			this.#annotateValidationErrors(multiUploadingResult.uploaderIds, annotated, policy);
 			const setLevelErrors = errors.filter(error => SET_LEVEL_ERROR_CODES.has(error.code));
 			return {
-				sessionId,
-				addedCount: accepted.length,
-				overLimitCount: annotated.length - withinLimit.length,
+				...multiUploadingResult,
 				errors: this.#resolveErrors(setLevelErrors, policy)
 			};
 		}
 		async addDiskFiles(params) {
 			const {
 				files,
-				dialogId
+				dialogId,
+				replyId
 			} = params;
 			const policy = resolveFileUploadPolicy(dialogId);
 			const diskFiles = Object.values(files ?? {});
+			if (!policy) {
+				this.#getUploadingService().uploadFileFromDisk(diskFiles, dialogId, replyId);
+				return {
+					uploadingId: '',
+					uploaderIds: [],
+					sourceFilesCount: diskFiles.length,
+					loadAllComplete: Promise.resolve(),
+					uploadAllComplete: Promise.resolve(),
+					errors: []
+				};
+			}
 			const normalized = diskFiles.map(file => ({
 				name: file.name ?? '',
 				size: Number(file.sizeInt ?? file.size ?? 0),

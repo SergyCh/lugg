@@ -108,6 +108,15 @@ jn.define('im/messenger/controller/dialog/lib/audio-player', (require, exports, 
 		}
 
 		/**
+		 * Stops current audio playback: mutes the sound and resets the store playing state.
+		 * Does not send pause analytics. Idempotent: safe when nothing is playing.
+		 */
+		stopPlayback()
+		{
+			this.pause();
+		}
+
+		/**
 		 * @private
 		 */
 		setMessageIsPlaying(isPlaying, playingTime)

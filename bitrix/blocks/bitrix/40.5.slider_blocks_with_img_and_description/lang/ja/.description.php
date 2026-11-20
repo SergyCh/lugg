@@ -1,7 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_40_5_BLOCK"] = "ブロック";
-$MESS["LANDING_BLOCK_40_5_BORDER"] = "枠線";
-$MESS["LANDING_BLOCK_40_5_IMG"] = "画像";
-$MESS["LANDING_BLOCK_40_5_NAME"] = "説明入りのフリップ画像";
-$MESS["LANDING_BLOCK_40_5_SLIDER"] = "スライダー";
-$MESS["LANDING_BLOCK_40_5_TEXT"] = "テキスト";

@@ -37,6 +37,7 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 	const { StickerAnalytics } = require('im/messenger/provider/services/analytics/src/sticker');
 	const { DialogTextFormatAnalytics } = require('im/messenger/provider/services/analytics/src/dialog-text-format');
 	const { SearchAnalytics } = require('im/messenger/provider/services/analytics/src/search');
+	const { ForwardAnalytics } = require('im/messenger/provider/services/analytics/src/forward');
 	const { RecentAnalytics } = require('im/messenger/provider/services/analytics/src/recent');
 	const { MessageMenu } = require('im/messenger/provider/services/analytics/src/message-menu');
 	const { FolderAnalytics } = require('im/messenger/provider/services/analytics/src/folder');
@@ -110,6 +111,8 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 		#dialogTextFormat;
 		/** @type {SearchAnalytics} */
 		#search;
+		/** @type {ForwardAnalytics} */
+		#forward;
 		/** @type {MessageMenu} */
 		#messageMenu;
 		/** @type {FolderAnalytics} */
@@ -364,6 +367,16 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 			this.#search = this.#search ?? new SearchAnalytics();
 
 			return this.#search;
+		}
+
+		/**
+		 * @return {ForwardAnalytics}
+		 */
+		get forwardAnalytics()
+		{
+			this.#forward = this.#forward ?? new ForwardAnalytics();
+
+			return this.#forward;
 		}
 
 		/**
@@ -850,6 +863,14 @@ jn.define('im/messenger/provider/services/analytics/service', (require, exports,
 		sendClickMCPIntegrations(dialogId)
 		{
 			this.assistantButtonAnalytics.sendClickMCPIntegrations(dialogId);
+		}
+
+		/**
+		 * @param {DialogId} dialogId
+		 */
+		sendClickStopGeneration(dialogId)
+		{
+			this.assistantButtonAnalytics.sendClickStopGeneration(dialogId);
 		}
 
 		/**

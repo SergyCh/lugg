@@ -1,2 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_SYSTEM_REST_PENDING_TITLE"] = "合作伙伴应用程序块";

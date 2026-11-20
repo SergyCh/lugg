@@ -87,13 +87,6 @@ class OperationState
 		}
 
 		$fillResult = $this->getFreshFillResult();
-		if (
-			$this->getSummarizeResult()?->isPending()
-			|| $fillResult?->isPending()
-		)
-		{
-			return true;
-		}
 
 		return $this->isFillFieldsScenario()
 			&& (
@@ -136,13 +129,6 @@ class OperationState
 		}
 
 		$fillResult = $this->getFreshFillResult();
-		if (
-			$this->getSummarizeResult()?->isErrorsLimitExceeded()
-			|| $fillResult?->isErrorsLimitExceeded()
-		)
-		{
-			return true;
-		}
 
 		return (
 			$this->isFillFieldsScenario()
@@ -163,14 +149,10 @@ class OperationState
 			return false;
 		}
 
-		if ($this->getCallScoringResult()?->isPending())
-		{
-			return true;
-		}
-
 		return $this->isCallScoringScenario()
 			&& (
 				$this->getTranscriptionResult()?->isPending()
+				|| $this->getSummarizeResult()?->isPending()
 				|| $this->getCallScoringResult()?->isPending()
 			)
 		;
@@ -206,14 +188,10 @@ class OperationState
 			return true;
 		}
 
-		if ($this->getCallScoringResult()?->isErrorsLimitExceeded())
-		{
-			return true;
-		}
-
 		return $this->isCallScoringScenario()
 			&& (
 				$this->getTranscriptionResult()?->isErrorsLimitExceeded()
+				|| $this->getSummarizeResult()?->isErrorsLimitExceeded()
 				|| $this->getCallScoringResult()?->isErrorsLimitExceeded()
 			)
 		;
@@ -511,14 +489,29 @@ class OperationState
 
 	private function isFillFieldsScenario(): bool
 	{
-		return $this->getTranscriptionResult()?->getNextTypeId() === null
-			|| $this->getTranscriptionResult()?->getNextTypeId() === SummarizeCallTranscription::TYPE_ID
-		;
+		if (AIManager::isCallScoringV2Enabled())
+		{
+			$summarizeNext = $this->getSummarizeResult()?->getNextTypeId();
+			if ($summarizeNext !== null)
+			{
+				return $summarizeNext === FillItemFieldsFromCallTranscription::TYPE_ID;
+			}
+
+			return $this->getTranscriptionResult()?->getNextTypeId() === null;
+		}
+
+		$transcribeNext = $this->getTranscriptionResult()?->getNextTypeId();
+
+		return $transcribeNext === null || $transcribeNext === SummarizeCallTranscription::TYPE_ID;
 	}
 
 	private function isCallScoringScenario(): bool
 	{
-		return $this->getTranscriptionResult()?->getNextTypeId() === ScoreCall::TYPE_ID;
+		// V2 chain: Summarize -> ScoreCallV2. V1 chain: Transcribe -> ScoreCall.
+		// Both target TYPE_IDs unique to scoring, so matching either transition is unambiguous
+		// and stays correct regardless of the dynamic AIManager::isCallScoringV2Enabled() flag.
+		return $this->getSummarizeResult()?->getNextTypeId() === ScoreCallV2::TYPE_ID
+			|| $this->getTranscriptionResult()?->getNextTypeId() === ScoreCall::TYPE_ID;
 	}
 
 	private function shouldTrackSummarizeInFullScenario(): bool

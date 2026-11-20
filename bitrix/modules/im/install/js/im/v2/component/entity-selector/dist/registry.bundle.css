@@ -455,6 +455,21 @@
 	overflow: hidden;
 }
 
+/* the gap under the search input belongs to the navigation: without tabs the list follows the input directly */
+.bx-im-entity-selector-forward__container > .bx-im-scroll-with-gradient__container {
+	flex: none;
+	height: auto;
+	margin-top: var(--ui-space-stack-md2);
+}
+
+.bx-im-entity-selector-forward-navigation__section_container {
+	display: flex;
+	align-items: center;
+	width: max-content;
+	gap: var(--ui-space-inline-2xs2);
+	padding: 6px var(--ui-space-inset-md);
+}
+
 .bx-im-entity-selector-attach-to-collab-v2__container {
 	display: flex;
 	flex-direction: column;

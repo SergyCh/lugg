@@ -124,6 +124,7 @@ export const FolderListContainer = {
 					<ChatSearchInput
 						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
+						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseRecentSearch"
 						@updateSearch="onUpdateSearch"

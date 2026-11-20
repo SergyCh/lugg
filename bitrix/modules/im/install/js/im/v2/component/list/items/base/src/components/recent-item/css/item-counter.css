@@ -164,3 +164,30 @@
 .bx-im-list-recent-item__wrap.--selected .bx-im-list-recent-item__counters_wrap.--with-children .bx-im-list-recent-item__counter_number::after {
 	background-color: var(--im-color-palette-white-base);
 }
+
+/* New unread counter color (isAirDesignEnabled flag) */
+.bx-im-messenger__scope.--air-design .bx-im-list-recent-item__counters_wrap {
+	--im-list-recent-item__background-color_counter: var(--ui-color-accent-main-primary);
+}
+
+.bx-im-messenger__scope.--air-design .bx-im-list-recent-item__wrap.--selected .bx-im-list-recent-item__counter_number,
+.bx-im-messenger__scope.--air-design .bx-im-list-recent-item__wrap.--selected .bx-im-list-recent-item__mention {
+	color: var(--ui-color-accent-main-primary);
+}
+
+.bx-im-messenger__scope.--air-design .bx-im-list-recent-item__wrap.--selected .bx-im-list-recent-item__mention-icon {
+	background-color: var(--ui-color-accent-main-primary);
+}
+
+/* BCounter (ui.cnt) renders the numeric badge, so .counter_number becomes a
+   transparent positioner for the decorative overlays (--with-unread dot, green
+   --with-children pill). Specificity is deliberately higher than all
+   .counter_number background rules (down to selected.--children-only). */
+.bx-im-messenger__scope.--air-design
+	.bx-im-list-recent-item__wrap
+	.bx-im-list-recent-item__counters_wrap
+	.bx-im-list-recent-item__counter_number.--air-counter {
+	min-width: 0;
+	padding: 0;
+	background-color: transparent;
+}

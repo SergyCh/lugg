@@ -12,6 +12,8 @@ Extension::load([
 	'intranet.notify-banner.otp-info',
 	'intranet.push-otp.connect-popup',
 ]);
+
+$dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthFormat();
 ?>
 <script>
 
@@ -94,7 +96,7 @@ Extension::load([
 			signedUserId: '<?= $arResult['SIGNED_USER_ID']?>',
 			endDate: <?= $arResult['END_MANDATORY_PERIOD'] ?? time() ?>,
 			promoteMode: '<?= $arResult['PROMOTE_MODE'] ?>',
-			formatEndDate: '<?= \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthFormat() ?>',
+			formatEndDate: '<?= CUtil::JSEscape($dayMonthFormat) ?>',
 			pushOtpPopupProvider: pushOtpPopupProvider,
 		});
 	popup.show();

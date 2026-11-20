@@ -1181,6 +1181,48 @@ class Bot
 		return true;
 	}
 
+	public static function onFormSubmit(Message $message, array $params): bool
+	{
+		$bot = \Bitrix\Im\V2\Entity\User\User::getInstance($message->getAuthorId());
+
+		if (!$bot->isBot())
+		{
+			return false;
+		}
+
+		$dialogId = self::getDialogIdByChat($message->getChat());
+		if ($dialogId === null)
+		{
+			return false;
+		}
+
+		$params['DIALOG_ID'] = $dialogId;
+
+		$botData = BotData::getInstance($bot->getId())->toArray();
+		if (empty($botData))
+		{
+			return false;
+		}
+
+		$v2Payload = (new EventPayload())->formSubmit($message->getId(), $params, $message);
+
+		try
+		{
+			(new \Bitrix\Im\V2\EventLog\EventLogger())->logFormSubmit(
+				(int)$botData['BOT_ID'], 'ONIMBOTV2FORMSUBMIT', $v2Payload
+			);
+		}
+		catch (\Throwable $e)
+		{
+			// Log only the exception itself — never the submitted form values.
+			Main\Application::getInstance()->getExceptionHandler()->writeToLog($e);
+		}
+
+		self::fireRestEvents('onImBotFormSubmit', 'onImBotV2FormSubmit', [$botData, $message->getId(), $params, $v2Payload]);
+
+		return true;
+	}
+
 	/**
 	 * Fires paired V1 + V2 REST event handlers with the same parameters.
 	 */

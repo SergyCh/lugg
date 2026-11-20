@@ -4,6 +4,13 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
+$isLinesOperator = false;
+
+if (\Bitrix\Main\Loader::includeModule('im'))
+{
+	$isLinesOperator = \Bitrix\Im\Integration\Imopenlines\User::isOperator();
+}
+
 return [
 	'css' => 'dist/messenger.bundle.css',
 	'js' => 'dist/messenger.bundle.js',
@@ -62,6 +69,6 @@ return [
 	],
 	'skip_core' => false,
 	'settings' => [
-		'isLinesOperator' => \Bitrix\Im\Integration\Imopenlines\User::isOperator(),
+		'isLinesOperator' => $isLinesOperator,
 	]
 ];

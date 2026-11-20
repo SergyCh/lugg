@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList } from 'im.v2.component.list.items.base';
+import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
 import { RecentType, ParentChatScope } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
 import { type ImModelRecentItem } from 'im.v2.model';
@@ -16,6 +16,7 @@ export { TaskUnreadList } from './components/modes/unread-list';
 export const TaskList = {
 	name: 'TaskList',
 	components: { EmptyState, BaseRecentList },
+	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -115,6 +116,7 @@ export const TaskList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>

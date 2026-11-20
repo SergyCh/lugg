@@ -140,11 +140,15 @@ export const DescriptionField = {
 
 		this.fileService.subscribe('onFileRemove', this.onFileRemove);
 		this.fileService.subscribe('onFilesDetachComplete', this.reloadTaskOnFileRemove);
+
+		this.$bitrix.eventEmitter.subscribe(EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
 	},
 	beforeUnmount(): void
 	{
 		this.fileService.unsubscribe('onFileRemove', this.onFileRemove);
 		this.fileService.unsubscribe('onFilesDetachComplete', this.reloadTaskOnFileRemove);
+
+		this.$bitrix.eventEmitter.unsubscribe(EventName.CheckListAddFromTextResolved, this.handleCheckListAddResolved);
 	},
 	methods: {
 		expandDescription(): void
@@ -177,11 +181,20 @@ export const DescriptionField = {
 
 			this.setSheetShown(false);
 		},
-		async addCheckListFromSheet(checklistString: string): void
+		addCheckListFromSheet(payload: { text: string, anchor?: ?HTMLElement }): void
 		{
-			await this.closeEditMode();
+			// Don't close the form yet: a picker may still appear. Close on CheckListAddFromTextResolved.
+			this.addCheckList(payload);
+		},
+		async handleCheckListAddResolved(): void
+		{
+			// Close the floating toolbar now the action finished; it stayed open as the picker's anchor.
+			this.entityTextEditor.closeFloatingToolbar();
 
-			this.addCheckList(checklistString);
+			if (this.isSheetShown)
+			{
+				await this.closeEditMode();
+			}
 		},
 		async handleTextChanges(): void
 		{
@@ -201,15 +214,16 @@ export const DescriptionField = {
 				await this.save();
 			}
 		},
-		async addCheckListFromMiniForm(checklistString: string): void
+		async addCheckListFromMiniForm(payload: { text: string, anchor?: ?HTMLElement }): void
 		{
 			await this.handleTextChanges();
 
-			this.addCheckList(checklistString);
+			this.addCheckList(payload);
 		},
-		addCheckList(checklistString: string): void
+		addCheckList(payload: { text: string, anchor?: ?HTMLElement }): void
 		{
-			this.$bitrix.eventEmitter.emit(EventName.AddCheckListFromText, checklistString);
+			// anchor is optional: without it the receiver creates a new checklist.
+			this.$bitrix.eventEmitter.emit(EventName.AddCheckListFromText, payload);
 		},
 		handleFilesChanges(): void
 		{

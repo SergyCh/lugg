@@ -31,6 +31,7 @@ jn.define('im/messenger/view/dialog/action-panel', (require, exports, module) =>
 				isShow: false,
 				title: null,
 				buttons: null,
+				moreButton: null,
 			};
 
 			this.stateManager = new StateManager(state);
@@ -70,18 +71,19 @@ jn.define('im/messenger/view/dialog/action-panel', (require, exports, module) =>
 		/**
 		 * @param {object} titleData
 		 * @param {Array<ActionPanelButton>} buttons
+		 * @param {?ActionPanelButton} [moreButton=null]
 		 */
-		async show(titleData, buttons = [])
+		async show(titleData, buttons = [], moreButton = null)
 		{
 			const title = Type.isStringFilled(titleData?.text) ? titleData : { text: '' };
-			const newState = { title, buttons, isShow: true };
+			const newState = { title, buttons, moreButton, isShow: true };
 			const hasChanges = this.stateManager.hasChanges(newState);
 
 			if (this.isUiAvailable() && hasChanges)
 			{
 				this.stateManager.updateState(newState);
 
-				return this.ui.show(title, buttons);
+				return this.ui.show(title, buttons, moreButton);
 			}
 
 			return false;

@@ -58,6 +58,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<BaseMessage :item="item" :dialogId="dialogId">
+			<template #before-message>
+				<slot name="before-message"/>
+			</template>
 			<div class="bx-im-message-audio__container">
 				<MessageHeader :withTitle="withTitle" :item="item" class="bx-im-message-audio__header"/>
 				<Reply v-if="isReply" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
@@ -187,8 +190,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<BaseMessage :item="item" :dialogId="dialogId">
-			<template v-if="isReply && !isForward" #before-message>
-				<Reply :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
+			<template #before-message>
+				<slot name="before-message"/>
+				<Reply v-if="isReply && !isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
 			</template>
 			<div class="bx-im-message-base-file__container">
 				<MessageHeader :withTitle="withTitle" :item="item" class="bx-im-message-base-file__author-title" />
@@ -277,8 +281,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<BaseMessage :item="item" :dialogId="dialogId">
-			<template v-if="isReply && !isForward" #before-message>
-				<Reply :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
+			<template #before-message>
+				<slot name="before-message"/>
+				<Reply v-if="isReply && !isForward" :dialogId="dialogId" :replyId="message.replyId" :isForward="isForward" />
 			</template>
 			<div class="bx-im-message-file-collection__container">
 				<MessageHeader :withTitle="withTitle" :item="item" class="bx-im-message-file-collection__author-title" />
@@ -578,8 +583,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:dialogId="dialogId"
 			:withBackground="needBackground"
 		>
-			<template v-if="hasReply && !isForward" #before-message>
+			<template #before-message>
+				<slot name="before-message"/>
 				<Reply
+					v-if="hasReply && !isForward"
 					class="bx-im-message-image__quote"
 					:dialogId="dialogId"
 					:replyId="message.replyId"
@@ -898,6 +905,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				const file = this.messageFiles[0];
 				const hasPreview = Boolean(file.image);
 				if (file.isVideoNote) {
+					// VideoNoteMessage does not accept the before-message slot (it uses BaseMessage's
+					// before-message for its own overlay header), so forwarded slot content is dropped here.
 					return FileMessageType.videoNote;
 				}
 				if (file.type === im_v2_const.FileType.image && hasPreview) {
@@ -967,7 +976,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:containerHeight="containerHeight"
 			:withContextMenu="isRealMessage"
 			@cancelClick="onCancel"
-		/>
+		>
+			<template v-if="$slots['before-message']" #before-message>
+				<slot name="before-message"/>
+			</template>
+		</component>
 	`
 	};
 

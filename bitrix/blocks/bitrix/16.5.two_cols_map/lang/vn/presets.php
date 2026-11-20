@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_16_5_TWO_COLS_MAP--PRESET_LINK"] = "Liên kết liên hệ";
-$MESS["LANDING_BLOCK_16_5_TWO_COLS_MAP--PRESET_TEXT"] = "Văn bản liên hệ";
-?>

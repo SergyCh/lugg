@@ -1,3 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_STORE.PAY_NAME"] = "訂單付款";
-?>

@@ -129,7 +129,14 @@ return static function (RoutingConfigurator $routes) {
 			$routes->any('sale/{any}', new PublicPageController($siteDir . 'docs/sale/index.php'));
 			$routes->any('shared/{any}', new PublicPageController($siteDir . 'docs/shared/index.php'));
 			$routes->any('manage/{any}', new PublicPageController($siteDir . 'docs/manage/index.php'));
-			$routes->any('{any}', new PublicPageController($siteDir . 'docs/index.php'));
+			// Subpaths of user common storages are resolved by the docs service entry (see
+			// disk/services/docs_section.php), which loads no module at all: such routing entry
+			// points are executed before the prolog. The install check is a cheap lookup without
+			// a module load and keeps the plain docs page as a fallback when disk is absent.
+			$routes->any('{any}', ModuleManager::isModuleInstalled('disk')
+				? new PublicPageController('/bitrix/services/disk/docs_section.php')
+				: new PublicPageController($siteDir . 'docs/index.php')
+			);
 		})
 	;
 
@@ -171,7 +178,7 @@ return static function (RoutingConfigurator $routes) {
 		})
 	;
 	$routes->prefix($sitePrefix . '{fileType}')
-		->where('fileType', '(picture|media|audio|board|doc|sheet|pres|html|file)')
+		->where('fileType', '(picture|media|audio|board|doc|sheet|pres|html|file|folder)')
 		->where('uniqueCode', '[0-9a-zA-Z]{20}')
 		->group(function (RoutingConfigurator $routes) {
 			$routes->get('{uniqueCode}', [UnifiedLinkController::class, 'view']);
@@ -549,6 +556,9 @@ return static function (RoutingConfigurator $routes) {
 		->group(function (RoutingConfigurator $routes) use ($siteDir) {
 			$routes->any('dashboard/detail/{dashboardId}/', new PublicPageController($siteDir . 'bi/dashboard/detail/index.php'))
 				->where('dashboardId', '[0-9]+')
+			;
+			$routes->any('dashboard/demo/{code}/', new PublicPageController($siteDir . 'bi/dashboard/demo/index.php'))
+				->where('code', '[A-Za-z0-9_.-]+')
 			;
 			$routes->any('dashboard/{any}', new PublicPageController($siteDir . 'bi/dashboard/index.php'));
 			$routes->any('table/{any}', new PublicPageController($siteDir . 'bi/table/index.php'));

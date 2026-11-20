@@ -1,6 +1,6 @@
 <?
 $MESS["MAIN_UI_FILTER__AFTER"] = "Nach dem";
-$MESS["MAIN_UI_FILTER__AND"] = "und";
+$MESS["MAIN_UI_FILTER__AND_MORE"] = "und #N# weitere";
 $MESS["MAIN_UI_FILTER__BEFORE"] = "Vor dem";
 $MESS["MAIN_UI_FILTER__CONFIRM_APPLY_FOR_ALL"] = "Für alle anwenden";
 $MESS["MAIN_UI_FILTER__CONFIRM_MESSAGE_FOR_ALL"] = "Mit dieser Aktion werden Filtereinstellungen für alle Nutzer aktualisiert. <br>Bereits existierende gespeicherte Filter und Felder werden auch geändert.";
@@ -17,7 +17,6 @@ $MESS["MAIN_UI_FILTER__FILTER_ID_NOT_SET"] = "Der erforderliche Parameter FILTER
 $MESS["MAIN_UI_FILTER__IS_SET_AS_DEFAULT_PRESET"] = "Standardfilter";
 $MESS["MAIN_UI_FILTER__LAST_MONTH"] = "Letzten Monat";
 $MESS["MAIN_UI_FILTER__LAST_WEEK"] = "Letzte Woche";
-$MESS["MAIN_UI_FILTER__MORE"] = "mehr";
 $MESS["MAIN_UI_FILTER__NO"] = "Nein";
 $MESS["MAIN_UI_FILTER__NONE"] = "Beliebiges Datum";
 $MESS["MAIN_UI_FILTER__NOT_SET"] = "Nicht angegeben";

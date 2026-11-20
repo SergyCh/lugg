@@ -1,6 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--DATE"] = "समाप्ति तिथि";
-$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--NAME"] = "लाइट बैकग्राउंड पर गोलाकार फ्रेम में टाइमर";
-$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--NUMBER_NUMBER"] = "नंबर";
-$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--NUMBER_TEXT"] = "टेक्स्ट";
-$MESS["LANDING_BLOCK_51_7_COUNTDOWN_13--TITLE"] = "शीर्षक";

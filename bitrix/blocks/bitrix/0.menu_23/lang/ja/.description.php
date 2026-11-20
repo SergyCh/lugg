@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_MENU_23-LINK"] = "リンク";
-$MESS["LANDING_BLOCK_MENU_23-NAME"] = "縦メニュー、フレーム内にアイテムあり";
-$MESS["LANDING_BLOCK_MENU_23-NAVBAR"] = "メニュー";
-?>

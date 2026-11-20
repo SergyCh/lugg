@@ -25,7 +25,15 @@ class PushNotificationService
 	private const TAG_GLOBAL = 'NOTE_GLOBAL';
 	private const MODULE_ID = 'note';
 
-	public function sendDocumentPatch(int $documentId, int $skipUserId, string $patch, ?string $cursor = null): void
+	public function sendDocumentPatch(
+		int $documentId,
+		int $skipUserId,
+		string $patch,
+		?string $cursor = null,
+		?int $patchId = null,
+		?int $prevPatchId = null,
+		?int $journalBaseId = null,
+	): void
 	{
 		$params = [
 			'documentId' => $documentId,
@@ -36,6 +44,32 @@ class PushNotificationService
 		if ($cursor !== null && $cursor !== '')
 		{
 			$params['cursor'] = $cursor;
+		}
+
+		// [EVENT-01] Patch continuity. The id alone cannot express it: b_note_document_updates.ID is a
+		// table-wide auto-increment, so the patches of one document are numbered with gaps whenever
+		// other documents are edited at the same time. prevPatchId names the previous patch OF THIS
+		// DOCUMENT, so a receiver knows it missed nothing exactly when prevPatchId equals its own
+		// cursor. All three keys are optional — an older client ignores them.
+		if ($patchId !== null)
+		{
+			$params['patchId'] = $patchId;
+		}
+
+		if ($prevPatchId !== null)
+		{
+			$params['prevPatchId'] = $prevPatchId;
+		}
+
+		// [EVENT-01] Journal waterline: the id below which this document has no journal rows left. A zero
+		// prevPatchId alone says only "nothing precedes me in the journal", which reads the same whether
+		// the journal was cut below what the receiver had applied or below what it never received; taken
+		// for the former, the receiver advances its cursor over a hole and later persists that gap as the
+		// authoritative state. The waterline separates the two cases. Sent only where it can do that work
+		// (see SavePatchCommand::readJournalBaseId), 0 otherwise.
+		if ($journalBaseId !== null)
+		{
+			$params['journalBaseId'] = $journalBaseId;
 		}
 
 		$this->sendByTag(
@@ -96,20 +130,37 @@ class PushNotificationService
 		);
 	}
 
-	public function sendDocumentContentOverwritten(int $documentId, int $byUserId, bool $overwrite): void
+	/**
+	 * $operationId names the one overwrite this push reports, so a tab that asked for it can recognise its
+	 * own operation and let the rest through as somebody else's. Without it the tab has only the document
+	 * id to correlate on, and a foreign overwrite whose push happens to arrive first would be taken for
+	 * the answer to its own request and applied over the editing it has open.
+	 *
+	 * Absent for a REST overwrite, and rightly so: nobody in the tab asked for it, so for the tab it is a
+	 * foreign write and must be handled as one. The key is left out rather than sent as null - an older
+	 * bundle reads neither, and a present key says "this is somebody's named operation".
+	 */
+	public function sendDocumentContentOverwritten(
+		int $documentId,
+		int $byUserId,
+		bool $overwrite,
+		?string $operationId = null,
+	): void
 	{
+		$params = [
+			'documentId' => $documentId,
+			'byUserId' => $byUserId,
+			'overwrite' => $overwrite,
+			'ts' => time(),
+		];
+		if ($operationId !== null)
+		{
+			$params['operationId'] = $operationId;
+		}
+
 		// No initiator skip: an REST overwrite is out-of-band, so even the initiator's own open
 		// editor (a different session under the same user-id) must receive it and rebuild.
-		$this->sendToDocument(
-			$documentId,
-			'documentContentOverwritten',
-			[
-				'documentId' => $documentId,
-				'byUserId' => $byUserId,
-				'overwrite' => $overwrite,
-				'ts' => time(),
-			],
-		);
+		$this->sendToDocument($documentId, 'documentContentOverwritten', $params);
 	}
 
 	public function sendGlobal(string $command, array $params, ?int $initiatorUserId = null): void

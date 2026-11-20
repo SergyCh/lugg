@@ -12,6 +12,8 @@ use Bitrix\Imopenlines\Model\SessionTable;
 use Bitrix\Im\V2\Sync;
 use Bitrix\Main\ORM\Fields\ExpressionField;
 use Bitrix\Main\Type\DateTime;
+use Bitrix\Main\Web\Uri;
+use Bitrix\Main\Loader;
 
 class CIMChat
 {
@@ -177,7 +179,7 @@ class CIMChat
 		$crmEntityId = null;
 		if (
 			$chatData['TYPE'] == IM_MESSAGE_OPEN_LINE
-			&& \Bitrix\Main\Loader::includeModule('imopenlines')
+			&& Loader::includeModule('imopenlines')
 		)
 		{
 			$explodeData = explode('|', $chatData['ENTITY_DATA_1']);
@@ -212,7 +214,7 @@ class CIMChat
 		}
 		else if (
 			$chatData['TYPE'] == IM_MESSAGE_OPEN_LINE
-			&& \Bitrix\Main\Loader::includeModule('imopenlines')
+			&& Loader::includeModule('imopenlines')
 			&& \Bitrix\ImOpenLines\Config::canJoin($lineId, $crmEntityType, $crmEntityId)
 		)
 		{
@@ -263,7 +265,7 @@ class CIMChat
 		{
 			if (
 				$chatData['TYPE'] == IM_MESSAGE_OPEN_LINE
-				&& \Bitrix\Main\Loader::includeModule('imopenlines')
+				&& Loader::includeModule('imopenlines')
 				&& \Bitrix\ImOpenLines\Model\RecentTable::getCount([
 					'=CHAT_ID' => $toChatId,
 					'=USER_ID' => $fromUserId,
@@ -1172,7 +1174,7 @@ class CIMChat
 						$linesChatIds[] = (int)$arRes['CHAT_ID'];
 					}
 				}
-				elseif (\Bitrix\Main\Loader::includeModule('imbot'))
+				elseif (Loader::includeModule('imbot'))
 				{
 					if (in_array($arRes["ENTITY_TYPE"], [\Bitrix\ImBot\Bot\Support24::CHAT_ENTITY_TYPE, \Bitrix\ImBot\Bot\Network::CHAT_ENTITY_TYPE], true))
 					{
@@ -1400,7 +1402,7 @@ class CIMChat
 		{
 			/** @var \Bitrix\Imbot\Bot\SupportBot $classSupport */
 			if (
-				\Bitrix\Main\Loader::includeModule('bitrix24')
+				Loader::includeModule('bitrix24')
 				&& \Bitrix\ImBot\Bot\Support24::isEnabled()
 			)
 			{
@@ -1554,6 +1556,7 @@ class CIMChat
 		if (
 			$chat->getType() == IM_MESSAGE_OPEN_LINE
 			&& $chat->getAuthorId() == 0
+			&& !IM\User::getInstance($this->user_id)->isConnector()
 		)
 		{
 			return false;
@@ -2927,7 +2930,7 @@ class CIMChat
 			'SEND' => CIMChat::CanSendMessageToGeneralChat(($USER instanceof \CUser) ? (int)$USER->GetID() : null)
 		];
 
-		if (\Bitrix\Main\Loader::includeModule('imbot'))
+		if (Loader::includeModule('imbot'))
 		{
 			self::$entityOption[\Bitrix\ImBot\Service\Notifier::CHAT_ENTITY_TYPE] = [
 				'AVATAR' => false,
@@ -2965,7 +2968,7 @@ class CIMChat
 			];
 		}
 
-		if (\Bitrix\Main\Loader::includeModule('tasks'))
+		if (Loader::includeModule('tasks'))
 		{
 			$path = \CTasksTools::GetOptionPathTaskUserEntry(SITE_ID, "/company/personal/user/#user_id#/tasks/task/view/#task_id#/");
 			$path = str_replace(Array('#user_id#', '#task_id#'), Array(($USER instanceof \CUser) ? (int)$USER->GetId() : 0, '#ID#'), mb_strtolower($path));
@@ -2981,10 +2984,11 @@ class CIMChat
 			);
 		}
 
-		if (\Bitrix\Main\Loader::includeModule('calendar'))
+		if (Loader::includeModule('calendar'))
 		{
 			$path = \CCalendar::GetPathForCalendarEx(($USER instanceof \CUser) ? (int)$USER->GetId() : 0);
-			$path = \CHTTP::urlAddParams($path, ['EVENT_ID' => '#ID#']);
+			$path = (string)(new Uri($path))->addParams(['EVENT_ID' => '__ID__']);
+			$path = str_replace('__ID__', '#ID#', $path);
 
 			self::$entityOption[\CCalendar::CALENDAR_CHAT_ENTITY_TYPE] = Array(
 				'AVATAR' => true,
@@ -2997,7 +3001,7 @@ class CIMChat
 			);
 		}
 
-		if (\Bitrix\Main\Loader::includeModule('crm'))
+		if (Loader::includeModule('crm'))
 		{
 			self::$entityOption['CRM'] = Array(
 				'AVATAR' => false,
@@ -3010,7 +3014,7 @@ class CIMChat
 			);
 		}
 
-		if (\Bitrix\Main\Loader::includeModule('voximplant'))
+		if (Loader::includeModule('voximplant'))
 		{
 			self::$entityOption['CALL'] = Array(
 				'AVATAR' => true,

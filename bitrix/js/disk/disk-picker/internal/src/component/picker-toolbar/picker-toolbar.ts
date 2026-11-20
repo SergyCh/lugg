@@ -1,7 +1,8 @@
 import { Loc } from 'main.core';
-import { BIcon, Outline } from 'ui.icon-set.api.vue';
+import { Outline } from 'ui.icon-set.api.vue';
 import { defineComponent } from 'ui.vue3';
-import { TextSm } from 'ui.system.typography.vue';
+import { AirButtonStyle, Button as UiButton, ButtonSize } from 'ui.vue3.components.button';
+import { HeadlineMd } from 'ui.system.typography.vue';
 
 import { StageType, ViewMode } from '../../const/picker';
 import { type ViewModeValue } from '../../const/types';
@@ -20,12 +21,12 @@ export const PickerToolbar = defineComponent({
 	name: 'DiskPickerToolbar',
 	components: {
 		Breadcrumbs,
-		BIcon,
-		TextSm,
+		HeadlineMd,
+		UiButton,
 	},
 	setup(): Object
 	{
-		return { ViewMode, Outline };
+		return { ViewMode, Outline, AirButtonStyle, ButtonSize };
 	},
 	computed: {
 		viewMode(): ViewModeValue
@@ -64,6 +65,12 @@ export const PickerToolbar = defineComponent({
 		{
 			useSessionStore().setViewMode(mode);
 		},
+		// The two design system styles are what tell the modes apart: the accented one paints
+		// the current mode, the plain one leaves the other grey. Nothing is repainted here.
+		viewButtonStyle(mode: ViewModeValue): string
+		{
+			return this.viewMode === mode ? AirButtonStyle.PLAIN_ACCENT : AirButtonStyle.PLAIN_NO_ACCENT;
+		},
 		openSearch(): void
 		{
 			useSessionStore().setSearchOpen(true);
@@ -73,46 +80,49 @@ export const PickerToolbar = defineComponent({
 		<div class="disk-picker-toolbar" data-testid="universal-disk-picker-header">
 			<div class="disk-picker-toolbar__title" :class="{ '--search-open': searchOpen }">
 				<Breadcrumbs v-if="hasBreadcrumbs"/>
-				<TextSm v-else class="disk-picker-toolbar__title-text" :title="fallbackTitle">{{ fallbackTitle }}</TextSm>
+				<HeadlineMd
+					v-else
+					class="disk-picker-toolbar__title-text"
+					:title="fallbackTitle"
+				>{{ fallbackTitle }}</HeadlineMd>
 			</div>
-			<button
+			<UiButton
 				v-if="!searchOpen"
-				type="button"
-				class="disk-picker-toolbar__search-button"
+				class="disk-picker-toolbar__button --search"
+				:size="ButtonSize.MEDIUM"
+				:style="AirButtonStyle.PLAIN_NO_ACCENT"
+				:leftIcon="Outline.SEARCH"
 				:aria-label="loc('DISK_PICKER_SEARCH_OPEN')"
-				data-testid="universal-disk-picker-search-btn"
+				:dataset="{ testid: 'universal-disk-picker-search-btn' }"
 				@click="openSearch"
-			>
-				<BIcon :name="Outline.SEARCH" :size="20"/>
-			</button>
+			/>
 			<div
 				v-else
 				class="disk-picker-toolbar__search-slot"
 				data-disk-picker-search-slot
 			></div>
 			<div class="disk-picker-toolbar__view-toggle" role="group" :aria-label="loc('DISK_PICKER_VIEW_TOGGLE')">
-				<button
-					type="button"
-					class="disk-picker-toolbar__view-button"
-					:class="{ '--active': viewMode === ViewMode.List }"
+				<UiButton
+					class="disk-picker-toolbar__button"
+					:size="ButtonSize.MEDIUM"
+					:style="viewButtonStyle(ViewMode.List)"
+					:leftIcon="Outline.LIST_VIEWER"
 					:aria-pressed="viewMode === ViewMode.List"
 					:aria-label="loc('DISK_PICKER_VIEW_LIST')"
-					data-testid="universal-disk-picker-view-list"
+					:dataset="{ testid: 'universal-disk-picker-view-list' }"
 					@click="setViewMode(ViewMode.List)"
-				>
-					<BIcon :name="Outline.LIST_VIEWER" :size="22"/>
-				</button>
-				<button
-					type="button"
-					class="disk-picker-toolbar__view-button"
-					:class="{ '--active': viewMode === ViewMode.Table }"
+				/>
+				<span class="disk-picker-toolbar__view-divider" aria-hidden="true"></span>
+				<UiButton
+					class="disk-picker-toolbar__button"
+					:size="ButtonSize.MEDIUM"
+					:style="viewButtonStyle(ViewMode.Table)"
+					:leftIcon="Outline.BULLETED_LIST"
 					:aria-pressed="viewMode === ViewMode.Table"
 					:aria-label="loc('DISK_PICKER_VIEW_TABLE')"
-					data-testid="universal-disk-picker-view-table"
+					:dataset="{ testid: 'universal-disk-picker-view-table' }"
 					@click="setViewMode(ViewMode.Table)"
-				>
-					<BIcon :name="Outline.BULLETED_LIST" :size="22"/>
-				</button>
+				/>
 			</div>
 		</div>
 	`,

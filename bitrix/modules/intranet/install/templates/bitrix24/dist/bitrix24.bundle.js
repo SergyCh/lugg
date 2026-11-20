@@ -13,7 +13,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 		});
 	}
 	async function showPartnerFormPopup(options) {
-		const partnerLogo = options.partnerLogo === '' || main_core.Type.isNil(options.partnerLogo) ? '/bitrix/modules/intranet/install/templates/bitrix24/dist/dist/images/b24-partner__icon.svg' : options.partnerLogo;
+		const partnerLogo = options.partnerLogo === '' || main_core.Type.isNil(options.partnerLogo) ? '/bitrix/js/intranet/license-widget/img/b24-license-widget_icon-partner.svg' : options.partnerLogo;
 		const clipboardButton = initCopyBtn();
 		const email = initEmail(clipboardButton, options);
 		const phone = initPhone(clipboardButton, options);

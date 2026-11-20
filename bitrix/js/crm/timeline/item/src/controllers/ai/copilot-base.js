@@ -1,6 +1,6 @@
 import { NameService } from 'crm.ai.name-service';
 import { Router } from 'crm.router';
-import { ajax as Ajax, Extension, Loc, Runtime, Text, Type } from 'main.core';
+import { ajax as Ajax, Dom, Extension, Loc, Runtime, Text, Type } from 'main.core';
 import { Button as ButtonUI, ButtonState } from 'ui.buttons';
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 import { FeaturePromotersRegistry } from 'ui.info-helper';
@@ -14,6 +14,7 @@ import 'ui.feedback.form';
 
 const COPILOT_BUTTON_DISABLE_DELAY = 5000;
 const COPILOT_HELPDESK_CODE = 18_799_442;
+const STICKY_WAITING_MS = 45_000;
 
 declare type CoPilotAdditionalInfoData =
 {
@@ -147,6 +148,7 @@ export class CopilotBase extends Base
 
 		const previousButtonState = aiCopilotBtnUI?.getState();
 		aiCopilotBtnUI?.setState(ButtonState.AI_WAITING);
+		const releaseSticky = this.#keepWaitingSticky(aiCopilotBtnUI?.getContainer?.());
 
 		try
 		{
@@ -155,8 +157,96 @@ export class CopilotBase extends Base
 		}
 		catch (response)
 		{
+			releaseSticky?.();
 			this.#handleCopilotError(item, actionData, response, aiCopilotBtnUI, previousButtonState);
 		}
+	}
+
+	#keepWaitingSticky(clickedElement: ?HTMLElement): ?() => void
+	{
+		if (!clickedElement)
+		{
+			return null;
+		}
+
+		const AI_WAITING_CLASS = 'ui-btn-ai-waiting';
+		const DISABLED_CLASS = 'ui-btn-disabled';
+
+		const buttonText = clickedElement.textContent.trim();
+		const activityId = clickedElement.dataset?.activityId ?? '';
+		if (activityId === '')
+		{
+			return null;
+		}
+
+		const ownerDoc = clickedElement.ownerDocument ?? document;
+		const root = ownerDoc.body ?? ownerDoc;
+
+		let stopped = false;
+		let observer = null;
+		let releaseTimer = null;
+
+		const findEl = (): ?HTMLElement => {
+			const selector = `button.ui-btn-icon-ai[data-activity-id="${activityId}"]`;
+			for (const btn of root.querySelectorAll(selector))
+			{
+				if (btn.textContent.trim() === buttonText)
+				{
+					return btn;
+				}
+			}
+
+			return null;
+		};
+
+		const stop = () => {
+			stopped = true;
+			observer?.disconnect();
+			observer = null;
+			if (releaseTimer)
+			{
+				clearTimeout(releaseTimer);
+				releaseTimer = null;
+			}
+		};
+
+		const ensureWaiting = () => {
+			if (stopped)
+			{
+				return;
+			}
+
+			const el = findEl();
+			if (!el)
+			{
+				return;
+			}
+
+			if (Dom.hasClass(el, DISABLED_CLASS))
+			{
+				stop();
+
+				return;
+			}
+
+			if (!Dom.hasClass(el, AI_WAITING_CLASS))
+			{
+				Dom.addClass(el, AI_WAITING_CLASS);
+			}
+		};
+
+		observer = new MutationObserver(ensureWaiting);
+		observer.observe(root, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ['class'],
+		});
+
+		ensureWaiting();
+		releaseTimer = setTimeout(stop, STICKY_WAITING_MS);
+
+		return stop;
 	}
 
 	#validateCopilotParams(actionData: Object): boolean

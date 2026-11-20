@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_ADD_MENU_ITEM"] = "新增選單項目";
-$MESS["LANDING_NEW_PAGE_LABEL"] = "新頁面";
-?>

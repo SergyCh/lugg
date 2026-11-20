@@ -10,7 +10,7 @@ use Bitrix\Rest\V3\Schema\ModuleManager;
 
 final class CacheManager
 {
-	private const CACHE_DIR = 'rest/v3.0.4'; // cache directory
+	private const CACHE_DIR = 'rest/v3.0.5'; // cache directory
 
 	private const CACHE_TTL = 31536000; // One year TTL
 

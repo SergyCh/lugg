@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_PLACEHOLDER"] = "ナレッジベースを検索";
-$MESS["LANDING_BLOCK_SEARCH"] = "検索";
-?>

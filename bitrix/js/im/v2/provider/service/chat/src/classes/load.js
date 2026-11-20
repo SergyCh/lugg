@@ -270,7 +270,20 @@ export class LoadService
 		]);
 
 		const copilotManager = new CopilotManager();
-		const copilotPromise = copilotManager.handleChatLoadResponse(extractor.getCopilot());
+		const dialogId = extractor.getDialogId();
+		const copilotGenerationState = extractor.getCopilotGenerationState();
+		// chat-load is the source of truth for the generation state, but there is nothing to sync when
+		// the server sends none and the store has none either — skip the dispatch on every regular chat load
+		const hasStoredGenerationState = this.#store.getters['copilot/chats/getGenerationState'](dialogId) !== null;
+		const copilotPromise = Promise.all([
+			copilotManager.handleChatLoadResponse(extractor.getCopilot()),
+			(copilotGenerationState || hasStoredGenerationState)
+				? this.#store.dispatch('copilot/chats/setGenerationState', {
+					dialogId,
+					generationState: copilotGenerationState,
+				})
+				: null,
+		]);
 
 		const collabPromise = this.#store.dispatch('chats/collabs/set', {
 			chatId: extractor.getChatId(),

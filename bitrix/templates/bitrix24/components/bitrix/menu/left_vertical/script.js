@@ -4375,7 +4375,6 @@ this.BX = this.BX || {};
 				className: 'menu-license-all-button',
 				onclick: () => {
 					BX.SidePanel.Instance.open(Options.licenseButtonPath, {
-						width: 1250,
 						cacheable: false
 					});
 				}

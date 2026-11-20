@@ -1,43 +1,20 @@
-import { Dom, Type } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 import { ReactionName } from 'ui.reaction.item';
-import { Reaction } from 'ui.reaction.item.vue';
 import { ReactionPicker as ReactionsSelectV2 } from 'ui.reaction.picker';
 import { defineComponent } from 'ui.vue3';
 
-import { ActionByRole, UserType, EventType, Settings } from 'im.v2.const';
-import { ChangeStatus, MessageDefaultReactionManager } from './classes/message-default-reaction-manager';
-import { Notifier } from 'im.v2.lib.notifier';
+import { ActionByRole, UserType, EventType } from 'im.v2.const';
 import { PermissionManager } from 'im.v2.lib.permission';
-import {
-	type ImModelBot,
-	type ImModelChat,
-	type ImModelMessage,
-	type ImModelUser,
-} from 'im.v2.model';
-
-import {
-	MainReactionOnboarding,
-	type MainReactionOnboardingGeometry,
-} from './components/main-reaction-onboarding';
+import { type ImModelChat, type ImModelMessage, type ImModelReactions, type ImModelUser, type ImModelBot } from 'im.v2.model';
 
 import './selector.css';
 
 const SHOW_DELAY = 250;
 const HIDE_DELAY = 500;
 
-type ReactionSelectorData = {
-	mainReactionOnboardingGeometry: MainReactionOnboardingGeometry | null,
-};
-
 // @vue/component
 export const ReactionSelector = defineComponent({
 	name: 'ReactionSelector',
-	components:
-	{
-		MainReactionOnboarding,
-		Reaction,
-	},
 	props: {
 		messageId: {
 			type: [String, Number],
@@ -52,14 +29,7 @@ export const ReactionSelector = defineComponent({
 			hideTimeout: 0,
 		};
 	},
-	data(): ReactionSelectorData
-	{
-		return {
-			mainReactionOnboardingGeometry: null,
-		};
-	},
-	computed:
-	{
+	computed: {
 		message(): ImModelMessage
 		{
 			return this.$store.getters['messages/getById'](this.messageId);
@@ -68,16 +38,17 @@ export const ReactionSelector = defineComponent({
 		{
 			return this.$store.getters['chats/getByChatId'](this.message.chatId);
 		},
-		currentReaction(): string
+		reactionsData(): ImModelReactions | null | undefined
 		{
-			const mainReaction = this.$store.getters['application/settings/get'](Settings.message.defaultReaction);
-
-			if (Type.isStringFilled(mainReaction))
-			{
-				return mainReaction;
-			}
-
-			return ReactionName.like;
+			return this.$store.getters['messages/reactions/getByMessageId'](this.messageId);
+		},
+		ownReactions(): Set<string>
+		{
+			return this.reactionsData?.ownReactions ?? new Set();
+		},
+		ownPlainLikeSet(): boolean
+		{
+			return this.ownReactions.has(ReactionName.like);
 		},
 		isChatWithBot(): boolean
 		{
@@ -124,22 +95,7 @@ export const ReactionSelector = defineComponent({
 			return permissionManager.canPerformActionByRole(ActionByRole.setReaction, this.dialog.dialogId);
 		},
 	},
-	created()
-	{
-		MessageDefaultReactionManager.getInstance().init();
-	},
-	beforeUnmount()
-	{
-		clearTimeout(this.showTimeout);
-		this.clearHideTimer();
-		this.picker?.hide();
-	},
-	methods:
-	{
-		loc(phraseCode: string): string
-		{
-			return this.$Bitrix.Loc.getMessage(phraseCode);
-		},
+	methods: {
 		startShowTimer()
 		{
 			this.clearHideTimer();
@@ -154,83 +110,35 @@ export const ReactionSelector = defineComponent({
 		clearShowTimer()
 		{
 			clearTimeout(this.showTimeout);
-			if (!this.picker?.isShown())
-			{
-				this.mainReactionOnboardingGeometry = null;
-			}
-
 			this.startHideTimer();
 		},
 		showSelector()
 		{
-			this.picker = new ReactionsSelectV2({
-				target: this.$refs.selector as HTMLElement,
-				priorityReaction: this.currentReaction,
-				contextAction: {
-					title: this.loc('IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION'),
-					onClick: (reaction: string) => this.setMainReaction(reaction),
-				},
-			});
+			this.picker = new ReactionsSelectV2({ target: this.$refs.selector as HTMLElement });
 			this.subscribeToSelectorEvents();
 			this.picker.show();
 		},
-		async setMainReaction(reaction: string): Promise<void>
-		{
-			const isMainReactionChanged = reaction !== this.currentReaction;
-
-			try
-			{
-				const result = await MessageDefaultReactionManager.getInstance().changeDefaultReaction(reaction);
-				const isSavedOrPending = result.status === ChangeStatus.confirmed || result.status === ChangeStatus.pending;
-
-				if (isMainReactionChanged && isSavedOrPending)
-				{
-					Notifier.message.onSelectMainReaction();
-				}
-			}
-			catch
-			{
-				Notifier.onDefaultError();
-			}
-		},
 		subscribeToSelectorEvents()
 		{
-			this.picker!.subscribe('select', this.onSelectorSelect);
-			this.picker!.subscribe('mouseleave', this.startHideTimer);
-			this.picker!.subscribe('mouseenter', this.clearHideTimer);
-			this.picker!.subscribe('expand', this.onSelectorExpand);
-			this.picker!.subscribe('hide', this.onSelectorHide);
-		},
-		onSelectorSelect(selectEvent: BaseEvent): void
-		{
-			const { reaction } = selectEvent.getData();
-			this.getEmitter().emit(EventType.reaction.onReactionSelected, {
-				messageId: this.messageId,
-				reaction,
+			this.picker!.subscribe('select', (selectEvent: BaseEvent) => {
+				const { reaction } = selectEvent.getData();
+				this.getEmitter().emit(EventType.reaction.onReactionSelected, {
+					messageId: this.messageId,
+					reaction,
+				});
+				this.picker?.hide();
 			});
-			this.picker?.hide();
-		},
-		onSelectorExpand(): void
-		{
-			const popoverRect = this.picker?.getPopoverRect();
-			if (!popoverRect)
-			{
-				return;
-			}
 
-			const selectorRect = Dom.getPosition(this.$refs.selector as HTMLElement);
+			this.picker!.subscribe('mouseleave', this.startHideTimer);
 
-			this.mainReactionOnboardingGeometry = {
-				popoverRect,
-				selectorRect,
-			};
-		},
+			this.picker!.subscribe('mouseenter', () => {
+				clearTimeout(this.hideTimeout);
+			});
 
-		onSelectorHide(): void
-		{
-			clearTimeout(this.hideTimeout);
-			this.mainReactionOnboardingGeometry = null;
-			this.picker = null;
+			this.picker!.subscribe('hide', () => {
+				clearTimeout(this.hideTimeout);
+				this.picker = null;
+			});
 		},
 		startHideTimer()
 		{
@@ -247,7 +155,7 @@ export const ReactionSelector = defineComponent({
 			this.clearShowTimer();
 			this.getEmitter().emit(EventType.reaction.onReactionSelected, {
 				messageId: this.messageId,
-				reaction: this.currentReaction,
+				reaction: ReactionName.like,
 			});
 		},
 		getEmitter(): EventEmitter
@@ -256,32 +164,16 @@ export const ReactionSelector = defineComponent({
 		},
 	},
 	template: `
-		<div
-			v-if="canSetReactions"
-			class="bx-im-reaction-selector__container"
-			data-testid="im-message-reaction-selector"
-		>
+		<div v-if="canSetReactions" class="bx-im-reaction-selector__container">
 			<div
 				@click="onIconClick"
 				@mouseenter="startShowTimer"
 				@mouseleave="clearShowTimer"
 				class="bx-im-reaction-selector__selector"
 				ref="selector"
-				data-testid="im-message-reaction-selector-trigger"
 			>
-				<Reaction
-					class="bx-im-reaction-selector__icon"
-					:key="currentReaction"
-					:name="currentReaction"
-				>
-				</Reaction>
+				<div class="bx-im-reaction-selector__icon" :class="{'--active': ownPlainLikeSet}"></div>
 			</div>
-			<MainReactionOnboarding
-				:geometry="mainReactionOnboardingGeometry"
-				:message-id="messageId"
-				@mouseEnter="clearHideTimer"
-				@mouseLeave="startHideTimer"
-			/>
 		</div>
 	`,
 });

@@ -95,6 +95,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		closeSearch: 'cancel_search',
 		selectSearchRecent: 'click_recent_suggest',
 		openTaskCard: 'open_task_description',
+		openSideCard: 'open_side_card',
+		closeSideCard: 'close_side_card',
 		addUser: 'add_mentioned_user',
 		openUnreadMode: 'show_unread',
 		readAllChats: 'read_all',
@@ -106,7 +108,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		bitrixGptAgentPromoClose: 'banner_close',
 		suggestsShow: 'suggests_show',
 		suggestsClick: 'suggests_click',
-		modeChange: 'mode_change'
+		modeChange: 'mode_change',
+		clickStopGeneration: 'click_stop_generation'
 	});
 	const AnalyticsTool = Object.freeze({
 		ai: 'ai',
@@ -114,7 +117,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		im: 'im',
 		infoHelper: 'InfoHelper',
 		inform: 'inform',
-		notification: 'notification'
+		notification: 'notification',
+		tasks: 'tasks'
 	});
 	const AnalyticsCategory = Object.freeze({
 		chatOperations: 'chat_operations',
@@ -135,7 +139,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		audioMessage: 'audiomessage',
 		videoMessage: 'videomessage',
 		notificationOperations: 'notif_ops',
-		banners: 'banners'
+		banners: 'banners',
+		taskOperations: 'task_operations'
 	});
 	const AnalyticsType = Object.freeze({
 		ai: 'ai',
@@ -160,6 +165,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		formatLink: 'link',
 		formatCode: 'code',
 		tasks: 'tasks',
+		chatTask: 'chat_task',
 		ahaSpringRelease2026: 'ahaspringrelease2026'
 	});
 	const AnalyticsSection = Object.freeze({
@@ -187,7 +193,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		taskCommentsLayout: 'tasksTask_tab',
 		notificationLayout: 'notification_tab',
 		mentionPopup: 'mention_popup',
-		im: 'im'
+		im: 'im',
+		chatTasks: 'chat_tasks'
 	});
 	const AnalyticsSubSection = Object.freeze({
 		contextMenu: 'context_menu',
@@ -205,7 +212,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		message: 'message',
 		sharedLink: 'link',
 		sharedLinkMenu: 'link_context_menu',
-		sharedLinkCompactMenu: 'link_menu'
+		sharedLinkCompactMenu: 'link_menu',
+		chatTaskCard: 'chat_task_card'
+	});
+	const AnalyticsForwardTab = Object.freeze({
+		all: 'all',
+		chats: 'chats',
+		tasks: 'tasks',
+		projects: 'projects',
+		channels: 'channels',
+		copilot: 'copilot'
 	});
 	const AnalyticsElement = Object.freeze({
 		initialBanner: 'initial_banner',
@@ -213,10 +229,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		audiocall: 'audiocall',
 		startButton: 'start_button',
 		more: 'more',
-		taskButton: 'task_button'
+		taskButton: 'task_button',
+		openButton: 'open_button',
+		closeButton: 'close_button'
 	});
 	const AnalyticsStatus = Object.freeze({
 		success: 'success',
+		error: 'error',
 		errorTurnedOff: 'error_turnedoff',
 		notFound: 'not_found'
 	});
@@ -885,6 +904,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				p1: `chatType_${chatType}`
 			});
 		}
+		onClickStopGeneration(dialogId) {
+			const chat = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
+			if (!chat) {
+				return;
+			}
+			const generationState = im_v2_application_core.Core.getStore().getters['copilot/chats/getGenerationState'](dialogId);
+			if (generationState?.initiatorId !== im_v2_application_core.Core.getUserId()) {
+				return;
+			}
+			ui_analytics.sendData({
+				tool: AnalyticsTool.im,
+				category: getCategoryByChatType(chat.type),
+				event: AnalyticsEvent.clickStopGeneration,
+				c_section: AnalyticsSection.chatTextarea,
+				p1: `chatType_${getChatType(chat)}`,
+				p2: getUserType()
+			});
+		}
 		#getModuleSection() {
 			const module = ui_pageContext.PageContext.getModule();
 			return module ? {
@@ -1132,8 +1169,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	const ForwardTabByRecentType = {
+		[im_v2_const.RecentType.default]: AnalyticsForwardTab.chats,
+		[im_v2_const.RecentType.taskComments]: AnalyticsForwardTab.tasks,
+		[im_v2_const.RecentType.collab]: AnalyticsForwardTab.projects,
+		[im_v2_const.RecentType.openChannel]: AnalyticsForwardTab.channels,
+		[im_v2_const.RecentType.copilot]: AnalyticsForwardTab.copilot
+	};
+	function getForwardTab(section) {
+		return ForwardTabByRecentType[section] ?? AnalyticsForwardTab.all;
+	}
+
 	const SelectRecipientSource = Object.freeze({
-		recent: 'recent',
 		searchResult: 'search_result',
 		selfChat: 'notes'
 	});
@@ -1152,7 +1199,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			});
 		}
 		onStartSearch({
-			dialogId
+			dialogId,
+			section
 		}) {
 			if (this.#hasSearchedBefore) {
 				return;
@@ -1164,18 +1212,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				category: getCategoryByChatType(chat.type),
 				event: AnalyticsEvent.startSearch,
 				c_section: AnalyticsSection.forward,
+				c_sub_section: getForwardTab(section),
 				p1: `chatType_${getChatType(chat)}`,
 				p2: getUserType()
 			});
 		}
 		onSelectRecipientFromRecent({
 			dialogId,
-			position
+			position,
+			section
 		}) {
 			this.#onSelectRecipient({
 				dialogId,
 				position,
-				source: SelectRecipientSource.recent
+				source: getForwardTab(section)
 			});
 		}
 		onSelectRecipientFromSearchResult({
@@ -2056,10 +2106,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}
 
 	class TaskComments {
+		#sendData;
+		constructor(sendDataHandler = ui_analytics.sendData) {
+			this.#sendData = sendDataHandler;
+		}
 		onOpenCard(dialogId) {
 			const chat = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
 			const chatType = getChatType(chat);
-			ui_analytics.sendData({
+			this.#sendData({
 				tool: AnalyticsTool.im,
 				category: AnalyticsCategory.chat,
 				event: AnalyticsEvent.openTaskCard,
@@ -2072,13 +2126,32 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		onOpenCardFromMessage(dialogId) {
 			const chat = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
 			const chatType = getChatType(chat);
-			ui_analytics.sendData({
+			this.#sendData({
 				tool: AnalyticsTool.im,
 				category: AnalyticsCategory.chat,
 				event: AnalyticsEvent.openTaskCard,
 				c_section: AnalyticsSection.taskCommentsLayout,
 				c_sub_section: AnalyticsSubSection.message,
 				p1: `chatType_${chatType}`
+			});
+		}
+		onOpenSideCard(taskId) {
+			this.#sendSideCardEvent(taskId, AnalyticsEvent.openSideCard, AnalyticsElement.openButton);
+		}
+		onCloseSideCard(taskId) {
+			this.#sendSideCardEvent(taskId, AnalyticsEvent.closeSideCard, AnalyticsElement.closeButton);
+		}
+		#sendSideCardEvent(taskId, event, element) {
+			this.#sendData({
+				tool: AnalyticsTool.tasks,
+				category: AnalyticsCategory.taskOperations,
+				event,
+				type: AnalyticsType.chatTask,
+				c_section: AnalyticsSection.chatTasks,
+				c_sub_section: AnalyticsSubSection.chatTaskCard,
+				c_element: element,
+				status: Number.isInteger(taskId) && taskId > 0 ? AnalyticsStatus.success : AnalyticsStatus.error,
+				p1: `taskId_${taskId}`
 			});
 		}
 	}

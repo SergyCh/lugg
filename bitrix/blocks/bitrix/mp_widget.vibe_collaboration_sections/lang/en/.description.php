@@ -1,3 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_WIDGET_VIBE_COLLABORATION_SECTION_NAME"] = "Collaboration vibe, sections";
-$MESS["LANDING_BLOCK_WIDGET_VIBE_COLLABORATION_SECTION_NAME_NEW"] = "Template: Collaboration, sections";

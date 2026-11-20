@@ -101,6 +101,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseRecentItem: im_v2_component_list_items_base.BaseRecentItem,
 			RecentEmptyState: im_v2_component_list_items_elements_emptyState.RecentEmptyState
 		},
+		mixins: [im_v2_component_list_items_base.ItemContextMenuMixin],
 		emits: ['selectChat'],
 		data() {
 			return {
@@ -207,6 +208,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 			data-test-id="im_container-recent__unread-list"
@@ -230,6 +232,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			EmptyState,
 			BaseRecentList: im_v2_component_list_items_base.BaseRecentList
 		},
+		mixins: [im_v2_component_list_items_base.ItemContextMenuMixin],
 		emits: ['selectChat'],
 		data() {
 			return {
@@ -300,6 +303,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					dialogId: item.dialogId,
 					recentItem: item
 				};
+
+				// Mouse: anchor the menu at the cursor coordinates.
 				this.contextMenuManager.openMenu(context, {
 					left: event.pageX,
 					top: event.pageY
@@ -354,6 +359,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			@loadNextPage="onLoadNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 		>
 			<template #before-scroll>

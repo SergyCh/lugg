@@ -440,6 +440,15 @@ jn.define('im/messenger/lib/helper/message', (require, exports, module) => {
 			return this.getComponentId() === MessageComponent.aiAssistant && Feature.isAiAssistantMessageSupported;
 		}
 
+		get isAiAssistantSourceResponse()
+		{
+			return this.getComponentId() === MessageComponent.aiAssistant
+				&& (
+					this.isBlock
+					|| this.messageModel.params?.COMPONENT_PARAMS?.aiAssistantSourceResponse === true
+				);
+		}
+
 		get isCopilot()
 		{
 			return this.getComponentId() === MessageComponent.copilot;

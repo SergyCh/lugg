@@ -6,7 +6,7 @@ use Bitrix\Crm\Integration\AI\Dto\AnalyzeCommunicationPayload;
 use Bitrix\Crm\Integration\AI\Dto\FillItemFieldsFromCallTranscriptionPayload;
 use Bitrix\Crm\Integration\AI\Dto\RepeatSale\FillRepeatSaleTipsPayload;
 use Bitrix\Crm\Integration\AI\Dto\Scoring\ExtractScoringCriteriaPayload;
-use Bitrix\Crm\Integration\AI\Dto\Scoring\ScoreCallPayload;
+use Bitrix\Crm\Integration\AI\Dto\Scoring\ScoreCallV2Payload;
 use Bitrix\Crm\Integration\AI\Dto\SummarizeCallTranscriptionPayload;
 use Bitrix\Crm\Integration\AI\Dto\TranscribeCallRecordingPayload;
 use Bitrix\Crm\Integration\AI\Model\EO_Queue;
@@ -16,6 +16,7 @@ use Bitrix\Crm\Integration\AI\Operation\ExtractScoringCriteria;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\FillRepeatSaleTips;
 use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
 use Bitrix\Crm\Integration\AI\Operation\SummarizeCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
 use Bitrix\Crm\ItemIdentifier;
@@ -38,7 +39,7 @@ class JobRepository
 	private array $fillCache = [];
 	/** @var Array<int, Result|null> */
 	private array $fillByIdCache = [];
-	/** @var Array<int, Result|null> */
+	/** @var array<int|string, Result|null> */
 	private array $callScoringCache = [];
 	/** @var Array<int, Result|null> */
 	private array $extractScoringCriteriaCache = [];
@@ -265,7 +266,7 @@ class JobRepository
 	}
 
 	/**
-	 * @return Result<ScoreCallPayload>|null
+	 * @return Result<ScoreCallV2Payload>|null
 	 */
 	public function getCallScoringResult(int $activityId, ?int $jobId = null): ?Result
 	{
@@ -284,7 +285,7 @@ class JobRepository
 				->setSelect(['*'])
 				->where('ENTITY_TYPE_ID', CCrmOwnerType::Activity)
 				->where('ENTITY_ID', $activityId)
-				->where('TYPE_ID', ScoreCall::TYPE_ID)
+				->whereIn('TYPE_ID', [ScoreCall::TYPE_ID, ScoreCallV2::TYPE_ID])
 				// select last job
 				->addOrder('ID', 'DESC')
 			;
@@ -304,11 +305,81 @@ class JobRepository
 			$job = null;
 		}
 
-		$result = $job ? ScoreCall::constructResult($job) : null;
+		$result = null;
+		if ($job)
+		{
+			$result = ((int)$job->requireTypeId() === ScoreCallV2::TYPE_ID)
+				? ScoreCallV2::constructResult($job)
+				: ScoreCall::constructResult($job)
+			;
+		}
 
 		$this->callScoringCache[$cacheKey] = is_object($result) ? clone $result : null;
 
 		return $result;
+	}
+
+	/**
+	 * @return array<int, Result|null>
+	 */
+	public function getAnyCallScoringResultsByJobIds(int $activityId, array $jobIds): array
+	{
+		$jobIds = array_values(array_unique(array_filter(
+			array_map('intval', $jobIds),
+			static fn(int $jobId): bool => $jobId > 0,
+		)));
+
+		if ($activityId <= 0 || empty($jobIds))
+		{
+			return [];
+		}
+
+		$results = [];
+
+		$jobs = QueueTable::query()
+			->setSelect(['*'])
+			->where('ENTITY_TYPE_ID', CCrmOwnerType::Activity)
+			->where('ENTITY_ID', $activityId)
+			->whereIn('ID', $jobIds)
+			->whereIn('TYPE_ID', [ScoreCall::TYPE_ID, ScoreCallV2::TYPE_ID])
+			->fetchCollection()
+		;
+
+		$loadedJobIds = [];
+		foreach ($jobs as $job)
+		{
+			$jobId = (int)$job->getId();
+			$result = $this->makeCallScoringResult($job);
+
+			$results[$jobId] = $result;
+			$loadedJobIds[$jobId] = true;
+		}
+
+		foreach ($jobIds as $jobId)
+		{
+			if (isset($loadedJobIds[$jobId]))
+			{
+				continue;
+			}
+
+			$results[$jobId] = null;
+		}
+
+		return $results;
+	}
+
+	private function makeCallScoringResult(?EO_Queue $job): ?Result
+	{
+		if (!$job)
+		{
+			return null;
+		}
+
+		return match ((int)$job->requireTypeId()) {
+			ScoreCall::TYPE_ID => ScoreCall::constructResult($job),
+			ScoreCallV2::TYPE_ID => ScoreCallV2::constructResult($job),
+			default => null,
+		};
 	}
 
 	/**
@@ -380,7 +451,7 @@ class JobRepository
 
 		return $result;
 	}
-	
+
 	/**
 	 * @return Result<FillRepeatSaleTipsPayload>|null
 	 */
@@ -393,7 +464,7 @@ class JobRepository
 				: null
 			;
 		}
-		
+
 		if ($activityId > 0)
 		{
 			$job = QueueTable::query()
@@ -409,11 +480,11 @@ class JobRepository
 		{
 			$job = null;
 		}
-		
+
 		$result = $job ? FillRepeatSaleTips::constructResult($job) : null;
-		
+
 		$this->fillRepeatSaleTips[$activityId] = is_object($result) ? clone $result : null;
-		
+
 		return $result;
 	}
 	// endregion
@@ -471,6 +542,24 @@ class JobRepository
 		}
 
 		return $updateResult;
+	}
+
+	public function getPendingJobByActivity(int $activityId, int $typeId): ?EO_Queue
+	{
+		if ($activityId <= 0)
+		{
+			return null;
+		}
+
+		return QueueTable::query()
+			->setSelect(['ID', 'HASH'])
+			->where('ENTITY_TYPE_ID', CCrmOwnerType::Activity)
+			->where('ENTITY_ID', $activityId)
+			->where('TYPE_ID', $typeId)
+			->where('EXECUTION_STATUS', QueueTable::EXECUTION_STATUS_PENDING)
+			->setLimit(1)
+			->fetchObject()
+		;
 	}
 
 	public function isJobOfSameTypeAlreadyExistsForTarget(ItemIdentifier $target, int $jobTypeId): bool
@@ -554,6 +643,54 @@ class JobRepository
 		;
 	}
 
+	/**
+	 * @return array<int, array{
+	 *     jobId: int,
+	 *     summary: string,
+	 *     theme: string,
+	 *     createdAt: ?int,
+	 *     languageId: ?string,
+	 * }>
+	 */
+	public function getSummarizeCallTranscriptionHistoryByActivity(int $activityId, int $limit = 10): array
+	{
+		$result = [];
+		$jobs = $this->getSummarizeTranscriptionData($activityId, ['*'], $limit);
+
+		foreach ($jobs as $job)
+		{
+			$jobId = (int)$job->getId();
+			if ($jobId <= 0)
+			{
+				continue;
+			}
+
+			$summaryResult = SummarizeCallTranscription::constructResult($job);
+			$this->summarizeCache[sprintf('%d-%d', $activityId, $jobId)] = clone $summaryResult;
+
+			if (!$summaryResult->isSuccess())
+			{
+				continue;
+			}
+
+			$payload = $summaryResult->getPayload();
+			if (!$payload instanceof SummarizeCallTranscriptionPayload)
+			{
+				continue;
+			}
+
+			$result[] = [
+				'jobId' => $jobId,
+				'summary' => (string)$payload->summary,
+				'theme' => (string)($payload->data?->theme ?? ''),
+				'createdAt' => $job->getFinishedTime()?->getTimestamp(),
+				'languageId' => $summaryResult->getLanguageId(),
+			];
+		}
+
+		return $result;
+	}
+
 	public function isUserHasJobs(int $userId): bool
 	{
 		$useJob = QueueTable::query()
@@ -621,13 +758,24 @@ class JobRepository
 		}
 
 		$scoringKey = sprintf('%d-0', $activityId);
-		if (
-			isset($latestByType[ScoreCall::TYPE_ID])
-			&& !array_key_exists($scoringKey, $this->callScoringCache)
-		)
+		if (!array_key_exists($scoringKey, $this->callScoringCache))
 		{
-			$result = ScoreCall::constructResult($latestByType[ScoreCall::TYPE_ID]);
-			$this->callScoringCache[$scoringKey] = is_object($result) ? clone $result : null;
+			$v1Job = $latestByType[ScoreCall::TYPE_ID] ?? null;
+			$v2Job = $latestByType[ScoreCallV2::TYPE_ID] ?? null;
+			$scoringJob = match (true) {
+				$v1Job === null => $v2Job,
+				$v2Job === null => $v1Job,
+				default => ((int)$v2Job->requireId() >= (int)$v1Job->requireId()) ? $v2Job : $v1Job,
+			};
+
+			if ($scoringJob !== null)
+			{
+				$result = ((int)$scoringJob->requireTypeId() === ScoreCallV2::TYPE_ID)
+					? ScoreCallV2::constructResult($scoringJob)
+					: ScoreCall::constructResult($scoringJob)
+				;
+				$this->callScoringCache[$scoringKey] = is_object($result) ? clone $result : null;
+			}
 		}
 
 		if (

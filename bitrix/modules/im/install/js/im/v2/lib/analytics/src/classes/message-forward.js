@@ -5,12 +5,12 @@ import { type ImModelChat } from 'im.v2.model';
 
 import { AnalyticsEvent, AnalyticsSection, AnalyticsSubSection, AnalyticsTool } from '../const';
 import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
+import { getForwardTab } from '../helpers/get-forward-tab';
 import { getUserType } from '../helpers/get-user-type.js';
 import { getChatType } from '../helpers/get-chat-type';
 import { isSelfChat } from '../helpers/is-self-chat';
 
 const SelectRecipientSource = Object.freeze({
-	recent: 'recent',
 	searchResult: 'search_result',
 	selfChat: 'notes',
 });
@@ -20,8 +20,12 @@ type RecipientParams = {
 	position: number,
 }
 
+type RecipientParamsFromSection = RecipientParams & {
+	section: string,
+};
+
 type RecipientParamsWithSource = RecipientParams & {
-	source: $Values<typeof SelectRecipientSource>
+	source: string
 };
 
 export class MessageForward
@@ -43,7 +47,7 @@ export class MessageForward
 		});
 	}
 
-	onStartSearch({ dialogId }: { dialogId: string }): void
+	onStartSearch({ dialogId, section }: { dialogId: string, section: string }): void
 	{
 		if (this.#hasSearchedBefore)
 		{
@@ -58,17 +62,18 @@ export class MessageForward
 			category: getCategoryByChatType(chat.type),
 			event: AnalyticsEvent.startSearch,
 			c_section: AnalyticsSection.forward,
+			c_sub_section: getForwardTab(section),
 			p1: `chatType_${getChatType(chat)}`,
 			p2: getUserType(),
 		});
 	}
 
-	onSelectRecipientFromRecent({ dialogId, position }: RecipientParams): void
+	onSelectRecipientFromRecent({ dialogId, position, section }: RecipientParamsFromSection): void
 	{
 		this.#onSelectRecipient({
 			dialogId,
 			position,
-			source: SelectRecipientSource.recent,
+			source: getForwardTab(section),
 		});
 	}
 

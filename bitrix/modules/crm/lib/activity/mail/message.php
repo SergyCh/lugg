@@ -6,6 +6,7 @@ use Bitrix\Crm\Activity\Provider\Email;
 use Bitrix\Crm\ActivityTable;
 use Bitrix\Crm\Integration\UI\EntitySelector\MailRecipientProvider;
 use Bitrix\Crm\Item;
+use Bitrix\Crm\Security\PermissionToken;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Mail\Internals\UserSignatureTable;
@@ -146,7 +147,12 @@ class Message
 		return $result;
 	}
 
-	protected static function checkActivityPermission(int $permission = self::PERMISSION_READ, array $activities = []): Main\Result
+	protected static function checkActivityPermission(
+		int $permission = self::PERMISSION_READ,
+		array $activities = [],
+		?string $permissionToken = null,
+		bool $useActivityProviderPermissions = false
+	): Main\Result
 	{
 		$result = new Main\Result();
 		if (count($activities) === 0)
@@ -163,12 +169,35 @@ class Message
 			return $result;
 		}
 
-		$ownerTypeId = $activity['OWNER_TYPE_ID'];
-		$ownerId = $activity['OWNER_ID'];
-
 		if ($permission === self::PERMISSION_READ)
 		{
+			$ownerTypeId = $activity['OWNER_TYPE_ID'];
+			$ownerId = $activity['OWNER_ID'];
+
 			if (\CCrmActivity::CheckReadPermission($ownerTypeId, $ownerId))
+			{
+				return $result;
+			}
+
+			$provider = \CCrmActivity::getActivityProvider($activity);
+			if (
+				$useActivityProviderPermissions
+				&& $provider
+				&& $provider::checkReadPermission($activity, \CCrmSecurityHelper::getCurrentUserId())
+			)
+			{
+				return $result;
+			}
+
+			if (
+				$permissionToken !== null
+				&& $permissionToken !== ''
+				&& PermissionToken::canViewActivity(
+					$permissionToken,
+					(int)($activity['ID'] ?? 0),
+					\CCrmSecurityHelper::getCurrentUserId(),
+				)
+			)
 			{
 				return $result;
 			}
@@ -985,7 +1014,12 @@ class Message
 		return $result;
 	}
 
-	public static function getHeader(array $activity, $showPortalContactNames = true): Main\Result
+	public static function getHeader(
+		array $activity,
+		$showPortalContactNames = true,
+		?string $permissionToken = null,
+		bool $useActivityProviderPermissions = false
+	): Main\Result
 	{
 		$header = [];
 		$headerResult = new Main\Result();
@@ -999,7 +1033,12 @@ class Message
 			return $headerResult;
 		}
 
-		$checkActivityPermissionResult = self::checkActivityPermission(self::PERMISSION_READ, [$activity]);
+		$checkActivityPermissionResult = self::checkActivityPermission(
+			self::PERMISSION_READ,
+			[$activity],
+			$permissionToken,
+			$useActivityProviderPermissions
+		);
 		$headerResult->addErrors($checkActivityPermissionResult->getErrors());
 
 		if(!$headerResult->isSuccess())

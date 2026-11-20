@@ -9,8 +9,10 @@ import { PickerToolbar } from '../component/picker-toolbar/picker-toolbar';
 import { ItemBrowser } from '../component/item-browser/item-browser';
 import { PreviewPanel } from '../component/preview-panel/preview-panel';
 import { SelectionFooter } from '../component/selection-footer/selection-footer';
+import { releasePreviewLayer } from '../feature/open-preview/open-preview';
 import { preventWheelScrollChaining } from '../lib/scroll-boundary/scroll-boundary';
 import { useSessionStore } from '../model/session/session';
+import { useViewerStore } from '../model/viewer/viewer';
 
 import './app.css';
 
@@ -23,13 +25,11 @@ const FOCUSABLE_SELECTOR = [
 	'[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
-// A related filter dropdown mounts outside the popup DOM and manages its own
-// focus; while one is open the trap steps aside so it stays reachable. This
-// covers the filter fields popup, menu popups and the `list` field select
-// dropdown (the object-type field), each rendered on the body.
-const RELATED_POPUP_SELECTOR = '.main-ui-filter-popup, .menu-popup.popup-window-show, .main-ui-select-inner.--open';
+// Related filter dropdowns mount outside the picker and manage their own focus.
+const RELATED_POPUP_SELECTOR = '.menu-popup.popup-window-show, .main-ui-select-inner.--open';
 const FILTER_PRESET_SELECTOR = '.main-ui-filter-sidebar-item';
 const OPEN_POPUP_SELECTOR = '.popup-window.--open';
+const FILTER_SEARCH_CONTAINER_SUFFIX = '_search_container';
 
 // Focus target inside the relocated standard filter: its FIND text input.
 const FILTER_FIND_SELECTOR = [
@@ -37,6 +37,34 @@ const FILTER_FIND_SELECTOR = [
 	'input.main-ui-filter-search-filter',
 	'input[name="FIND"]',
 ].join(',');
+
+function getFilterSettingsPopup(filterHost: HTMLElement | null): HTMLElement | null
+{
+	if (!filterHost)
+	{
+		return null;
+	}
+
+	const searchContainer = filterHost.querySelector<HTMLElement>(`[id$="${FILTER_SEARCH_CONTAINER_SUFFIX}"]`);
+	if (!searchContainer?.id)
+	{
+		return null;
+	}
+
+	return [...document.querySelectorAll<HTMLElement>(OPEN_POPUP_SELECTOR)]
+		.find((popup) => popup.id === searchContainer.id && !filterHost.contains(popup))
+		?? null;
+}
+
+function isRelatedFilterTarget(target: Element, filterHost: HTMLElement | null): boolean
+{
+	const settingsPopup = getFilterSettingsPopup(filterHost);
+	const preset = target.closest(FILTER_PRESET_SELECTOR);
+
+	return settingsPopup?.contains(target) === true
+		|| target.closest(RELATED_POPUP_SELECTOR) !== null
+		|| (preset !== null && preset.closest(OPEN_POPUP_SELECTOR) !== null);
+}
 
 // The filter host stays in the DOM regardless of the loading state, so the
 // facade can relocate the standard filter into it right after mount. The full
@@ -57,8 +85,10 @@ export const App = defineComponent({
 	data(): {
 		trapHandler: ((event: KeyboardEvent) => void) | null,
 		escapeHandler: ((event: KeyboardEvent) => void) | null,
-		filterPresetPointerdownHandler: ((event: PointerEvent) => void) | null,
-		filterPresetPointerdownActive: boolean,
+		viewerKeydownHandler: ((event: KeyboardEvent) => void) | null,
+		viewerEscapeArmed: boolean,
+		filterPointerdownHandler: ((event: PointerEvent) => void) | null,
+		filterPointerdownActive: boolean,
 		filterFocusoutHandler: ((event: FocusEvent) => void) | null,
 		filterInputHandler: ((event: Event) => void) | null,
 		resizeObserver: ResizeObserver | null,
@@ -68,8 +98,10 @@ export const App = defineComponent({
 		return {
 			trapHandler: null,
 			escapeHandler: null,
-			filterPresetPointerdownHandler: null,
-			filterPresetPointerdownActive: false,
+			viewerKeydownHandler: null,
+			viewerEscapeArmed: false,
+			filterPointerdownHandler: null,
+			filterPointerdownActive: false,
 			filterFocusoutHandler: null,
 			filterInputHandler: null,
 			resizeObserver: null,
@@ -127,10 +159,16 @@ export const App = defineComponent({
 		// phase and can keep an Escape inside the open search from closing the picker.
 		this.escapeHandler = (event: KeyboardEvent): void => this.handleDocumentEscape(event);
 		DomEvent.bind(document, 'keyup', this.escapeHandler, true);
-		this.filterPresetPointerdownHandler = (event: PointerEvent): void => {
+
+		// The viewer closes itself on the keydown of an Escape press; this listener only
+		// records that the press was its own, so the matching keyup can be swallowed.
+		this.viewerKeydownHandler = (event: KeyboardEvent): void => this.handleDocumentKeydown(event);
+		DomEvent.bind(document, 'keydown', this.viewerKeydownHandler, true);
+
+		this.filterPointerdownHandler = (event: PointerEvent): void => {
 			this.handleDocumentPointerdown(event);
 		};
-		DomEvent.bind(document, 'pointerdown', this.filterPresetPointerdownHandler, true);
+		DomEvent.bind(document, 'pointerdown', this.filterPointerdownHandler, true);
 
 		const host = this.getFilterHost();
 		if (host)
@@ -162,10 +200,16 @@ export const App = defineComponent({
 			this.escapeHandler = null;
 		}
 
-		if (this.filterPresetPointerdownHandler)
+		if (this.viewerKeydownHandler)
 		{
-			DomEvent.unbind(document, 'pointerdown', this.filterPresetPointerdownHandler, true);
-			this.filterPresetPointerdownHandler = null;
+			DomEvent.unbind(document, 'keydown', this.viewerKeydownHandler, true);
+			this.viewerKeydownHandler = null;
+		}
+
+		if (this.filterPointerdownHandler)
+		{
+			DomEvent.unbind(document, 'pointerdown', this.filterPointerdownHandler, true);
+			this.filterPointerdownHandler = null;
 		}
 
 		const host = this.getFilterHost();
@@ -186,6 +230,10 @@ export const App = defineComponent({
 			this.resizeObserver = null;
 		}
 		this.observedBreadcrumbs = null;
+
+		// The window can close while the viewer is still shown: drop the subscription to
+		// its close event, so that event never reaches a store this window has disposed.
+		releasePreviewLayer();
 	},
 	methods: {
 		getFilterHost(): HTMLElement | null
@@ -290,23 +338,57 @@ export const App = defineComponent({
 				button?.focus();
 			});
 		},
+		// ALG-02. The viewer closes itself on the keydown of an Escape press, so the record
+		// that the press was its own lives here and not in the preview session, which is
+		// already reset by the keyup. Every press rewrites the record rather than only
+		// arming it, so a keyup the window never saw leaves none behind.
+		handleDocumentKeydown(event: KeyboardEvent): void
+		{
+			if (event.key === 'Escape' && !event.repeat)
+			{
+				this.viewerEscapeArmed = useViewerStore().open;
+			}
+		},
 		// Escape while the search is open and focused inside the filter must not reach
 		// the popup's own close-by-esc handler. `stopImmediatePropagation` on this
 		// first-registered document capture listener keeps the picker open; an empty,
-		// unfiltered search additionally collapses back to the button.
+		// unfiltered search additionally collapses back to the button. The filter
+		// popup mounts outside the host, closes itself on the Escape keydown and on
+		// desktop usually moves the focus into FIND before this keyup runs. A target
+		// still inside it (mobile, or a FIND above the viewport top, where the standard
+		// filter skips the refocus) counts as inside the search and gets the FIND focus.
 		handleDocumentEscape(event: KeyboardEvent): void
 		{
-			if (event.key !== 'Escape' || !useSessionStore().searchOpen)
+			if (event.key !== 'Escape')
+			{
+				return;
+			}
+
+			// The viewer closed itself on the keydown of this very press: swallowing the
+			// keyup keeps the same press from closing the picker window behind it.
+			const armed = this.viewerEscapeArmed;
+			this.viewerEscapeArmed = false;
+			if (armed || useViewerStore().open)
+			{
+				event.stopImmediatePropagation();
+
+				return;
+			}
+
+			if (!useSessionStore().searchOpen)
 			{
 				return;
 			}
 
 			const host = this.getFilterHost();
 			const target = event.target as Element | null;
-			const insideSearch = host !== null
-				&& target !== null
-				&& host.contains(target);
-			if (!insideSearch)
+			if (host === null || target === null)
+			{
+				return;
+			}
+
+			const insideHost = host.contains(target);
+			if (!insideHost && !isRelatedFilterTarget(target, host))
 			{
 				return;
 			}
@@ -316,25 +398,29 @@ export const App = defineComponent({
 			{
 				this.collapseSearch();
 			}
+			else if (!insideHost)
+			{
+				this.focusFilterFind();
+			}
 		},
 		handleDocumentPointerdown(event: PointerEvent): void
 		{
 			const target = event.target;
-			const preset = target instanceof Element ? target.closest(FILTER_PRESET_SELECTOR) : null;
-			this.filterPresetPointerdownActive = preset !== null
-				&& preset.closest(OPEN_POPUP_SELECTOR) !== null;
+			this.filterPointerdownActive = target instanceof Element
+				&& isRelatedFilterTarget(target, this.getFilterHost());
 
 			setTimeout(() => {
-				this.filterPresetPointerdownActive = false;
+				this.filterPointerdownActive = false;
 			}, 0);
 		},
 		handleFilterFocusout(event: FocusEvent): void
 		{
+			const host = this.getFilterHost();
 			const relatedTarget = event.relatedTarget;
 			const movedToRelatedPopup = relatedTarget instanceof Element
-				&& relatedTarget.closest(RELATED_POPUP_SELECTOR) !== null;
-			const presetPointerdownActive = this.filterPresetPointerdownActive;
-			this.filterPresetPointerdownActive = false;
+				&& isRelatedFilterTarget(relatedTarget, host);
+			const filterPointerdownActive = this.filterPointerdownActive;
+			this.filterPointerdownActive = false;
 
 			// Defer so the incoming focus target is settled; a filter dropdown or menu
 			// rendered outside the host must not be read as leaving the search.
@@ -344,14 +430,15 @@ export const App = defineComponent({
 					return;
 				}
 
-				const host = this.getFilterHost();
 				const active = document.activeElement;
-				const stillInside = presetPointerdownActive
+				const activeInRelatedPopup = active instanceof Element
+					&& isRelatedFilterTarget(active, host);
+				const stillInside = filterPointerdownActive
 					|| movedToRelatedPopup
 					|| (
 						host !== null
 						&& active !== null
-						&& (host.contains(active) || active.closest(RELATED_POPUP_SELECTOR) !== null)
+						&& (host.contains(active) || activeInRelatedPopup)
 					);
 				if (!stillInside && this.isSearchMeaningless())
 				{
@@ -366,8 +453,14 @@ export const App = defineComponent({
 				return;
 			}
 
+			// While the viewer is shown it owns the focus: the window must not pull it back.
+			if (useViewerStore().open)
+			{
+				return;
+			}
+
 			// An open related filter popup owns its focus; let native focus flow.
-			if (document.querySelector(RELATED_POPUP_SELECTOR))
+			if (getFilterSettingsPopup(this.getFilterHost()) || document.querySelector(RELATED_POPUP_SELECTOR))
 			{
 				return;
 			}
@@ -405,7 +498,7 @@ export const App = defineComponent({
 			<div
 				data-disk-picker-filter-host
 				data-testid="universal-disk-picker-search-filter"
-				class="disk-picker__filter-host"
+				class="disk-picker__filter-host --ui-context-content-light"
 				:class="{ '--open': searchOpen }"
 			></div>
 			<LoadingSkeleton v-if="!initialized"/>

@@ -479,8 +479,8 @@
 	right: 0;
 	top: 0;
 	background-image:  image-set(
-			url(../images/annual-summary-spiral.png) 1x,
-			url(../images/annual-summary-spiral@2x.png) 2x
+			url(../images/annual-summary-spiral.webp) 1x,
+			url(../images/annual-summary-spiral@2x.webp) 2x
 	);
 	transition: transform 0.7s;
 	transform-origin: top right;
@@ -498,8 +498,8 @@
 	left: -5px;
 	bottom: -19px;
 	background-image: image-set(
-			url(../images/annual-summary-arrow.png) 1x,
-			url(../images/annual-summary-arrow@2x.png) 2x
+			url(../images/annual-summary-arrow.webp) 1x,
+			url(../images/annual-summary-arrow@2x.webp) 2x
 	);
 	transition: transform 0.7s;
 }
@@ -516,8 +516,8 @@
 	right: 12px;
 	top: -25px;
 	background-image: image-set(
-			url(../images/annual-summary-check.png) 1x,
-			url(../images/annual-summary-check@2x.png) 2x
+			url(../images/annual-summary-check.webp) 1x,
+			url(../images/annual-summary-check@2x.webp) 2x
 	);
 	transition: transform 0.7s;
 }

@@ -3,7 +3,7 @@
 return [
 	'extensions' => [
 		'entity-ready',
-		'im/messenger/lib/di/service-locator',
+		'im:messenger/lib/di/service-locator',
 		'statemanager/vuex',
 		'statemanager/vuex-manager',
 		'utils/object',

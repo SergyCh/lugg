@@ -1,3 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_WEBFORM_PRELOADER"] = "CRMフォームがここに表示されます";
-?>

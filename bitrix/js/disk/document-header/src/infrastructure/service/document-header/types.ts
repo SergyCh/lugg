@@ -28,13 +28,17 @@ export type CompositionDto = {
 	objectType: string,
 	mode: string,
 	object: {
-		id: number,
+		/** `null` for an opening which offers the object none: a public one, a version, an attachment,
+		    and the minimal header of a page whose description was refused. */
+		id: number | null,
 		name: string,
-		uniqueCode: string,
+		/** `null` for the same openings, for the same reason. */
+		uniqueCode: string | null,
 		extension: string,
 	},
 	urls: {
 		unifiedLink: string,
+		download: string,
 	},
 	access: {
 		controlType: string,

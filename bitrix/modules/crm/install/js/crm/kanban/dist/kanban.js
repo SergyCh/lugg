@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.CRM = this.BX.CRM || {};
-(function (exports, crm_kanban_restriction, crm_toolbarComponent, main_core, main_kanban, main_popup, ui_designTokens, ui_fonts_opensans, ls, ui_entitySelector, ui_tour, ui_notification, crm_integration_analytics, pull_queuemanager, crm_autorun, ui_analytics, main_date, crm_activity_addingPopup, crm_badge, main_loader, main_sidepanel, ui_system_label, ui_hint, crm_activity_planner, currency_currencyCore, ui_buttons, crm_dialog, crm_kanban_sort) {
+(function (exports, crm_kanban_restriction, crm_toolbarComponent, main_core, main_kanban, main_popup, ui_designTokens, ui_fonts_opensans, ls, ui_entitySelector, ui_tour, ui_notification, crm_integration_analytics, pull_queuemanager, crm_autorun, ui_analytics, crm_activity_addingPopup, crm_badge, main_date, main_sidepanel, ui_system_label, ui_hint, crm_activity_planner, currency_currencyCore, main_loader, ui_buttons, crm_dialog, crm_kanban_sort) {
 	'use strict';
 
 	const NAMESPACE$3 = main_core.Reflection.namespace('BX.CRM.Kanban.Actions');
@@ -2069,6 +2069,7 @@ this.BX.CRM = this.BX.CRM || {};
 				this.setData(gridData);
 				this.destroyFieldsSelectPopup();
 				this.destroyHideColumnSumPopups();
+				this.destroyUnavailableFieldsPopup();
 				const exist = [];
 				let id = null;
 				let columns = this.getColumns();
@@ -2585,6 +2586,9 @@ this.BX.CRM = this.BX.CRM || {};
 				main_popup.PopupManager.getPopupById(column.getHideColumnSumPopupId())?.destroy();
 			});
 		}
+		destroyUnavailableFieldsPopup() {
+			main_popup.PopupManager.getPopupById('crm-unavailable-fields-checker-popup')?.destroy();
+		}
 
 		/**
 		 * Handler partial editor close.
@@ -2789,6 +2793,12 @@ this.BX.CRM = this.BX.CRM || {};
 					this.onPopupClose();
 				}
 				this.handleScrollWithOpenPopupInKanbanColumn = e => {
+					// Sticky popups (e.g. the "not enough rights" popup) must follow the
+					// bound button on scroll instead of being closed.
+					if (this.isStickyKanbanColumnPopup(popupWindow)) {
+						this.updateStickyPopupPosition(popupWindow);
+						return;
+					}
 					popupWindow.close();
 				};
 				BX.Event.EventEmitter.subscribe(this, 'Kanban.Column:onScroll', this.handleScrollWithOpenPopupInKanbanColumn);
@@ -2854,6 +2864,62 @@ this.BX.CRM = this.BX.CRM || {};
 				kanbanColumnElem = kanbanColumnElem.parentNode;
 			}
 			return !!kanbanColumnElem;
+		}
+
+		/**
+		 * Sticky popups must follow their bound element while the column is scrolled
+		 * instead of being closed on scroll (e.g. the "not enough rights" popup
+		 * anchored to the quick create save button).
+		 * @param {BX.PopupWindow} popupWindow
+		 * @returns {boolean}
+		 */
+		isStickyKanbanColumnPopup(popupWindow) {
+			return popupWindow.uniquePopupId === 'crm-unavailable-fields-checker-popup';
+		}
+
+		/**
+		 * Keeps a sticky popup glued to its bound element while the column scrolls,
+		 * but hides it once the bound element is scrolled out of the visible area of
+		 * its scroll container (so a fixed popup does not float over the top menu).
+		 * @param {BX.PopupWindow} popupWindow
+		 * @returns {void}
+		 */
+		updateStickyPopupPosition(popupWindow) {
+			const bindElement = popupWindow.bindElement;
+			const container = popupWindow.popupContainer;
+			if (!bindElement || !container) {
+				return;
+			}
+			const scrollContainer = this.getScrollableParent(bindElement);
+			let isBindElementVisible = true;
+			if (scrollContainer) {
+				const bindRect = bindElement.getBoundingClientRect();
+				const scrollRect = scrollContainer.getBoundingClientRect();
+				isBindElementVisible = bindRect.bottom > scrollRect.top && bindRect.top < scrollRect.bottom;
+			}
+			if (isBindElementVisible) {
+				container.style.visibility = '';
+				popupWindow.adjustPosition();
+			} else {
+				container.style.visibility = 'hidden';
+			}
+		}
+
+		/**
+		 * Nearest vertically scrollable ancestor of the node (or null).
+		 * @param {HTMLElement} node
+		 * @returns {?HTMLElement}
+		 */
+		getScrollableParent(node) {
+			let current = node.parentElement;
+			while (current) {
+				const overflowY = getComputedStyle(current).overflowY;
+				if ((overflowY === 'auto' || overflowY === 'scroll') && current.scrollHeight > current.clientHeight) {
+					return current;
+				}
+				current = current.parentElement;
+			}
+			return null;
 		}
 
 		/**
@@ -3876,9 +3942,9 @@ this.BX.CRM = this.BX.CRM || {};
 			if (fieldConfig.type === 'text' || fieldConfig.type === 'string') {
 				this.addTextExpander(fieldsElement);
 			}
-			if (code === 'COMMENTS' && BX.Type.isStringFilled(this.getGrid().getData().copilotName)) {
+			if (code === 'COMMENTS' && main_core.Type.isStringFilled(this.getGrid().getData().copilotName)) {
 				const copilot = `${this.getGrid().getData().copilotName}`;
-				const escapedCopilot = BX.Type.isFunction(RegExp.escape) ? RegExp.escape(copilot) : copilot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+				const escapedCopilot = main_core.Type.isFunction(RegExp.escape) ? RegExp.escape(copilot) : copilot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 				const regex = new RegExp(`(^|<br>)${escapedCopilot}`, 'gim');
 				const valueElements = fieldsElement.querySelectorAll('p');
 				valueElements.forEach(valueElement => {
@@ -3897,7 +3963,7 @@ this.BX.CRM = this.BX.CRM || {};
 			BX.UI.Hint.init(BX(this.fieldsWrapper));
 		}
 		addTextExpander(fieldElement) {
-			if (!BX.Type.isDomNode(fieldElement)) {
+			if (!main_core.Type.isDomNode(fieldElement)) {
 				return;
 			}
 			BX.Dom.addClass(fieldElement, '--text');
@@ -4484,15 +4550,30 @@ this.BX.CRM = this.BX.CRM || {};
 				this.showSingleContact(contactInfo, type);
 			}
 		}
+
+		// The default communication entity is the card owner: type and id must belong to the same CRM entity (Mantis 142500).
+		getDefaultCommunicationEntity() {
+			const type = this.getContactType();
+			const id = type === 'CRM_COMPANY' ? this.getCompanyId() : this.getContactId();
+			return {
+				type,
+				id
+			};
+		}
 		clickContactItem(item) {
 			const data = this.getData();
 
 			// eslint-disable-next-line no-undef
 			if (item.type === 'phone' && !main_core.Type.isUndefined(BXIM)) {
+				const entity = item.clientType ? {
+					type: item.clientType,
+					id: item.clientId
+				} : this.getDefaultCommunicationEntity();
+
 				// eslint-disable-next-line no-undef
 				BXIM.phoneTo(item.value, {
-					ENTITY_TYPE: item.clientType === undefined ? this.getContactType() : item.clientType,
-					ENTITY_ID: item.clientId === undefined ? this.getContactId() : item.clientId
+					ENTITY_TYPE: entity.type,
+					ENTITY_ID: entity.id
 				});
 			}
 			// eslint-disable-next-line no-undef
@@ -4563,7 +4644,9 @@ this.BX.CRM = this.BX.CRM || {};
 						text: `${field.value} (${field.title})`,
 						onclick: this.clickContactItem.bind(this, {
 							value: field.value,
-							type
+							type,
+							clientType,
+							clientId
 						})
 					});
 				});
@@ -4585,17 +4668,23 @@ this.BX.CRM = this.BX.CRM || {};
 			BX.bind(window, 'scroll', BX.proxy(this.adjustPopup, this));
 		}
 		showSingleContact(contactInfo, type) {
-			let fields = this.getSingleContactCategory(contactInfo);
+			const category = main_core.Type.isObjectLike(contactInfo) ? Object.keys(contactInfo)[0] : '';
+			let fields = main_core.Type.isObjectLike(contactInfo) ? contactInfo[category] : contactInfo;
 			if (!Array.isArray(fields)) {
 				fields = [fields];
 			}
-			this.clickContactItem({
+			const item = {
 				value: main_core.Type.isUndefined(fields[0].value) ? fields[0] : fields[0].value,
 				type
-			});
-		}
-		getSingleContactCategory(contactInfo) {
-			return main_core.Type.isObjectLike(contactInfo) ? contactInfo[Object.keys(contactInfo)[0]] : contactInfo;
+			};
+			if (category === 'company') {
+				item.clientType = 'CRM_COMPANY';
+				item.clientId = this.getCompanyId();
+			} else if (category === 'contact') {
+				item.clientType = 'CRM_CONTACT';
+				item.clientId = this.getContactId();
+			}
+			this.clickContactItem(item);
 		}
 
 		/**
@@ -5880,6 +5969,7 @@ this.BX.CRM = this.BX.CRM || {};
 					}
 				});
 				BX.addCustomEvent(window, "BX.CRM.Kanban.Item.select", this.closeQuickFormEditor.bind(this));
+				BX.addCustomEvent(window, "BX.CRM.Kanban.Item.select", this.enabledAddButton.bind(this));
 				//BX.addCustomEvent(window, "Kanban.Column:render", this.hideQuickFormEditor.bind(this));
 				BX.addCustomEvent(window, "onCrmEntityCreate", this.hideQuickFormEditor.bind(this));
 				BX.addCustomEvent(window, "Kanban.Column:render", this.enabledAddButton.bind(this));
@@ -6076,8 +6166,10 @@ this.BX.CRM = this.BX.CRM || {};
 					useAirDesign: true,
 					style: ui_buttons.AirButtonStyle.FILLED,
 					onclick: () => {
-						this.processQuickEditor();
-						this.showQuickEditorLoader();
+						if (!this.editor.hasUnavailableFieldsByStage(this.getId().toString())) {
+							this.processQuickEditor();
+							this.showQuickEditorLoader();
+						}
 					}
 				});
 				this.quickFormCancelButtonInstance = new ui_buttons.Button({
@@ -6086,6 +6178,7 @@ this.BX.CRM = this.BX.CRM || {};
 					useAirDesign: true,
 					style: ui_buttons.AirButtonStyle.OUTLINE,
 					onclick: () => {
+						this.editor?.hideUnavailableFieldsPopup();
 						this.enabledAddButton();
 						this.hideQuickFormEditor();
 						this.cleanEditor();
@@ -6133,6 +6226,7 @@ this.BX.CRM = this.BX.CRM || {};
 									for (let i = 0; i < columns.length; i++) {
 										if (columns[i] !== this) {
 											if (columns[i].editor) {
+												columns[i].editor.hideUnavailableFieldsPopup();
 												columns[i].editor.release();
 												columns[i].editor = null;
 												columns[i].editorOpen = false;
@@ -6173,6 +6267,10 @@ this.BX.CRM = this.BX.CRM || {};
 									const autoHideEditor = () => {
 										this.editorNode.style.height = null;
 										main_core.Event.unbind(this.editorNode, 'transitionend', autoHideEditor);
+										if (this.editor.hasUnavailableFieldsByStage(this.getId().toString())) {
+											this.editor.showUnavailableFieldsPopup(this.editorNodeCreate.firstChild, this.getId().toString());
+											main_core.Dom.addClass(this.editorNodeCreate.firstChild, 'ui-btn-disabled');
+										}
 									};
 									main_core.Event.bind(this.editorNode, 'transitionend', autoHideEditor);
 									if (this.editor) {
@@ -6415,7 +6513,6 @@ this.BX.CRM = this.BX.CRM || {};
 		}
 
 		/**
-		 *
 		 * @param {BX.CRM.Kanban.Item} itemToRemove
 		 */
 		removeItem(itemToRemove) {
@@ -6456,7 +6553,6 @@ this.BX.CRM = this.BX.CRM || {};
 		}
 
 		/**
-		 *
 		 * @param {BX.CRM.Kanban.Item} item
 		 * @param {string} backgroundColor
 		 */
@@ -7704,5 +7800,5 @@ this.BX.CRM = this.BX.CRM || {};
 	exports.StageLabels = StageLabels;
 	exports.ViewMode = ViewMode;
 
-})(this.BX.CRM.Kanban = this.BX.CRM.Kanban || {}, BX.CRM.Kanban, BX.Crm, BX, BX, BX.Main, window, BX, BX, BX.UI.EntitySelector, BX.UI.Tour, BX.UI.Notification, BX.Crm.Integration.Analytics, BX.Pull, BX.Crm.Autorun, BX.UI.Analytics, BX.Main, BX.Crm.Activity, BX.Crm, BX, BX.SidePanel, BX.UI.System.Label, BX.UI, BX, BX.Currency, BX.UI, BX.Crm, BX.CRM.Kanban);
+})(this.BX.CRM.Kanban = this.BX.CRM.Kanban || {}, BX.CRM.Kanban, BX.Crm, BX, BX, BX.Main, window, BX, BX, BX.UI.EntitySelector, BX.UI.Tour, BX.UI.Notification, BX.Crm.Integration.Analytics, BX.Pull, BX.Crm.Autorun, BX.UI.Analytics, BX.Crm.Activity, BX.Crm, BX.Main, BX.SidePanel, BX.UI.System.Label, BX.UI, BX, BX.Currency, BX, BX.UI, BX.Crm, BX.CRM.Kanban);
 //# sourceMappingURL=kanban.js.map

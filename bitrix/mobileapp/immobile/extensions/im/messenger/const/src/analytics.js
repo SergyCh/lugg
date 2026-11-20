@@ -55,6 +55,7 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		pinnedMessageLimitException: 'pinned_message_limit_exception',
 		openSearch: 'open_search',
 		startSearch: 'start_search',
+		selectRecipient: 'select_recipient',
 		searchResult: 'search_result',
 		cancelSearch: 'cancel_search',
 		selectSearchResult: 'select_search_result',
@@ -77,6 +78,7 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		clickMCPIntegrations: 'click_mcp_integrations',
 		suggestsShow: 'suggests_show',
 		suggestsClick: 'suggests_click',
+		clickStopGeneration: 'click_stop_generation',
 		modeChange: 'mode_change',
 		openNotifications: 'open_notifications',
 		openStickerTab: 'open_sticker_tab',
@@ -176,6 +178,18 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 			custom: 'custom', // case for custom dialog type
 			notes: 'notes',
 			aiAssistant: 'aiAssistant',
+		},
+
+		/**
+		 * @desc select_recipient sources that are not forward picker tabs:
+		 * recent — picker without tabs (old app builds and guests),
+		 * searchResult — recipient picked from search results,
+		 * notes — recipient is the self chat
+		 */
+		ForwardRecipient: {
+			recent: 'recent',
+			searchResult: 'search_result',
+			notes: 'notes',
 		},
 
 		/** @deprecated the region approach bellow is deprecated, use nested objects instead */
@@ -290,6 +304,7 @@ jn.define('im/messenger/const/analytics', (require, exports, module) => {
 		stickerPackPopup: 'stickerpack_popup',
 		chatList: 'chat_list',
 		search: 'search',
+		forward: 'forward',
 		updateChatTab: 'updateChat_tab',
 		createChatTab: 'createChat_tab',
 		userFolder: 'user_folder',

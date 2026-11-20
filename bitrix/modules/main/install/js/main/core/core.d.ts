@@ -21,6 +21,22 @@ type RegistryEventListener = {
 	type: string;
 };
 
+type ListenerOptions = {
+	useGlobalNaming?: boolean;
+	compatMode?: boolean;
+	cloneData?: boolean;
+	thisArg?: any;
+};
+
+type CookieOptions = {
+	expires?: number | Date | string;
+	path?: string;
+	domain?: string;
+	secure?: boolean;
+	samesite?: string;
+	[attribute: string]: unknown;
+};
+
 type LoadExtensionResult = Promise<Array<ExtensionExports>>;
 
 type ExtensionExports = {
@@ -50,6 +66,12 @@ type ZIndexComponentOptions = {
 	};
 };
 
+type CollectionsLibrary = {
+	OrderedArray: typeof BX.OrderedArray;
+	SettingsCollection: typeof BX.SettingsCollection;
+	WeakRefMap: typeof BX.WeakRefMap;
+};
+
 type EasingOptions = {
 	duration?: number;
 	start?: Record<string, number>;
@@ -77,6 +99,336 @@ type PageRedirectOptions = {
 	newTab?: boolean;
 };
 
+/**
+ * The transport response: `data` is the body parsed according to the request
+ * `responseType`. It is `null` when a 2xx json body is empty and when the body
+ * of a non-2xx response cannot be parsed at all.
+ */
+type HttpResponse<T = unknown> = {
+	status: number;
+	ok: boolean;
+	headers: Headers;
+	data: T | null;
+	/**
+	 * The native `Response` for its metadata only (`url`, `redirected`, `type`,
+	 * `status`). Its body is already consumed to build `data`, so any body
+	 * reader of it (`json()`, `text()`, ...) throws "body stream already read".
+	 */
+	raw: Response;
+	/**
+	 * How many retries the operation spent before this response arrived, `0`
+	 * when it came from the first attempt. It is the successful counterpart of
+	 * `HttpClientError.retryCount`: an outcome of the layer always reports the
+	 * retries behind it, whichever way it ended.
+	 */
+	retryCount: number;
+};
+
+type HttpResponseType = 'json' | 'text' | 'blob' | 'formData';
+
+type AjaxEnvelopeError = {
+	code: string | number;
+	message: string;
+	customData?: unknown;
+};
+
+type AjaxEnvelope<T = unknown> = {
+	status: AjaxEnvelopeStatus;
+	data: T | null;
+	errors: AjaxEnvelopeError[];
+};
+
+type AjaxEnvelopeStatus = 'success' | 'denied' | 'error';
+
+/** Kind of an asset delivered with an action response. */
+type AssetType = 'css' | 'js';
+
+type HttpClientInterceptors = {
+	request: InterceptorChain<EffectiveRequestConfig>;
+	response: InterceptorChain<HttpResponse>;
+};
+
+interface InterceptorChain<T> {
+	use(onFulfilled: InterceptorHandler<T>, onRejected?: InterceptorErrorHandler<T>): number;
+	eject(id: number): void;
+}
+
+type InterceptorHandler<T> = (value: T) => T | Promise<T>;
+
+type InterceptorErrorHandler<T> = (error: unknown) => T | Promise<T>;
+
+/**
+ * The effective config of one request: the instance defaults already merged
+ * with the call config, the headers of both levels flattened into a single
+ * `Headers` copy. This is what the request interceptors receive, so a handler
+ * sees the request as it will be sent and may drop an instance-level default.
+ *
+ * `headers` is always a `Headers` instance here, never a bare `HeadersInit`.
+ * `controllerEndpoint` of the instance config is not part of it: the action
+ * endpoint is fixed when the runner is created and a later rewrite would have
+ * no effect.
+ */
+type EffectiveRequestConfig = Omit<RequestConfig, 'headers'> & {
+	headers: Headers;
+	baseUrl?: string;
+	query?: QueryParams;
+	/**
+	 * Internal: retries the operation has already spent before this request was
+	 * built. Only the action path sets it — a request re-sent with a fresh CSRF
+	 * token is the same operation as the one that asked for the token, so it
+	 * continues the retry series instead of opening a budget of its own. It is
+	 * not part of the public `RequestConfig`: a caller has no operation to
+	 * continue.
+	 */
+	spentRetries?: number;
+	/**
+	 * Internal, the time counterpart of `spentRetries`: when the operation this
+	 * request continues started, in `Date.now()` terms. Set on the same path and
+	 * for the same reason — so a CSRF re-send measures `totalTimeout` from the
+	 * start of the operation instead of granting it a second full budget.
+	 */
+	startedAt?: number;
+};
+
+type RequestConfig = {
+	url: string;
+	method?: HttpMethod;
+	query?: QueryParams;
+	body?: RequestBody;
+	json?: unknown;
+	headers?: HeadersInit;
+	/** Timeout in milliseconds, 0 means no timeout. */
+	timeout?: number;
+	signal?: AbortSignal;
+	responseType?: HttpResponseType;
+	/**
+	 * Name the tabs of this origin coordinate by: concurrent requests carrying
+	 * the same name are serialized, one tab goes to the network and the others
+	 * resolve with a snapshot of its result. An empty string or a non-string is
+	 * treated as "no key", so a call can always opt out of an instance default.
+	 *
+	 * Requires `navigator.locks`, available in a secure context only; without it
+	 * the key is ignored and the request is sent as usual: no error, no log.
+	 * Ignored with `responseType: 'formData'` as well: such a body is not
+	 * reliably transferable between tabs.
+	 *
+	 * Serialization only: nothing is cached, a call arriving after the leader
+	 * has settled opens a new window and performs its own request.
+	 */
+	crossTabLockKey?: string;
+	/**
+	 * Upper bound in milliseconds for how long a waiting tab stays in the queue
+	 * before its call is rejected with a `TimeoutError`. `0` disables the guard.
+	 * Applies together with `crossTabLockKey` only; defaults to `timeout` when
+	 * that one is set, so the mechanism adds no limit the caller did not ask for.
+	 *
+	 * The two budgets are consecutive, not shared: the request timeout is armed
+	 * after the lock is acquired, so waiting out this bound and then leading the
+	 * request can take up to both of them. Set it explicitly to cap the total.
+	 */
+	crossTabLockTimeout?: number;
+	/**
+	 * Redirect handling passed to `fetch`, default `follow`. Honored only when
+	 * the final header set carries no portal headers: any request with at least
+	 * one of them (every same-origin action, a raw request with an explicitly
+	 * set portal header) is forced to `error`, so a redirected endpoint never
+	 * carries the portal headers to the redirect target.
+	 */
+	redirect?: RequestRedirect;
+	retry?: RetryConfig;
+};
+
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
+
+type QueryParams = Record<string, unknown>;
+
+type RequestBody = BodyInit | Record<string, unknown> | null;
+
+/**
+ * The retry policy of a request. Every field is optional; the defaults live in
+ * a single place — the policy normalization of the retry module. A plain object
+ * by contract: `mergeConfig` merges it level by level and passes its functions
+ * by reference.
+ */
+type RetryConfig = {
+	/** Maximum number of retries on top of the first attempt, `0` disables retrying. */
+	retries?: number;
+	/**
+	 * The caller states that the request is safe to perform twice, which allows
+	 * a retry for a method outside the safe set. It is a statement about the
+	 * server semantics of the call, not a performance setting.
+	 */
+	idempotent?: boolean;
+	/** Base pause in milliseconds the exponential backoff is counted from. */
+	delay?: number;
+	/** Upper bound of a single pause in milliseconds, it caps `Retry-After` as well. */
+	maxDelay?: number;
+	/** Honor the `Retry-After` header of the response. */
+	respectRetryAfter?: boolean;
+	/** Overall budget of the operation in milliseconds including the pauses, `0` means no budget. */
+	totalTimeout?: number;
+	/** Own predicate of error eligibility, replaces the built-in classifier entirely. */
+	shouldRetry?: (context: RetryContext) => boolean;
+	/** Own pause calculation in milliseconds, replaces the built-in one entirely. */
+	calculateDelay?: (context: RetryContext) => number;
+	/** Observer called before every retry, it cannot influence the decision. */
+	onRetry?: (context: RetryContext & {
+		delay: number;
+	}) => void;
+};
+
+/**
+ * What the retry strategies see: the error of the finished attempt, the place
+ * of that attempt in the series and the request it belongs to.
+ */
+type RetryContext = {
+	/** The error of the attempt, already mapped to the error hierarchy of the layer. */
+	error: unknown;
+	/** Number of the finished attempt, starting at 1. */
+	attempt: number;
+	/** How many retries have already been performed (`attempt - 1`). */
+	retryCount: number;
+	/** The request method in upper case. */
+	method: HttpMethod;
+	config: EffectiveRequestConfig;
+	policy: NormalizedRetryPolicy;
+};
+
+/**
+ * The normalized retry policy: every field of `RetryConfig` that carries a
+ * default value, with the default already applied. This is what the loop and
+ * the strategies read, so neither of them repeats a default of its own.
+ */
+type NormalizedRetryPolicy = Required<Omit<RetryConfig, 'shouldRetry' | 'calculateDelay' | 'onRetry'>>;
+
+type ClientConfig = {
+	baseUrl?: string;
+	headers?: HeadersInit;
+	/** Timeout in milliseconds, 0 means no timeout. */
+	timeout?: number;
+	query?: QueryParams;
+	/**
+	 * Endpoint of the Engine controllers used by `action`/`actionRaw`,
+	 * default `/bitrix/services/main/ajax.php`. The action path builds its url
+	 * from this endpoint and ignores `baseUrl`.
+	 */
+	controllerEndpoint?: string;
+	/**
+	 * Instance-level defaults of the retry policy. `idempotent` is excluded on
+	 * purpose: it is a statement about the server semantics of one particular
+	 * call, and an instance cannot make it for the calls not yet written.
+	 */
+	retry?: InstanceRetryConfig;
+};
+
+/**
+ * The retry policy as an instance may declare it: every field of `RetryConfig`
+ * except `idempotent`. The statement "this call is safe to perform twice"
+ * belongs to a single call and is never inherited from the instance — an
+ * instance-wide statement would cover the calls written after it, including the
+ * writing ones. The client drops the field at construction time, so an untyped
+ * caller gets the same behavior the type forbids.
+ */
+type InstanceRetryConfig = Omit<RetryConfig, 'idempotent'>;
+
+/**
+ * Request config for the bodyless helpers (`get`, `delete`, `head`):
+ * `body` and `json` are excluded because a GET/HEAD request cannot carry a body.
+ */
+type BodylessRequestConfig = Omit<RequestConfig, 'url' | 'method' | 'body' | 'json'>;
+
+/**
+ * Request config for the helpers that take a body (`post`, `put`, `patch`):
+ * `body` is excluded because it is passed as their own argument. `json` stays
+ * available — it is how these helpers send a json payload.
+ */
+type BodyRequestConfig = Omit<RequestConfig, 'url' | 'method' | 'body'>;
+
+type ActionOptions = ActionOptionsWithBody | BodylessActionOptions;
+
+/**
+ * Options of an action sent with a body: `POST` (the default), `PUT`, `PATCH`
+ * or `DELETE`. The payload goes either in `data` (form-urlencoded or `FormData`)
+ * or in `json`.
+ */
+type ActionOptionsWithBody = CommonActionOptions & {
+	method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+	data?: Record<string, unknown> | FormData;
+	json?: unknown;
+};
+
+type CommonActionOptions = {
+	query?: QueryParams;
+	navigation?: AjaxNavigation;
+	analytics?: AnalyticsOptions;
+	analyticsLabel?: string | Record<string, string>;
+	headers?: HeadersInit;
+	/** Timeout in milliseconds, 0 means no timeout. */
+	timeout?: number;
+	signal?: AbortSignal;
+	retry?: RetryConfig;
+	/**
+	 * Name the tabs of this origin coordinate by, see `RequestConfig`. It is a
+	 * coordination option only: it never becomes a query parameter or a header
+	 * of the action request.
+	 */
+	crossTabLockKey?: string;
+	/**
+	 * Upper bound in milliseconds for how long a waiting tab stays in the queue,
+	 * see `RequestConfig`.
+	 */
+	crossTabLockTimeout?: number;
+};
+
+type AjaxNavigation = {
+	page?: number;
+	size?: number;
+};
+
+type AnalyticsOptions = {
+	event: string;
+	tool: string;
+	category: string;
+	c_section?: string;
+	c_sub_section?: string;
+	c_element?: string;
+	type?: string;
+	p1?: string;
+	p2?: string;
+	p3?: string;
+	p4?: string;
+	p5?: string;
+	status?: 'success' | 'error' | 'attempt' | 'cancel';
+};
+
+/**
+ * Options of a bodyless action (`GET`, `HEAD`): `data` and `json` are excluded
+ * because such a request cannot carry a body — pass the payload in `query`.
+ */
+type BodylessActionOptions = CommonActionOptions & {
+	method: 'GET' | 'HEAD';
+	data?: never;
+	json?: never;
+};
+
+/**
+ * The `data.assets` payload of an envelope marked with the `X-Process-Assets` header.
+ */
+type AjaxAssets = {
+	css?: string[];
+	js?: string[];
+	string?: string[];
+};
+
+type WindowSize = {
+	innerWidth: number;
+	innerHeight: number;
+	scrollLeft: number;
+	scrollTop: number;
+	scrollWidth: number;
+	scrollHeight: number;
+};
+
 interface MessageFunction {
 	(value: MessageParam): string | boolean | void;
 	[key: string]: any;
@@ -94,6 +446,42 @@ type FXOptions = {
 	callback_complete?: Function;
 	step?: number;
 	allowFloat?: boolean;
+};
+
+type TypeCompatLibrary = {
+	isNotEmptyString: (value: any) => boolean;
+	isNotEmptyObject: (value: any) => boolean;
+	isMapKey: typeof BX.Type.isObject;
+	stringToInt: (value: any) => number;
+	[method: string]: any;
+};
+
+type BrowserCompat = {
+	IsOpera: typeof BX.Browser.isOpera;
+	IsIE: typeof BX.Browser.isIE;
+	IsIE6: typeof BX.Browser.isIE6;
+	IsIE7: typeof BX.Browser.isIE7;
+	IsIE8: typeof BX.Browser.isIE8;
+	IsIE9: typeof BX.Browser.isIE9;
+	IsIE10: typeof BX.Browser.isIE10;
+	IsIE11: typeof BX.Browser.isIE11;
+	IsSafari: typeof BX.Browser.isSafari;
+	IsFirefox: typeof BX.Browser.isFirefox;
+	IsChrome: typeof BX.Browser.isChrome;
+	DetectIeVersion: typeof BX.Browser.detectIEVersion;
+	IsMac: typeof BX.Browser.isMac;
+	IsAndroid: typeof BX.Browser.isAndroid;
+	isIPad: typeof BX.Browser.isIPad;
+	isIPhone: typeof BX.Browser.isIPhone;
+	IsIOS: typeof BX.Browser.isIOS;
+	IsMobile: typeof BX.Browser.isMobile;
+	isRetina: typeof BX.Browser.isRetina;
+	IsDoctype: typeof BX.Browser.isDoctype;
+	SupportLocalStorage: typeof BX.Browser.isLocalStorageSupported;
+	addGlobalClass: typeof BX.Browser.addGlobalClass;
+	DetectAndroidVersion: typeof BX.Browser.detectAndroidVersion;
+	isPropertySupported: typeof BX.Browser.isPropertySupported;
+	addGlobalFeatures: typeof BX.Browser.addGlobalFeatures;
 };
 
 type JsonObject = Record<string, JsonValue>;
@@ -571,14 +959,15 @@ declare namespace BX {
 		 * @param {Function<BaseEvent>} listener
 		 * @param {object} options
 		 */
-		static subscribe(target: any, eventName: any, listener?: any, options?: any): void;
+		static subscribe<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
+		static subscribe<T = any>(target: object, eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		/**
 		 * Subscribes a listener on a specified event
 		 * @param {string} eventName
 		 * @param {Function<BaseEvent>} listener
 		 * @return {this}
 		 */
-		subscribe(eventName: string, listener: (event: BaseEvent) => void): this;
+		subscribe<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void): this;
 		/**
 		 *
 		 * @param {object} options
@@ -602,14 +991,15 @@ declare namespace BX {
 		 * @param {string} eventName
 		 * @param {Function<BaseEvent>} listener
 		 */
-		static subscribeOnce(target: any, eventName: any, listener?: any): void;
+		static subscribeOnce<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void): void;
+		static subscribeOnce<T = any>(target: object, eventName: string, listener: (event: BaseEvent<T>) => void): void;
 		/**
 		 * Subscribes a listener that is called at most once for a specified event.
 		 * @param {string} eventName
 		 * @param {Function<BaseEvent>} listener
 		 * @return {this}
 		 */
-		subscribeOnce(eventName: string, listener: (event: BaseEvent) => void): this;
+		subscribeOnce<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void): this;
 		/**
 		 * Unsubscribes an event listener
 		 * @param {object} target
@@ -617,21 +1007,23 @@ declare namespace BX {
 		 * @param {Function<BaseEvent>} listener
 		 * @param options
 		 */
-		static unsubscribe(target: any, eventName: any, listener?: any, options?: any): void;
+		static unsubscribe<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
+		static unsubscribe<T = any>(target: object, eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		/**
 		 * Unsubscribes an event listener
 		 * @param {string} eventName
 		 * @param {Function<BaseEvent>} listener
 		 * @return {this}
 		 */
-		unsubscribe(eventName: string, listener: (event: BaseEvent) => void): this;
+		unsubscribe<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void): this;
 		/**
 		 * Unsubscribes all event listeners
 		 * @param {object} target
 		 * @param {string} eventName
 		 * @param options
 		 */
-		static unsubscribeAll(target: any, eventName?: any, options?: any): void;
+		static unsubscribeAll(eventName: string, options?: ListenerOptions): void;
+		static unsubscribeAll(target: object, eventName?: string, options?: ListenerOptions): void;
 		/**
 		 * Unsubscribes all event listeners
 		 * @param {string} [eventName]
@@ -645,16 +1037,15 @@ declare namespace BX {
 		 * @param {object} options
 		 * @returns {Array}
 		 */
-		static emit(target: any, eventName?: any, event?: any, options?: any): Array<any>;
+		static emit<T = any>(eventName: string, event?: BaseEvent<T> | T, options?: ListenerOptions): Array<any>;
+		static emit<T = any>(target: object, eventName: string, event?: BaseEvent<T> | T, options?: ListenerOptions): Array<any>;
 		/**
 		 * Emits specified event with specified event object
 		 * @param {string} eventName
 		 * @param {BaseEvent | any} event
 		 * @return {this}
 		 */
-		emit(eventName: string, event?: BaseEvent | {
-			[key: string]: any;
-		}): this;
+		emit<T = any>(eventName: string, event?: BaseEvent<T> | T): this;
 		/**
 		 * Emits global event and returns a promise that is resolved when
 		 * all promise returned from event handlers are resolved,
@@ -717,7 +1108,7 @@ declare namespace BX {
 		 * @param {string} [eventName]
 		 * @returns {number}
 		 */
-		static getMaxListeners(target: any, eventName?: string): number;
+		static getMaxListeners(target: any, eventName?: string | null): number;
 		/**
 		 * Returns max event listeners count
 		 * @param {string} [eventName]
@@ -796,16 +1187,15 @@ declare namespace BX {
 		decrementMaxListeners(...args: any[]): number;
 		/**
 		 * @private
-		 * @param {Array} args
-		 * @returns Array
 		 */
-		static destructMaxListenersArgs(...args: any[]): any[];
+		static destructMaxListenersArgs(...args: any[]): [object, string | null, number];
 		/**
 		 * Gets listeners list for a specified event
 		 * @param {object} target
 		 * @param {string} eventName
 		 */
-		static getListeners(target: any, eventName?: any): Map<any, any>;
+		static getListeners(eventName: string): Map<any, any>;
+		static getListeners(target: object, eventName?: string): Map<any, any>;
 		/**
 		 * Gets listeners list for specified event
 		 * @param {string} eventName
@@ -867,16 +1257,16 @@ declare namespace BX {
 	/**
 	 * Implements base event object interface
 	 */
-	class BaseEvent<DataType = any> {
+	class BaseEvent<DataType = any, TargetType = any> {
 		type: string;
 		data: DataType | null;
-		target: any;
+		target: TargetType | null;
 		compatData: Array<any> | null;
 		defaultPrevented: boolean;
 		immediatePropagationStopped: boolean;
 		errors: Array<BaseError>;
 		constructor(options?: {
-			data?: any;
+			data?: DataType;
 			compatData?: Array<any>;
 		});
 		static create(options: any): BaseEvent;
@@ -913,11 +1303,11 @@ declare namespace BX {
 		 * Sets a event target
 		 * @param target
 		 */
-		setTarget(target: any): this;
+		setTarget(target: TargetType): this;
 		/**
 		 * Returns a event target
 		 */
-		getTarget(): any;
+		getTarget(): TargetType | null;
 		/**
 		 * Returns an array of event errors
 		 * @returns {[]}
@@ -1029,13 +1419,13 @@ declare namespace BX {
 		 * @param {*} value
 		 * @param {object} [options]
 		 */
-		static set(name: string, value: any, options?: Record<string, any>): void;
+		static set(name: string, value: any, options?: CookieOptions): void;
 		/**
 		 * Removes cookie
 		 * @param {string} name
 		 * @param {object} [options]
 		 */
-		static remove(name: string, options?: Record<string, any>): void;
+		static remove(name: string, options?: CookieOptions): void;
 	}
 
 	class Data {
@@ -1054,9 +1444,9 @@ declare namespace BX {
 		static loadExtension: typeof loadExtension;
 		static registerExtension: typeof registerExtension;
 		static clone: typeof clone;
-		static debounce(func: Function, wait?: number, context?: any): Function;
-		static throttle(func: Function, wait?: number, context?: any): Function;
-		static html(node: HTMLElement, html: any, params?: Record<string, any>): Promise<any> | string;
+		static debounce<F extends (...args: any[]) => any>(func: F, wait?: number, context?: object | null): (...args: Parameters<F>) => void;
+		static throttle<F extends (...args: any[]) => any>(func: F, wait?: number, context?: object | null): (...args: Parameters<F>) => void;
+		static html(node: HTMLElement, html: any, params?: Record<string, any>): Promise<void> | string;
 		/**
 		 * Merges objects or arrays
 		 * @param targets
@@ -1069,9 +1459,9 @@ declare namespace BX {
 			[key: string]: {
 				[key: string]: any;
 			};
-		}, fields?: Array<string>, orders?: Array<string>): {
+		}, fields?: Array<string>, orders?: Array<string>): Array<{
 			[key: string]: any;
-		}[];
+		}>;
 		static destroy(target: any, errorMessage?: string): void;
 	}
 
@@ -1086,7 +1476,7 @@ declare namespace BX {
 	 * @param value
 	 * @return {*}
 	 */
-	function clone(value: any): any;
+	function clone<T>(value: T): T;
 
 	/**
 	 * Implements interface for works with language messages
@@ -1401,11 +1791,7 @@ declare namespace BX {
 		getOverlayGap(): number;
 	}
 
-	const Collections: {
-		OrderedArray: typeof OrderedArray;
-		SettingsCollection: typeof SettingsCollection;
-		WeakRefMap: typeof WeakRefMap;
-	};
+	const Collections: CollectionsLibrary;
 
 	class WeakRefMap<K, V extends WeakKey> {
 		constructor();
@@ -1414,6 +1800,35 @@ declare namespace BX {
 		get(key: K): V | undefined;
 		has(key: K): boolean;
 		set(key: K, value: V): this;
+	}
+
+	class Animation {
+		/**
+		 * Resolves when the transitions of the element are over, whether they finished or were cancelled.
+		 * Call it after the change that starts the transition is applied: only the transitions the element
+		 * already has are awaited, all of them, including the ones started by somebody else.
+		 * `propertyName` narrows the wait to the transitions of the named properties.
+		 *
+		 * The promise never rejects and resolves right away when there is nothing to wait for: the element
+		 * has no transition at all or none of a named property, the list of names is empty, the argument is
+		 * not an element, or none of the transitions ends at a finite time (endless or on a progress timeline).
+		 * A paused transition neither finishes nor cancels, so waiting for it never resolves.
+		 */
+		static waitTransitionEnd(element: Element, propertyName?: string | string[] | null): Promise<void>;
+		/**
+		 * Resolves when the animations of the element are over, whether they finished or were cancelled.
+		 * Call it after the change that starts the animation is applied: only the animations the element
+		 * already has are awaited, all of them, including the ones started by somebody else. A movement
+		 * started from a script by `Element.animate()` is awaited as well.
+		 * `animationName` narrows the wait to the animations with the given names. A movement started from
+		 * a script has no name of its own, so no given name ever matches it.
+		 *
+		 * The promise never rejects and resolves right away when there is nothing to wait for: the element
+		 * has no animation at all or none with a given name, the list of names is empty, the argument is not
+		 * an element, or none of the animations ends at a finite time (endless or on a progress timeline).
+		 * A paused animation neither finishes nor cancels, so waiting for it never resolves.
+		 */
+		static waitAnimationEnd(element: Element, animationName?: string | string[] | null): Promise<void>;
 	}
 
 	class Easing {
@@ -1453,6 +1868,209 @@ declare namespace BX {
 		static reload(): void;
 	}
 
+	/**
+	 * The public http client of the core: a typed transport over `fetch` (raw
+	 * `request`/`get`/`post`/... methods) and the Engine controllers actions
+	 * (`action`/`actionRaw`) sharing one per-instance interceptor level.
+	 *
+	 * The raw methods are a pure transport that knows nothing about the ajax
+	 * envelope, sessid and other portal semantics. The action path adds the Engine
+	 * mechanics (portal headers on same-origin, the CSRF retry, the asset pipeline,
+	 * the two-level error model) as an internal detail. User interceptors run on
+	 * both paths over the effective request config (the instance defaults already
+	 * merged in); the built-in Engine steps are internal and stay out of them.
+	 *
+	 * One security invariant is enforced by the transport itself for every request
+	 * of every instance: the portal headers (the CSRF token, `Bx-ajax` and the site
+	 * id) never cross the origin — neither by a direct request nor over a redirect.
+	 * They are removed from the final header set of any cross-origin request —
+	 * whether they came from the request config, the instance `headers` or an
+	 * interceptor — and a request that still carries at least one of them is sent
+	 * with `redirect: 'error'`, so a redirecting endpoint cannot forward them to
+	 * another origin. Sending them to a foreign origin explicitly is not possible
+	 * by design.
+	 *
+	 * The static `request`/`get`/.../`action`/`actionRaw` methods and `interceptors`
+	 * delegate to a lazy default instance preconfigured for the current portal.
+	 */
+	class HttpClient {
+		/**
+		 * The rest of the contract is exposed on the client itself, so a consumer
+		 * reaching the global `BX.HttpClient` gets the error classes and the
+		 * envelope helpers with it, instead of eight bare names in the shared `BX`
+		 * root. The static request API is verbs (`request`, `get`, `action`, ...),
+		 * these are nouns, so the two never collide.
+		 */
+		static readonly HttpClientError: typeof HttpClientError;
+		static readonly HttpError: typeof HttpError;
+		static readonly NetworkError: typeof NetworkError;
+		static readonly TimeoutError: typeof TimeoutError;
+		static readonly ParseError: typeof ParseError;
+		static readonly ControllerError: typeof ControllerError;
+		static readonly AssetLoadError: typeof AssetLoadError;
+		static readonly isAjaxEnvelope: typeof isAjaxEnvelope;
+		static readonly parseEnvelope: typeof parseEnvelope;
+		/**
+		 * Per-instance interceptors. Request handlers run in registration order
+		 * before fetch and receive the effective config: the instance defaults are
+		 * already merged in and the headers of both levels are flattened into one
+		 * `Headers` copy, so a handler sees the request as it will be sent and may
+		 * replace any part of it — including deleting an instance-level default
+		 * header. Response handlers run after and may replace the response, recover
+		 * from an error or rethrow it. They see both the raw requests and the
+		 * action ones.
+		 */
+		readonly interceptors: HttpClientInterceptors;
+		constructor(config?: ClientConfig);
+		request<T = unknown>(config: RequestConfig): Promise<HttpResponse<T>>;
+		get<T = unknown>(url: string, config?: BodylessRequestConfig): Promise<HttpResponse<T>>;
+		delete<T = unknown>(url: string, config?: BodylessRequestConfig): Promise<HttpResponse<T>>;
+		head<T = unknown>(url: string, config?: BodylessRequestConfig): Promise<HttpResponse<T>>;
+		post<T = unknown>(url: string, body?: RequestBody, config?: BodyRequestConfig): Promise<HttpResponse<T>>;
+		put<T = unknown>(url: string, body?: RequestBody, config?: BodyRequestConfig): Promise<HttpResponse<T>>;
+		patch<T = unknown>(url: string, body?: RequestBody, config?: BodyRequestConfig): Promise<HttpResponse<T>>;
+		/**
+		 * Calls an Engine controller action and resolves with the `data` payload
+		 * of the envelope (`null` for an action that returns no data). Any other
+		 * outcome rejects with a typed error. The action url is built from
+		 * `controllerEndpoint` and `baseUrl` is ignored.
+		 */
+		action<T = unknown>(name: string, options?: ActionOptions): Promise<T | null>;
+		/**
+		 * Calls an Engine controller action and resolves with the whole envelope
+		 * (`{status, data, errors}`) when its status is `success`. Errors are
+		 * identical to `action()`.
+		 */
+		actionRaw<T = unknown>(name: string, options?: ActionOptions): Promise<AjaxEnvelope<T>>;
+		/**
+		 * Interceptors of the lazy default instance. They affect the static calls
+		 * and never the instances created with `new HttpClient()`.
+		 */
+		static get interceptors(): HttpClientInterceptors;
+		static request<T = unknown>(config: RequestConfig): Promise<HttpResponse<T>>;
+		static get<T = unknown>(url: string, config?: BodylessRequestConfig): Promise<HttpResponse<T>>;
+		static delete<T = unknown>(url: string, config?: BodylessRequestConfig): Promise<HttpResponse<T>>;
+		static head<T = unknown>(url: string, config?: BodylessRequestConfig): Promise<HttpResponse<T>>;
+		static post<T = unknown>(url: string, body?: RequestBody, config?: BodyRequestConfig): Promise<HttpResponse<T>>;
+		static put<T = unknown>(url: string, body?: RequestBody, config?: BodyRequestConfig): Promise<HttpResponse<T>>;
+		static patch<T = unknown>(url: string, body?: RequestBody, config?: BodyRequestConfig): Promise<HttpResponse<T>>;
+		static action<T = unknown>(name: string, options?: ActionOptions): Promise<T | null>;
+		static actionRaw<T = unknown>(name: string, options?: ActionOptions): Promise<AjaxEnvelope<T>>;
+	}
+
+	/**
+	 * Base class of all errors thrown by the http client.
+	 */
+	class HttpClientError extends Error {
+		cause?: unknown;
+		/**
+		 * How many retries the request had spent before it failed with this error.
+		 * It is `0` for every error thrown without retrying, so a consumer reads the
+		 * field instead of checking whether it exists. The retry loop is what fills
+		 * it in (see `retry/run-with-retry.ts`): the transport that builds the error
+		 * knows nothing about the series the attempt belongs to.
+		 */
+		retryCount: number;
+		constructor(message: string, options?: {
+			cause?: unknown;
+		});
+	}
+
+	/**
+	 * The request was sent, but the server responded with a non-2xx status.
+	 */
+	class HttpError<T = unknown> extends HttpClientError {
+		readonly status: number;
+		readonly response: HttpResponse<T> | null;
+		constructor(status: number, response?: HttpResponse<T> | null, options?: {
+			cause?: unknown;
+		});
+	}
+
+	/**
+	 * The request could not be sent or the response could not be received (network failure).
+	 */
+	class NetworkError extends HttpClientError {
+		readonly url: string;
+		constructor(options?: {
+			url?: string;
+			cause?: unknown;
+		});
+	}
+
+	/**
+	 * The request was aborted by the client timeout.
+	 */
+	class TimeoutError extends HttpClientError {
+		readonly url: string;
+		readonly timeout: number;
+		constructor(options?: {
+			url?: string;
+			timeout?: number;
+			cause?: unknown;
+		});
+	}
+
+	/**
+	 * The response body could not be parsed as the requested response type.
+	 */
+	class ParseError extends HttpClientError {
+		readonly url: string;
+		readonly responseType: HttpResponseType;
+		constructor(options?: {
+			url?: string;
+			responseType?: HttpResponseType;
+			cause?: unknown;
+		});
+	}
+
+	/**
+	 * A controller action responded with an ajax envelope where `status` is not `success`.
+	 * The envelope may arrive over HTTP 200 as well as inside a non-2xx response body
+	 * (e.g. 401 from the Authentication prefilter); `httpStatus` keeps the transport status.
+	 *
+	 * The fresh CSRF token an `invalid_csrf` error carries in `customData.csrf` is
+	 * stripped from both `errors` and `envelope`, so logging the error as a whole
+	 * cannot leak a valid token.
+	 */
+	class ControllerError<T = unknown> extends HttpClientError {
+		readonly errors: AjaxEnvelopeError[];
+		readonly envelope: AjaxEnvelope<T> | null;
+		readonly httpStatus: number;
+		constructor(options?: {
+			errors?: AjaxEnvelopeError[];
+			envelope?: AjaxEnvelope<T> | null;
+			httpStatus?: number;
+			cause?: unknown;
+		});
+	}
+
+	/**
+	 * A css or js asset delivered with an action response failed to load.
+	 */
+	class AssetLoadError extends HttpClientError {
+		readonly url: string;
+		readonly assetType: AssetType;
+		constructor(options: {
+			url?: string;
+			assetType: AssetType;
+			cause?: unknown;
+		});
+	}
+
+	/**
+	 * Checks whether a value is an Engine ajax envelope (the `AjaxJson` wire format):
+	 * a plain object with a known `status` and an own `data` field.
+	 */
+	function isAjaxEnvelope(value: unknown): value is AjaxEnvelope;
+
+	/**
+	 * Extracts the ajax envelope from a transport response body. A response without
+	 * an envelope (`Engine\Response\Json`, `HttpResponse`) is not treated as an error:
+	 * `null` is returned and the caller keeps the plain transport response as is.
+	 */
+	function parseEnvelope<T = unknown>(response: HttpResponse): AjaxEnvelope<T> | null;
+
 	function GetWindowScrollSize(doc?: Document): {
 		scrollWidth: number;
 		scrollHeight: number;
@@ -1468,16 +2086,9 @@ declare namespace BX {
 		innerHeight: number;
 	};
 
-	function GetWindowSize(doc?: Document): {
-		scrollWidth: number;
-		scrollHeight: number;
-		scrollLeft: number;
-		scrollTop: number;
-		innerWidth: number;
-		innerHeight: number;
-	};
+	function GetWindowSize(doc?: Document): WindowSize;
 
-	function GetContext(node: any): Window;
+	function GetContext(node: Node | null): Window;
 
 	function pos(element: any, relative?: boolean): any;
 
@@ -1491,9 +2102,11 @@ declare namespace BX {
 
 	function onGlobalCustomEvent(eventName: any, arEventParams: any, bSkipSelf: any): void;
 
-	const getClass: typeof Reflection.getClass, namespace: typeof Reflection.namespace;
+	const getClass: typeof Reflection.getClass;
 
-	const message: import("./lib/loc/message").MessageFunction;
+	const namespace: typeof Reflection.namespace;
+
+	const message: MessageFunction;
 
 	const easing: typeof Easing;
 
@@ -1522,23 +2135,51 @@ declare namespace BX {
 	/**
 	 * @memberOf BX
 	 */
-	const replace: typeof Dom.replace, remove: typeof Dom.remove, clean: typeof Dom.clean, insertBefore: typeof Dom.insertBefore, insertAfter: typeof Dom.insertAfter, append: typeof Dom.append, prepend: typeof Dom.prepend, style: typeof Dom.style, adjust: typeof Dom.adjust, create: typeof Dom.create, isShown: typeof Dom.isShown;
+	const replace: typeof Dom.replace;
 
-	const addClass: () => void;
+	const remove: typeof Dom.remove;
 
-	const removeClass: () => void;
+	const clean: typeof Dom.clean;
 
-	const hasClass: () => boolean;
+	const insertBefore: typeof Dom.insertBefore;
 
-	const toggleClass: () => void;
+	const insertAfter: typeof Dom.insertAfter;
 
-	const cleanNode: (element: any, removeElement?: boolean) => HTMLElement | null;
+	const append: typeof Dom.append;
 
-	const getCookie: typeof import("./lib/http/cookie").default.get;
+	const prepend: typeof Dom.prepend;
 
-	const setCookie: (name: any, value: any, options?: Record<string, any>) => void;
+	const style: typeof Dom.style;
 
-	const bind: typeof import("./lib/event/bind").default, unbind: typeof import("./lib/event/unbind").default, unbindAll: typeof import("./lib/event/unbind-all").default, bindOnce: typeof import("./lib/event/bind-once").default, ready: typeof import("./lib/event/ready").default;
+	const adjust: typeof Dom.adjust;
+
+	const create: typeof Dom.create;
+
+	const isShown: typeof Dom.isShown;
+
+	const addClass: (...args: any[]) => void;
+
+	const removeClass: (...args: any[]) => void;
+
+	const hasClass: (...args: any[]) => boolean;
+
+	const toggleClass: (...args: any[]) => void;
+
+	const cleanNode: (element: string | HTMLElement, removeElement?: boolean) => HTMLElement | null;
+
+	const getCookie: typeof Http.Cookie.get;
+
+	const setCookie: (name: string, value: any, options?: CookieOptions) => void;
+
+	const bind: typeof bindFn;
+
+	const unbind: typeof unbindFn;
+
+	const unbindAll: (target: any, eventName?: string) => void;
+
+	const bindOnce: typeof bindOnceFn;
+
+	const ready: (handler: () => void) => void;
 
 	/**
 	 * For compatibility only
@@ -1546,46 +2187,27 @@ declare namespace BX {
 	 */
 	let isReady: boolean;
 
-	const debugEnableFlag: boolean, debugStatus: typeof debugNs.isDebugEnabled, debug: typeof debugNs.default;
+	const debugEnableFlag: boolean;
+
+	const debugStatus: typeof debugNs.isDebugEnabled;
+
+	const debug: typeof debugNs.default;
 
 	const debugEnable: (value: any) => void;
 
-	const clone: typeof import("./lib/runtime/clone").default, loadExt: typeof import("./lib/runtime/loadextension/load-extension").default, debounce: typeof Runtime.debounce, throttle: typeof Runtime.throttle, html: typeof Runtime.html;
+	const clone: <T>(value: T) => T;
 
-	const type: {
-		isNotEmptyString: (value: any) => boolean;
-		isNotEmptyObject: (value: any) => boolean;
-		isMapKey: typeof Type.isObject;
-		stringToInt: (value: any) => number;
-	};
+	const loadExt: typeof Runtime.loadExtension;
 
-	const browser: {
-		IsOpera: typeof Browser.isOpera;
-		IsIE: typeof Browser.isIE;
-		IsIE6: typeof Browser.isIE6;
-		IsIE7: typeof Browser.isIE7;
-		IsIE8: typeof Browser.isIE8;
-		IsIE9: typeof Browser.isIE9;
-		IsIE10: typeof Browser.isIE10;
-		IsIE11: typeof Browser.isIE11;
-		IsSafari: typeof Browser.isSafari;
-		IsFirefox: typeof Browser.isFirefox;
-		IsChrome: typeof Browser.isChrome;
-		DetectIeVersion: typeof Browser.detectIEVersion;
-		IsMac: typeof Browser.isMac;
-		IsAndroid: typeof Browser.isAndroid;
-		isIPad: typeof Browser.isIPad;
-		isIPhone: typeof Browser.isIPhone;
-		IsIOS: typeof Browser.isIOS;
-		IsMobile: typeof Browser.isMobile;
-		isRetina: typeof Browser.isRetina;
-		IsDoctype: typeof Browser.isDoctype;
-		SupportLocalStorage: typeof Browser.isLocalStorageSupported;
-		addGlobalClass: typeof Browser.addGlobalClass;
-		DetectAndroidVersion: typeof Browser.detectAndroidVersion;
-		isPropertySupported: typeof Browser.isPropertySupported;
-		addGlobalFeatures: typeof Browser.addGlobalFeatures;
-	};
+	const debounce: typeof Runtime.debounce;
+
+	const throttle: typeof Runtime.throttle;
+
+	const html: typeof Runtime.html;
+
+	const type: TypeCompatLibrary;
+
+	const browser: BrowserCompat;
 
 	const ajax: any;
 }

@@ -8,6 +8,7 @@ return [
 		'im:messenger/lib/emitter',
 		'im:messenger/lib/ui/notification',
 		'im:messenger/lib/helper',
+		'im:messenger/provider/services/analytics',
 		'im:messenger/controller/selector/dialog/opener',
 	],
 ];

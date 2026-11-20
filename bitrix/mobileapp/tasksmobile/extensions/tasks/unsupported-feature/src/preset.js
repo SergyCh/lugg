@@ -6,11 +6,11 @@ jn.define('tasks/unsupported-feature/src/preset', (require, exports, module) => 
 	const { makeLibraryImagePath } = require('asset-manager');
 	const { Icon } = require('assets/icons');
 
-	class UnsupportedFeaturePreset
+	class TasksUnavailableFeaturePreset
 	{
 		/**
 		 * @param {string} name
-		 * @param {UnsupportedFeaturePresetValue} value
+		 * @param {TasksUnavailableFeaturePresetValue} value
 		 */
 		constructor(name, value)
 		{
@@ -18,7 +18,7 @@ jn.define('tasks/unsupported-feature/src/preset', (require, exports, module) => 
 			this.value = value;
 		}
 
-		static FLOWS = new UnsupportedFeaturePreset('FLOWS', {
+		static FLOWS = new TasksUnavailableFeaturePreset('FLOWS', {
 			testIdPrefix: 'tasks-flow-empty-state',
 			title: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_FLOWS_TITLE'),
 			footnote: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_FLOWS_FOOTNOTE'),
@@ -48,7 +48,7 @@ jn.define('tasks/unsupported-feature/src/preset', (require, exports, module) => 
 			buttonText: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_FLOWS_BUTTON'),
 		});
 
-		static ANALYTICS = new UnsupportedFeaturePreset('ANALYTICS', {
+		static ANALYTICS = new TasksUnavailableFeaturePreset('ANALYTICS', {
 			testIdPrefix: 'tasks-analytics-empty-state',
 			title: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_ANALYTICS_TITLE'),
 			footnote: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_ANALYTICS_FOOTNOTE'),
@@ -77,7 +77,7 @@ jn.define('tasks/unsupported-feature/src/preset', (require, exports, module) => 
 			buttonText: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_ANALYTICS_BUTTON'),
 		});
 
-		static SCRUM = new UnsupportedFeaturePreset('SCRUM', {
+		static SCRUM = new TasksUnavailableFeaturePreset('SCRUM', {
 			testIdPrefix: 'tasks-scrum-empty-state',
 			title: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_SCRUM_TITLE'),
 			footnote: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_SCRUM_FOOTNOTE'),
@@ -105,7 +105,7 @@ jn.define('tasks/unsupported-feature/src/preset', (require, exports, module) => 
 			qrTitle: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_SCRUM_QR_TITLE'),
 		});
 
-		static PROJECT_RESTRICTION = new UnsupportedFeaturePreset('PROJECT_RESTRICTION', {
+		static PROJECT_RESTRICTION = new TasksUnavailableFeaturePreset('PROJECT_RESTRICTION', {
 			testIdPrefix: 'tasks-project-restriction',
 			title: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_PROJECT_RESTRICTION_TITLE'),
 			description: Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_TYPE_PROJECT_RESTRICTION_DESCRIPTION'),
@@ -140,11 +140,6 @@ jn.define('tasks/unsupported-feature/src/preset', (require, exports, module) => 
 		getButtonText()
 		{
 			return this.value.buttonText || Loc.getMessage('TASKS_UNSUPPORTED_FEATURE_OPEN_WEB');
-		}
-
-		getSubtitle()
-		{
-			return this.value.subtitle;
 		}
 
 		getDescription()
@@ -200,7 +195,10 @@ jn.define('tasks/unsupported-feature/src/preset', (require, exports, module) => 
 		}
 	}
 
+	const UnsupportedFeaturePreset = TasksUnavailableFeaturePreset;
+
 	module.exports = {
+		TasksUnavailableFeaturePreset,
 		UnsupportedFeaturePreset,
 	};
 });

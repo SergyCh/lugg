@@ -8,6 +8,7 @@ use Bitrix\Main\Command\AbstractCommand;
 use Bitrix\Main\Result;
 use Bitrix\Note\Public\Event\OnDocumentLifecycleEvent;
 use Bitrix\Note\Internal\Service\DomainEventPublisher;
+use Bitrix\Note\Internal\Service\Link\BacklinkLifecycleNotifier;
 use Bitrix\Note\Internal\Model\DocumentTable;
 use Bitrix\Note\Internal\Model\EventTable;
 use Bitrix\Note\Internal\Repository\CollectionRepository;
@@ -25,6 +26,7 @@ class RestoreAllArchivedDocumentsCommand extends AbstractCommand
 	private readonly CollectionRepository $collectionRepository;
 	private readonly DomainEventPublisher $eventPublisher;
 	private readonly EventLogService $eventLogService;
+	private readonly BacklinkLifecycleNotifier $backlinkNotifier;
 
 	public function __construct(
 		int $userId,
@@ -34,6 +36,7 @@ class RestoreAllArchivedDocumentsCommand extends AbstractCommand
 		?CollectionRepository $collectionRepository = null,
 		?DomainEventPublisher $eventPublisher = null,
 		?EventLogService $eventLogService = null,
+		?BacklinkLifecycleNotifier $backlinkNotifier = null,
 	)
 	{
 		$this->userId = $userId;
@@ -43,6 +46,7 @@ class RestoreAllArchivedDocumentsCommand extends AbstractCommand
 		$this->collectionRepository = $collectionRepository ?? new CollectionRepository();
 		$this->eventPublisher = $eventPublisher ?? new DomainEventPublisher();
 		$this->eventLogService = $eventLogService ?? new EventLogService();
+		$this->backlinkNotifier = $backlinkNotifier ?? new BacklinkLifecycleNotifier();
 	}
 
 	protected function execute(): Result
@@ -133,6 +137,9 @@ class RestoreAllArchivedDocumentsCommand extends AbstractCommand
 				$ids,
 			);
 		}
+
+		// [D1] restoring brings these sources back into view; refresh the backlinks of what they point at.
+		$this->backlinkNotifier->sourcesChanged($documentIds);
 	}
 
 	/**

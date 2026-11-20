@@ -2,7 +2,6 @@
 jn.define('tasks/checklist/controller', (require, exports, module) => {
 	const { Loc } = require('loc');
 	const { clone } = require('utils/object');
-	const { debounce } = require('utils/function');
 	const { ChecklistWidget } = require('tasks/checklist/widget');
 	const { CheckListFlatTree } = require('tasks/checklist/flat-tree');
 	const { PropTypes } = require('utils/validation');
@@ -23,7 +22,7 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			this.widgetMap = new Map();
 			this.checklistsMap = new Map();
 			this.currentOpenChecklistId = null;
-			this.handleOnSave = debounce(this.handleOnSave, 1000, this);
+			this.handleOnSave = this.save.bind(this);
 
 			this.setChecklistTree(props.checklistTree);
 		}
@@ -494,19 +493,24 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 		#handleOnChange = () => {
 			const { onChange } = this.props;
 
-			onChange(this);
+			onChange?.(this);
 		};
 
-		async handleOnSave()
+		async save(checklistId = this.currentOpenChecklistId)
 		{
 			const { taskId } = this.getTaskParams();
-			if (!taskId)
-			{
-				return false;
-			}
 
+			this.getViewChecklistComponent(checklistId)?.syncFocusedItemText?.(false, true);
 			this.#filterEmptyChecklists();
 			this.#handleOnChange();
+
+			// an entity that is not on the server yet (task being created, template) has nowhere to save:
+			// such a checklist is sent within the entity itself, so closing must not be blocked
+			if (!taskId)
+			{
+				return true;
+			}
+
 			const items = this.getChecklistRequestData();
 
 			if (!Array.isArray(items))
@@ -517,7 +521,7 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			try
 			{
 				const response = await ChecklistController.save({ taskId, items });
-				this.#updateAfterSave(response);
+				this.#updateAfterSave(response, checklistId);
 			}
 			catch (error)
 			{
@@ -534,16 +538,29 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			return true;
 		}
 
-		#handleOnClose = (checklistId) => {
+		#handleOnClose = async (checklistId) => {
 			const checklist = this.checklistsMap.get(checklistId);
 
 			if (!checklist || !this.widgetMap.has(checklistId))
 			{
-				return;
+				return true;
+			}
+
+			this.getViewChecklistComponent(checklistId)?.syncFocusedItemText?.(false, true);
+
+			if (checklist.canUpdate() || checklist.canAdd())
+			{
+				const isSaved = await this.save(checklistId);
+				if (!isSaved)
+				{
+					return false;
+				}
 			}
 
 			this.#removeFromWidgetMap(checklistId);
 			this.props.onClose?.();
+
+			return true;
 		};
 
 		handleOnRemove = (checklistId) => () => {
@@ -560,17 +577,18 @@ jn.define('tasks/checklist/controller', (require, exports, module) => {
 			return { userId, taskId, groupId, diskConfig, hideCompleted, autoCompleteItem };
 		}
 
-		/** @param {Record<string, { id: ChecklistItemId }>} items */
-		#updateAfterSave(items)
+		/**
+		 * @param {Record<string, { id: ChecklistItemId }>} items
+		 * @param {ChecklistItemId} checklistId
+		 */
+		#updateAfterSave(items, checklistId)
 		{
 			if (!items)
 			{
-				console.warn('Items not found after saving the checklist');
-
 				return;
 			}
 
-			const checklist = this.checklistsMap.get(this.currentOpenChecklistId);
+			const checklist = this.checklistsMap.get(checklistId);
 			if (!checklist)
 			{
 				return;

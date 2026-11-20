@@ -93,6 +93,7 @@ return [
 		'im:messenger/controller/dialog/lib/media-gallery',
 		'im:messenger/controller/dialog/lib/floating-buttons-bar-manager',
 		'im:messenger/controller/dialog/lib/audio-panel',
+		'im:messenger/controller/dialog/lib/ai-task-panel-manager',
 		'im:messenger/controller/dialog/lib/notify-panel-manager',
 		'im:messenger/controller/dialog/lib/transcript-manager',
 		'im:messenger/controller/dialog/lib/assistant-button-manager',

@@ -12,4 +12,8 @@ $MESS["MAIN_KANBAN_ERROR"] = "Fehler";
 $MESS["MAIN_KANBAN_RELOAD"] = "Seite neu laden";
 $MESS["MAIN_KANBAN_ERROR_OK"] = "OK";
 $MESS["MAIN_KANBAN_DROPZONE_CANCEL"] = "Abbrechen";
+$MESS["MAIN_KANBAN_BOARD_ARIA_LABEL"] = "Board";
+$MESS["MAIN_KANBAN_COLUMN_EMPTY"] = "Keine Elemente in dieser Spalte";
+$MESS["MAIN_KANBAN_SCROLL_LEFT"] = "Nach links scrollen";
+$MESS["MAIN_KANBAN_SCROLL_RIGHT"] = "Nach rechts scrollen";
 ?>

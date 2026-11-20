@@ -14,6 +14,7 @@ use Bitrix\Tasks\Util;
 use Bitrix\Tasks\Integration\CRM;
 use Bitrix\Tasks\Integration\Disk;
 use Bitrix\Tasks\Integration\Mail;
+use Bitrix\Tasks\Internals\DataBase\CrmItemIndex;
 
 abstract class UserField // todo: extends Dictionary, to iterate over user field scheme
 {
@@ -496,6 +497,25 @@ abstract class UserField // todo: extends Dictionary, to iterate over user field
 	public static function onAfterUserTypeAdd(array $field)
 	{
 		static::onUserTypeSchemeChange($field, 0);
+
+		// The index only matters once the CRM task field exists, and b_utm_tasks_task is
+		// materialized (CreatePropertyTables) no later than this very Add(). So the moment
+		// the CRM field is registered is exactly when the table is present and the index
+		// becomes relevant — create it then, while the table is still empty. Idempotent and
+		// best-effort: a DDL hiccup must never break user field registration.
+		if (
+			($field['ENTITY_ID'] ?? null) === 'TASKS_TASK'
+			&& ($field['FIELD_NAME'] ?? null) === CRM\UserField::getMainSysUFCode()
+		)
+		{
+			try
+			{
+				CrmItemIndex::ensure();
+			}
+			catch (\Throwable)
+			{
+			}
+		}
 	}
 
 	public static function OnAfterUserTypeUpdate(array $field, $id)

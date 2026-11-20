@@ -53,10 +53,6 @@ export const DefaultMessageContent = defineComponent({
 			type: Boolean,
 			default: false,
 		},
-		withReactions: {
-			type: Boolean,
-			default: true,
-		},
 	},
 	computed: {
 		message(): ImModelMessage
@@ -98,10 +94,10 @@ export const DefaultMessageContent = defineComponent({
 				<MessageAttach :item="message" :dialogId="dialogId" />
 			</div>
 			<div class="bx-im-message-default-content__bottom-panel">
-				<ReactionList
-					v-if="withReactions && canSetReactions"
-					:messageId="message.id"
-					class="bx-im-message-default-content__reaction-list"
+				<ReactionList 
+					v-if="canSetReactions" 
+					:messageId="message.id" 
+					class="bx-im-message-default-content__reaction-list" 
 				/>
 				<div v-if="withMessageStatus" class="bx-im-message-default-content__status-container">
 					<MessageStatus :item="message" />

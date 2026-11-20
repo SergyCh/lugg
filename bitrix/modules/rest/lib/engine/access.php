@@ -205,6 +205,36 @@ class Access
 			return false;
 		}
 
+		return static::canInstallMarketApplication(
+			$appCode,
+			static::isAllowFreeApp($installAppData),
+		);
+	}
+
+	public static function canInstallAppById(int $appId, bool $force = false): bool
+	{
+		$appInfo = AppTable::getByClientId($appId);
+		$appCode = $appInfo['CODE'] ?? null;
+		if (!is_string($appCode) || $appCode === '')
+		{
+			return false;
+		}
+
+		return static::canInstallMarketApplication(
+			$appCode,
+			static::isAllowFreeApp([
+				'FREE' => ($appInfo['STATUS'] ?? null) === AppTable::STATUS_FREE ? 'Y' : 'N',
+			]),
+			$force,
+		);
+	}
+
+	private static function canInstallMarketApplication(
+		string $appCode,
+		bool $isFreeApplicationAllowed,
+		bool $force = false,
+	): bool
+	{
 		$tariffAccessService = ServiceContainer::getInstance()->getVibePlusTariffAccessService();
 		$marketApplicationLimit = $tariffAccessService->getMarketApplicationLimit();
 		if ($marketApplicationLimit !== null)
@@ -212,8 +242,8 @@ class Access
 			return $tariffAccessService->canInstallMarketApplication(
 				$marketApplicationLimit,
 				true,
-				static::isAvailableCount(static::ENTITY_TYPE_APP, $appCode),
-				static::isAllowFreeApp($installAppData),
+				static::isAvailableCount(static::ENTITY_TYPE_APP, $appCode, $force),
+				$isFreeApplicationAllowed,
 			);
 		}
 
@@ -222,8 +252,8 @@ class Access
 		return $tariffAccessService->canInstallMarketApplication(
 			$marketApplicationLimit,
 			$isApplicationAvailable,
-			$isApplicationAvailable && static::isAvailableCount(static::ENTITY_TYPE_APP, $appCode),
-			static::isAllowFreeApp($installAppData),
+			$isApplicationAvailable && static::isAvailableCount(static::ENTITY_TYPE_APP, $appCode, $force),
+			$isFreeApplicationAllowed,
 		);
 	}
 

@@ -137,6 +137,14 @@ class SignB2eDocument extends LogMessage
 			$blocks['doc'] = $this->getDocumentTitleBlock();
 		}
 
+		if (
+			$this->model->getTypeCategoryId() === Timeline\SignB2eDocument\Entry::TYPE_CATEGORY_CREATED
+			&& !empty($document->uid)
+		)
+		{
+			$blocks['uid'] = $this->getDocumentUidBlock($document->uid);
+		}
+
 		if ($this->model->getTypeCategoryId() === Timeline\SignB2eDocument\Entry::TYPE_CATEGORY_SIGNED_BY_RESPONSIBILITY_PERSON)
 		{
 			$blocks['responsible'] = $this->getResponsiblePersonBlock($document->representativeId);
@@ -204,6 +212,19 @@ class SignB2eDocument extends LogMessage
 			->setContentBlock(
 				(new Layout\Body\ContentBlock\Text())
 					->setValue($this->getAssociatedEntityModel()->get('TITLE'))
+			)
+		;
+	}
+
+	private function getDocumentUidBlock(string $uid): Layout\Body\ContentBlock\ContentBlockWithTitle
+	{
+		return (new Layout\Body\ContentBlock\ContentBlockWithTitle())
+			->setInline()
+			->setFixedWidth(false)
+			->setTitle(Loc::getMessage('CRM_SERVICE_TIMELINE_LAYOUT_SIGNB2EDOCUMENT_UID_TITLE'))
+			->setContentBlock(
+				(new Layout\Body\ContentBlock\Text())
+					->setValue($uid)
 			)
 		;
 	}

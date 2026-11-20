@@ -67,6 +67,16 @@ trait CommandRunner
 				throw new \Bitrix\Rest\V3\Exception\FeatureNotAvailableOnCurrentPlanException($previousException);
 			}
 
+			if ($previousException instanceof Internal\Exception\IncomingWebhook\CannotProlongIncomingWebhookException)
+			{
+				throw new Infrastructure\Rest\Exception\CannotProlongIncomingWebhookException($previousException);
+			}
+
+			if ($previousException instanceof Internal\Exception\IncomingWebhook\CannotReduceIncomingWebhookExpirationException)
+			{
+				throw new Infrastructure\Rest\Exception\CannotReduceIncomingWebhookExpirationException($previousException);
+			}
+
 			if ($previousException instanceof Main\AccessDeniedException)
 			{
 				throw new AccessDeniedException($previousException);

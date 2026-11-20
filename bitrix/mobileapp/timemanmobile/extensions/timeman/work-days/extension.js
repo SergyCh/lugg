@@ -14,8 +14,9 @@ jn.define('timeman/work-days', (require, exports, module) => {
 	const { WorkDaysSettings } = require('timeman/work-days/settings');
 	const { createTestIdGenerator } = require('utils/test');
 	const { fetchWorkDaysData } = require('timeman/work-days/api');
-	const { buildDayMap } = require('timeman/work-days/utils');
+	const { buildDayMap, getCalendarGridRange } = require('timeman/work-days/utils');
 	const { WorkDaysListSkeleton } = require('timeman/work-days/ui/skeleton/list');
+	const { WorkDaysLegendSkeleton } = require('timeman/work-days/ui/skeleton/legend');
 	const { isEmpty } = require('utils/object');
 
 	const MORE_MENU_CACHE_ID = 'timeman-work-days-more-menu';
@@ -95,7 +96,7 @@ jn.define('timeman/work-days', (require, exports, module) => {
 
 		render()
 		{
-			const dayMap = this.#buildDayMap();
+			const { monthDayMap, calendarDayMap } = this.#buildDayMaps();
 
 			return View(
 				{
@@ -114,10 +115,10 @@ jn.define('timeman/work-days', (require, exports, module) => {
 						},
 					},
 					this.#renderFilterBar(),
-					this.#renderCalendar(dayMap),
-					this.#renderLegend(dayMap),
+					this.#renderCalendar(calendarDayMap),
+					this.#renderLegend(monthDayMap),
 				),
-				this.#renderList(dayMap),
+				this.#renderList(monthDayMap),
 			);
 		}
 
@@ -136,18 +137,24 @@ jn.define('timeman/work-days', (require, exports, module) => {
 			});
 		}
 
-		#buildDayMap()
+		#buildDayMaps()
 		{
 			const {
 				timestamp,
 				records,
 				absences,
 				reports,
+				user,
 			} = this.state;
 
 			const moment = new Moment(timestamp);
+			const { start: gridStart, end: gridEnd } = getCalendarGridRange(moment.startOfMonth.date);
+			const registerDate = user?.dateRegister ? new Date(user.dateRegister * 1000) : null;
 
-			return buildDayMap(moment.startOfMonth.date, moment.endOfMonth.date, records, absences, reports);
+			const monthDayMap = buildDayMap(moment.startOfMonth.date, moment.endOfMonth.date, records, absences, reports, registerDate);
+			const calendarDayMap = buildDayMap(gridStart, gridEnd, records, absences, reports, registerDate);
+
+			return { monthDayMap, calendarDayMap };
 		}
 
 		#renderCalendar(dayMap)
@@ -165,6 +172,11 @@ jn.define('timeman/work-days', (require, exports, module) => {
 
 		#renderLegend(dayMap)
 		{
+			if (!this.state.loaded)
+			{
+				return WorkDaysLegendSkeleton();
+			}
+
 			const counts = {};
 
 			dayMap.forEach(({ dayType }) => {
@@ -204,6 +216,7 @@ jn.define('timeman/work-days', (require, exports, module) => {
 		{
 			const { userId, timestamp } = this.state;
 			const moment = new Moment(timestamp);
+			const { start: gridStart, end: gridEnd } = getCalendarGridRange(moment.startOfMonth.date);
 			const currentLoadId = ++this.loadId;
 
 			const isActual = () => currentLoadId === this.loadId;
@@ -220,8 +233,8 @@ jn.define('timeman/work-days', (require, exports, module) => {
 
 			fetchWorkDaysData({
 				userId,
-				dateFrom: moment.startOfMonth.timestamp,
-				dateTo: moment.endOfMonth.timestamp,
+				dateFrom: new Moment(gridStart.getTime()).timestamp,
+				dateTo: new Moment(gridEnd.getTime()).timestamp,
 				onCache: (cache) => {
 					if (!isActual())
 					{

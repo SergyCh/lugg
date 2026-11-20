@@ -42,6 +42,13 @@
 	display: contents;
 }
 
+.bx-im-ai-assistant-widget-layout__content .bx-im-content-chat-drop-area__container {
+	right: 10px;
+	bottom: 10px;
+	left: 10px;
+	margin-top: -8px;
+}
+
 .bx-im-ai-assistant-chat-header__container {
 	position: relative;
 	display: flex;

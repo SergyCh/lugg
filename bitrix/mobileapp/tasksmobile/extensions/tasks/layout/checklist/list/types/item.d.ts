@@ -14,6 +14,7 @@ export type BaseChecklistItemProps = {
 	onSubmit?: (item: CheckListFlatTreeItem) => void,
 	onFocus?: (item: CheckListFlatTreeItem) => void,
 	onRemove?: (params: ChecklistOnBlurParams) => void,
+	onSelectionStylesChange?: (styles: string[]) => void,
 };
 
 export type MainChecklistItemProps = BaseChecklistItemProps & {

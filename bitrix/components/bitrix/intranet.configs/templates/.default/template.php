@@ -377,7 +377,7 @@ use Bitrix\Location;
 					if (!Feature::isFeatureEnabled("disk_version_limit_per_file"))
 					{
 					?>
-						<img src="<?=$this->GetFolder();?>/images/lock.png" onclick="BX.UI.InfoHelper.show('limit_max_entries_in_document_history'); " style="position: relative;bottom: -1px; margin-left: 5px;"/>
+						<img src="<?=$this->GetFolder();?>/images/lock.webp" onclick="BX.UI.InfoHelper.show('limit_max_entries_in_document_history'); " style="position: relative;bottom: -1px; margin-left: 5px;"/>
 					<?
 					}
 
@@ -411,7 +411,7 @@ use Bitrix\Location;
 			<td class="content-edit-form-field-name content-edit-form-field-name-left">
 				<label for="disk_allow_use_external_link"><?=GetMessage('CONFIG_DISK_ALLOW_USE_EXTERNAL_LINK')?></label>
 				<?if ($arResult["IS_BITRIX24"] && !Feature::isFeatureEnabled("disk_switch_external_link")):?>
-					<img src="<?=$this->GetFolder();?>/images/lock.png" onclick="BX.UI.InfoHelper.show('limit_admin_share_link'); " style="position: relative;bottom: -1px; margin-left: 5px;"/>
+					<img src="<?=$this->GetFolder();?>/images/lock.webp" onclick="BX.UI.InfoHelper.show('limit_admin_share_link'); " style="position: relative;bottom: -1px; margin-left: 5px;"/>
 				<?endif?>
 			</td>
 			<td class="content-edit-form-field-input">
@@ -435,7 +435,7 @@ use Bitrix\Location;
 			<td class="content-edit-form-field-name content-edit-form-field-name-left">
 				<label for="disk_object_lock_enabled"><?=GetMessage('CONFIG_DISK_OBJECT_LOCK_ENABLED')?></label>
 				<?if ($arResult["IS_BITRIX24"] && !Feature::isFeatureEnabled("disk_object_lock_enabled")):?>
-					<img src="<?=$this->GetFolder();?>/images/lock.png" onclick="BX.UI.InfoHelper.show('limit_document_lock');" style="position: relative;bottom: -1px; margin-left: 5px;"/>
+					<img src="<?=$this->GetFolder();?>/images/lock.webp" onclick="BX.UI.InfoHelper.show('limit_document_lock');" style="position: relative;bottom: -1px; margin-left: 5px;"/>
 				<?endif?>
 			</td>
 			<td class="content-edit-form-field-input">
@@ -448,7 +448,7 @@ use Bitrix\Location;
 			<td class="content-edit-form-field-name content-edit-form-field-name-left">
 				<label for="disk_allow_use_extended_fulltext"><?=GetMessage('CONFIG_DISK_ALLOW_USE_EXTENDED_FULLTEXT')?></label>
 				<?if ($arResult["IS_BITRIX24"] && !Feature::isFeatureEnabled("disk_allow_use_extended_fulltext")):?>
-					<img src="<?=$this->GetFolder();?>/images/lock.png" onclick="BX.UI.InfoHelper.show('limit_in_text_search');" style="position: relative;bottom: -1px; margin-left: 5px;"/>
+					<img src="<?=$this->GetFolder();?>/images/lock.webp" onclick="BX.UI.InfoHelper.show('limit_in_text_search');" style="position: relative;bottom: -1px; margin-left: 5px;"/>
 				<?endif?>
 			</td>
 			<td class="content-edit-form-field-input">

@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core_events, im_v2_const, ui_notification, im_public, im_v2_lib_analytics, im_v2_lib_channel, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_promo, im_v2_lib_utils, im_v2_provider_service_chat, im_v2_component_content_elements, im_v2_component_textarea, main_core, ui_iconSet_api_core, ui_system_chip_vue, aiassistant_mcpSelector, im_v2_lib_rest, im_v2_component_dialog_chat, im_v2_provider_service_comments, im_v2_component_elements_button, im_v2_lib_notifier, im_v2_component_elements_pulseAnimation, im_v2_component_entitySelector, main_popup, ui_dialogs_tooltip, ui_iconSet_api_vue, im_v2_component_elements_loader, im_v2_component_elements_chatTitle, im_v2_component_animation, im_v2_lib_counter, im_v2_component_elements_avatar, im_v2_lib_copilot, im_v2_component_elements_popup, ui_vue3_directives_hint, ui_system_menu, ai_rolesDialog, im_v2_lib_menu, ui_vue3_components_button, main_sidepanel, im_v2_lib_localStorage, tasks_v2_application_taskCard, im_v2_lib_invite, im_v2_lib_permission, im_v2_lib_createChat, im_v2_lib_theme, im_v2_lib_collab, im_v2_provider_service_sending, im_v2_provider_service_copilot, im_v2_application_core, im_v2_component_elements_toggle, im_v2_component_messageList, im_v2_lib_messageComponent) {
+(function (exports, main_core_events, im_v2_const, ui_notification, im_public, im_v2_lib_analytics, im_v2_lib_channel, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_promo, im_v2_lib_utils, im_v2_provider_service_chat, im_v2_component_content_elements, im_v2_component_textarea, main_core, ui_iconSet_api_core, ui_system_chip_vue, aiassistant_mcpSelector, im_v2_lib_rest, im_v2_component_dialog_chat, im_v2_provider_service_comments, ui_vue3_components_button, ui_iconSet_api_vue, ui_iconSet_outline, im_v2_lib_permission, im_v2_lib_notifier, im_v2_component_elements_pulseAnimation, im_v2_component_entitySelector, main_popup, ui_dialogs_tooltip, im_v2_component_elements_loader, im_v2_component_elements_chatTitle, im_v2_component_animation, im_v2_lib_counter, im_v2_component_elements_avatar, im_v2_lib_copilot, im_v2_component_elements_popup, ui_vue3_directives_hint, ui_system_menu, ai_rolesDialog, im_v2_lib_menu, main_sidepanel, tasks_v2_lib_resultMessageMenu, im_v2_lib_localStorage, im_v2_lib_taskResultButton, tasks_v2_application_taskCard, im_v2_lib_invite, im_v2_component_elements_button, im_v2_lib_createChat, im_v2_lib_theme, im_v2_lib_collab, im_v2_lib_draft, im_v2_provider_service_sending, im_v2_provider_service_copilot, im_v2_application_core, ui_vue3_components_switcher, im_v2_component_elements_toggle, im_v2_component_messageList, im_v2_lib_messageComponent) {
 	'use strict';
 
 	class McpHintService {
@@ -343,10 +343,27 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	const SubscribeStatus = Object.freeze({
+		idle: 'idle',
+		subscribing: 'subscribing',
+		error: 'error'
+	});
+
+	// порог «пользователь ушёл от низа ленты» — как в макете GenuiBoard (kanaly/page-subscribe-blur)
+	const SCROLL_BOTTOM_THRESHOLD = 8;
+	// зазор между последним постом и верхом бара в состоянии покоя
+	const FEED_RESERVE_GAP = 12;
+	// резерв ленты в компактном состоянии (бар навсегда поджат после подписки и первого скролла)
+	const COMPACT_FEED_RESERVE = 64;
+	const CONTENT_WITH_BAR_CLASS = '--with-channel-subscribe-bar';
+	const FEED_RESERVE_PROPERTY = '--im-channel-subscribe-bar-reserve';
+
 	// @vue/component
-	const JoinPanel$1 = {
+	const ChannelSubscribeBar = {
+		name: 'ChannelSubscribeBar',
 		components: {
-			ChatButton: im_v2_component_elements_button.ChatButton
+			UiButton: ui_vue3_components_button.Button,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
 			dialogId: {
@@ -354,13 +371,201 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				required: true
 			}
 		},
+		data() {
+			return {
+				status: SubscribeStatus.idle,
+				scrolled: false,
+				textDismissed: false,
+				morphWidth: null
+			};
+		},
 		computed: {
-			ButtonSize: () => im_v2_component_elements_button.ButtonSize,
-			ButtonColor: () => im_v2_component_elements_button.ButtonColor
+			ButtonSize: () => ui_vue3_components_button.ButtonSize,
+			AirButtonStyle: () => ui_vue3_components_button.AirButtonStyle,
+			Outline: () => ui_iconSet_api_vue.Outline,
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			},
+			isSubscribed() {
+				return this.dialog.role !== im_v2_const.UserRole.guest;
+			},
+			// joinChat меняет роль оптимистично — до ответа сервера показываем лоудер, а не «подписан»
+			showSubscribedState() {
+				return this.isSubscribed && this.status !== SubscribeStatus.subscribing;
+			},
+			isSubscribing() {
+				return this.status === SubscribeStatus.subscribing;
+			},
+			hasError() {
+				return this.status === SubscribeStatus.error;
+			},
+			compact() {
+				return this.scrolled || this.showSubscribedState && this.textDismissed;
+			},
+			compactReserveActive() {
+				return this.showSubscribedState && this.textDismissed;
+			},
+			showCallText() {
+				return !this.showSubscribedState && !this.hasError;
+			},
+			hintText() {
+				if (this.areCommentsAvailable) {
+					return this.loc('IM_CONTENT_CHANNEL_JOIN_PANEL_HINT');
+				}
+				return this.loc('IM_CONTENT_CHANNEL_JOIN_PANEL_HINT_NO_COMMENTS');
+			},
+			areCommentsAvailable() {
+				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.openComments, this.dialogId);
+			},
+			subscribedHintText() {
+				if (this.isMuted) {
+					return this.loc('IM_CONTENT_CHANNEL_SUBSCRIBED_HINT_MUTED');
+				}
+				return this.loc('IM_CONTENT_CHANNEL_SUBSCRIBED_HINT');
+			},
+			isMuted() {
+				return this.dialog.isMuted;
+			},
+			subscribeButtonText() {
+				if (this.hasError) {
+					return this.loc('IM_CONTENT_CHANNEL_SUBSCRIBE_RETRY');
+				}
+				return this.loc('IM_CONTENT_BLOCKED_TEXTAREA_JOIN_CHANNEL_V2');
+			},
+			subscribeButtonIcon() {
+				return this.hasError ? ui_iconSet_api_vue.Outline.REFRESH : null;
+			},
+			// в покое ширина естественная; px фиксируется только на время лоудера/ошибки,
+			// чтобы лоудер держал ширину кнопки-источника, а «Повторить» анимированно сжимался
+			morphStyle() {
+				if (!this.morphWidth) {
+					return {};
+				}
+				return {
+					width: `${this.morphWidth}px`
+				};
+			}
+		},
+		watch: {
+			isSubscribed(subscribed) {
+				// откат оптимистичной роли при неудачном join тоже приходит сюда — его обрабатывает onSubscribeClick
+				if (!subscribed && !this.isSubscribing) {
+					this.status = SubscribeStatus.idle;
+					this.textDismissed = false;
+					this.morphWidth = null;
+				}
+			},
+			showSubscribedState() {
+				this.checkTextDismissal();
+			},
+			scrolled() {
+				this.checkTextDismissal();
+			},
+			compactReserveActive() {
+				this.updateFeedReserve();
+			}
+		},
+		mounted() {
+			void this.$nextTick(() => {
+				this.attachFeedListener();
+				this.initFeedReserve();
+			});
+		},
+		beforeUnmount() {
+			this.detachFeedListener();
+			this.clearFeedReserve();
 		},
 		methods: {
-			onButtonClick() {
-				this.getChatService().joinChat(this.dialogId);
+			async onSubscribeClick() {
+				if (this.isSubscribing || this.showSubscribedState) {
+					return;
+				}
+				this.freezeMorphWidth();
+				this.status = SubscribeStatus.subscribing;
+				const isSuccess = await this.getChatService().joinChat(this.dialogId);
+				this.status = isSuccess ? SubscribeStatus.idle : SubscribeStatus.error;
+				if (!isSuccess) {
+					this.morphToRetryWidth();
+				}
+			},
+			// лоудер не должен менять габариты — ширина замораживается по факту отрисовки,
+			// а не по предварительному замеру (шрифт мог доехать позже)
+			freezeMorphWidth() {
+				const currentWidth = this.$refs['morph']?.offsetWidth;
+				if (currentWidth > 0) {
+					this.morphWidth = currentWidth;
+				}
+			},
+			morphToRetryWidth() {
+				void this.$nextTick(() => {
+					const retryWidth = this.$refs['retry-probe']?.offsetWidth;
+					if (retryWidth > 0) {
+						this.morphWidth = retryWidth;
+					}
+				});
+			},
+			onMuteClick() {
+				if (this.isMuted) {
+					this.getChatService().unmuteChat(this.dialogId);
+					return;
+				}
+				this.getChatService().muteChat(this.dialogId);
+			},
+			checkTextDismissal() {
+				if (this.showSubscribedState && this.scrolled) {
+					this.textDismissed = true;
+				}
+			},
+			attachFeedListener() {
+				this.detachFeedListener();
+				this.feedElement = this.getContentElement()?.querySelector('.bx-im-dialog-chat__scroll-container');
+				if (!this.feedElement) {
+					return;
+				}
+				this.feedElement.addEventListener('scroll', this.onFeedScroll, {
+					passive: true
+				});
+				this.onFeedScroll();
+			},
+			detachFeedListener() {
+				this.feedElement?.removeEventListener('scroll', this.onFeedScroll);
+				this.feedElement = null;
+			},
+			onFeedScroll() {
+				const feed = this.feedElement;
+				if (!feed) {
+					return;
+				}
+				const distanceToBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+				this.scrolled = distanceToBottom > SCROLL_BOTTOM_THRESHOLD;
+			},
+			initFeedReserve() {
+				this.getContentElement()?.classList.add(CONTENT_WITH_BAR_CLASS);
+				// высота бара оседает асинхронно (шрифты, стили кнопки) — держим резерв в синхроне
+				this.resizeObserver = new ResizeObserver(() => this.updateFeedReserve());
+				this.resizeObserver.observe(this.$el);
+				this.updateFeedReserve();
+			},
+			updateFeedReserve() {
+				const contentElement = this.getContentElement();
+				if (!contentElement) {
+					return;
+				}
+				const reserve = this.compactReserveActive ? COMPACT_FEED_RESERVE : this.$el.offsetHeight + FEED_RESERVE_GAP;
+				contentElement.style.setProperty(FEED_RESERVE_PROPERTY, `${reserve}px`);
+			},
+			clearFeedReserve() {
+				this.resizeObserver?.disconnect();
+				this.resizeObserver = null;
+				const contentElement = this.getContentElement();
+				if (!contentElement) {
+					return;
+				}
+				contentElement.classList.remove(CONTENT_WITH_BAR_CLASS);
+				contentElement.style.removeProperty(FEED_RESERVE_PROPERTY);
+			},
+			getContentElement() {
+				return this.$el?.closest?.('.bx-im-content-chat__content');
 			},
 			getChatService() {
 				if (!this.chatService) {
@@ -373,14 +578,91 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-content-chat__textarea_placeholder">
-			<ChatButton
-				:size="ButtonSize.XL"
-				:color="ButtonColor.Primary"
-				:text="loc('IM_CONTENT_BLOCKED_TEXTAREA_JOIN_CHANNEL_V2')"
-				:isRounded="true"
-				@click="onButtonClick"
-			/>
+		<div class="bx-im-content-channel-subscribe-bar__container" :class="{'--compact': compact}">
+			<div class="bx-im-content-channel-subscribe-bar__veil" aria-hidden="true"></div>
+			<div class="bx-im-content-channel-subscribe-bar__frost" aria-hidden="true"></div>
+			<div class="bx-im-content-channel-subscribe-bar__content">
+				<div class="bx-im-content-channel-subscribe-bar__card" aria-hidden="true"></div>
+				<div class="bx-im-content-channel-subscribe-bar__ring" aria-hidden="true"></div>
+				<div class="bx-im-content-channel-subscribe-bar__stack">
+					<div class="bx-im-content-channel-subscribe-bar__text-stack">
+						<span
+							class="bx-im-content-channel-subscribe-bar__text --call --line-clamp-2"
+							:class="{'--visible': showCallText}"
+						>{{ hintText }}</span>
+						<span
+							class="bx-im-content-channel-subscribe-bar__text --subscribed --line-clamp-2"
+							:class="{'--visible': showSubscribedState}"
+						>{{ subscribedHintText }}</span>
+						<div class="bx-im-content-channel-subscribe-bar__error-row" :class="{'--visible': hasError}">
+							<span class="bx-im-content-channel-subscribe-bar__error-icon">
+								<BIcon :name="Outline.EXCLAMATION_CIRCLE" :size="18" color="var(--ui-color-base-1)" />
+							</span>
+							<span class="bx-im-content-channel-subscribe-bar__error-text">
+								{{ loc('IM_CONTENT_CHANNEL_SUBSCRIBE_ERROR') }}
+							</span>
+						</div>
+					</div>
+					<div class="bx-im-content-channel-subscribe-bar__button-scale">
+						<div class="bx-im-content-channel-subscribe-bar__button-stack">
+							<div
+								class="bx-im-content-channel-subscribe-bar__subscribe-layer"
+								:class="{'--hidden': showSubscribedState, '--pressed': isSubscribing}"
+							>
+								<div
+									ref="morph"
+									class="bx-im-content-channel-subscribe-bar__morph"
+									:style="morphStyle"
+								>
+									<UiButton
+										:size="ButtonSize.LARGE"
+										:style="AirButtonStyle.FILLED"
+										:text="subscribeButtonText"
+										:leftIcon="subscribeButtonIcon"
+										:loading="isSubscribing"
+										:wide="true"
+										@click="onSubscribeClick"
+									/>
+								</div>
+							</div>
+							<div
+								class="bx-im-content-channel-subscribe-bar__sound-layer"
+								:class="{'--visible': showSubscribedState && !isMuted}"
+							>
+								<UiButton
+									:size="ButtonSize.LARGE"
+									:style="AirButtonStyle.FILLED_WHITE"
+									:text="loc('IM_CONTENT_CHANNEL_MUTE')"
+									:leftIcon="Outline.SOUND_ON"
+									@click="onMuteClick"
+								/>
+							</div>
+							<div
+								class="bx-im-content-channel-subscribe-bar__sound-layer"
+								:class="{'--visible': showSubscribedState && isMuted}"
+							>
+								<UiButton
+									:size="ButtonSize.LARGE"
+									:style="AirButtonStyle.FILLED_WHITE"
+									:text="loc('IM_CONTENT_CHANNEL_UNMUTE')"
+									:leftIcon="Outline.SOUND_OFF"
+									@click="onMuteClick"
+								/>
+							</div>
+						</div>
+						<div class="bx-im-content-channel-subscribe-bar__probes" aria-hidden="true">
+							<span ref="retry-probe" class="bx-im-content-channel-subscribe-bar__probe">
+								<UiButton
+									:size="ButtonSize.LARGE"
+									:style="AirButtonStyle.FILLED"
+									:text="loc('IM_CONTENT_CHANNEL_SUBSCRIBE_RETRY')"
+									:leftIcon="Outline.REFRESH"
+								/>
+							</span>
+						</div>
+					</div>
+				</div>
+			</div>
 		</div>
 	`
 	};
@@ -418,7 +700,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseChatContent: im_v2_component_content_elements.BaseChatContent,
 			ChannelDialog,
 			ChannelTextarea,
-			JoinPanel: JoinPanel$1
+			ChannelSubscribeBar
 		},
 		props: {
 			dialogId: {
@@ -427,12 +709,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<BaseChatContent :dialogId="dialogId">
+		<BaseChatContent :dialogId="dialogId" withOverlayBlockedPanel>
 			<template #dialog>
 				<ChannelDialog :dialogId="dialogId" :key="dialogId" />
 			</template>
-			<template #join-panel>
-				<JoinPanel :dialogId="dialogId" />
+			<template #blocked-panel>
+				<ChannelSubscribeBar :dialogId="dialogId" :key="dialogId" />
 			</template>
 			<template #textarea="{ onTextareaMount }">
 				<ChannelTextarea :dialogId="dialogId" :key="dialogId" @mounted="onTextareaMount" />
@@ -604,6 +886,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		computed: {
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -645,7 +930,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-collab-header-title__container">
+		<div class="bx-im-collab-header-title__container" :class="{'--air': isAirDesignEnabled}">
 			<div class="bx-im-collab-header-title__title-container --ellipsis">
 				<ChatTitle :dialogId="dialogId" :withAutoDelete="true" />
 			</div>
@@ -690,11 +975,18 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	const EntityType = {
+		tasks: 'tasks',
+		files: 'files',
+		calendar: 'calendar'
+	};
+
 	// @vue/component
 	const EntityLink = {
 		name: 'EntityLink',
 		components: {
-			EntityCounter
+			EntityCounter,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
 			dialogId: {
@@ -723,6 +1015,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		computed: {
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
+			iconName() {
+				const iconByType = {
+					[EntityType.tasks]: ui_iconSet_api_vue.Outline.TASKS,
+					[EntityType.files]: ui_iconSet_api_vue.Outline.FILE,
+					[EntityType.calendar]: ui_iconSet_api_vue.Outline.CALENDAR
+				};
+				return iconByType[this.type] ?? ui_iconSet_api_vue.Outline.FILE;
+			},
 			showCounter() {
 				return !main_core.Type.isNull(this.counter) && this.counter > 0;
 			}
@@ -738,7 +1041,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<a :href="url" @click.prevent="onLinkClick" class="bx-im-collab-header__link" :class="'--' + type">
-			<span v-if="compactMode" class="bx-im-collab-header__link-icon"></span>
+			<BIcon
+				v-if="compactMode && isAirDesignEnabled"
+				:name="iconName"
+				:hoverable="true"
+				class="bx-im-collab-header__link-icon-air"
+			/>
+			<span v-else-if="compactMode" class="bx-im-collab-header__link-icon"></span>
 			<span v-else class="bx-im-collab-header__link-text">{{ title }}</span>
 			<EntityCounter v-if="showCounter" :counter="counter" />
 		</a>
@@ -768,6 +1077,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		computed: {
 			CollabEntityType: () => im_v2_const.CollabEntityType,
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -852,7 +1164,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		template: `
 		<div
 			class="bx-im-collab-header__links-container"
-			:class="{'--compact': compactMode, '--highlight': highlightMode}"
+			:class="{'--compact': compactMode, '--highlight': highlightMode, '--air': isAirDesignEnabled}"
 			ref="collab-entities"
 		>
 			<EntityLink
@@ -1203,7 +1515,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			copilotRole() {
 				const role = this.$store.getters['copilot/chats/getRole'](this.dialogId);
-				return role?.name ?? '';
+				if (!role) {
+					return '';
+				}
+				return role.name;
 			},
 			formattedUserCounter() {
 				return main_core.Loc.getMessagePlural('IM_CONTENT_COPILOT_HEADER_USER_COUNT', this.dialog.userCounter, {
@@ -1625,7 +1940,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			chipDesign() {
 				if (this.isTempChat) {
-					return ui_system_chip_vue.ChipDesign.Disabled;
+					return ui_system_chip_vue.ChipDesign.Outline;
 				}
 				if (this.isActive) {
 					return ui_system_chip_vue.ChipDesign.OutlineBitrixGpt;
@@ -2136,12 +2451,18 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				default: false
 			},
 			withDraft: {
-				type: Boolean,
+				/** @type boolean | { draftDialogId: string } */
+				type: [Boolean, Object],
 				default: true
 			},
 			deferredDialogPromise: {
 				type: Object,
 				default: null
+			},
+			heightConfig: {
+				/** @type {{ storageKey?: string, minHeight?: number }} */
+				type: Object,
+				default: undefined
 			}
 		},
 		computed: {
@@ -2175,6 +2496,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:disabled="disabled"
 			:withDraft="withDraft"
 			:deferredDialogPromise="deferredDialogPromise"
+			:heightConfig="heightConfig"
 		>
 			<template #bottom-panel-buttons>
 				<ToolbarButtons
@@ -2206,15 +2528,26 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			backgroundId: {
 				type: String,
 				default: null
+			},
+			heightConfig: {
+				/** @type {{ storageKey?: string, minHeight?: number }} */
+				type: Object,
+				default: undefined
 			}
 		},
 		computed: {
 			isFileUploadEnabled() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCopilotFileUploadAvailable);
+			},
+			isTempChat() {
+				return this.$store.getters['copilot/chats/isTempChat'](this.dialogId);
+			},
+			withDropArea() {
+				return this.dialogId !== '' && !this.isTempChat && this.isFileUploadEnabled;
 			}
 		},
 		template: `
-		<BaseChatContent :dialogId="dialogId" :backgroundId="backgroundId" :withDropArea="false">
+		<BaseChatContent :dialogId="dialogId" :backgroundId="backgroundId" :withDropArea="withDropArea">
 			<template #header>
 				<slot name="header">
 					<CopilotChatHeader :dialogId="dialogId" :key="dialogId"/>
@@ -2227,6 +2560,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<CopilotTextarea
 					:dialogId="dialogId"
 					:isFileUploadEnabled="isFileUploadEnabled"
+					:heightConfig="heightConfig"
 					:key="dialogId"
 					@mounted="onTextareaMount"
 				/>
@@ -2596,7 +2930,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			BaseChatContent: im_v2_component_content_elements.BaseChatContent,
 			TaskCommentsCard,
 			TaskCommentsHeader,
-			SidebarAnimation: im_v2_component_animation.SidebarAnimation
+			SidebarAnimation: im_v2_component_animation.SidebarAnimation,
+			ChatTextarea: im_v2_component_textarea.ChatTextarea
 		},
 		props: {
 			dialogId: {
@@ -2622,15 +2957,56 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isTaskCardAvailable);
 			}
 		},
+		watch: {
+			dialogId() {
+				this.destroyTaskResultMenu();
+				void this.initTaskResultMenu();
+				this.destroyResultButton();
+				this.initResultButton();
+			}
+		},
+		created() {
+			this.resultMenuRegistration = null;
+		},
 		mounted() {
 			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.task.openCardFromMessage, this.openCardFromMessage);
 			this.restoreTaskCardOpenedState();
 			this.withEmbeddedTaskCard = this.canOpenEmbeddedTaskCard();
+			void this.initTaskResultMenu();
+			this.initResultButton();
 		},
 		beforeUnmount() {
+			this.destroyTaskResultMenu();
+			this.destroyResultButton();
 			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.task.openCardFromMessage, this.openCardFromMessage);
 		},
 		methods: {
+			initResultButton() {
+				this.taskResultButtonController = new im_v2_lib_taskResultButton.TaskResultButtonController();
+				void this.$nextTick(() => {
+					this.taskResultButtonController.mount(this.$refs['result-button-container'], {
+						taskId: this.taskId,
+						dialogId: this.dialogId
+					});
+				});
+			},
+			async initTaskResultMenu() {
+				if (!this.taskId || !this.dialog.chatId) {
+					return;
+				}
+				this.resultMenuRegistration = await tasks_v2_lib_resultMessageMenu.resultMessageMenu.register({
+					taskId: this.taskId,
+					chatId: this.dialog.chatId
+				});
+			},
+			destroyResultButton() {
+				this.taskResultButtonController?.destroy();
+				this.taskResultButtonController = null;
+			},
+			destroyTaskResultMenu() {
+				this.resultMenuRegistration?.teardown();
+				this.resultMenuRegistration = null;
+			},
 			canOpenEmbeddedTaskCard() {
 				return this.$refs.content.getContainer().clientWidth >= MIN_CONTENT_WIDTH_FOR_TASK_CARD;
 			},
@@ -2646,6 +3022,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				event.preventDefault();
 				im_v2_lib_analytics.Analytics.getInstance().taskComments.onOpenCardFromMessage(this.dialogId);
+				im_v2_lib_analytics.Analytics.getInstance().taskComments.onOpenSideCard(this.taskId);
 				if (this.shouldOpenInSlider()) {
 					this.openTaskCardSlider();
 					return;
@@ -2653,8 +3030,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.toggleTaskCard();
 			},
 			handleTaskCardToggle() {
-				if (!this.isTaskCardOpened) {
-					im_v2_lib_analytics.Analytics.getInstance().taskComments.onOpenCard(this.dialogId);
+				const taskCommentsAnalytics = im_v2_lib_analytics.Analytics.getInstance().taskComments;
+				if (this.isTaskCardOpened) {
+					taskCommentsAnalytics.onCloseSideCard(this.taskId);
+				} else {
+					taskCommentsAnalytics.onOpenSideCard(this.taskId);
+					taskCommentsAnalytics.onOpenCard(this.dialogId);
 				}
 				if (this.shouldOpenInSlider()) {
 					this.openTaskCardSlider();
@@ -2682,6 +3063,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}, WRITE_TO_STORAGE_TIMEOUT);
 			},
 			onTaskCardClose() {
+				im_v2_lib_analytics.Analytics.getInstance().taskComments.onCloseSideCard(this.taskId);
 				this.toggleTaskCard();
 			}
 		},
@@ -2694,6 +3076,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					:withEmbeddedTaskCard="withEmbeddedTaskCard"
 					@toggleTaskCard="handleTaskCardToggle"
 				/>
+			</template>
+			<template #textarea="{ onTextareaMount }">
+				<ChatTextarea
+					:dialogId="dialogId"
+					:key="dialogId"
+					@mounted="onTextareaMount"
+				>
+					<template #bottom-panel-buttons>
+						<div ref="result-button-container"></div>
+					</template>
+				</ChatTextarea>
 			</template>
 			<template #extra-panel>
 				<SidebarAnimation :width="TASK_CARD_WIDTH">
@@ -3095,6 +3488,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	const EMPTY_STATE_TEXTAREA_MIN_HEIGHT = 100;
 	// @vue/component
 	const AiAssistantEmptyStateView = {
 		name: 'AiAssistantEmptyStateView',
@@ -3110,6 +3504,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			dialogId: {
 				type: String,
 				default: ''
+			},
+			withDraft: {
+				/** @type boolean | { draftDialogId: string } */
+				type: [Boolean, Object],
+				default: false
 			},
 			withTextArea: {
 				type: Boolean,
@@ -3137,6 +3536,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			title() {
 				return this.$Bitrix.Loc.getMessage('IM_CONTENT_AI_ASSISTANT_EMPTY_STATE_TITLE');
 			},
+			textareaHeightConfig() {
+				return {
+					storageKey: im_v2_const.LocalStorageKey.textareaHeightAiAssistantEmptyState,
+					minHeight: EMPTY_STATE_TEXTAREA_MIN_HEIGHT
+				};
+			},
 			normalizedSuggestions() {
 				return this.suggestions.map(item => main_core.Type.isString(item) ? {
 					text: item
@@ -3151,15 +3556,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-ai-assistant-empty-state-view bx-im-ai-assistant-empty-state-view__scope">
+		<div class="bx-im-ai-assistant-empty-state-view bx-im-ai-assistant-empty-state-view__scope" data-testid="im-ai-assistant-empty-state">
 			<div v-if="title" class="bx-im-ai-assistant-empty-state-view__title">{{ title }}</div>
 			<div v-if="withTextArea" class="bx-im-ai-assistant-empty-state-view__textarea">
 				<CopilotTextarea
 					:dialogId="dialogId"
 					:disabled="disabled"
-					:withDraft="false"
+					:withDraft="withDraft"
 					:deferredDialogPromise="deferredDialogPromise"
 					:isFileUploadEnabled="isFileUploadEnabled"
+					:heightConfig="textareaHeightConfig"
 				/>
 			</div>
 			<div
@@ -3171,6 +3577,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					:key="index"
 					:text="item.text"
 					:design="suggestionDesign"
+					data-testid="im-ai-assistant-empty-state-suggestion"
 					@click="onChipClick(item)"
 				/>
 			</div>
@@ -3182,12 +3589,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	const AiAssistantEmptyState = {
 		name: 'AiAssistantEmptyState',
 		components: {
-			AiAssistantEmptyStateView
+			AiAssistantEmptyStateView,
+			DropArea: im_v2_component_content_elements.DropArea
 		},
 		data() {
 			return {
 				currentDialogId: '',
-				deferredDialogPromise: null
+				draftDialogId: '',
+				deferredDialogPromise: null,
+				dropAreaContainer: null
 			};
 		},
 		computed: {
@@ -3198,8 +3608,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isFileUploadEnabled() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCopilotFileUploadAvailable);
 			},
+			isTempChat() {
+				return this.$store.getters['copilot/chats/isTempChat'](this.currentDialogId);
+			},
+			withDropArea() {
+				return this.isFileUploadEnabled && !this.isTempChat && Boolean(this.dropAreaContainer);
+			},
 			suggestions() {
 				return this.$store.getters['copilot/getSuggests'];
+			},
+			withDraft() {
+				return {
+					draftDialogId: this.draftDialogId
+				};
 			},
 			isCurrentChatActivated() {
 				if (!this.currentDialogId) {
@@ -3218,8 +3639,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		created() {
 			this.copilotManager = new im_v2_lib_copilot.CopilotManager();
 			this.currentDialogId = this.copilotManager.draftChatCreate();
+			this.draftDialogId = this.copilotManager.getEmptyStateDraftKey();
 			this.deferredDialogPromise = this.copilotManager.draftChatGetRealPromise();
 			void this.syncRealDialogId();
+		},
+		mounted() {
+			this.dropAreaContainer = this.$refs.container;
 		},
 		beforeUnmount() {
 			this.copilotManager.draftChatDispose();
@@ -3241,6 +3666,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			async onSuggestionSelect({
 				text
 			}) {
+				const draftManager = im_v2_lib_draft.DraftManager.getInstance();
+				draftManager.clearDraft(this.draftDialogId);
+				draftManager.setDraftText(this.draftDialogId, '');
 				const realDialogId = await this.copilotManager.draftChatGetRealPromise();
 				if (!realDialogId) {
 					return;
@@ -3252,15 +3680,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-content-ai-assistant-empty-state__container" :style="backgroundStyle">
+		<div class="bx-im-content-ai-assistant-empty-state__container" :style="backgroundStyle" ref="container">
 			<AiAssistantEmptyStateView
 				:suggestions="suggestions"
 				:dialogId="currentDialogId"
+				:withDraft="withDraft"
 				:withTextArea="true"
 				:deferredDialogPromise="deferredDialogPromise"
 				:isFileUploadEnabled="isFileUploadEnabled"
 				@selectSuggestion="onSuggestionSelect"
 			/>
+			<DropArea v-if="withDropArea" :key="currentDialogId" :dialogId="currentDialogId" :container="dropAreaContainer" />
 		</div>
 	`
 	};
@@ -3646,7 +4076,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	const SubscribeToggle = {
 		name: 'SubscribeToggle',
 		components: {
-			Toggle: im_v2_component_elements_toggle.Toggle
+			Toggle: im_v2_component_elements_toggle.Toggle,
+			Switcher: ui_vue3_components_switcher.Switcher
 		},
 		props: {
 			dialogId: {
@@ -3659,6 +4090,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		computed: {
 			ToggleSize: () => im_v2_component_elements_toggle.ToggleSize,
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -3682,9 +4116,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div @click="onToggleClick" class="bx-im-comments-header-follow__container">
+		<div @click="onToggleClick" class="bx-im-comments-header-follow__container" :class="{'--air': isAirDesignEnabled}" data-testid="im-comments-header-follow-toggle">
 			<div class="bx-im-comments-header-follow__text">{{ loc('IM_CONTENT_COMMENTS_FOLLOW_TOGGLE_TEXT') }}</div>
-			<Toggle :size="ToggleSize.M" :isEnabled="isSubscribed" />
+			<Switcher
+				v-if="isAirDesignEnabled"
+				:is-checked="isSubscribed"
+				:options="{ size: 'small', useAirDesign: true }"
+				class="bx-im-comments-header-follow__switcher"
+			/>
+			<Toggle v-else :size="ToggleSize.M" :isEnabled="isSubscribed" />
 		</div>
 	`
 	};
@@ -3695,7 +4135,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		components: {
 			ChatHeader: im_v2_component_content_elements.ChatHeader,
 			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
-			SubscribeToggle
+			SubscribeToggle,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
 			dialogId: {
@@ -3707,6 +4148,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				required: true
 			}
 		},
+		setup() {
+			return {
+				Outline: ui_iconSet_api_vue.Outline
+			};
+		},
 		computed: {
 			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
 			channel() {
@@ -3714,6 +4160,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			showSubscribeToggle() {
 				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.subscribeToComments, this.dialogId);
+			},
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
 			}
 		},
 		methods: {
@@ -3731,9 +4180,18 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		<ChatHeader
 			:dialogId="dialogId"
 			class="bx-im-comment-header__container"
+			:class="{'--air': isAirDesignEnabled}"
 		>
 			<template #left>
-				<div @click="onBackClick" class="bx-im-comment-header__back"></div>
+				<BIcon
+					v-if="isAirDesignEnabled"
+					:name="Outline.CHEVRON_LEFT_L"
+					:hoverable="true"
+					class="bx-im-comment-header__back-icon"
+					data-testid="im-comments-header-back-btn"
+					@click="onBackClick"
+				/>
+				<div v-else @click="onBackClick" class="bx-im-comment-header__back"></div>
 				<div class="bx-im-comment-header__info">
 					<div class="bx-im-comment-header__title">{{ loc('IM_CONTENT_COMMENTS_HEADER_TITLE') }}</div>
 					<div class="bx-im-comment-header__subtitle">
@@ -3923,48 +4381,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
-	// @vue/component
-	const JoinPanel = {
-		components: {
-			ChatButton: im_v2_component_elements_button.ChatButton
-		},
-		props: {
-			dialogId: {
-				type: String,
-				required: true
-			}
-		},
-		computed: {
-			ButtonSize: () => im_v2_component_elements_button.ButtonSize,
-			ButtonColor: () => im_v2_component_elements_button.ButtonColor
-		},
-		methods: {
-			onButtonClick() {
-				this.getChatService().joinChat(this.dialogId);
-			},
-			getChatService() {
-				if (!this.chatService) {
-					this.chatService = new im_v2_provider_service_chat.ChatService();
-				}
-				return this.chatService;
-			},
-			loc(phraseCode) {
-				return this.$Bitrix.Loc.getMessage(phraseCode);
-			}
-		},
-		template: `
-		<div class="bx-im-content-chat__textarea_placeholder">
-			<ChatButton
-				:size="ButtonSize.XL"
-				:color="ButtonColor.Primary"
-				:text="loc('IM_CONTENT_BLOCKED_TEXTAREA_JOIN_CHANNEL_V2')"
-				:isRounded="true"
-				@click="onButtonClick"
-			/>
-		</div>
-	`
-	};
-
 	const CommentsContent = {
 		name: 'CommentsContent',
 		components: {
@@ -3972,7 +4388,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			CommentsHeader,
 			CommentsDialog,
 			CommentsTextarea,
-			JoinPanel
+			ChannelSubscribeBar
 		},
 		props: {
 			dialogId: {
@@ -3984,8 +4400,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				required: true
 			}
 		},
+		computed: {
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			},
+			isGuest() {
+				return this.dialog.role === im_v2_const.UserRole.guest;
+			}
+		},
 		template: `
-		<BaseChatContent :dialogId="dialogId">
+		<BaseChatContent :dialogId="dialogId" :withOverlayBlockedPanel="isGuest">
 			<template #header>
 				<CommentsHeader :dialogId="dialogId" :channelId="channelId" :key="dialogId" />
 			</template>
@@ -3993,7 +4417,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<CommentsDialog :dialogId="dialogId" :key="dialogId" />
 			</template>
 			<template #join-panel>
-				<JoinPanel :dialogId="dialogId" />
+				<ChannelSubscribeBar :dialogId="dialogId" :key="dialogId" />
 			</template>
 			<template #textarea="{ onTextareaMount }">
 				<CommentsTextarea :dialogId="dialogId" :key="dialogId" @mounted="onTextareaMount" />
@@ -4155,5 +4579,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.CopilotContent = CopilotContent;
 	exports.CopilotTextarea = CopilotTextarea;
 
-})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX.Event, BX.Messenger.v2.Const, BX.UI.Notification, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component, BX, BX.UI.IconSet, BX.UI.System.Chip.Vue, BX.AiAssistant, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Dialog, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.EntitySelector, BX.Main, BX.UI.Dialogs, BX.UI.IconSet, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Vue3.Directives, BX.UI.System, BX.AI, BX.Messenger.v2.Lib, BX.Vue3.Components, BX.SidePanel, BX.Messenger.v2.Lib, BX.Tasks.V2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX.Event, BX.Messenger.v2.Const, BX.UI.Notification, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component, BX, BX.UI.IconSet, BX.UI.System.Chip.Vue, BX.AiAssistant, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Dialog, BX.Messenger.v2.Service, BX.Vue3.Components, BX.UI.IconSet, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.EntitySelector, BX.Main, BX.UI.Dialogs, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Vue3.Directives, BX.UI.System, BX.AI, BX.Messenger.v2.Lib, BX.SidePanel, BX.Tasks.V2.Lib, BX.Messenger.v2.Lib, BX.IM.V2.Lib, BX.Tasks.V2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.UI.Vue3.Components, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component, BX.Messenger.v2.Lib);
 //# sourceMappingURL=chat-content.bundle.js.map

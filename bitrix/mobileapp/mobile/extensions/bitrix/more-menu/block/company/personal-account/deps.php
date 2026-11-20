@@ -11,7 +11,7 @@ return [
 		'ui-system/blocks/icon',
 		'ui-system/typography/text',
 		'ui-system/form/inputs/input',
-		'ui-system/form/inputs/otp',
+		'ui-system/form/inputs/string',
 		'ui-system/form/buttons/button',
 
 		'layout/ui/step-progress-bar',

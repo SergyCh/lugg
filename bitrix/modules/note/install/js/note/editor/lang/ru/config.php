@@ -19,6 +19,12 @@ $MESS['NOTE_EDITOR_TOOLBAR_ALIGN_JUSTIFY'] = 'По ширине';
 
 $MESS['NOTE_EDITOR_TOOLBAR_BLOCKQUOTE'] = 'Цитата';
 $MESS['NOTE_EDITOR_TOOLBAR_CODE_BLOCK'] = 'Блок кода';
+$MESS['NOTE_EDITOR_DIAGRAM_FRAME'] = 'Схема';
+$MESS['NOTE_EDITOR_DIAGRAM_ZOOM_IN'] = 'Приблизить';
+$MESS['NOTE_EDITOR_DIAGRAM_ZOOM_OUT'] = 'Отдалить';
+$MESS['NOTE_EDITOR_DIAGRAM_ZOOM_RESET'] = 'Вписать схему в блок';
+$MESS['NOTE_EDITOR_DIAGRAM_FULLSCREEN'] = 'Открыть схему на весь экран';
+$MESS['NOTE_EDITOR_DIAGRAM_FULLSCREEN_TITLE'] = 'Схема на весь экран';
 $MESS['NOTE_EDITOR_TOOLBAR_INSERT_TABLE'] = 'Таблица';
 $MESS['NOTE_EDITOR_TOOLBAR_HEADINGS'] = 'Заголовки';
 $MESS['NOTE_EDITOR_TOOLBAR_HIGHLIGHT'] = 'Цвет выделения';
@@ -93,6 +99,7 @@ $MESS['NOTE_EDITOR_DOC_RESTORED_REMOTE'] = 'Документ восстанов�
 $MESS['NOTE_EDITOR_DOC_HARD_DELETED_REMOTE'] = 'Документ удалён навсегда другим участником';
 $MESS['NOTE_EDITOR_DOC_ACCESS_REVOKED_REMOTE'] = 'Ваш доступ к документу был отозван';
 $MESS['NOTE_EDITOR_DOC_EDIT_REVOKED_REMOTE'] = 'Право на редактирование документа было отозвано';
+$MESS['NOTE_EDITOR_DOC_SAVE_BLOCKED'] = 'Изменения не сохраняются. Скопируйте текст, прежде чем обновить страницу';
 
 $MESS['NOTE_EDITOR_COLLAB_STATUS_CONNECTING'] = 'Подключение...';
 $MESS['NOTE_EDITOR_COLLAB_STATUS_CONNECTED'] = 'Онлайн';
@@ -123,6 +130,7 @@ $MESS['NOTE_EDITOR_TOOLBAR_LIST_TASK'] = 'Список задач';
 $MESS['NOTE_EDITOR_CHILDREN_HEADER'] = 'Документы';
 
 $MESS['NOTE_EDITOR_CONTENT_OVERWRITTEN'] = 'Пока вы работали с документом, он был изменён другим пользователем. Сейчас отображается актуальная версия документа';
+$MESS['NOTE_EDITOR_CONTENT_OVERWRITTEN_KEPT'] = 'Пока вы работали с документом, он был изменён другим пользователем. Ваш текст остался на экране, но больше не сохраняется — скопируйте его и перенесите в другую статью';
 $MESS['NOTE_EDITOR_HEADING_COPY_ANCHOR'] = 'Скопировать ссылку на заголовок';
 $MESS['NOTE_EDITOR_HEADING_ANCHOR_COPIED'] = 'Ссылка на заголовок скопирована';
 $MESS['NOTE_EDITOR_HEADING_TOGGLE_COLLAPSE'] = 'Свернуть или развернуть раздел';

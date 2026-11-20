@@ -3625,6 +3625,16 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 	}
 
+	function openCallScoringResultV2(params) {
+		void crm_router.Router.Instance.openAiReportDrawer('call-assessment', {
+			activityId: params.activityId,
+			ownerTypeId: params.ownerTypeId,
+			ownerId: params.ownerId,
+			jobId: params.jobId ?? null,
+			assessmentSettingsId: params.assessmentSettingsId ?? null
+		});
+	}
+
 	class CallScoringResult extends Base {
 		onItemAction(item, actionParams) {
 			const {
@@ -3646,6 +3656,10 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(actionData.activityId) || !main_core.Type.isInteger(actionData.ownerTypeId) || !main_core.Type.isInteger(actionData.ownerId)) {
 				return;
 			}
+			if (actionData.isV2) {
+				await openCallScoringResultV2(actionData);
+				return;
+			}
 			await top.BX.Runtime.loadExtension('crm.ai.call');
 			const callQualityDlg = new top.BX.Crm.AI.Call.CallQuality({
 				activityId: actionData.activityId,
@@ -3663,9 +3677,8 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(actionData.assessmentSettingId)) {
 				return;
 			}
-			crm_router.Router.openSlider(`/crm/copilot-call-assessment/details/${actionData.assessmentSettingId}/`, {
-				width: 700,
-				cacheable: false
+			crm_router.Router.Instance.openCallAssessmentSlider(actionData.assessmentSettingId, {
+				legacyWidth: 700
 			});
 		}
 		static isItemSupported(item) {
@@ -3744,10 +3757,10 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(mergeUuid) || mergeUuid <= 0) {
 				return;
 			}
-			top.BX.Runtime.loadExtension('crm.ai.form-fill').then(exports => {
+			top.BX.Runtime.loadExtension('crm.ai.form-fill').then(exports$1 => {
 				const {
 					createAiFormFillApplicationInsideSlider
-				} = exports;
+				} = exports$1;
 				createAiFormFillApplicationInsideSlider({
 					...actionData,
 					mergeUuid
@@ -3757,10 +3770,10 @@ this.BX.Crm = this.BX.Crm || {};
 			});
 		}
 		#openAiDoneSlider() {
-			top.BX.Runtime.loadExtension('crm.ai.done').then(exports => {
+			top.BX.Runtime.loadExtension('crm.ai.done').then(exports$1 => {
 				const {
 					Done
-				} = exports;
+				} = exports$1;
 				new Done().start();
 			}).catch(() => {
 				throw new Error('Cant load crm.ai.done extension');
@@ -3784,10 +3797,10 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 			const activityId = main_core.Text.toInteger(actionData.activityId) > 0 ? main_core.Text.toInteger(actionData.activityId) : 0;
 			animationCallbacks?.onStart?.();
-			main_core.Runtime.loadExtension('crm.ai.feedback').then(exports => {
+			main_core.Runtime.loadExtension('crm.ai.feedback').then(exports$1 => {
 				const {
 					showSendFeedbackPopup
-				} = exports;
+				} = exports$1;
 
 				/** @see BX.Crm.AI.Feedback.showSendFeedbackPopup */
 				showSendFeedbackPopup(mergeUuid, actionData.ownerTypeId, activityId, actionData.activityDirection);
@@ -4360,6 +4373,7 @@ this.BX.Crm = this.BX.Crm || {};
 
 	const COPILOT_BUTTON_DISABLE_DELAY = 5000;
 	const COPILOT_HELPDESK_CODE$1 = 18_799_442;
+	const STICKY_WAITING_MS = 45_000;
 	class CopilotBase extends Base {
 		#copilotConfig;
 		constructor() {
@@ -4385,8 +4399,8 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		}
 		async openCopilotSummaryPopup(actionData, activityProvider, jobId = null) {
-			main_core.Runtime.loadExtension('crm.ai.call').then(exports => {
-				const summary = new exports.Call.Summary({
+			main_core.Runtime.loadExtension('crm.ai.call').then(exports$1 => {
+				const summary = new exports$1.Call.Summary({
 					activityId: actionData.activityId,
 					ownerTypeId: actionData.ownerTypeId,
 					ownerId: actionData.ownerId,
@@ -4439,12 +4453,75 @@ this.BX.Crm = this.BX.Crm || {};
 			this.#copilotConfig.onPreLaunch?.(item, actionData);
 			const previousButtonState = aiCopilotBtnUI?.getState();
 			aiCopilotBtnUI?.setState(ui_buttons.ButtonState.AI_WAITING);
+			const releaseSticky = this.#keepWaitingSticky(aiCopilotBtnUI?.getContainer?.());
 			try {
 				const response = await this.#executeCopilotRequest(actionData);
 				this.#copilotConfig.onPostLaunch?.(item, actionData, response);
 			} catch (response) {
+				releaseSticky?.();
 				this.#handleCopilotError(item, actionData, response, aiCopilotBtnUI, previousButtonState);
 			}
+		}
+		#keepWaitingSticky(clickedElement) {
+			if (!clickedElement) {
+				return null;
+			}
+			const AI_WAITING_CLASS = 'ui-btn-ai-waiting';
+			const DISABLED_CLASS = 'ui-btn-disabled';
+			const buttonText = clickedElement.textContent.trim();
+			const activityId = clickedElement.dataset?.activityId ?? '';
+			if (activityId === '') {
+				return null;
+			}
+			const ownerDoc = clickedElement.ownerDocument ?? document;
+			const root = ownerDoc.body ?? ownerDoc;
+			let stopped = false;
+			let observer = null;
+			let releaseTimer = null;
+			const findEl = () => {
+				const selector = `button.ui-btn-icon-ai[data-activity-id="${activityId}"]`;
+				for (const btn of root.querySelectorAll(selector)) {
+					if (btn.textContent.trim() === buttonText) {
+						return btn;
+					}
+				}
+				return null;
+			};
+			const stop = () => {
+				stopped = true;
+				observer?.disconnect();
+				observer = null;
+				if (releaseTimer) {
+					clearTimeout(releaseTimer);
+					releaseTimer = null;
+				}
+			};
+			const ensureWaiting = () => {
+				if (stopped) {
+					return;
+				}
+				const el = findEl();
+				if (!el) {
+					return;
+				}
+				if (main_core.Dom.hasClass(el, DISABLED_CLASS)) {
+					stop();
+					return;
+				}
+				if (!main_core.Dom.hasClass(el, AI_WAITING_CLASS)) {
+					main_core.Dom.addClass(el, AI_WAITING_CLASS);
+				}
+			};
+			observer = new MutationObserver(ensureWaiting);
+			observer.observe(root, {
+				subtree: true,
+				childList: true,
+				attributes: true,
+				attributeFilter: ['class']
+			});
+			ensureWaiting();
+			releaseTimer = setTimeout(stop, STICKY_WAITING_MS);
+			return stop;
 		}
 		#validateCopilotParams(actionData) {
 			return main_core.Type.isNumber(actionData.activityId) && main_core.Type.isNumber(actionData.ownerId) && main_core.Type.isNumber(actionData.ownerTypeId) && this.#copilotConfig.validEntityTypes.includes(parseInt(actionData.ownerTypeId, 10));
@@ -4584,11 +4661,66 @@ this.BX.Crm = this.BX.Crm || {};
 		#currentTranscriptionState = 'empty';
 		#isCopilotWelcomeTourShown = false;
 		#isTranscriptEventBound = false;
+		#callScoringV2ScrollHandler = null;
+		#copilotWelcomeTourScrollHandler = null;
 
 		// region Base overridden methods
 		onInitialize(item) {
 			this.#showCopilotWelcomeTour(item);
 			this.#bindAdditionalCopilotActions(item);
+		}
+		onAfterItemLayout(item, options) {
+			this.#emitCallScoringV2TourEvent(item);
+		}
+		onBeforeItemClearLayout(item) {
+			this.#unbindCallScoringV2ScrollHandler();
+			this.#unbindCopilotWelcomeTourScrollHandler();
+		}
+		#emitCallScoringV2TourEvent(item) {
+			setTimeout(() => {
+				const container = item.getContainer();
+				if (!container) {
+					return;
+				}
+				const chart = container.querySelector('.crm-timeline__call-scoring-v2-chart');
+				if (!main_core.Type.isElementNode(chart)) {
+					return;
+				}
+				const scoringBlock = item.getLayoutContentBlockById('callGroupOfBlocks')?.getBlockById('callScoring');
+				const actionParams = scoringBlock?.action?.actionParams;
+				if (!main_core.Type.isObject(actionParams)) {
+					return;
+				}
+				const emit = () => {
+					main_core_events.EventEmitter.emit(this, 'BX.Crm.Timeline.Call:onShowCallScoringV2Tour', {
+						target: chart,
+						actionParams
+					});
+				};
+				if (this.#isInViewport(chart)) {
+					emit();
+					return;
+				}
+				const onScroll = () => {
+					if (this.#isInViewport(chart)) {
+						emit();
+						this.#unbindCallScoringV2ScrollHandler();
+					}
+				};
+				this.#unbindCallScoringV2ScrollHandler();
+				this.#callScoringV2ScrollHandler = onScroll;
+				main_core.Event.bind(window, 'scroll', onScroll);
+			}, 50);
+		}
+		#unbindCallScoringV2ScrollHandler() {
+			if (this.#callScoringV2ScrollHandler) {
+				main_core.Event.unbind(window, 'scroll', this.#callScoringV2ScrollHandler);
+				this.#callScoringV2ScrollHandler = null;
+			}
+		}
+		#isInViewport(element) {
+			const rect = element.getBoundingClientRect();
+			return rect.top < window.innerHeight && rect.bottom > 0;
 		}
 
 		// eslint-disable-next-line sonarjs/cognitive-complexity
@@ -4689,8 +4821,8 @@ this.BX.Crm = this.BX.Crm || {};
 			if (actionData.activityId > 0) {
 				params.SRC_ACTIVITY_ID = actionData.activityId;
 			}
-			main_core.Runtime.loadExtension('im.public').then(exports => {
-				exports.Messenger.startPhoneCall(actionData.phone, params);
+			main_core.Runtime.loadExtension('im.public').then(exports$1 => {
+				exports$1.Messenger.startPhoneCall(actionData.phone, params);
 			}).catch(exception => {
 				console.error('Error loading "im.public":', exception);
 			});
@@ -4723,6 +4855,16 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(actionData.activityId) || !main_core.Type.isInteger(actionData.ownerTypeId) || !main_core.Type.isInteger(actionData.ownerId)) {
 				return;
 			}
+			if (actionData.isV2) {
+				void crm_router.Router.Instance.openAiReportDrawer('call-assessment', {
+					activityId: actionData.activityId,
+					ownerTypeId: actionData.ownerTypeId,
+					ownerId: actionData.ownerId,
+					jobId: actionData.jobId ?? null,
+					assessmentSettingsId: actionData.assessmentSettingsId ?? null
+				});
+				return;
+			}
 
 			// Runtime.loadExtension not work in this case (see http://jabber.bx/view.php?id=241940)
 			await top.BX.Runtime.loadExtension('crm.ai.call');
@@ -4743,8 +4885,8 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(payload?.activityId) || !main_core.Type.isInteger(payload?.ownerTypeId) || !main_core.Type.isInteger(payload?.ownerId)) {
 				return;
 			}
-			main_core.Runtime.loadExtension('crm.ai.call').then(exports => {
-				const transcription = new exports.Call.Transcription({
+			main_core.Runtime.loadExtension('crm.ai.call').then(exports$1 => {
+				const transcription = new exports$1.Call.Transcription({
 					activityId: payload?.activityId,
 					ownerTypeId: payload?.ownerTypeId,
 					ownerId: payload?.ownerId,
@@ -4782,11 +4924,19 @@ this.BX.Crm = this.BX.Crm || {};
 					if (aiCopilotBtn?.isInViewport()) {
 						this.#emitTimelineCopilotTourEvents(aiCopilotUIBtn.getContainer(), 1500, item.getDataPayload());
 						this.#isCopilotWelcomeTourShown = true;
-						main_core.Event.unbind(window, 'scroll', showCopilotTourOnScroll);
+						this.#unbindCopilotWelcomeTourScrollHandler();
 					}
 				};
+				this.#unbindCopilotWelcomeTourScrollHandler();
+				this.#copilotWelcomeTourScrollHandler = showCopilotTourOnScroll;
 				main_core.Event.bind(window, 'scroll', showCopilotTourOnScroll);
 			}, 50);
+		}
+		#unbindCopilotWelcomeTourScrollHandler() {
+			if (this.#copilotWelcomeTourScrollHandler) {
+				main_core.Event.unbind(window, 'scroll', this.#copilotWelcomeTourScrollHandler);
+				this.#copilotWelcomeTourScrollHandler = null;
+			}
 		}
 		#bindAdditionalCopilotActions(item) {
 			if (!item || this.#isTranscriptEventBound) {
@@ -5241,8 +5391,8 @@ this.BX.Crm = this.BX.Crm || {};
 						OWNER_ID: this.ownerId
 					}];
 				}
-				main_core.Runtime.loadExtension('im.public').then(exports => {
-					exports.Messenger.startPhoneCall(phone, params);
+				main_core.Runtime.loadExtension('im.public').then(exports$1 => {
+					exports$1.Messenger.startPhoneCall(phone, params);
 				}).catch(exception => {
 					console.error('Error loading "im.public":', exception);
 				});
@@ -5261,8 +5411,8 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			},
 			openChat(messengerValue) {
-				main_core.Runtime.loadExtension('im.public.iframe').then(exports => {
-					exports.Messenger.openLines(messengerValue);
+				main_core.Runtime.loadExtension('im.public.iframe').then(exports$1 => {
+					exports$1.Messenger.openLines(messengerValue);
 				}).catch(exception => {
 					console.error('Error loading "im.public.iframe":', exception);
 				});
@@ -6334,10 +6484,7 @@ this.BX.Crm = this.BX.Crm || {};
 				if (!main_core.Type.isInteger(assessmentSettingsId)) {
 					return;
 				}
-				crm_router.Router.openSlider(`/crm/copilot-call-assessment/details/${assessmentSettingsId}/`, {
-					width: 700,
-					cacheable: false
-				});
+				crm_router.Router.Instance.openCallAssessmentSlider(assessmentSettingsId);
 			},
 			showDetails() {
 				if (main_core.Type.isObject(this.action)) {
@@ -9439,10 +9586,10 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		#exclude(actionData) {
 			if (main_core.Type.isNumber(actionData.activityId) && main_core.Type.isNumber(actionData.ownerTypeId) && main_core.Type.isNumber(actionData.ownerId)) {
-				main_core.Runtime.loadExtension('ui.system.dialog').then(exports => {
+				main_core.Runtime.loadExtension('ui.system.dialog').then(exports$1 => {
 					const {
 						Dialog
-					} = exports;
+					} = exports$1;
 					const helpdesklink = main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_ENTITY_EXCLUSION_CONFIRM_DLG_HELP', {
 						'[helpdesklink]': `<a href="##" onclick="top.BX.Helper.show('redirect=detail&code=${COPILOT_HELPDESK_CODE}');">`,
 						'[/helpdesklink]': '</a>'
@@ -9694,6 +9841,9 @@ this.BX.Crm = this.BX.Crm || {};
 			if (action === 'Openline:ShowCopilotSummary' && actionData) {
 				void this.#showCopilotSummary(item, actionData);
 			}
+			if (action === 'Openline:ShowCopilotSummaryDrawer' && actionData) {
+				void this.#showCopilotSummaryDrawer(actionData);
+			}
 			if (action === 'Openline:LaunchCopilot' && actionData) {
 				void this.handleCopilotLaunch(item, actionData);
 			}
@@ -9712,8 +9862,8 @@ this.BX.Crm = this.BX.Crm || {};
 
 		// region jsEvent action handlers
 		#openChat(dialogId) {
-			main_core.Runtime.loadExtension('im.public.iframe').then(exports => {
-				exports.Messenger.openLines(dialogId);
+			main_core.Runtime.loadExtension('im.public.iframe').then(exports$1 => {
+				exports$1.Messenger.openLines(dialogId);
 			}).catch(exception => {
 				console.error('Error loading "im.public.iframe":', exception);
 			});
@@ -9778,6 +9928,15 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			}
 			this.#copilotSummaryMenu.show();
+		}
+		#showCopilotSummaryDrawer(actionData) {
+			void crm_router.Router.Instance.openAiReportDrawer('summary-history', {
+				activityId: actionData.activityId,
+				ownerTypeId: actionData.ownerTypeId,
+				ownerId: actionData.ownerId,
+				jobId: null,
+				assessmentSettingsId: null
+			});
 		}
 		#runCompleteAction(activityId, ownerTypeId, ownerId, animationCallbacks) {
 			if (animationCallbacks.onStart) {
@@ -10065,10 +10224,10 @@ this.BX.Crm = this.BX.Crm || {};
 
 	let featureResolver = null;
 	let api = null;
-	main_core.Runtime.loadExtension(['sign.v2.api', 'sign.feature-resolver']).then(async exports => {
-		if (exports?.Api && exports?.FeatureResolver) {
-			featureResolver = exports?.FeatureResolver.instance();
-			api = new exports.Api();
+	main_core.Runtime.loadExtension(['sign.v2.api', 'sign.feature-resolver']).then(async exports$1 => {
+		if (exports$1?.Api && exports$1?.FeatureResolver) {
+			featureResolver = exports$1?.FeatureResolver.instance();
+			api = new exports$1.Api();
 		}
 	}).catch(errors => {
 		ui_notification.UI.Notification.Center.notify({
@@ -10215,9 +10374,9 @@ this.BX.Crm = this.BX.Crm || {};
 			documentId
 		}) {
 			if (api && featureResolver && featureResolver.released('createDocumentChat')) {
-				const chatId = (await api.createDocumentChat(chatType, documentId, false)).chatId;
-				main_core.Runtime.loadExtension('im.public.iframe').then(exports => {
-					exports.Messenger.openChat(`chat${chatId}`);
+				const chatId = (await api.createDocumentChat(chatType, documentId)).chatId;
+				main_core.Runtime.loadExtension('im.public.iframe').then(exports$1 => {
+					exports$1.Messenger.openChat(`chat${chatId}`);
 				}).catch(exception => {
 					console.error('Error loading "im.public.iframe":', exception);
 				});
@@ -10973,6 +11132,18 @@ this.BX.Crm = this.BX.Crm || {};
 			if (action === 'Activity:Visit:Schedule' && actionData) {
 				this.runScheduleAction(actionData.activityId, actionData.scheduleDate);
 			}
+			if (action === 'Activity:Visit:DownloadRecord' && actionData && actionData.url) {
+				this.#downloadRecord(actionData.url, actionData.name);
+			}
+		}
+		#downloadRecord(url, name) {
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = name || '';
+			link.target = '_blank';
+			main_core.Dom.append(link, document.body);
+			link.click();
+			main_core.Dom.remove(link);
 		}
 		#changePlayerState(item, recordId) {
 			const player = item?.getLayoutContentBlockById('visitGroupOfBlocks')?.getBlockById('audio');

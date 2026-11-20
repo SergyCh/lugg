@@ -224,7 +224,10 @@ jn.define('im/messenger/lib/converter/ui/message/src/message-type-rules', (requi
 	/** @type {MessageTypeRule} */
 	const TextMessageRule = {
 		type: MessageType.text,
-		isSuitable: (helper) => helper.isText && !helper.isUnsupportedByComponentId,
+		isSuitable: (helper) => helper.isText && (
+			!helper.isUnsupportedByComponentId
+			|| helper.isAiAssistantSourceResponse
+		),
 		create: (model, options) => new TextMessage(model, options),
 	};
 
@@ -245,11 +248,11 @@ jn.define('im/messenger/lib/converter/ui/message/src/message-type-rules', (requi
 	const messageTypeRules = [
 		CopilotPromptMessageRule,
 		CreateBannerMessageRule,
-		AiAssistantMessageRule,
 		StickerMessageRule,
 		DeletedStickerMessageRule,
 		CopilotBlockMessageRule,
 		BlockMessageRule,
+		AiAssistantMessageRule,
 		SystemTextMessageRule,
 		DeletedMessageRule,
 		ErrorMessageRule,

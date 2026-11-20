@@ -41,4 +41,7 @@ $MESS["NOTE_DOCUMENT_LIST_BULK_SELECTED_ALL"] = "Alle ausgewählt";
 $MESS["NOTE_DOCUMENT_LIST_BULK_SELECT_ALL"] = "Alle auswählen";
 $MESS["NOTE_DOCUMENT_LIST_BULK_TOOLBAR_ARIA"] = "Mehrfachaktionen für Artikel";
 $MESS["NOTE_DOCUMENT_LIST_EMPTY"] = "Es gibt keine Artikel.";
+$MESS['NOTE_DOCUMENT_LIST_LOAD_MORE_ERROR'] = 'Weitere Artikel konnten nicht geladen werden. Bitte versuchen Sie es erneut.';
+$MESS['NOTE_DOCUMENT_LIST_LOAD_MORE_RETRY'] = 'Wiederholen';
+$MESS['NOTE_DOCUMENT_LIST_SECTION_TOGGLE_ARIA'] = 'Artikelliste ausblenden oder anzeigen';
 $MESS["NOTE_DOCUMENT_LIST_SELECT_ITEM_ARIA"] = "Auswählen: #TITLE#";

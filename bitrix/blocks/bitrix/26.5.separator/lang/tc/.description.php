@@ -1,3 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_26_5_SEPARATOR_NAME"] = "從右到左兩色調過渡";
-?>

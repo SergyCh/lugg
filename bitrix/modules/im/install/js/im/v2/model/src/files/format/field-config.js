@@ -70,6 +70,11 @@ export const fileFieldsConfig: FieldsConfig = [
 		checkFunction: [Type.isString, (file) => !Type.isUndefined(FileStatus[file.status])],
 	},
 	{
+		fieldName: 'validationError',
+		targetFieldName: 'validationError',
+		checkFunction: [Type.isString, Type.isNull],
+	},
+	{
 		fieldName: 'progress',
 		targetFieldName: 'progress',
 		checkFunction: isNumberOrString,

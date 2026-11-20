@@ -1,7 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_52_3-BTN"] = "ボタン";
-$MESS["LANDING_BLOCK_52_3-CONTAINER"] = "アイテム";
-$MESS["LANDING_BLOCK_52_3-NAME"] = "2行に並べたテキスト、右側にボタンを配置";
-$MESS["LANDING_BLOCK_52_3-TEXT"] = "テキスト";
-$MESS["LANDING_BLOCK_52_3-TITLE"] = "タイトル";
-?>

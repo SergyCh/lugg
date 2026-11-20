@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_32.11.IMG_GRID_4_COLS_4_COLS_NAME"] = "ภาพสี่เหลี่ยมจัตุรัสสองภาพ และภาพพาโนรามาอยู่กึ่งกลางและมีส่วนเสริมให้เต็มหนึ่งภาพ";
-$MESS["LANDING_BLOCK_32.11.IMG_GRID_4_COLS_4_COLS_NODES_LANDINGBLOCKNODEIMG"] = "ภาพ";
-$MESS["LANDING_BLOCK_32.11.IMG_GRID_4_COLS_4_COLS_NODES_LANDINGBLOCKNODETXT"] = "ชื่อ";
-?>

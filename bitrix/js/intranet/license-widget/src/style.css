@@ -408,8 +408,8 @@
 .license-widget-item-icon--b24-partner {
 	background-size: contain;
 	background-image: image-set(
-		url(../img/b24-license-widget_icon-integrator.png) 1x,
-		url(../img/b24-license-widget_icon-integrator@2x.png) 2x
+		url(../img/b24-license-widget_icon-integrator.webp) 1x,
+		url(../img/b24-license-widget_icon-integrator@2x.webp) 2x
 	);
 }
 
@@ -1345,7 +1345,7 @@
 }
 
 .license-widget-partner-success-discontinue-popup-content-image {
-	background-image: url('../img/b24-license-widget_icon-partner-success-disconnect-popup.svg');
+	background-image: url('../img/b24-license-widget_icon-partner-success-disconnect-popup.webp');
 	width: 78px;
 	height: 78px;
 	background-size: contain;

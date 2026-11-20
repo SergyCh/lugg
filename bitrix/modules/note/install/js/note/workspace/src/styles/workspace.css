@@ -30,6 +30,7 @@
 	min-width: 0;
 }
 
+.note-workspace-page__favorite,
 .note-workspace-page__subscribe {
 	display: inline-flex;
 	align-items: center;
@@ -48,20 +49,24 @@
 /* BIcon sets --ui-icon-set__icon-color on its own root, so the var must live ON the icon element
  * (not the button) to win — point it at currentColor so the icon follows the button's base/--on
  * state (same trick as note.ui.document-history's bell). */
+.note-workspace-page__favorite-icon,
 .note-workspace-page__subscribe-icon {
 	--ui-icon-set__icon-color: currentColor;
 }
 
 /* Dim-only hover (like the document bell) — no background rectangle. When active (subscribed) the
  * accent bell stays as-is on hover: no dim, no colour change. */
+.note-workspace-page__favorite:not(.--on):hover,
 .note-workspace-page__subscribe:not(.--on):hover {
 	opacity: .8;
 }
 
+.note-workspace-page__favorite.--on,
 .note-workspace-page__subscribe.--on {
 	color: var(--ui-color-accent-main-primary);
 }
 
+.note-workspace-page__favorite:disabled,
 .note-workspace-page__subscribe:disabled {
 	opacity: 0.6;
 	cursor: default;

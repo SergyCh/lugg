@@ -289,6 +289,35 @@
 
 .main-grid-fade-left .main-grid-fade-shadow-left::before { opacity: 1; }
 
+/* Right shadow next to a right-sticked column: mirror of the left shadow — a clipped
+   ::before blob so only a clean linear shadow shows (no visible rounded ellipse body). */
+.main-grid-fade-shadow-right.--sticked {
+	overflow: hidden;
+	border-right: 1px rgba(238, 242, 244, .5) solid;
+	border-radius: 0;
+	box-shadow: none;
+	opacity: 1;
+	transition: margin-right 200ms ease;
+	transform: translateX(1px);
+}
+
+.main-grid-fade-shadow-right.--sticked::before {
+	position: absolute;
+	top: 0;
+	right: -10px;
+	bottom: 0;
+	left: auto;
+	z-index: 1;
+	width: 10px;
+	border-radius: 80%;
+	box-shadow: 0 0 10px rgba(0, 0, 0, .2);
+	content: '';
+	opacity: 0;
+	transition: opacity 200ms ease, margin-right 200ms ease;
+}
+
+.main-grid-fade-right .main-grid-fade-shadow-right.--sticked::before { opacity: 1; }
+
 .main-grid-row-body { font-family: var(--ui-font-family-primary, var(--ui-font-family-helvetica)); }
 
 /* THEAD */
@@ -356,7 +385,6 @@ span.main-grid-cell-head-container { box-sizing: border-box; }
 }
 
 .main-grid-head-title {
-	z-index: 7;
 	display: inline-flex;
 	align-items: center;
 	overflow: hidden;
@@ -1456,7 +1484,16 @@ label.main-grid-checkbox {
 }
 
 .main-grid-cell-checkbox .main-grid-cell-head-container {
+	align-items: center;
+	justify-content: center;
 	padding: 0;
+}
+
+/* when the checkbox column is sticked, the header cell becomes position:absolute (blockified out of table-cell), so vertical-align:middle no longer centers its content — center it via flex */
+.main-grid-cell-head.main-grid-cell-checkbox.main-grid-fixed-column {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .main-grid-cell-head-container .main-grid-checkbox.main-grid-row-checkbox.main-grid-check-all {
@@ -2493,6 +2530,15 @@ label.main-grid-checkbox {
 }
 
 .main-grid-fixed-column + * > * { opacity: 0; }
+
+/* right-sticked column: mirror of .main-grid-fixed-column, anchored to the right edge (offset set inline by JS) */
+.main-grid-fixed-column-right {
+	position: absolute !important;
+	right: 0;
+	z-index: 1;
+}
+
+.main-grid-fixed-column-right + * > * { opacity: 0; }
 
 .main-grid-reset-right { right: 0 !important; }
 

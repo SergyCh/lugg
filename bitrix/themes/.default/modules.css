@@ -1,23 +1,7 @@
 /*Menu icon*/
-.adm-b24connector .adm-main-menu-item-icon {background-image:url(icons/b24connector/icons.png); background-position: center -269px; height:47px;}
-.adm-b24connector:hover .adm-main-menu-item-icon {background-image:url(icons/b24connector/icons.png); background-position: center -345px; height:47px;}
-.adm-main-menu-item-active.adm-b24connector .adm-main-menu-item-icon {background-image:url(icons/b24connector/icons.png); background-position: center -345px; height:47px;}
-
-.b24connector_menu_icon {background-image:url(icons/b24connector/icons.png); background-position: center -38px;}
-.b24connector_menu_icon_chat {background-image:url(icons/b24connector/icons.png); background-position: center -68px;}
-.b24connector_menu_icon_ol {background-image:url(icons/b24connector/icons.png); background-position: center -96px;}
-.b24connector_menu_icon_recall {background-image:url(icons/b24connector/icons.png); background-position: center -123px;}
-.b24connector_menu_icon_cform {background-image:url(icons/b24connector/icons.png); background-position: center -148px;}
-.b24connector_menu_icon_telephony {background-image:url(icons/b24connector/icons.png); background-position: center -176px;}
-.b24connector_menu_icon_crm {background-image:url(icons/b24connector/icons.png); background-position: center -203px;}
-.b24connector_menu_icon_butt {background-image:url(icons/b24connector/icons.png); background-position: center -229px;}
-/*Menu icon*/
 #bizproc_menu_icon {background-image:url(icons/bizproc/bp_small.gif);}
 #bizproc_page_icon {background-image:url(icons/bizproc/bp_big.gif);}
 
-/*Menu icon*/
-#blog_menu_icon {background-image:url(icons/blog/mnu_blog.gif);}
-#blog_page_icon {background-image:url(icons/blog/page_blog.gif);}
 /*Icon*/
 img.calendar-icon {border:0px; width:19px; height:19px; vertical-align:top; margin:1px; margin-left:2px}
 img.calendar-icon-hover {border:1px solid #AEB6C2; background-color:#DBE3F2; margin:0px; margin-left:1px}
@@ -476,10 +460,6 @@ div.bx-fm-non-selectable {border:none !important; background: none!important; cu
 .bx-ml-pnbutton div.bx-pressed{background: url(/bitrix/images/fileman/medialib/browse.gif) -39px 0;}
 .bxml-empty-icon{height: 22px !important; width: 20px !important;}
 /*Menu icon*/
-#forum_menu_icon {background-image:url(icons/forum/mnu_forum.gif);}
-#forum_page_icon {background-image:url(icons/forum/title.gif);}
-
-/*Menu icon*/
 #highloadblock_menu_icon {background-image:url(icons/highloadblock/mnu_hlblock_settings.gif);}
 #highloadblock_page_icon {background-image:url(icons/highloadblock/title_settings.gif);}
 img.linked
@@ -533,9 +513,6 @@ div.bx-employee-row .bx-no-photo {background-image: url(/bitrix/images/intranet/
 div.bx-employee-row .bx-employee-info {margin-left: 60px; padding: 4px; font-size: 12px;}
 div.bx-employee-row .bx-employee-info .bx-employee-name{font-weight: bold; font-size: 13px;}
 div.bx-emp-selected {background-color: #f3f3e3;}
-/*Menu icon*/
-#ldap_menu_icon {background-image:url(icons/ldap/mnu_ldap.gif);}
-#ldap_page_icon {background-image:url(icons/ldap/title.gif);}
 /*Mail icons*/
 div.mail-message,
 div.mail-message-notspam,

@@ -18,3 +18,20 @@ export interface EditorAdapter {
 	// whether the editor supports retrying a save; the retry button is not rendered when false
 	canRetrySave(): boolean;
 }
+
+/**
+ * The presentation mode as the shell of the page owns it: the node which goes full-screen, the
+ * button of the exit, the cancel key and the announcements all belong to the page, and the header
+ * only asks. The adapter is optional: a shell which gives none carries no presentation element.
+ */
+export interface PresentationAdapter {
+	enter(): void;
+	exit(): void;
+	/**
+	 * The header subscribes once on mount; the returned function unsubscribes. The listeners are told
+	 * in the order they subscribed, and the page counts on it: a shell subscribing before the header
+	 * is mounted has the page ready by the time the header takes the focus back.
+	 */
+	subscribeToState(listener: (isActive: boolean) => void): () => void;
+	isActive(): boolean;
+}

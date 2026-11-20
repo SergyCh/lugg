@@ -1339,14 +1339,22 @@
 				try {
 					const str = this.dropdown.dataset[this.dataItems];
 					result = JSON.parse(str);
-					result = result.map(item => {
-						item.VALUE = String(item.VALUE);
-						return item;
-					});
+					result = this.prepareItemsValues(result);
 				} catch {
 					result = [];
 				}
 				return result;
+			},
+			prepareItemsValues(items) {
+				return items.map(item => {
+					if ('VALUE' in item) {
+						item.VALUE = String(item.VALUE);
+					}
+					if ('ITEMS' in item) {
+						item.ITEMS = this.prepareItemsValues(item.ITEMS);
+					}
+					return item;
+				});
 			},
 			// single
 			getValue() {
@@ -1354,7 +1362,7 @@
 			},
 			getValueItem() {
 				const value = this.getValue();
-				return this.items.find(item => item.VALUE === value);
+				return this.getDataItemByValue(value);
 			},
 			// multiple
 			getValueAsArray() {
@@ -1366,7 +1374,7 @@
 			},
 			getValueItems() {
 				const values = this.getValueAsArray();
-				return this.items.filter(item => values.includes(item.VALUE));
+				return this.getDataItemsByValues(values);
 			},
 			toggleValue(value) {
 				if (this.multiple) {
@@ -1522,10 +1530,33 @@
 				return false;
 			},
 			getDataItemByValue(value) {
-				const result = this.items.filter(current => {
-					return current.VALUE === value;
+				return this.findDataItemByValue(this.items, value);
+			},
+			findDataItemByValue(items, value) {
+				for (const current of items) {
+					if ('VALUE' in current && current.VALUE === value) {
+						return current;
+					}
+					if ('ITEMS' in current) {
+						const nestedItem = this.findDataItemByValue(current.ITEMS, value);
+						if (nestedItem) {
+							return nestedItem;
+						}
+					}
+				}
+				return null;
+			},
+			getDataItemsByValues(values, items = this.items) {
+				const result = [];
+				items.forEach(item => {
+					if ('VALUE' in item && values.includes(item.VALUE)) {
+						result.push(item);
+					}
+					if ('ITEMS' in item) {
+						result.push(...this.getDataItemsByValues(values, item.ITEMS));
+					}
 				});
-				return result.length > 0 ? result[0] : null;
+				return result;
 			},
 			_onShowMenu() {
 				const self = this;
@@ -1959,6 +1990,7 @@
 				}
 				this.settings = new BX.Grid.Settings();
 				this.containerId = containerId;
+				this.specialEmptyColumnAdjusted = false;
 				this.userOptions = new BX.Grid.UserOptions(this, userOptions, userOptionsActions, userOptionsHandlerUrl);
 				this.gridSettings = new BX.Grid.SettingsWindow.Manager(this);
 				this.messages = new BX.Grid.Message(this, messageTypes);
@@ -2026,9 +2058,13 @@
 				this.getPageSize() && this.getPageSize().destroy();
 			},
 			_onFrameResize() {
+				this.adjustSpecialEmptyColumnWidth();
 				BX.onCustomEvent(window, 'Grid::resize', [this]);
 			},
-			_onGridUpdated() {
+			_onGridUpdated(grid) {
+				if (grid instanceof BX.Main.grid && grid !== this) {
+					return;
+				}
 				this.initStickedColumns();
 				this.adjustFadePosition(this.getFadeOffset());
 			},
@@ -2639,15 +2675,87 @@
 				if (this.hasEmptyRow()) {
 					return;
 				}
+				if (this.areStickedColumnsInitialized()) {
+					return;
+				}
+				this.resetStickedColumns();
 				[].slice.call(this.getAllRows()[0].children).forEach(function (cell, index) {
-					if (cell.classList.contains('main-grid-sticked-column')) {
+					if (cell.classList.contains('main-grid-sticked-column') && !cell.classList.contains('main-grid-sticked-column-right')) {
 						this.stickyColumnByIndex(index);
 					}
 				}, this);
+
+				// Right-sticked columns accumulate from the right edge, so pin them
+				// right-to-left. Resolve the live offset each iteration: pinning inserts
+				// clones that shift the cells, so a pre-captured snapshot would drift.
+				let rightOffset = this.getRightStickedColumnOffset();
+				while (rightOffset !== -1) {
+					this.stickyRightColumnByRightOffset(rightOffset);
+					rightOffset = this.getRightStickedColumnOffset();
+				}
+				this.adjustSpecialEmptyColumnWidth();
 				if (this.getParam('ALLOW_COLUMNS_RESIZE')) {
 					this.getResize().destroy();
 					this.getResize().init(this);
 				}
+			},
+			areStickedColumnsInitialized() {
+				const rows = this.getAllRows().filter(row => {
+					return !row.classList.contains('main-grid-row-custom') && !row.classList.contains('main-grid-row-empty');
+				});
+				const headRow = rows[0];
+				if (!headRow) {
+					return true;
+				}
+				const headCells = [].slice.call(headRow.children);
+				const hasPendingColumn = headCells.some(cell => {
+					const isLeftPending = cell.classList.contains('main-grid-sticked-column') && !cell.classList.contains('main-grid-sticked-column-right') && !cell.classList.contains('main-grid-fixed-column');
+					const isRightPending = cell.classList.contains('main-grid-sticked-column-right') && !cell.classList.contains('main-grid-fixed-column-right');
+					return isLeftPending || isRightPending;
+				});
+				if (hasPendingColumn) {
+					return false;
+				}
+				const fixedLeftCount = headCells.filter(cell => {
+					return cell.classList.contains('main-grid-fixed-column');
+				}).length;
+				const fixedRightCount = headCells.filter(cell => {
+					return cell.classList.contains('main-grid-fixed-column-right');
+				}).length;
+				if (fixedLeftCount === 0 && fixedRightCount === 0) {
+					return true;
+				}
+
+				// Only the pinned cells are counted, not the cells of the whole row: rows
+				// legitimately differ in their service cells, while a row reloaded from the
+				// server arrives with no pinned cell at all and gives the mismatch away.
+				return rows.every(row => {
+					const cells = [].slice.call(row.children);
+					const rowFixedLeftCount = cells.filter(cell => {
+						return cell.classList.contains('main-grid-fixed-column');
+					}).length;
+					const rowFixedRightCount = cells.filter(cell => {
+						return cell.classList.contains('main-grid-fixed-column-right');
+					}).length;
+					return rowFixedLeftCount === fixedLeftCount && rowFixedRightCount === fixedRightCount;
+				});
+			},
+			resetStickedColumns() {
+				this.getAllRows().forEach(row => {
+					row.querySelectorAll('.main-grid-fixed-column-placeholder').forEach(placeholder => {
+						BX.remove(placeholder);
+					});
+					[].slice.call(row.children).forEach(cell => {
+						if (cell.classList.contains('main-grid-fixed-column')) {
+							cell.classList.remove('main-grid-fixed-column');
+							cell.style.removeProperty('left');
+						}
+						if (cell.classList.contains('main-grid-fixed-column-right')) {
+							cell.classList.remove('main-grid-fixed-column-right');
+							cell.style.removeProperty('right');
+						}
+					});
+				});
 			},
 			setStickedColumns(columns) {
 				if (BX.type.isArray(columns)) {
@@ -2670,9 +2778,41 @@
 					return acc;
 				}, []);
 			},
+			prepareFixedColumnPlaceholder(cell) {
+				const clone = BX.clone(cell);
+				clone.classList.add('main-grid-fixed-column-placeholder');
+				clone.classList.remove('main-grid-sticked-column');
+				clone.classList.remove('main-grid-sticked-column-right');
+				clone.setAttribute('aria-hidden', 'true');
+				clone.inert = true;
+				[clone, ...clone.querySelectorAll('[id]')].forEach(element => {
+					element.removeAttribute('id');
+				});
+				clone.querySelectorAll('button, input, select, textarea').forEach(element => {
+					element.disabled = true;
+				});
+
+				// The placeholder has to reserve exactly the width of the cell it stands in
+				// for. Without an upper bound the table stretches its column to fit the
+				// cloned content, and the surplus becomes a gap after the sticked column.
+				clone.style.maxWidth = clone.style.width;
+				return clone;
+			},
+			/**
+			 * Width the column is pinned at. Its own width comes first: a rendered width
+			 * depends on how far the table had been laid out by the time the column got
+			 * pinned, so a column with a width of its own would end up one size on a full
+			 * page load and another one after the table is reloaded.
+			 *
+			 * @param {HTMLElement} headCell
+			 * @returns {number}
+			 */
+			getStickedColumnWidth(headCell) {
+				return parseInt(headCell.style.width, 10) || headCell.clientWidth;
+			},
 			stickyColumnByIndex(index) {
 				const column = this.getColumnByIndex(index);
-				const cellWidth = column[0].clientWidth;
+				const cellWidth = this.getStickedColumnWidth(column[0]);
 				const heights = column.map(cell => {
 					return BX.height(cell);
 				});
@@ -2680,8 +2820,8 @@
 					cell.style.minWidth = `${cellWidth}px`;
 					cell.style.width = `${cellWidth}px`;
 					cell.style.minHeight = `${heights[cellIndex]}px`;
-					const clone = BX.clone(cell);
-					const lastStickyCell = this.getLastStickyCellFromRowByIndex(cellIndex);
+					const clone = this.prepareFixedColumnPlaceholder(cell);
+					const lastStickyCell = this.getLastStickyCellFromRow(cell.parentElement);
 					if (lastStickyCell) {
 						let lastStickyCellLeft = parseInt(BX.style(lastStickyCell, 'left'));
 						let lastStickyCellWidth = parseInt(BX.style(lastStickyCell, 'width'));
@@ -2725,6 +2865,7 @@
 						}
 					});
 				}, this);
+				this.adjustFixedRightColumnsPosition();
 				this.getAllRows().forEach(row => {
 					const height = BX.height(row);
 					const cells = [].slice.call(row.children);
@@ -2732,10 +2873,176 @@
 						cell.style.minHeight = `${height}px`;
 					});
 				});
+				this.adjustSpecialEmptyColumnWidth();
+			},
+			/**
+			 * `right` offsets of the right-fixed columns, laid out anew from their current
+			 * widths: a column pinned to the right edge carries every column pinned to its
+			 * left, so resizing it moves all of them.
+			 */
+			adjustFixedRightColumnsPosition() {
+				const headCells = [].slice.call(this.getAllRows()[0].children);
+				let offset = 0;
+				for (let index = headCells.length - 1; index >= 0; index--) {
+					if (!headCells[index].classList.contains('main-grid-fixed-column-right')) {
+						continue;
+					}
+					this.getColumnCellsByRightOffset(headCells.length - 1 - index).forEach(cell => {
+						cell.style.right = `${offset}px`;
+					});
+					offset += this.getStickedColumnWidth(headCells[index]);
+				}
+			},
+			/**
+			 * Every column a sticked cell leaves behind - the placeholder holding its place
+			 * and the anonymous one the table wraps the absolute cell in - claims a share of
+			 * the width no column asked for, and that share shows up as an empty gap right
+			 * after the sticked column. Give the whole remainder to the trailing empty cell
+			 * so there is nothing left to share.
+			 */
+			adjustSpecialEmptyColumnWidth() {
+				const isSticked = cell => {
+					return cell.classList.contains('main-grid-fixed-column') || cell.classList.contains('main-grid-fixed-column-right');
+				};
+				const headRow = this.getAllRows()[0];
+				const hasStickedColumn = Boolean(headRow) && [].slice.call(headRow.children).some(isSticked);
+
+				// A grid with nothing pinned has nothing to give away, so it must not pay for
+				// a pass over its rows on every resize event. The flag keeps the pass for the
+				// one call that has to take a previously given away width back.
+				if (!hasStickedColumn && !this.specialEmptyColumnAdjusted) {
+					return;
+				}
+				this.specialEmptyColumnAdjusted = hasStickedColumn;
+
+				// Three passes over the rows - reset, measure, apply - so a write never lands
+				// between two reads: interleaved, they would force a reflow per row.
+				const targets = this.getAllRows().reduce((accumulator, row) => {
+					const emptyCell = row.querySelector('.main-grid-special-empty');
+					if (emptyCell) {
+						emptyCell.style.removeProperty('width');
+						emptyCell.style.removeProperty('min-width');
+						accumulator.push({
+							row,
+							emptyCell
+						});
+					}
+					return accumulator;
+				}, []);
+				targets.map(({
+					row,
+					emptyCell
+				}) => {
+					const cells = [].slice.call(row.children);
+					if (!cells.some(isSticked)) {
+						return null;
+					}
+					const declaredWidth = cells.reduce((width, cell) => {
+						return cell === emptyCell || isSticked(cell) ? width : width + cell.offsetWidth;
+					}, 0);
+					return {
+						emptyCell,
+						rest: row.closest('table').clientWidth - declaredWidth
+					};
+				}).forEach(target => {
+					if (!target || target.rest <= 0) {
+						return;
+					}
+
+					// `important` to outweigh the `min-width: 0 !important` that keeps the
+					// cell from claiming any width of its own
+					target.emptyCell.style.setProperty('width', `${target.rest}px`, 'important');
+					target.emptyCell.style.setProperty('min-width', `${target.rest}px`, 'important');
+				});
 			},
 			getLastStickyCellFromRowByIndex(index) {
-				return [].slice.call(this.getAllRows()[index].children).reduceRight((accumulator, cell) => {
+				return this.getLastStickyCellFromRow(this.getAllRows()[index]);
+			},
+			getLastStickyCellFromRow(row) {
+				return [].slice.call(row.children).reduceRight((accumulator, cell) => {
 					if (!accumulator && cell.classList.contains('main-grid-fixed-column')) {
+						accumulator = cell;
+					}
+					return accumulator;
+				}, null);
+			},
+			/**
+			 * Cells (across all rows) of the column standing a given number of cells from
+			 * the end of the row. Counted from the end, because the leading cells differ
+			 * from row to row - a row with `draggable === false` carries no drag cell, an
+			 * aggregate row prefixes a set of its own - while the trailing cell is always
+			 * a single one, so an equal distance from the end means the same column.
+			 *
+			 * @param {number} offset
+			 * @returns {Array<HTMLElement>}
+			 */
+			getColumnCellsByRightOffset(offset) {
+				return this.getAllRows().reduce((accumulator, row) => {
+					if (!row.classList.contains('main-grid-row-custom') && !row.classList.contains('main-grid-row-empty')) {
+						const cell = row.children[row.children.length - 1 - offset];
+						cell && accumulator.push(cell);
+					}
+					return accumulator;
+				}, []);
+			},
+			/**
+			 * Distance from the end of the head row to the rightmost right-sticked head
+			 * cell that has not been pinned yet, or -1 when none is left.
+			 *
+			 * @returns {number}
+			 */
+			getRightStickedColumnOffset() {
+				const cells = [].slice.call(this.getAllRows()[0].children);
+				for (let index = cells.length - 1; index >= 0; index--) {
+					if (cells[index].classList.contains('main-grid-sticked-column-right') && !cells[index].classList.contains('main-grid-fixed-column-right')) {
+						return cells.length - 1 - index;
+					}
+				}
+				return -1;
+			},
+			/**
+			 * Where a right-fixed cell ends, counted from the right edge of the table.
+			 * Read from the inline styles this code writes itself: a computed style read
+			 * right after writing sizes would force a layout on every row.
+			 *
+			 * @param {HTMLElement} cell
+			 * @returns {number}
+			 */
+			getStickedRightEdge(cell) {
+				const right = parseInt(cell.style.right, 10);
+				const width = parseInt(cell.style.width, 10);
+				return (isNaN(right) ? 0 : right) + (isNaN(width) ? 0 : width);
+			},
+			stickyRightColumnByRightOffset(offset) {
+				const column = this.getColumnCellsByRightOffset(offset);
+				if (column.length === 0) {
+					return;
+				}
+				const cellWidth = this.getStickedColumnWidth(column[0]);
+				const heights = column.map(cell => {
+					return BX.height(cell);
+				});
+				column.forEach(function (cell, cellIndex) {
+					cell.style.minWidth = `${cellWidth}px`;
+					cell.style.width = `${cellWidth}px`;
+					cell.style.minHeight = `${heights[cellIndex]}px`;
+					const clone = this.prepareFixedColumnPlaceholder(cell);
+					const lastStickyCell = this.getLastStickyRightCellFromRow(cell.parentElement);
+					cell.style.right = `${lastStickyCell ? this.getStickedRightEdge(lastStickyCell) : 0}px`;
+					cell.classList.add('main-grid-fixed-column-right');
+					cell.classList.add('main-grid-cell-static');
+					clone.classList.add('main-grid-cell-static');
+					if (this.getColsSortable()) {
+						this.getColsSortable().unregister(cell);
+						this.getColsSortable().unregister(clone);
+					}
+					BX.insertAfter(clone, cell);
+				}, this);
+				this.adjustFadePosition(this.getFadeOffset());
+			},
+			getLastStickyRightCellFromRow(row) {
+				return [].slice.call(row.children).reduce((accumulator, cell) => {
+					if (!accumulator && cell.classList.contains('main-grid-fixed-column-right')) {
 						accumulator = cell;
 					}
 					return accumulator;
@@ -2753,11 +3060,47 @@
 				}
 				return fadeOffset;
 			},
+			getFadeOffsetRight() {
+				let fadeOffset = 0;
+				const cells = [].slice.call(this.getAllRows()[0].children).filter(cell => cell.classList.contains('main-grid-fixed-column-right'));
+				cells.forEach(cell => {
+					fadeOffset += cell.offsetWidth;
+				});
+				return fadeOffset;
+			},
 			adjustFadePosition(offset) {
-				const earLeft = this.getFader().getEarLeft();
-				const shadowLeft = this.getFader().getShadowLeft();
+				const fader = this.getFader();
+				const earLeft = fader.getEarLeft();
+				const shadowLeft = fader.getShadowLeft();
 				earLeft.style.left = `${offset}px`;
 				shadowLeft.style.left = `${offset}px`;
+
+				// Only reposition the right fade/ear when a right-sticked column exists;
+				// otherwise leave the native right shadow/ear at their default position.
+				const rightOffset = this.getFadeOffsetRight();
+				const earRight = fader.getEarRight();
+				const shadowRight = fader.getShadowRight();
+				if (rightOffset > 0) {
+					if (earRight) {
+						earRight.style.right = `${rightOffset}px`;
+					}
+					if (shadowRight) {
+						shadowRight.style.right = `${rightOffset}px`;
+						// Switch to the clipped mirror of the left shadow, so the pinned
+						// column shows a clean linear shadow instead of the default ellipse.
+						shadowRight.classList.add('--sticked');
+					}
+				} else {
+					// A reload can replace the columns, so the offset of the previous pinned
+					// column must not stay on the ear and the shadow.
+					if (earRight) {
+						earRight.style.right = '';
+					}
+					if (shadowRight) {
+						shadowRight.style.right = '';
+						shadowRight.classList.remove('--sticked');
+					}
+				}
 			},
 			/**
 			 * @param {string|object} column
@@ -4156,33 +4499,78 @@
 				});
 			},
 			getDropdownValueItemByValue(items, value) {
+				return this.findDropdownValueItemByValue(items, value) ?? items[0];
+			},
+			findDropdownValueItemByValue(items, value) {
 				const preparedValue = String(value);
-				const result = items.filter(current => {
-					return String(current.VALUE) === preparedValue;
+				for (const current of items) {
+					if ('VALUE' in current && String(current.VALUE) === preparedValue) {
+						return current;
+					}
+					if ('ITEMS' in current) {
+						const nestedItem = this.findDropdownValueItemByValue(current.ITEMS, value);
+						if (nestedItem) {
+							return nestedItem;
+						}
+					}
+				}
+				return null;
+			},
+			isDropdownEmptyValue(value) {
+				return value === false || BX.Type.isNil(value) || BX.Type.isString(value) && value === '';
+			},
+			getDropdownEmptyValueCaption(editObject) {
+				if (BX.Type.isPlainObject(editObject.DATA) && BX.Type.isString(editObject.DATA.EMPTY_VALUE_CAPTION)) {
+					return editObject.DATA.EMPTY_VALUE_CAPTION;
+				}
+				return null;
+			},
+			getDropdownEmptyValueName(emptyValueCaption, isHtmlEntity) {
+				return isHtmlEntity ? BX.util.htmlspecialchars(emptyValueCaption) : emptyValueCaption;
+			},
+			prepareDropdownItems(items, emptyValueCaption, isHtmlEntity) {
+				return items.map(item => {
+					const preparedItem = {
+						...item
+					};
+					const hasSubItems = 'ITEMS' in preparedItem;
+					if (hasSubItems) {
+						preparedItem.ITEMS = this.prepareDropdownItems(preparedItem.ITEMS, emptyValueCaption, isHtmlEntity);
+					}
+					if (!hasSubItems && BX.Type.isString(emptyValueCaption) && this.isDropdownEmptyValue(preparedItem.VALUE)) {
+						preparedItem.VALUE = '';
+						preparedItem.NAME = this.getDropdownEmptyValueName(emptyValueCaption, isHtmlEntity);
+					}
+					return preparedItem;
 				});
-				return result.length > 0 ? result[0] : items[0];
 			},
 			createDropdown(editObject) {
-				const valueItem = this.getDropdownValueItemByValue(editObject.DATA.ITEMS, editObject.VALUE);
 				const isHtmlEntity = 'HTML_ENTITY' in editObject && editObject.HTML_ENTITY === true;
+				const emptyValueCaption = this.getDropdownEmptyValueCaption(editObject);
+				const isEmptyValueCaptionSelected = BX.Type.isString(emptyValueCaption) && this.isDropdownEmptyValue(editObject.VALUE);
+				const items = this.prepareDropdownItems(editObject.DATA.ITEMS, emptyValueCaption, isHtmlEntity);
+				const value = isEmptyValueCaptionSelected ? '' : editObject.VALUE;
+				const valueItem = this.getDropdownValueItemByValue(items, value);
+				const valueItemName = valueItem.NAME;
+				const attrs = {
+					name: editObject.NAME,
+					tabindex: '0',
+					'data-items': JSON.stringify(items),
+					'data-value': valueItem.VALUE,
+					'data-html-entity': editObject.HTML_ENTITY
+				};
 				return BX.create('div', {
 					props: {
 						className: [this.parent.settings.get('classEditor'), 'main-dropdown main-grid-editor-dropdown'].join(' '),
 						id: `${editObject.NAME}_control`
 					},
-					attrs: {
-						name: editObject.NAME,
-						tabindex: '0',
-						'data-items': JSON.stringify(editObject.DATA.ITEMS),
-						'data-value': valueItem.VALUE,
-						'data-html-entity': editObject.HTML_ENTITY
-					},
+					attrs,
 					children: [BX.create('span', {
 						props: {
 							className: 'main-dropdown-inner'
 						},
-						html: isHtmlEntity ? valueItem.NAME : null,
-						text: isHtmlEntity ? null : valueItem.NAME
+						html: isHtmlEntity ? valueItemName : null,
+						text: isHtmlEntity ? null : valueItemName
 					})]
 				});
 			},
@@ -4814,6 +5202,8 @@
 			this.header = null;
 			this.container = null;
 			this.parentNodeResizeObserver = null;
+			this.scrollContainer = undefined;
+			this.scrollFrame = null;
 			const adminPanel = this.getAdminPanel();
 			if (adminPanel) {
 				this.mo = new MutationObserver(this.onAdminPanelMutation.bind(this));
@@ -4838,8 +5228,13 @@
 					this.parentNodeResizeObserver.observe(workArea);
 				}
 				this.create(true);
+
+				// `capture`, because a scroll event of an element does not bubble: without it
+				// only the document scroll would be seen, and a grid given a height of its own
+				// scrolls inside itself instead of growing the page.
 				document.addEventListener('scroll', BX.proxy(this._onScroll, this), BX.Grid.Utils.listenerParams({
-					passive: true
+					passive: true,
+					capture: true
 				}));
 				document.addEventListener('resize', BX.proxy(this._onResize, this), BX.Grid.Utils.listenerParams({
 					passive: true
@@ -4848,7 +5243,34 @@
 				BX.addCustomEvent('Grid::resize', BX.proxy(this._onGridUpdate, this));
 				BX.bind(window, 'resize', BX.proxy(this._onGridUpdate, this));
 			},
+			/**
+			 * `BX.Main.grid#destroy` has always called this, so a grid with a pinned header
+			 * used to throw on being destroyed. Left behind, the header keeps its listeners
+			 * and answers scroll events by measuring a table that is no longer on the page.
+			 */
+			destroy() {
+				document.removeEventListener('scroll', BX.proxy(this._onScroll, this), BX.Grid.Utils.listenerParams({
+					passive: true,
+					capture: true
+				}));
+				document.removeEventListener('resize', BX.proxy(this._onResize, this), BX.Grid.Utils.listenerParams({
+					passive: true
+				}));
+				BX.removeCustomEvent('Grid::updated', BX.proxy(this._onGridUpdate, this));
+				BX.removeCustomEvent('Grid::resize', BX.proxy(this._onGridUpdate, this));
+				BX.unbind(window, 'resize', BX.proxy(this._onGridUpdate, this));
+				this.parentNodeResizeObserver && this.parentNodeResizeObserver.disconnect();
+				this.mo && this.mo.disconnect();
+				if (this.scrollFrame) {
+					cancelAnimationFrame(this.scrollFrame);
+					this.scrollFrame = null;
+				}
+				BX.remove(this.getContainer());
+				this.container = null;
+				this.table = null;
+			},
 			refreshRect() {
+				this.scrollContainer = undefined;
 				this.gridRect = BX.pos(this.parent.getTable());
 				this.rect = BX.pos(this.parent.getHead());
 			},
@@ -4859,7 +5281,7 @@
 				isPinned && this.pin();
 				this.table = null;
 				this.refreshRect();
-				this._onScroll();
+				this.adjustPosition();
 				BX.onCustomEvent(window, 'Grid::headerUpdated', []);
 			},
 			create(async) {
@@ -4948,7 +5370,107 @@
 			isPinned() {
 				return !this.getContainer().hidden;
 			},
-			_onScroll() {
+			/**
+			 * Element the grid scrolls vertically inside, when the page gave the grid a height
+			 * of its own instead of growing along with it. `null` when the grid scrolls with
+			 * the document, which is how it has always worked.
+			 *
+			 * @returns {?HTMLElement}
+			 */
+			getScrollContainer() {
+				// The lookup walks the ancestors reading their computed style, so its result is
+				// kept until the layout can actually change it (`refreshRect`). Nothing but a
+				// style change can change the answer, so a negative one is kept as well.
+				if (this.scrollContainer !== undefined) {
+					return this.scrollContainer;
+				}
+				this.scrollContainer = this.findScrollContainer();
+				return this.scrollContainer;
+			},
+			/**
+			 * The scroller is recognized by its `overflow-y` alone. Whether it overflows
+			 * right now says nothing: content grows after the first lookup - images and
+			 * fonts arrive - without resizing the scroller itself, so a cached answer that
+			 * depended on the content would keep the header unpinned for good.
+			 *
+			 * @returns {?HTMLElement}
+			 */
+			findScrollContainer() {
+				const wrapper = this.parent.getWrapper();
+				let node = this.parent.getTable().parentElement;
+				while (node && wrapper && wrapper.contains(node)) {
+					const overflowY = BX.style(node, 'overflow-y');
+					if (overflowY === 'auto' || overflowY === 'scroll') {
+						return node;
+					}
+					node = node.parentElement;
+				}
+				return null;
+			},
+			/**
+			 * Pinning inside the grid's own scroller: the header sticks to its top edge and
+			 * lets go once the table has been scrolled past it. Viewport coordinates rather
+			 * than document ones - in this mode the document does not move at all.
+			 *
+			 * @param {HTMLElement} scrollContainer
+			 */
+			pinInsideScrollContainer(scrollContainer) {
+				// The pinned administrative panel covers the top of the viewport, so it is the
+				// lowest coordinate the header may take - not an addition to the scroller's own
+				// top, which is a viewport coordinate already.
+				const top = Math.max(scrollContainer.getBoundingClientRect().top, this.getPinOffset());
+				const headRect = this.parent.getHead().getBoundingClientRect();
+				const tableRect = this.parent.getTable().getBoundingClientRect();
+				if (tableRect.bottom <= top + headRect.height) {
+					BX.Grid.Utils.styleForEach([this.getContainer()], {
+						'border-top-left-radius': '',
+						'border-top-right-radius': ''
+					});
+					this.stopPin();
+					return;
+				}
+				BX.Grid.Utils.styleForEach([this.getContainer()], {
+					position: 'fixed',
+					top: `${top}px`,
+					'box-shadow': '',
+					// The bar is `fixed`, so the rounded top corners of the scroller do not clip
+					// it: square corners of the header would stick out over the rounded ones.
+					'border-top-left-radius': BX.style(scrollContainer, 'border-top-left-radius'),
+					'border-top-right-radius': BX.style(scrollContainer, 'border-top-right-radius')
+				});
+				if (headRect.top < top) {
+					!this.isPinned() && this.pin();
+				} else {
+					this.isPinned() && this.unpin();
+				}
+			},
+			_onScroll(event) {
+				// Scrolling something that does not hold this grid - a popup list, another
+				// grid - says nothing about this header, and `capture` brings all of it here.
+				const target = event ? event.target : null;
+				if (target && BX.Type.isFunction(target.contains) && !target.contains(this.parent.getTable())) {
+					return;
+				}
+
+				// Scroll fires more often than the browser paints: measuring and positioning
+				// the header once per frame is enough, and the frame is dropped on `destroy`.
+				if (this.scrollFrame) {
+					return;
+				}
+				this.scrollFrame = requestAnimationFrame(() => {
+					this.scrollFrame = null;
+					this.adjustPosition();
+				});
+			},
+			adjustPosition() {
+				if (!this.getContainer()) {
+					return;
+				}
+				const scrollContainer = this.getScrollContainer();
+				if (scrollContainer) {
+					this.pinInsideScrollContainer(scrollContainer);
+					return;
+				}
 				let scrollY = 0;
 				if (this.scrollRect) {
 					scrollY = this.scrollRect.scrollTop;
@@ -5453,8 +5975,12 @@
 				x = sX > x ? sX : x;
 				x = Math.max(x, 80);
 				if (x !== cpos.width) {
+					const headCells = this.parent.getAllRows()[0].children;
 					const fixedCells = this.parent.getAllRows()[0].querySelectorAll('.main-grid-fixed-column').length;
-					let column = this.parent.getColumnByIndex(this.__resizeCell - fixedCells);
+
+					// A right-fixed column is matched by its distance from the end of the row:
+					// the leading service cells differ from row to row.
+					const column = cell.classList.contains('main-grid-fixed-column-right') ? this.parent.getColumnCellsByRightOffset(headCells.length - 1 - this.__resizeCell) : this.parent.getColumnByIndex(this.__resizeCell - fixedCells);
 
 					// Resize current column
 					column.forEach(item => {
@@ -5464,15 +5990,16 @@
 						BX.Dom.style(item.firstElementChild, 'width', `${x}px`);
 					});
 
-					// Resize false columns
-					if (column[0].classList.contains('main-grid-fixed-column')) {
-						column = this.parent.getColumnByIndex(this.__resizeCell - fixedCells + 1);
-						column.forEach(item => {
-							item.style.width = `${x}px`;
-							item.style.minWidth = `${x}px`;
-							item.style.maxWidth = `${x}px`;
-						});
-					}
+					// A fixed column is taken out of the table layout, and its placeholder
+					// holds the width in place of it - left and right pinned alike.
+					column.forEach(item => {
+						const placeholder = item.nextElementSibling;
+						if (placeholder && placeholder.classList.contains('main-grid-fixed-column-placeholder')) {
+							placeholder.style.width = `${x}px`;
+							placeholder.style.minWidth = `${x}px`;
+							placeholder.style.maxWidth = `${x}px`;
+						}
+					});
 					this.parent.adjustFixedColumnsPosition();
 					this.parent.adjustFadePosition(this.parent.getFadeOffset());
 					if (BX.type.isDomNode(fixedTable) && BX.type.isDomNode(fixedTable.rows[0])) {

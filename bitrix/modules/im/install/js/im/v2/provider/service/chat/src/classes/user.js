@@ -2,7 +2,7 @@ import { type Store } from 'ui.vue3.vuex';
 import { type RestClient } from 'rest.client';
 
 import { Core } from 'im.v2.application.core';
-import { RestMethod, UserRole } from 'im.v2.const';
+import { ChatType, RestMethod, UserRole } from 'im.v2.const';
 import { Logger } from 'im.v2.lib.logger';
 import { runAction } from 'im.v2.lib.rest';
 import { Utils } from 'im.v2.lib.utils';
@@ -11,10 +11,22 @@ import { LayoutManager } from 'im.v2.lib.layout';
 
 import { type ImModelChat } from 'im.v2.model';
 
+// join чата комментариев каскадно подписывает и на родительский канал — уведомления канальные
+const CHANNEL_TYPES: Set<string> = new Set([
+	ChatType.channel,
+	ChatType.openChannel,
+	ChatType.generalChannel,
+	ChatType.comment,
+]);
+
 export class UserService
 {
 	#store: Store;
 	#restClient: RestClient;
+
+	// static: every component creates its own service instance, but in-flight guards must be app-wide
+	static #joiningChats: Set<string> = new Set();
+	static #leavingChats: Set<string> = new Set();
 
 	constructor()
 	{
@@ -24,6 +36,12 @@ export class UserService
 
 	async leaveChat(dialogId: string): void
 	{
+		if (UserService.#leavingChats.has(dialogId))
+		{
+			return;
+		}
+		UserService.#leavingChats.add(dialogId);
+
 		const queryParams = { dialogId, userId: Core.getUserId() };
 		try
 		{
@@ -34,6 +52,10 @@ export class UserService
 		{
 			console.error('UserService: leave chat error', result.error());
 			Notifier.chat.handleLeaveError(result.error());
+		}
+		finally
+		{
+			UserService.#leavingChats.delete(dialogId);
 		}
 	}
 
@@ -94,19 +116,47 @@ export class UserService
 			});
 	}
 
-	joinChat(dialogId: string): void
+	async joinChat(dialogId: string): Promise<boolean>
 	{
+		if (UserService.#joiningChats.has(dialogId))
+		{
+			return false;
+		}
+		UserService.#joiningChats.add(dialogId);
+
 		Logger.warn(`UserService: join chat ${dialogId}`);
+		const { role: previousRole, type }: ImModelChat = this.#store.getters['chats/get'](dialogId, true);
+		const isChannel = CHANNEL_TYPES.has(type);
 		void this.#store.dispatch('chats/update', {
 			dialogId,
 			fields: { role: UserRole.member },
 		});
 
-		this.#restClient.callMethod(RestMethod.imV2ChatJoin, {
-			dialogId,
-		}).catch((result: RestResult) => {
+		try
+		{
+			await this.#restClient.callMethod(RestMethod.imV2ChatJoin, { dialogId });
+			if (isChannel)
+			{
+				Notifier.chat.onChannelSubscribeComplete();
+			}
+
+			return true;
+		}
+		catch (result)
+		{
 			console.error('UserService: error joining chat', result.error());
-		});
+			void this.#store.dispatch('chats/update', {
+				dialogId,
+				fields: { role: previousRole },
+			});
+			Notifier.chat.handleJoinError(isChannel);
+
+			return false;
+		}
+		finally
+		{
+			UserService.#joiningChats.delete(dialogId);
+		}
 	}
 
 	addManager(dialogId: string, userId: number)
@@ -165,16 +215,20 @@ export class UserService
 
 	#onChatLeave(dialogId: string): void
 	{
+		// open channel stays readable after unsubscribe: keep its load state and show the join CTA again
+		const { type }: ImModelChat = this.#store.getters['chats/get'](dialogId, true);
+		const isOpenChannel = type === ChatType.openChannel;
+
 		void this.#store.dispatch('chats/update', {
 			dialogId,
-			fields: { inited: false, role: UserRole.guest },
+			fields: isOpenChannel ? { role: UserRole.guest } : { inited: false, role: UserRole.guest },
 		});
 
 		void this.#store.dispatch('recent/pin', { dialogId, action: false });
 		void this.#store.dispatch('recent/hide', { dialogId });
 
 		const chatIsOpened = this.#store.getters['application/isChatOpen'](dialogId);
-		if (chatIsOpened)
+		if (chatIsOpened && !isOpenChannel)
 		{
 			LayoutManager.getInstance().clearCurrentLayoutEntityId();
 			void LayoutManager.getInstance().deleteLastOpenedElementById(dialogId);

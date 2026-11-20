@@ -80,7 +80,7 @@ else
 		const params = {
 			signedUserId: '<?= $arResult['SIGNED_USER_ID'] ?? '' ?>',
 			containerNode: document.querySelector("[data-role='otp-container']"),
-			authUrl: '<?= $arResult['AUTH_URL'] ?>',
+			authUrl: <?= \Bitrix\Main\Web\Json::encode($arResult['~AUTH_URL']) ?>,
 			authOtpHelpLink: '<?= CUtil::JSUrlEscape($arResult['AUTH_OTP_HELP_LINK']) ?>',
 			helpButtonConfigByStep: <?= \Bitrix\Main\Web\Json::encode($arResult['HELP_BUTTON_CONFIG_BY_STEP']) ?>,
 			authLoginUrl: '<?= CUtil::JSUrlEscape($arResult["AUTH_LOGIN_URL"]) ?>',

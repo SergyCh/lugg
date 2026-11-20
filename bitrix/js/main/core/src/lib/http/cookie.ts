@@ -1,5 +1,14 @@
 import Type from '../type';
 
+export type CookieOptions = {
+	expires?: number | Date | string,
+	path?: string,
+	domain?: string,
+	secure?: boolean,
+	samesite?: string,
+	[attribute: string]: unknown,
+};
+
 export default class Cookie
 {
 	/**
@@ -43,7 +52,7 @@ export default class Cookie
 	 * @param {*} value
 	 * @param {object} [options]
 	 */
-	static set(name: string, value: any, options: Record<string, any> = {}): void
+	static set(name: string, value: any, options: CookieOptions = {}): void
 	{
 		const attributes: Record<string, any> = {
 			expires: '',
@@ -104,7 +113,7 @@ export default class Cookie
 	 * @param {string} name
 	 * @param {object} [options]
 	 */
-	static remove(name: string, options: Record<string, any> = {}): void
+	static remove(name: string, options: CookieOptions = {}): void
 	{
 		Cookie.set(name, '', { ...options, expires: -1 });
 	}

@@ -2,7 +2,7 @@ import { getFilesFromDataTransfer, hasDataTransferOnlyFiles } from 'ui.uploader.
 import { Event, Type, type JsonObject } from 'main.core';
 
 import { EventType } from 'im.v2.const';
-import { MultiUploadingService, type MultiUploadingResult } from 'im.v2.provider.service.uploading';
+import { UploadManager, type MultiUploadingResult } from 'im.v2.lib.uploading';
 
 import { Height } from '../const/size';
 
@@ -120,8 +120,7 @@ export const DropArea = {
 		{
 			event.preventDefault();
 
-			const multiUploadingService: MultiUploadingService = this.getMultiUploadingService();
-			const multiUploadingResult: MultiUploadingResult = await multiUploadingService.upload({
+			const multiUploadingResult: MultiUploadingResult = await this.getUploadManager().addLocalFiles({
 				files: await getFilesFromDataTransfer(event.dataTransfer),
 				dialogId: this.dialogId,
 				sendAsFile: false,
@@ -134,14 +133,14 @@ export const DropArea = {
 			}
 			this.showDropArea = false;
 		},
-		getMultiUploadingService(): MultiUploadingService
+		getUploadManager(): UploadManager
 		{
-			if (!this.multiUploadingService)
+			if (!this.uploadManager)
 			{
-				this.multiUploadingService = new MultiUploadingService();
+				this.uploadManager = new UploadManager();
 			}
 
-			return this.multiUploadingService;
+			return this.uploadManager;
 		},
 		getEmitter(): EventEmitter
 		{

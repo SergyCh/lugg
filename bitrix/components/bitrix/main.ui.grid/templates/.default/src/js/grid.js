@@ -127,6 +127,7 @@
 
 			this.settings = new BX.Grid.Settings();
 			this.containerId = containerId;
+			this.specialEmptyColumnAdjusted = false;
 			this.userOptions = new BX.Grid.UserOptions(this, userOptions, userOptionsActions, userOptionsHandlerUrl);
 			this.gridSettings = new BX.Grid.SettingsWindow.Manager(this);
 			this.messages = new BX.Grid.Message(this, messageTypes);
@@ -222,11 +223,17 @@
 
 		_onFrameResize()
 		{
+			this.adjustSpecialEmptyColumnWidth();
 			BX.onCustomEvent(window, 'Grid::resize', [this]);
 		},
 
-		_onGridUpdated()
+		_onGridUpdated(grid)
 		{
+			if (grid instanceof BX.Main.grid && grid !== this)
+			{
+				return;
+			}
+
 			this.initStickedColumns();
 			this.adjustFadePosition(this.getFadeOffset());
 		},
@@ -1127,18 +1134,121 @@
 				return;
 			}
 
+			if (this.areStickedColumnsInitialized())
+			{
+				return;
+			}
+
+			this.resetStickedColumns();
+
 			[].slice.call(this.getAllRows()[0].children).forEach(function(cell, index) {
-				if (cell.classList.contains('main-grid-sticked-column'))
+				if (
+					cell.classList.contains('main-grid-sticked-column')
+					&& !cell.classList.contains('main-grid-sticked-column-right')
+				)
 				{
 					this.stickyColumnByIndex(index);
 				}
 			}, this);
+
+			// Right-sticked columns accumulate from the right edge, so pin them
+			// right-to-left. Resolve the live offset each iteration: pinning inserts
+			// clones that shift the cells, so a pre-captured snapshot would drift.
+			let rightOffset = this.getRightStickedColumnOffset();
+			while (rightOffset !== -1)
+			{
+				this.stickyRightColumnByRightOffset(rightOffset);
+				rightOffset = this.getRightStickedColumnOffset();
+			}
+
+			this.adjustSpecialEmptyColumnWidth();
 
 			if (this.getParam('ALLOW_COLUMNS_RESIZE'))
 			{
 				this.getResize().destroy();
 				this.getResize().init(this);
 			}
+		},
+
+		areStickedColumnsInitialized()
+		{
+			const rows = this.getAllRows().filter((row) => {
+				return !row.classList.contains('main-grid-row-custom')
+					&& !row.classList.contains('main-grid-row-empty');
+			});
+			const headRow = rows[0];
+
+			if (!headRow)
+			{
+				return true;
+			}
+
+			const headCells = [].slice.call(headRow.children);
+			const hasPendingColumn = headCells.some((cell) => {
+				const isLeftPending = cell.classList.contains('main-grid-sticked-column')
+					&& !cell.classList.contains('main-grid-sticked-column-right')
+					&& !cell.classList.contains('main-grid-fixed-column');
+				const isRightPending = cell.classList.contains('main-grid-sticked-column-right')
+					&& !cell.classList.contains('main-grid-fixed-column-right');
+
+				return isLeftPending || isRightPending;
+			});
+
+			if (hasPendingColumn)
+			{
+				return false;
+			}
+
+			const fixedLeftCount = headCells.filter((cell) => {
+				return cell.classList.contains('main-grid-fixed-column');
+			}).length;
+			const fixedRightCount = headCells.filter((cell) => {
+				return cell.classList.contains('main-grid-fixed-column-right');
+			}).length;
+
+			if (fixedLeftCount === 0 && fixedRightCount === 0)
+			{
+				return true;
+			}
+
+			// Only the pinned cells are counted, not the cells of the whole row: rows
+			// legitimately differ in their service cells, while a row reloaded from the
+			// server arrives with no pinned cell at all and gives the mismatch away.
+			return rows.every((row) => {
+				const cells = [].slice.call(row.children);
+				const rowFixedLeftCount = cells.filter((cell) => {
+					return cell.classList.contains('main-grid-fixed-column');
+				}).length;
+				const rowFixedRightCount = cells.filter((cell) => {
+					return cell.classList.contains('main-grid-fixed-column-right');
+				}).length;
+
+				return rowFixedLeftCount === fixedLeftCount
+					&& rowFixedRightCount === fixedRightCount;
+			});
+		},
+
+		resetStickedColumns()
+		{
+			this.getAllRows().forEach((row) => {
+				row.querySelectorAll('.main-grid-fixed-column-placeholder').forEach((placeholder) => {
+					BX.remove(placeholder);
+				});
+
+				[].slice.call(row.children).forEach((cell) => {
+					if (cell.classList.contains('main-grid-fixed-column'))
+					{
+						cell.classList.remove('main-grid-fixed-column');
+						cell.style.removeProperty('left');
+					}
+
+					if (cell.classList.contains('main-grid-fixed-column-right'))
+					{
+						cell.classList.remove('main-grid-fixed-column-right');
+						cell.style.removeProperty('right');
+					}
+				});
+			});
 		},
 
 		setStickedColumns(columns)
@@ -1177,10 +1287,48 @@
 			}, []);
 		},
 
+		prepareFixedColumnPlaceholder(cell)
+		{
+			const clone = BX.clone(cell);
+			clone.classList.add('main-grid-fixed-column-placeholder');
+			clone.classList.remove('main-grid-sticked-column');
+			clone.classList.remove('main-grid-sticked-column-right');
+			clone.setAttribute('aria-hidden', 'true');
+			clone.inert = true;
+
+			[clone, ...clone.querySelectorAll('[id]')].forEach((element) => {
+				element.removeAttribute('id');
+			});
+			clone.querySelectorAll('button, input, select, textarea').forEach((element) => {
+				element.disabled = true;
+			});
+
+			// The placeholder has to reserve exactly the width of the cell it stands in
+			// for. Without an upper bound the table stretches its column to fit the
+			// cloned content, and the surplus becomes a gap after the sticked column.
+			clone.style.maxWidth = clone.style.width;
+
+			return clone;
+		},
+
+		/**
+		 * Width the column is pinned at. Its own width comes first: a rendered width
+		 * depends on how far the table had been laid out by the time the column got
+		 * pinned, so a column with a width of its own would end up one size on a full
+		 * page load and another one after the table is reloaded.
+		 *
+		 * @param {HTMLElement} headCell
+		 * @returns {number}
+		 */
+		getStickedColumnWidth(headCell)
+		{
+			return parseInt(headCell.style.width, 10) || headCell.clientWidth;
+		},
+
 		stickyColumnByIndex(index)
 		{
 			const column = this.getColumnByIndex(index);
-			const cellWidth = column[0].clientWidth;
+			const cellWidth = this.getStickedColumnWidth(column[0]);
 
 			const heights = column.map((cell) => {
 				return BX.height(cell);
@@ -1191,9 +1339,9 @@
 				cell.style.width = `${cellWidth}px`;
 				cell.style.minHeight = `${heights[cellIndex]}px`;
 
-				const clone = BX.clone(cell);
+				const clone = this.prepareFixedColumnPlaceholder(cell);
 
-				const lastStickyCell = this.getLastStickyCellFromRowByIndex(cellIndex);
+				const lastStickyCell = this.getLastStickyCellFromRow(cell.parentElement);
 
 				if (lastStickyCell)
 				{
@@ -1258,6 +1406,8 @@
 					});
 				}, this);
 
+			this.adjustFixedRightColumnsPosition();
+
 			this.getAllRows()
 				.forEach((row) => {
 					const height = BX.height(row);
@@ -1267,13 +1417,234 @@
 						cell.style.minHeight = `${height}px`;
 					});
 				});
+
+			this.adjustSpecialEmptyColumnWidth();
+		},
+
+		/**
+		 * `right` offsets of the right-fixed columns, laid out anew from their current
+		 * widths: a column pinned to the right edge carries every column pinned to its
+		 * left, so resizing it moves all of them.
+		 */
+		adjustFixedRightColumnsPosition()
+		{
+			const headCells = [].slice.call(this.getAllRows()[0].children);
+			let offset = 0;
+
+			for (let index = headCells.length - 1; index >= 0; index--)
+			{
+				if (!headCells[index].classList.contains('main-grid-fixed-column-right'))
+				{
+					continue;
+				}
+
+				this.getColumnCellsByRightOffset(headCells.length - 1 - index)
+					.forEach((cell) => {
+						cell.style.right = `${offset}px`;
+					});
+
+				offset += this.getStickedColumnWidth(headCells[index]);
+			}
+		},
+
+		/**
+		 * Every column a sticked cell leaves behind - the placeholder holding its place
+		 * and the anonymous one the table wraps the absolute cell in - claims a share of
+		 * the width no column asked for, and that share shows up as an empty gap right
+		 * after the sticked column. Give the whole remainder to the trailing empty cell
+		 * so there is nothing left to share.
+		 */
+		adjustSpecialEmptyColumnWidth()
+		{
+			const isSticked = (cell) => {
+				return cell.classList.contains('main-grid-fixed-column')
+					|| cell.classList.contains('main-grid-fixed-column-right');
+			};
+
+			const headRow = this.getAllRows()[0];
+			const hasStickedColumn = Boolean(headRow) && [].slice.call(headRow.children).some(isSticked);
+
+			// A grid with nothing pinned has nothing to give away, so it must not pay for
+			// a pass over its rows on every resize event. The flag keeps the pass for the
+			// one call that has to take a previously given away width back.
+			if (!hasStickedColumn && !this.specialEmptyColumnAdjusted)
+			{
+				return;
+			}
+
+			this.specialEmptyColumnAdjusted = hasStickedColumn;
+
+			// Three passes over the rows - reset, measure, apply - so a write never lands
+			// between two reads: interleaved, they would force a reflow per row.
+			const targets = this.getAllRows()
+				.reduce((accumulator, row) => {
+					const emptyCell = row.querySelector('.main-grid-special-empty');
+					if (emptyCell)
+					{
+						emptyCell.style.removeProperty('width');
+						emptyCell.style.removeProperty('min-width');
+						accumulator.push({ row, emptyCell });
+					}
+
+					return accumulator;
+				}, []);
+
+			targets
+				.map(({ row, emptyCell }) => {
+					const cells = [].slice.call(row.children);
+					if (!cells.some(isSticked))
+					{
+						return null;
+					}
+
+					const declaredWidth = cells.reduce((width, cell) => {
+						return cell === emptyCell || isSticked(cell) ? width : width + cell.offsetWidth;
+					}, 0);
+
+					return { emptyCell, rest: row.closest('table').clientWidth - declaredWidth };
+				})
+				.forEach((target) => {
+					if (!target || target.rest <= 0)
+					{
+						return;
+					}
+
+					// `important` to outweigh the `min-width: 0 !important` that keeps the
+					// cell from claiming any width of its own
+					target.emptyCell.style.setProperty('width', `${target.rest}px`, 'important');
+					target.emptyCell.style.setProperty('min-width', `${target.rest}px`, 'important');
+				});
 		},
 
 		getLastStickyCellFromRowByIndex(index)
 		{
-			return [].slice.call(this.getAllRows()[index].children)
+			return this.getLastStickyCellFromRow(this.getAllRows()[index]);
+		},
+
+		getLastStickyCellFromRow(row)
+		{
+			return [].slice.call(row.children)
 				.reduceRight((accumulator, cell) => {
 					if (!accumulator && cell.classList.contains('main-grid-fixed-column'))
+					{
+						accumulator = cell;
+					}
+
+					return accumulator;
+				}, null);
+		},
+
+		/**
+		 * Cells (across all rows) of the column standing a given number of cells from
+		 * the end of the row. Counted from the end, because the leading cells differ
+		 * from row to row - a row with `draggable === false` carries no drag cell, an
+		 * aggregate row prefixes a set of its own - while the trailing cell is always
+		 * a single one, so an equal distance from the end means the same column.
+		 *
+		 * @param {number} offset
+		 * @returns {Array<HTMLElement>}
+		 */
+		getColumnCellsByRightOffset(offset)
+		{
+			return this.getAllRows()
+				.reduce((accumulator, row) => {
+					if (!row.classList.contains('main-grid-row-custom') && !row.classList.contains('main-grid-row-empty'))
+					{
+						const cell = row.children[row.children.length - 1 - offset];
+
+						cell && accumulator.push(cell);
+					}
+
+					return accumulator;
+				}, []);
+		},
+
+		/**
+		 * Distance from the end of the head row to the rightmost right-sticked head
+		 * cell that has not been pinned yet, or -1 when none is left.
+		 *
+		 * @returns {number}
+		 */
+		getRightStickedColumnOffset()
+		{
+			const cells = [].slice.call(this.getAllRows()[0].children);
+
+			for (let index = cells.length - 1; index >= 0; index--)
+			{
+				if (
+					cells[index].classList.contains('main-grid-sticked-column-right')
+					&& !cells[index].classList.contains('main-grid-fixed-column-right')
+				)
+				{
+					return cells.length - 1 - index;
+				}
+			}
+
+			return -1;
+		},
+
+		/**
+		 * Where a right-fixed cell ends, counted from the right edge of the table.
+		 * Read from the inline styles this code writes itself: a computed style read
+		 * right after writing sizes would force a layout on every row.
+		 *
+		 * @param {HTMLElement} cell
+		 * @returns {number}
+		 */
+		getStickedRightEdge(cell)
+		{
+			const right = parseInt(cell.style.right, 10);
+			const width = parseInt(cell.style.width, 10);
+
+			return (isNaN(right) ? 0 : right) + (isNaN(width) ? 0 : width);
+		},
+
+		stickyRightColumnByRightOffset(offset)
+		{
+			const column = this.getColumnCellsByRightOffset(offset);
+			if (column.length === 0)
+			{
+				return;
+			}
+
+			const cellWidth = this.getStickedColumnWidth(column[0]);
+
+			const heights = column.map((cell) => {
+				return BX.height(cell);
+			});
+
+			column.forEach(function(cell, cellIndex) {
+				cell.style.minWidth = `${cellWidth}px`;
+				cell.style.width = `${cellWidth}px`;
+				cell.style.minHeight = `${heights[cellIndex]}px`;
+
+				const clone = this.prepareFixedColumnPlaceholder(cell);
+
+				const lastStickyCell = this.getLastStickyRightCellFromRow(cell.parentElement);
+
+				cell.style.right = `${lastStickyCell ? this.getStickedRightEdge(lastStickyCell) : 0}px`;
+
+				cell.classList.add('main-grid-fixed-column-right');
+				cell.classList.add('main-grid-cell-static');
+				clone.classList.add('main-grid-cell-static');
+
+				if (this.getColsSortable())
+				{
+					this.getColsSortable().unregister(cell);
+					this.getColsSortable().unregister(clone);
+				}
+
+				BX.insertAfter(clone, cell);
+			}, this);
+
+			this.adjustFadePosition(this.getFadeOffset());
+		},
+
+		getLastStickyRightCellFromRow(row)
+		{
+			return [].slice.call(row.children)
+				.reduce((accumulator, cell) => {
+					if (!accumulator && cell.classList.contains('main-grid-fixed-column-right'))
 					{
 						accumulator = cell;
 					}
@@ -1301,13 +1672,62 @@
 			return fadeOffset;
 		},
 
+		getFadeOffsetRight()
+		{
+			let fadeOffset = 0;
+			const cells = [].slice.call(this.getAllRows()[0].children)
+				.filter((cell) => cell.classList.contains('main-grid-fixed-column-right'));
+
+			cells.forEach((cell) => {
+				fadeOffset += cell.offsetWidth;
+			});
+
+			return fadeOffset;
+		},
+
 		adjustFadePosition(offset)
 		{
-			const earLeft = this.getFader().getEarLeft();
-			const shadowLeft = this.getFader().getShadowLeft();
+			const fader = this.getFader();
+			const earLeft = fader.getEarLeft();
+			const shadowLeft = fader.getShadowLeft();
 
 			earLeft.style.left = `${offset}px`;
 			shadowLeft.style.left = `${offset}px`;
+
+			// Only reposition the right fade/ear when a right-sticked column exists;
+			// otherwise leave the native right shadow/ear at their default position.
+			const rightOffset = this.getFadeOffsetRight();
+			const earRight = fader.getEarRight();
+			const shadowRight = fader.getShadowRight();
+
+			if (rightOffset > 0)
+			{
+				if (earRight)
+				{
+					earRight.style.right = `${rightOffset}px`;
+				}
+				if (shadowRight)
+				{
+					shadowRight.style.right = `${rightOffset}px`;
+					// Switch to the clipped mirror of the left shadow, so the pinned
+					// column shows a clean linear shadow instead of the default ellipse.
+					shadowRight.classList.add('--sticked');
+				}
+			}
+			else
+			{
+				// A reload can replace the columns, so the offset of the previous pinned
+				// column must not stay on the ear and the shadow.
+				if (earRight)
+				{
+					earRight.style.right = '';
+				}
+				if (shadowRight)
+				{
+					shadowRight.style.right = '';
+					shadowRight.classList.remove('--sticked');
+				}
+			}
 		},
 
 		/**

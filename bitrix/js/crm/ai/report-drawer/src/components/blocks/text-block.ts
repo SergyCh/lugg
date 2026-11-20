@@ -23,11 +23,6 @@ export const TextBlock = defineComponent({
 	},
 
 	computed: {
-		testIdPrefix(): string
-		{
-			return `crm-ai-report-drawer-text-block-${this.blockData.blockId}`;
-		},
-
 		hasAiLanguage(): boolean
 		{
 			return Type.isStringFilled(this.blockData.aiLanguage?.trim());
@@ -60,10 +55,7 @@ export const TextBlock = defineComponent({
 
 		textClass(): string
 		{
-			return (
-				this.blockData.blockType === 'transcription'
-				|| (this.blockData.blockType === 'summary' && this.blockData.preserveWhitespace === true)
-			)
+			return this.blockData.blockType === 'transcription'
 				? 'crm-ai-report-drawer__text-transcription'
 				: ''
 			;
@@ -98,8 +90,6 @@ export const TextBlock = defineComponent({
 			:iconClass="iconClass"
 			:searchArea="searchArea"
 			:initiallyMinimized="blockData.minimized"
-			:testIdPrefix="testIdPrefix"
-			:data-testid="testIdPrefix"
 		>
 			<template v-if="legacyAssessmentData" #contentMeta>
 				<div class="crm-ai-report-drawer__content-block-legacy-assessment-script-section">

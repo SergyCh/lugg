@@ -12,6 +12,7 @@ use Bitrix\Intranet\Exception\UpdateFailedException;
 use Bitrix\Intranet\Internal\Access\Otp\UserPermission;
 use Bitrix\Intranet\Internal\Exception\SendException;
 use Bitrix\Intranet\Internal\Integration\Main\LogoutService;
+use Bitrix\Intranet\Internal\Integration\Bitrix24\NetworkLogoutUrlProvider;
 use Bitrix\Intranet\Internal\Integration\Main\OtpSigner;
 use Bitrix\Intranet\Internal\Integration\Main\VerifyEmailService;
 use Bitrix\Intranet\Internal\Integration\Main\VerifyPhoneService;
@@ -30,6 +31,7 @@ use Bitrix\Main\Command\Exception\CommandException;
 use Bitrix\Main\Command\Exception\CommandValidationException;
 use Bitrix\Main\Engine\AutoWire\BinderArgumentException;
 use Bitrix\Main\Engine\AutoWire\ExactParameter;
+use Bitrix\Main\Engine\ActionFilter\HttpMethod;
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Error;
 use Bitrix\Main\HttpResponse;
@@ -98,7 +100,12 @@ class Otp extends Controller
 				'-prefilters' => [
 					'\Bitrix\Main\Engine\ActionFilter\Csrf',
 				],
-			]
+			],
+			'logoutAll' => [
+				'+prefilters' => [
+					new HttpMethod([HttpMethod::METHOD_POST]),
+				],
+			],
 		];
 	}
 
@@ -637,25 +644,53 @@ class Otp extends Controller
 		return (new PersonalOtp($user))->getOtpConfig();
 	}
 
-	public function logoutAllAction(User $user, string $keepTrustedDevice = 'N'): void
+	public function logoutAllAction(
+		User $user,
+		string $keepTrustedDevice = 'N',
+		?string $backurl = null,
+	): ?array
 	{
 		if (!$user->isCurrent())
 		{
 			$this->addError(new Error("No rights"));
 
-			return;
+			return null;
 		}
 
-		$logoutService = new LogoutService($user);
+		$logoutService = $this->createLogoutService($user);
 
 		if ($keepTrustedDevice === 'Y')
 		{
-			$logoutService->logoutAllExceptTrustedDevice();
+			$logoutResult = $logoutService->logoutAllExceptTrustedDeviceWithResult();
 		}
 		else
 		{
-			$logoutService->logoutAll();
+			$logoutResult = $logoutService->logoutAllWithResult();
 		}
+
+		if (!$logoutResult->isSuccess())
+		{
+			$this->addErrors($logoutResult->getErrors());
+
+			return null;
+		}
+
+		return [
+			'networkLogoutUrl' => $this->createNetworkLogoutUrlProvider()->getUrl(
+				(int)$user->getId(),
+				$backurl,
+			),
+		];
+	}
+
+	protected function createLogoutService(User $user): LogoutService
+	{
+		return new LogoutService($user);
+	}
+
+	protected function createNetworkLogoutUrlProvider(): NetworkLogoutUrlProvider
+	{
+		return new NetworkLogoutUrlProvider();
 	}
 
 	public function resetOtpSessionAction(): void

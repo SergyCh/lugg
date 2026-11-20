@@ -65,3 +65,4 @@ $MESS["TASKS_STATUS_5"] = "Аяқталды";
 $MESS["TASKS_STATUS_6"] = "Кейінге қалдырылды";
 $MESS["TASKS_STATUS_7"] = "Қабылданбады";
 $MESS["TASKS_STATUS_8"] = "Белсенді спринтте аяқталды";
+$MESS['TASKS_FILTER_CRM_ITEM'] = 'CRM элементі';

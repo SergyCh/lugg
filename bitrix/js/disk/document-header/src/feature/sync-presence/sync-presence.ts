@@ -1,5 +1,6 @@
 import { Type } from 'main.core';
 
+import { HeaderErrorCode } from '../../const/error';
 import { type PresenceConfig, PresencePullContract } from '../../const/presence';
 import { documentHeaderService } from '../../infrastructure/service/document-header/document-header';
 import { type HeaderServiceError } from '../../infrastructure/service/document-header/types';
@@ -10,6 +11,9 @@ export type PresenceLoadResult =
 	| { success: true }
 	| { success: false, error: HeaderServiceError }
 ;
+
+/** The refusal of a request there is nothing to make it by; the block stays as unavailable as it starts. */
+const NoSessionError: HeaderServiceError = { code: HeaderErrorCode.NoDocumentSession, message: '' };
 
 /** The roster as the `documentPresence` command delivers it on the wire. */
 type RosterEvent = {
@@ -26,8 +30,14 @@ type RosterEvent = {
  * already applied describes a state which is no longer true, so it confirms the block and changes
  * nothing else.
  */
-export async function loadInitialPresence(documentSessionHash: string): Promise<PresenceLoadResult>
+export async function loadInitialPresence(documentSessionHash: string | undefined): Promise<PresenceLoadResult>
 {
+	// the roster belongs to a session of a document; an opening without one carries no such element at all
+	if (!Type.isStringFilled(documentSessionHash))
+	{
+		return { success: false, error: NoSessionError };
+	}
+
 	const store = usePresenceStore();
 	const result = await documentHeaderService.getPresence(documentSessionHash);
 	if (!result.success)

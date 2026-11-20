@@ -13,6 +13,7 @@ import { FolderManager } from 'im.v2.lib.folder';
 import { LocalStorageManager } from 'im.v2.lib.local-storage';
 import { Logger } from 'im.v2.lib.logger';
 import { type ImModelLayout, type ImModelChat } from 'im.v2.model';
+import { ChatService } from 'im.v2.provider.service.chat';
 
 type EntityId = string;
 
@@ -246,14 +247,46 @@ export class LayoutManager
 			return;
 		}
 
+		const sourceChat: ?ImModelChat = Core.getStore().getters['chats/get'](dialogId);
+		if (sourceChat)
+		{
+			this.#openMessageContext(dialogId, messageId, sourceChat.type);
+
+			return;
+		}
+
+		void this.#loadChatAndOpenMessageContext(dialogId, messageId);
+	}
+
+	async #loadChatAndOpenMessageContext(dialogId: string, messageId: number): Promise<void>
+	{
+		try
+		{
+			await new ChatService().loadChat(dialogId);
+		}
+		catch (error)
+		{
+			Logger.error('LayoutManager: source chat load for message context failed', dialogId, error);
+		}
+
 		const { type }: ImModelChat = this.#getChat(dialogId);
-		if (TypesWithoutContext.has(type))
+		this.#openMessageContext(dialogId, messageId, type);
+	}
+
+	#openMessageContext(dialogId: string, messageId: number, chatType: ChatTypeItem): void
+	{
+		if (TypesWithoutContext.has(chatType))
 		{
 			return;
 		}
 
+		const ContextLayoutByChatType: { [ChatTypeItem]: LayoutType } = {
+			[ChatType.taskComments]: Layout.taskComments,
+			[ChatType.lines]: FeatureManager.isFeatureAvailable(Feature.openLinesV2) ? Layout.openlinesV2 : Layout.openlines,
+		};
+
 		void this.setLayout({
-			name: Layout.chat,
+			name: ContextLayoutByChatType[chatType] ?? Layout.chat,
 			entityId: dialogId,
 			contextId: messageId,
 		});

@@ -10,7 +10,6 @@ use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Service\Integration\Sign;
 use Bitrix\Crm\Settings\InvoiceSettings;
 use Bitrix\Crm\Settings\LeadSettings;
-use Bitrix\Crm\Settings\QuoteSettings;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\NotSupportedException;
@@ -44,10 +43,7 @@ class Factory
 				static::$supportedEntityTypes[] = \CCrmOwnerType::Lead;
 			}
 
-			if (QuoteSettings::getCurrent()->isFactoryEnabled())
-			{
-				static::$supportedEntityTypes[] = \CCrmOwnerType::Quote;
-			}
+			static::$supportedEntityTypes[] = \CCrmOwnerType::Quote;
 
 			if (InvoiceSettings::getCurrent()->isSmartInvoiceEnabled())
 			{

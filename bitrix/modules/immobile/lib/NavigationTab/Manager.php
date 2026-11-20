@@ -30,6 +30,7 @@ use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ORM\Query\Filter\Helper;
+use Bitrix\Im\V2\Chat\CopilotChat;
 use Bitrix\Im\V2\Integration\AI\EngineManager;
 use Bitrix\Im\V2\Integration\AI\SuggestProvider;
 
@@ -433,7 +434,18 @@ class Manager
 			'COPILOT_AVAILABLE_ENGINES' => $this->getAvailableEngines(),
 			'COPILOT_BOT_NAME' => $this->getCopilotBotName(),
 			'COPILOT_AGENT_NAME' => $this->getCopilotAgentName(),
+			'COPILOT_FILE_UPLOAD_POLICY' => $this->getCopilotFileUploadPolicy(),
 		];
+	}
+
+	private function getCopilotFileUploadPolicy(): ?array
+	{
+		if (!Loader::includeModule('im'))
+		{
+			return null;
+		}
+
+		return CopilotChat::getFileUploadPolicyPublicData();
 	}
 
 	private function getFolderCollection(): FolderCollection

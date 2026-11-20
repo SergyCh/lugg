@@ -129,8 +129,10 @@ export const MediaMessage = {
 			:dialogId="dialogId"
 			:withBackground="needBackground"
 		>
-			<template v-if="hasReply && !isForward" #before-message>
+			<template #before-message>
+				<slot name="before-message"/>
 				<Reply
+					v-if="hasReply && !isForward"
 					class="bx-im-message-image__quote"
 					:dialogId="dialogId"
 					:replyId="message.replyId"

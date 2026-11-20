@@ -260,6 +260,10 @@ export class Slider
 
 			const clipboard: any = Reflection.getClass('BX.clipboard');
 			clipboard?.bindCopyClick(this.copyLinkLabel.getContainer(), {
+				popup: {
+					offsetTop: -10,
+					offsetLeft: 17,
+				},
 				text: () => {
 					const link = document.createElement('a');
 					link.href = Type.isStringFilled(options.newWindowUrl) ? options.newWindowUrl : this.getUrl();

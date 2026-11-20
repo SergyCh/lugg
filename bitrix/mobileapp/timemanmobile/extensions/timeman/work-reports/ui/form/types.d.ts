@@ -13,7 +13,7 @@ type WorkReportFormProps = {
 	dateReport?: Date | null;
 	checkInCount?: number;
 	snapshotUrl?: string | null;
-	onClick?: (params: WorkReportFormOnClick) => void;
+	onClick?: (params: WorkReportFormOnClick) => void | Promise<void>;
 	onReportChange?: (report: string | null) => void;
 	layoutWidget?: LayoutWidget;
 	readOnly?: boolean;

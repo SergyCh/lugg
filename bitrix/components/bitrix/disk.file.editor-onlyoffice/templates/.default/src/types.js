@@ -1,6 +1,5 @@
-import UserManager from "./user-manager";
-import OnlyOffice from "./onlyoffice";
-import {SharingControlType} from "disk.sharing-legacy-popup";
+import type OnlyOffice from "./onlyoffice";
+import type { PresenceConfig } from 'disk.document-header';
 
 export type WaitingOptions = {
 	targetNode: HTMLElement,
@@ -19,23 +18,14 @@ export type CommonWarningOptions = {
 	downloadSizeValue: string;
 };
 
-export type SessionBoostOptions = {
-	shouldShowButtonWidgetInstantly: boolean,
-	optionParamsToControlButtonWidgetDisplay: {
-		category: string,
-		name: string,
-	},
-};
-
 export type EditorOptions = {
 	targetNode: HTMLElement,
 	saveButtonNode: HTMLElement,
 	cancelButtonNode: HTMLElement,
 	editorNode: HTMLElement,
-	userBoxNode: HTMLElement,
+	headerContainerNode: ?HTMLElement,
 	currentUser: User,
 	editorWrapper: HTMLElement,
-	panelButtonUniqIds: ButtonUniqIds,
 	documentSession: DocumentSession,
 	linkToEdit: string,
 	linkToView: string,
@@ -44,12 +34,22 @@ export type EditorOptions = {
 	attachedObject: AttachedObject,
 	editorJson: any,
 	pullConfig: any,
-	publicChannel: string,
-	sharingControlType: ?SharingControlType,
-	unifiedLinkAccessOnly: boolean,
-	sessionBoostButtonContainerId: string,
+	logoUrl: ?string,
+	// the composition of the header, described by the server together with this page
+	headerComposition: ?Object,
 	sessionBoostOptions: ?SessionBoostOptions,
-	promoShowImmediately: boolean,
+	promoShowImmediately: ?boolean,
+	// the live roster of the header, as the server described it for this opening
+	presenceConfig: ?PresenceConfig,
+};
+
+// The one-time automatic show of the widget of the boosts, as the component counts it.
+export type SessionBoostOptions = {
+	shouldShowButtonWidgetInstantly: boolean,
+	optionParamsToControlButtonWidgetDisplay: {
+		category: string,
+		name: string,
+	},
 };
 
 export type Context = {
@@ -72,7 +72,6 @@ export type DocumentSessionInfo = {
 export type BaseObject = {
 	id: number,
 	name: string,
-	publicChannel: ?string,
 	size: ?number,
 	updatedBy: ?number,
 	uniqueCode: ?string,
@@ -83,18 +82,7 @@ export type AttachedObject = {
 	id: ?number,
 }
 
-export type ButtonUniqIds = {
-	edit: string,
-	setupSharing: string,
-}
-
-export type UserManagerOptions = {
-	context: Context,
-	userBoxNode: HTMLElement,
-}
-
 export type CommandOptions = {
-	userManager: UserManager,
 	context: Context,
 	onlyOffice: OnlyOffice,
 }
@@ -105,31 +93,6 @@ export type User = {
 	avatar: string,
 	infoToken: string,
 	onlineAt: ?number,
-}
-
-export type HiDocumentMessage = {
-	user: {
-		id: number,
-		name: string,
-		avatar: string,
-	}
-}
-
-export type WelcomeDocumentMessage = {
-	user: {
-		id: number,
-		name: string,
-		avatar: string,
-	}
-}
-
-export type PingDocumentMessage = {
-	fromUserId: number,
-	infoToken: string,
-}
-
-export type ExitDocumentMessage = {
-	fromUserId: number,
 }
 
 export type DocumentSavedMessage = {

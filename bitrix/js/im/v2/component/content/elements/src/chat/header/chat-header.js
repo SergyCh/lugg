@@ -5,6 +5,7 @@ import { FadeAnimation } from 'im.v2.component.animation';
 import { ChatAvatar } from 'im.v2.component.elements.avatar';
 import { LineLoader } from 'im.v2.component.elements.loader';
 import { ChatType, ActionByRole, UserType, ActionByUserType, UserRole } from 'im.v2.const';
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { type ImModelUser, type ImModelChat } from 'im.v2.model';
 import { ChatService } from 'im.v2.provider.service.chat';
@@ -148,9 +149,20 @@ export const ChatHeader = {
 		{
 			return this.isUser ? UserChatTitle : GroupChatTitle;
 		},
+		isAirDesignEnabled(): boolean
+		{
+			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
+		},
+		showAirSkeleton(): boolean
+		{
+			return !this.isInited && this.isAirDesignEnabled;
+		},
 		containerClasses(): Record<string, boolean>
 		{
-			return { '--compact': this.compactMode };
+			return {
+				'--compact': this.compactMode,
+				'--air': this.isAirDesignEnabled,
+			};
 		},
 	},
 	created()
@@ -214,7 +226,14 @@ export const ChatHeader = {
 	},
 	template: `
 		<div class="bx-im-chat-header__scope bx-im-chat-header__container" :class="containerClasses" ref="container">
-			<div class="bx-im-chat-header__left">
+			<div v-if="showAirSkeleton" class="bx-im-chat-header__skeleton-left">
+				<div class="bx-im-chat-header__skeleton-avatar"></div>
+				<div class="bx-im-chat-header__skeleton-info">
+					<div class="bx-im-chat-header__skeleton-bar --title"></div>
+					<div class="bx-im-chat-header__skeleton-bar --subtitle"></div>
+				</div>
+			</div>
+			<div v-else class="bx-im-chat-header__left">
 				<slot name="left">
 					<HeaderAvatar :dialogId="dialogId" />
 					<slot name="title" :onNewTitleHandler="onNewTitleSubmit">
@@ -227,16 +246,19 @@ export const ChatHeader = {
 					</slot>
 				</slot>
 			</div>
-			<LineLoader v-if="!isInited" :width="45" :height="22" />
+			<div v-if="showAirSkeleton" class="bx-im-chat-header__skeleton-bar --action"></div>
+			<LineLoader v-else-if="!isInited" :width="45" :height="22" />
 			<FadeAnimation @afterEnter="emitButtonPanelReady" :duration="100">
 				<div v-if="isInited" class="bx-im-chat-header__right">
 					<slot name="before-actions"></slot>
 					<CallHeaderButton v-if="showCallButton" :dialogId="dialogId" :compactMode="compactMode" />
-					<slot v-if="showAddToChatButton" name="add-to-chat-button">
-						<AddToChatButton :dialogId="dialogId" />
-					</slot>
-					<SearchButton v-if="showSearchButton" :dialogId="dialogId" />
-					<SidebarButton v-if="showSidebarButton" :dialogId="dialogId" />
+					<div class="bx-im-chat-header__actions">
+						<slot v-if="showAddToChatButton" name="add-to-chat-button">
+							<AddToChatButton :dialogId="dialogId" />
+						</slot>
+						<SearchButton v-if="showSearchButton" :dialogId="dialogId" />
+						<SidebarButton v-if="showSidebarButton" :dialogId="dialogId" />
+					</div>
 				</div>
 			</FadeAnimation>
 		</div>

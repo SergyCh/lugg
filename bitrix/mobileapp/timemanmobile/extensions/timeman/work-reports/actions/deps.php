@@ -3,7 +3,7 @@
 return [
 	'extensions' => [
 		'im:messenger/api/dialog-opener',
-		'im:messenger/const',
+		'timeman:work-reports/api',
 		'timeman:work-reports/loc',
 		'timeman:work-reports/utils',
 		'statemanager/redux/slices/users',

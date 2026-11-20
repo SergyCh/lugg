@@ -710,8 +710,8 @@ this.BX = this.BX || {};
 		}
 		#showCustomEnableConfirmation(tool, switcher) {
 			this.#setSaveButtonDisabled(true);
-			main_core.Runtime.loadExtension(tool.enableConfirmation.jsExtension).then(exports => {
-				const PopupClass = exports[tool.enableConfirmation.jsExportName];
+			main_core.Runtime.loadExtension(tool.enableConfirmation.jsExtension).then(exports$1 => {
+				const PopupClass = exports$1[tool.enableConfirmation.jsExportName];
 				if (!PopupClass) {
 					this.#setSaveButtonDisabled(false);
 					return;
@@ -1642,6 +1642,10 @@ this.BX = this.BX || {};
 				let unifiedLinkDefaultAccessLevelSelector = new ui_formElements_view.Selector(this.getValue('DISK_UNIFIED_LINK_DEFAULT_ACCESS_LEVEL'));
 				CommunicationPage.addToSectionHelper(unifiedLinkDefaultAccessLevelSelector, settingsSection);
 			}
+			if (this.hasValue('DISK_UNIFIED_LINK_FOLDER_DEFAULT_ACCESS_LEVEL')) {
+				const unifiedLinkFolderDefaultAccessLevelSelector = new ui_formElements_view.Selector(this.getValue('DISK_UNIFIED_LINK_FOLDER_DEFAULT_ACCESS_LEVEL'));
+				CommunicationPage.addToSectionHelper(unifiedLinkFolderDefaultAccessLevelSelector, settingsSection);
+			}
 			if (this.hasValue('DISK_LIMIT_PER_FILE')) {
 				const messageNode = main_core.Tag.render`<span>${main_core.Loc.getMessage('INTRANET_SETTINGS_FIELD_HELP_MESSAGE')}</span>`;
 				let fileLimitField = new ui_formElements_view.Selector({
@@ -2271,8 +2275,8 @@ this.BX = this.BX || {};
 			}
 			this.#content = main_core.Tag.render`<div></div>`;
 			this.#showLoader();
-			main_core.Runtime.loadExtension('ui.uploader.stack-widget').then(exports => {
-				this.initUploader(exports);
+			main_core.Runtime.loadExtension('ui.uploader.stack-widget').then(exports$1 => {
+				this.initUploader(exports$1);
 				this.#renderAfterLoad();
 				this.#removeLoader();
 			});
@@ -2803,10 +2807,10 @@ this.BX = this.BX || {};
 		}
 		onConfirmEventHandler() {
 			this.getConfirmButton().setWaiting(true);
-			top.BX.Runtime.loadExtension('bitrix24.portal-delete').then(exports => {
+			top.BX.Runtime.loadExtension('bitrix24.portal-delete').then(exports$1 => {
 				const {
 					PortalDelete
-				} = exports;
+				} = exports$1;
 				const portalDelete = new PortalDelete(this.#verificationOptions);
 				portalDelete.showCheckwordPopup();
 				this.getConfirmButton().setWaiting(false);
@@ -4536,9 +4540,9 @@ this.BX = this.BX || {};
 			return this.#type;
 		}
 		onSuccessDataFetched(response) {
-			main_core.Runtime.loadExtension(this.#extensions).then(exports => {
+			main_core.Runtime.loadExtension(this.#extensions).then(exports$1 => {
 				let externalPage;
-				let externalPageHasBeenFound = Object.values(exports).some(externalPageClassOrInstance => {
+				let externalPageHasBeenFound = Object.values(exports$1).some(externalPageClassOrInstance => {
 					if (main_core.Type.isObjectLike(externalPageClassOrInstance)) {
 						let pageExemplar = null;
 						if (externalPageClassOrInstance.prototype instanceof ui_formElements_field.BaseSettingsPage) {

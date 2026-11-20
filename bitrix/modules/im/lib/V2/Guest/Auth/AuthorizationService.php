@@ -140,33 +140,29 @@ class AuthorizationService
 	}
 
 	/**
-	 * Cookies must be cleared together with Logout — a leftover BITRIX_IM_GUEST_HASH
-	 * would re-authenticate the guest on the next request.
-	 */
-	public function terminate(): void
-	{
-		$globalUser = Locator::getContext()->getCUser();
-		if ($globalUser === null)
-		{
-			return;
-		}
-
-		$this->notifyLogoutAndClearCookies($globalUser);
-		$globalUser->Logout();
-	}
-
-	/**
-	 * Invalidate the current guest's session WITHOUT rotating the PHP session id.
+	 * The single way to end a guest session: drop server-side auth and clear the guest cookies
+	 * WITHOUT calling Logout(). Cookies must go together with the auth slot — a leftover
+	 * BITRIX_IM_GUEST_HASH would re-authenticate the guest on the next request.
 	 *
-	 * The messenger fires a burst of concurrent requests, so the hot per-request guard
+	 * Logout() is off limits for the whole guest contour, for two independent reasons:
+	 *
+	 * 1. The messenger fires a burst of concurrent requests, so the hot per-request guard
 	 * ({@see \Bitrix\Im\V2\Controller\Filter\AuthorizationPrefilter}) must not call Logout():
 	 * Logout()→regenerateId() rotates the file-backed session, and concurrent rotations of the
 	 * same session race and make session_start() throw ("Could not start session by PHP").
+	 *
+	 * 2. Every guest path that ends a session runs inside the guest's own request, which owes a
+	 * machine-readable response. Logout() raises main:OnAfterUserLogout, and on the cloud its
+	 * bitrix24 subscriber answers with LocalRedirect to OAuth — the response body never ships.
 	 *
 	 * Server-side auth is still dropped: leaving SESS_AUTH in place keeps the guest authorized for
 	 * auth-only endpoints outside the im guard (e.g. ui.entityselector), so a revoked guest could
 	 * keep querying them until the session expires. Clearing SESS_AUTH is idempotent under the
 	 * burst, unlike regenerateId() — so we deauthorize but skip the rotation.
+	 *
+	 * Consequence to keep in mind: the CUser object of the CURRENT request stays authorized, because
+	 * only the session slot is cleared and CUser::$context survives. The next request (a fresh CUser)
+	 * is unauthorized.
 	 */
 	public function invalidateCurrentGuestSession(): void
 	{
@@ -202,8 +198,12 @@ class AuthorizationService
 
 	/**
 	 * A guest lost a chat membership (relation removal is done by Chat::deleteUser). While any
-	 * live link remains they only lost this chat; otherwise full logout — self-action clears
-	 * cookies, external kick kills the token and pushes userLogout.
+	 * live link remains they only lost this chat; otherwise the session ends — self-action invalidates
+	 * the current session and clears cookies, external kick kills the token and pushes userLogout.
+	 *
+	 * Self-action deliberately avoids Logout(): it runs inside the guest's own request, which owes a
+	 * controller response, and Logout() raises main:OnAfterUserLogout — on the cloud its bitrix24
+	 * subscriber answers with LocalRedirect to OAuth and the response body is lost.
 	 */
 	public function invalidateGuestUser(int $userId): void
 	{
@@ -225,7 +225,7 @@ class AuthorizationService
 
 		if (Locator::getContext()->getUserId() === $userId)
 		{
-			$this->terminate();
+			$this->invalidateCurrentGuestSession();
 
 			return;
 		}

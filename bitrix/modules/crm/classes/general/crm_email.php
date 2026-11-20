@@ -1,6 +1,7 @@
 <?php
 
 use Bitrix\Crm\ActivityTable;
+use Bitrix\Crm\Integration\Analytics\Dictionary;
 use Bitrix\Crm\Integration\Channel;
 use Bitrix\Crm\Integration\StorageManager;
 use Bitrix\Crm\Settings\ActivitySettings;
@@ -1312,6 +1313,9 @@ class CCrmEMail
 				'CURRENT_USER' => $userId,
 				'DISABLE_USER_FIELD_CHECK' => true,
 				'REGISTER_SONET_EVENT' => true,
+				'ANALYTICS' => array(
+					'c_section' => Dictionary::SECTION_MAIL,
+				),
 			)
 		);
 

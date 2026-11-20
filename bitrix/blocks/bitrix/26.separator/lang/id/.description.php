@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_9_SEPARATOR_LINE"] = "Pemisah";
-$MESS["LANDING_BLOCK_9_SEPARATOR_NAME"] = "Pemisah";
-?>

@@ -50,6 +50,7 @@ export const Endpoint = Object.freeze({
 	TaskResultUpdate: 'Task.Result.update',
 	TaskResultDelete: 'Task.Result.delete',
 	TaskResultMessageAdd: 'Task.Result.Message.add',
+	TaskResultMessageGetCurrentUserMap: 'Task.Result.Message.getCurrentUserMap',
 	TaskReminderList: 'Task.Reminder.list',
 	TaskReminderSet: 'Task.Reminder.set',
 	TaskReminderAdd: 'Task.Reminder.add',

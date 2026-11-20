@@ -1808,6 +1808,7 @@ class CMainUIGrid extends CBitrixComponent
 			'resizeable' => $column->isResizeable(),
 			'prevent_default' => $column->isPreventDefault(),
 			'sticked' => $column->isSticked(),
+			'sticked_side' => $column->getStickedSide(),
 			'sticked_default' => json_encode($column->isSticked()),
 			'layout' => $this->prepareColumnHeaderLayoutByColumn($column),
 		];
@@ -2393,6 +2394,11 @@ class CMainUIGrid extends CBitrixComponent
 		if ($this->arParams['ALLOW_STICKED_COLUMNS'] && $column->isSticked())
 		{
 			$classList[] = 'main-grid-sticked-column';
+
+			if ($column->isStickedRight())
+			{
+				$classList[] = 'main-grid-sticked-column-right';
+			}
 		}
 
 		return ' ' . join(' ', $classList);
@@ -2485,11 +2491,31 @@ class CMainUIGrid extends CBitrixComponent
 	{
 		if ($this->needSortColumns && !empty($this->arResult['COLUMNS']))
 		{
+			foreach ($this->arResult['COLUMNS'] as &$column)
+			{
+				$column['sticked_weight'] = $this->getStickedWeight($column);
+			}
+			unset($column);
+
 			Collection::sortByColumn($this->arResult['COLUMNS'], [
-				'sticked' => SORT_DESC,
+				'sticked_weight' => SORT_ASC,
 				'sort_index' => SORT_ASC,
 			]);
 		}
+	}
+
+	/**
+	 * Sort weight that keeps left-sticked columns first, right-sticked last and
+	 * everything else in between, preserving the original order within each group.
+	 */
+	private function getStickedWeight(array $column): int
+	{
+		if (empty($column['sticked']))
+		{
+			return 1;
+		}
+
+		return ($column['sticked_side'] ?? 'left') === 'right' ? 2 : 0;
 	}
 
 	protected function getColumnsAllWithSections(array $columns): array
@@ -2861,6 +2887,11 @@ trait DeprecatedMethods
 		if ($this->arParams["ALLOW_STICKED_COLUMNS"] && $column["sticked"])
 		{
 			$result .= " main-grid-sticked-column";
+
+			if (($column["sticked_side"] ?? 'left') === 'right')
+			{
+				$result .= " main-grid-sticked-column-right";
+			}
 		}
 
 		if (

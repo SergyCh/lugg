@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_0.MENU_21_LINK"] = "Mục menu";
-$MESS["LANDING_BLOCK_0.MENU_21_NAME"] = "Menu không có logo";
-$MESS["LANDING_BLOCK_MENU_21--NAVBAR"] = "Menu";
-?>

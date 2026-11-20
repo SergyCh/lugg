@@ -1,7 +1,7 @@
-import { Loc, Tag, Type, Dom } from 'main.core';
+import { Browser, Loc, Tag, Type, Dom } from 'main.core';
 import { BaseCache, MemoryCache } from 'main.core.cache';
 import { AirButtonStyle, BaseButton, Button } from 'ui.buttons';
-import { BaseView } from './base-view';
+import { BaseView, MOBILE_POPUP_WIDTH } from './base-view';
 import { CodeInput } from '../code-input';
 import './css/enter-code.css';
 import { Analytics } from '../analytics';
@@ -24,12 +24,14 @@ export class EnterCodeView extends BaseView
 	#isFirstView: boolean = false;
 	#skipButton: Button;
 	#forceChangeMode: boolean = false;
+	#isMobile: boolean;
 
 	constructor(options)
 	{
 		super(options);
 		this.#signedUserId = options.signedUserId || null;
 		this.#phoneNumber = options.phoneNumber || '';
+		this.#isMobile = Browser.isMobile();
 		this.#backButton = this.#createBackBtn();
 		this.#skipButton = SendNumberView.createSkipAddPhoneNumberButton(this);
 		this.#input = new CodeInput({
@@ -66,6 +68,11 @@ export class EnterCodeView extends BaseView
 			const stepInfo = this.getStepInfo();
 			this.#isFirstView = stepInfo.current === 1;
 
+			if (this.#isMobile)
+			{
+				return this.#renderMobileView();
+			}
+
 			return Tag.render`
 				<div class="intranet-push-otp-connect-popup__view-container">
 					<div>
@@ -96,22 +103,51 @@ export class EnterCodeView extends BaseView
 		});
 	}
 
+	getPopupWidth(): ?number
+	{
+		return this.#isMobile ? MOBILE_POPUP_WIDTH : null;
+	}
+
+	#renderMobileView(): HTMLElement
+	{
+		return Tag.render`
+			<div class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div><div class="intranet-push-otp-connect-popup__popup-title">${this.#renderTitle()}</div>${this.renderStepIndicators()}</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">
+					${Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_ENTER_CODE_DESCRIPTION', {
+						'#PHONE_NUMBER#': `<strong>${this.#phoneNumber}</strong>`,
+					})}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-enter-code-container --content-center --mobile">
+					${this.#input.render()}${this.#errorContainer}${this.#timerContainer}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">
+					${this.#skipButton.render()}
+					${this.#isFirstView ? '' : this.#backButton.render()}
+					${this.#button.render()}
+				</div>
+			</div>
+		`;
+	}
+
 	#createConfirmCodeBtn(): Button
 	{
-		return new Button({
+		const button = new Button({
 			text: Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_CONFIRM_BTN'),
 			noCaps: true,
 			size: Button.Size.MD,
 			useAirDesign: true,
-			disabled: true,
 			onclick: () => {
-				if (this.#codeSent)
+				if (!this.#codeSent)
 				{
 					return;
 				}
 				this.#confirmCode();
 			},
 		});
+		button.setDisabled(true);
+
+		return button;
 	}
 
 	sendCode(): void

@@ -2,6 +2,7 @@
 $MESS["TAB_DISK_NAVIGATION_TAB_COMPANY_FILES"] = "Компания файлдары";
 $MESS["TAB_DISK_NAVIGATION_TAB_MY_FILES"] = "Менің файлдарым";
 $MESS["TAB_DISK_NAVIGATION_TAB_RECENT"] = "Соңғы";
+$MESS["TAB_NAME_APPS"] = "Қосымшалар";
 $MESS["TAB_NAME_CALENDAR"] = "Күнтізбе";
 $MESS["TAB_NAME_CALENDAR_SHORT"] = "Күнтізбе";
 $MESS["TAB_NAME_CALL_LIST"] = "Қоңыраулар";
@@ -15,6 +16,7 @@ $MESS["TAB_NAME_IM_RECENT"] = "Чаттар";
 $MESS["TAB_NAME_IM_RECENT_FULL"] = "Чаттар мен Қоңыраулар";
 $MESS["TAB_NAME_IM_RECENT_SHORT"] = "Чаттар";
 $MESS["TAB_NAME_MAIL"] = "Пошта";
+$MESS["TAB_NAME_MARKETPLACE"] = "Маркетплейс";
 $MESS["TAB_NAME_MORE"] = "Мәзір";
 $MESS["TAB_NAME_MORE_SHORT"] = "Тағы";
 $MESS["TAB_NAME_NEWS"] = "Жаңалықтар";

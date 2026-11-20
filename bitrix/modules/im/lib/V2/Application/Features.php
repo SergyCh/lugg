@@ -60,6 +60,7 @@ class Features
 		public readonly bool $isTextFormatToolbarAvailable,
 		public readonly bool $isCounterV3Available,
 		public readonly bool $isCopilotFileUploadAvailable,
+		public readonly bool $isBitrixGptUploadPolicyAvailable,
 		public readonly bool $isMountedTasksCardAvailable,
 		public readonly bool $isBitrixGptV2Available,
 		public readonly bool $isNestedChatAvailable,
@@ -75,8 +76,13 @@ class Features
 		public readonly bool $isMarkdownAvailable,
 		public readonly bool $isCopilotDraftChatAvailable,
 		public readonly bool $isAttachChatToProjectAvailable,
+		public readonly bool $isAiTaskCreationFromMessagesAvailable,
+		public readonly bool $isAirDesignEnabled,
 		public readonly bool $isMessageDateNavigationAvailable,
 		public readonly bool $isReplyWithMediaAvailable,
+		public readonly bool $isTaskResultButtonAvailable,
+		public readonly bool $isMessageFormBlockAvailable,
+		public readonly bool $isBitrixGptStopGenerationAvailable,
 	){}
 
 	public static function get(): self
@@ -126,6 +132,7 @@ class Features
 			isTextFormatToolbarAvailable: self::isTextFormatToolbarAvailable(),
 			isCounterV3Available: self::isCounterV3Available(),
 			isCopilotFileUploadAvailable: self::isCopilotFileUploadAvailable(),
+			isBitrixGptUploadPolicyAvailable: self::isBitrixGptUploadPolicyAvailable(),
 			isMountedTasksCardAvailable: self::isMountedTasksCardAvailable(),
 			isBitrixGptV2Available: self::isBitrixGptV2Available(),
 			isNestedChatAvailable: Collab::isNewProjectsAvailable(),
@@ -141,8 +148,13 @@ class Features
 			isMarkdownAvailable: self::isMarkdownAvailable(),
 			isCopilotDraftChatAvailable: self::isCopilotDraftChatAvailable(),
 			isAttachChatToProjectAvailable: self::isAttachChatToProjectAvailable(),
+			isAiTaskCreationFromMessagesAvailable: self::isAiTaskCreationFromMessagesAvailable(),
+			isAirDesignEnabled: self::isAirDesignEnabled(),
 			isMessageDateNavigationAvailable: self::isMessageDateNavigationAvailable(),
 			isReplyWithMediaAvailable: self::isReplyWithMediaAvailable(),
+			isTaskResultButtonAvailable: self::isTaskResultButtonAvailable(),
+			isMessageFormBlockAvailable: self::isMessageFormBlockAvailable(),
+			isBitrixGptStopGenerationAvailable: self::isBitrixGptStopGenerationAvailable(),
 		);
 	}
 
@@ -262,6 +274,14 @@ class Features
 		;
 	}
 
+	public static function isBitrixGptUploadPolicyAvailable(): bool
+	{
+		return ServiceLocator::getInstance()
+			->get(AiAssistantService::class)
+			->isBitrixGptV2Available('bitrixgpt_upload_policy_available')
+		;
+	}
+
 	public static function isMountedTasksCardAvailable(): bool
 	{
 		return Option::get('im', 'mounted_tasks_card_available', 'N') === 'Y';
@@ -272,6 +292,14 @@ class Features
 		return ServiceLocator::getInstance()
 			->get(AiAssistantService::class)
 			->isBitrixGptV2Available('bitrixgpt_v2_available')
+		;
+	}
+
+	public static function isBitrixGptStopGenerationAvailable(): bool
+	{
+		return ServiceLocator::getInstance()
+			->get(AiAssistantService::class)
+			->isBitrixGptV2Available('bitrixgpt_stop_generation_available')
 		;
 	}
 
@@ -360,9 +388,19 @@ class Features
 		return Option::get('im', 'reply_with_media_available', 'N') === 'Y';
 	}
 
+	public static function isTaskResultButtonAvailable(): bool
+	{
+		return Option::get('im', 'task_result_button_available', 'N') === 'Y';
+	}
+
+	public static function isMessageFormBlockAvailable(): bool
+	{
+		return Option::get('im', 'message_form_block_available', 'N') === 'Y';
+	}
+
 	public static function isCollabPreviewSourceEnabled(): bool
 	{
-		return Option::get('im', 'collab_preview_source_enabled', 'N') === 'Y';
+		return Option::get('im', 'collab_preview_source_enabled', 'Y') === 'Y';
 	}
 
 	public static function isMarkdownAvailable(): bool
@@ -382,6 +420,21 @@ class Features
 			return false;
 		}
 
-		return Option::get('im', 'attach_chat_to_project_available', 'N') === 'Y';
+		return Option::get('im', 'attach_chat_to_project_available', 'Y') === 'Y';
+	}
+
+	public static function isAiTaskCreationFromMessagesAvailable(): bool
+	{
+		if (Option::get('im', 'ai_task_creation_from_messages_available', 'N') !== 'Y')
+		{
+			return false;
+		}
+
+		return (new Restriction())->isAiTaskCreationActive();
+	}
+
+	public static function isAirDesignEnabled(): bool
+	{
+		return Option::get('im', 'air_design_enabled', 'N') === 'Y';
 	}
 }

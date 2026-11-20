@@ -9,15 +9,22 @@ use Bitrix\AI\Engine;
 use Bitrix\AI\Services\CopilotNameService;
 use Bitrix\AI\Tuning\Manager;
 use Bitrix\Crm\Activity\Provider\OpenLine;
+use Bitrix\Crm\Feature;
+use Bitrix\Crm\Feature\CallScoringV2;
 use Bitrix\Crm\Integration\AI\Enum\GlobalSetting;
 use Bitrix\Crm\Integration\AI\Operation\AnalyzeCommunication;
 use Bitrix\Crm\Integration\AI\Operation\ExtractScoringCriteria;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\FillRepeatSaleTips;
+use Bitrix\Crm\Integration\AI\Operation\GenerateCallCriteria;
+use Bitrix\Crm\Integration\AI\Operation\GenerateCallScriptFromDialog;
+use Bitrix\Crm\Integration\AI\Operation\GroupSuspiciousCalls;
 use Bitrix\Crm\Integration\AI\Operation\Sandbox;
 use Bitrix\Crm\Integration\AI\Operation\Scenario;
 use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
 use Bitrix\Crm\Integration\AI\Operation\ScreeningRepeatSaleItem;
+use Bitrix\Crm\Integration\AI\Operation\SelectCallScoreScript;
 use Bitrix\Crm\Integration\AI\Operation\SummarizeCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
 use Bitrix\Crm\Integration\Bitrix24Manager;
@@ -47,6 +54,7 @@ class AIManager
 	public const AI_LIMIT_BAAS = 'BAAS';
 
 	private const AI_CALL_PROCESSING_AUTOMATICALLY_OPTION_NAME = 'AI_CALL_PROCESSING_ALLOWED_AUTO_V2';
+	public const CALL_SCORING_V2_PENDING_BACKFILL_OPTION_NAME = 'CALL_SCORING_V2_PENDING_BACKFILL';
 	private const AI_APP_COLLECTION_MARKET_MAP = [
 		'ru' => 19021440,
 		'by' => 19021806,
@@ -153,6 +161,16 @@ class AIManager
 			static::isAiCallProcessingEnabled()
 			&& Option::get('crm', self::AI_CALL_PROCESSING_AUTOMATICALLY_OPTION_NAME, BaasManager::isAvailable())
 		;
+	}
+
+	public static function isCallScoringV2Enabled(): bool
+	{
+		return Feature::enabled(CallScoringV2::class) && !self::isCallScoringV2BackfillPending();
+	}
+
+	public static function isCallScoringV2BackfillPending(): bool
+	{
+		return Option::get('crm', self::CALL_SCORING_V2_PENDING_BACKFILL_OPTION_NAME, 'N') === 'Y';
 	}
 
 	public static function isAILicenceAccepted(int $userId = null): bool
@@ -436,6 +454,217 @@ class AIManager
 			->launch()
 		;
 	}
+
+	public static function launchSelectCallScoringScript(
+		int $activityId,
+		string $transcription,
+		?int $userId = null,
+		bool $isManualLaunch = false,
+		array $assessmentSettingsIds = [],
+	): Result
+	{
+		$result = new Result(SelectCallScoreScript::TYPE_ID);
+
+		if (!self::isCallScoringV2Enabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if (!static::isAvailable() || !static::isAiCallProcessingEnabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if ($activityId <= 0)
+		{
+			return $result->addError(ErrorCode::getNotFoundError());
+		}
+
+		$target = new ItemIdentifier(CCrmOwnerType::Activity, $activityId);
+		if (!SelectCallScoreScript::isSuitableTarget($target))
+		{
+			return $result->addError(ErrorCode::getNotFoundError());
+		}
+
+		$operation = (new SelectCallScoreScript(
+			$target,
+			$userId,
+		))
+			->setTranscription($transcription)
+			->setIsManualLaunch($isManualLaunch)
+			->setScenario(Scenario::SELECT_CALL_SCORING_SCRIPT_SCENARIO)
+		;
+
+		if (!empty($assessmentSettingsIds))
+		{
+			$operation->setAssessmentSettingsIds($assessmentSettingsIds);
+		}
+
+		return $operation->launch();
+	}
+
+	public static function launchScoreCallV2(
+		int $activityId,
+		string $transcription,
+		int $assessmentSettingsId,
+		?int $userId = null,
+		bool $isManualLaunch = false,
+	): Result
+	{
+		$result = new Result(ScoreCallV2::TYPE_ID);
+
+		if (!self::isCallScoringV2Enabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if (!static::isAvailable() || !static::isAiCallProcessingEnabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if ($activityId <= 0)
+		{
+			return $result->addError(ErrorCode::getNotFoundError());
+		}
+
+		$operation = (new ScoreCallV2(
+			new ItemIdentifier(CCrmOwnerType::Activity, $activityId),
+			$userId,
+		))
+			->setTranscription($transcription)
+			->setAssessmentSettingsId($assessmentSettingsId)
+			->setIsManualLaunch($isManualLaunch)
+			->setScenario(Scenario::CALL_SCORING_V2_SCENARIO)
+		;
+
+		return $operation->launch();
+	}
+
+	public static function launchGenerateCallCriteria(
+		int $assessmentSettingsId,
+		array $dialogues,
+		?int $userId = null,
+		bool $isManualLaunch = false,
+	): Result
+	{
+		$result = new Result(GenerateCallCriteria::TYPE_ID);
+
+		if (!self::isCallScoringV2Enabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if (!static::isAvailable() || !static::isAiCallProcessingEnabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if ($assessmentSettingsId <= 0)
+		{
+			return $result->addError(ErrorCode::getNotFoundError());
+		}
+
+		$operation = (new GenerateCallCriteria(
+			new ItemIdentifier(CCrmOwnerType::CopilotCallAssessment, $assessmentSettingsId),
+			$userId,
+		))
+			->setDialogues($dialogues)
+			->setIsManualLaunch($isManualLaunch)
+		;
+
+		return $operation->launch();
+	}
+
+	public static function launchReviewCallScriptAfterEdit(
+		int $assessmentSettingsId,
+		?int $userId = null,
+	): Result
+	{
+		$result = new Result(GenerateCallCriteria::TYPE_ID);
+
+		if (!self::isCallScoringV2Enabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if (!static::isAvailable() || !static::isAiCallProcessingEnabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if ($assessmentSettingsId <= 0)
+		{
+			return $result->addError(ErrorCode::getNotFoundError());
+		}
+
+		$operation = (new GenerateCallCriteria(
+			new ItemIdentifier(CCrmOwnerType::CopilotCallAssessment, $assessmentSettingsId),
+			$userId,
+		))
+			->setInitiatedBy(GenerateCallCriteria::INITIATED_BY_SCRIPT_EDIT)
+			->setIsManualLaunch(false)
+		;
+
+		return $operation->launch();
+	}
+
+	/**
+	 * @param int[] $clientTypeIds
+	 */
+	public static function launchGenerateCallScriptFromDialog(
+		string $userText,
+		int $assessmentId,
+		?int $userId = null,
+	): Result
+	{
+		$result = new Result(GenerateCallScriptFromDialog::TYPE_ID);
+
+		if (!self::isCallScoringV2Enabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if (!static::isAvailable() || !static::isAiCallProcessingEnabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		return (new GenerateCallScriptFromDialog($assessmentId, $userId))
+			->setUserText($userText)
+			->launch()
+		;
+	}
+
+	/**
+	 * @param array<int, array{id: int, data: array{theme: ?string, product: ?string, intent: ?string}}> $calls
+	 * @param array<int, array{id: int, name: string, description: string}> $scripts
+	 */
+	public static function launchGroupSuspiciousCalls(
+		array $calls,
+		array $scripts,
+		?int $userId = null,
+	): Result
+	{
+		$result = new Result(GroupSuspiciousCalls::TYPE_ID);
+
+		if (!self::isCallScoringV2Enabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if (!static::isAvailable() || !static::isAiCallProcessingEnabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		return (new GroupSuspiciousCalls($userId))
+			->setCalls($calls)
+			->setScripts($scripts)
+			->setIsManualLaunch(false)
+			->launch()
+		;
+	}
 	// endregion
 
 	public static function getAllOperationTypes(): array
@@ -445,7 +674,12 @@ class AIManager
 			SummarizeCallTranscription::TYPE_ID,
 			FillItemFieldsFromCallTranscription::TYPE_ID,
 			ScoreCall::TYPE_ID,
+			ScoreCallV2::TYPE_ID,
+			SelectCallScoreScript::TYPE_ID,
 			ExtractScoringCriteria::TYPE_ID,
+			GenerateCallCriteria::TYPE_ID,
+			GenerateCallScriptFromDialog::TYPE_ID,
+			GroupSuspiciousCalls::TYPE_ID,
 			FillRepeatSaleTips::TYPE_ID,
 			ScreeningRepeatSaleItem::TYPE_ID,
 			Sandbox\FillRepeatSaleTips::TYPE_ID,

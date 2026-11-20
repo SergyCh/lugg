@@ -128,7 +128,9 @@ class Context
 	{
 		if (is_array($analytics))
 		{
-			$this->analytics->setFromArray($analytics);
+			$clonedAnalytics = clone $this->analytics;
+			$clonedAnalytics->setFromArray($analytics);
+			$this->analytics = $clonedAnalytics;
 		}
 		else
 		{

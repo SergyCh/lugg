@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, im_v2_const, ui_notification, im_public, im_v2_lib_collab) {
+(function (exports, main_core, im_v2_const, ui_notification, im_v2_lib_collab) {
 	'use strict';
 
 	const extractRestErrorCode = error => {
@@ -42,6 +42,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 			const notificationText = NotificationTextByErrorCode[errorCode] ?? NotificationTextByErrorCode.default;
 			showNotification(notificationText);
+		},
+		handleJoinError(isChannel = false) {
+			const notificationText = isChannel ? main_core.Loc.getMessage('IM_NOTIFIER_CHANNEL_SUBSCRIBE_ERROR') : main_core.Loc.getMessage('IM_NOTIFIER_CHAT_JOIN_ERROR');
+			showNotification(notificationText);
+		},
+		onChannelSubscribeComplete() {
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_CHANNEL_SUBSCRIBE_COMPLETE'));
 		},
 		handleUserKickError(error) {
 			const errorCode = extractRestErrorCode(error);
@@ -117,12 +124,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		onAddToFavoriteComplete() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_FAVORITE_ADD_COMPLETE'));
 		},
-		onForwardComplete(messagesIds, dialogId) {
+		onForwardComplete(messagesIds, openChat) {
 			const text = messagesIds.length > 1 ? main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_SEVERAL_MESSAGES_COMPLETE') : main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_COMPLETE');
 			const openChatAction = {
 				title: main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_OPEN_COMPLETE'),
 				events: {
-					click: () => im_public.Messenger.openChat(dialogId)
+					click: openChat
 				}
 			};
 			showNotification(text, {
@@ -139,6 +146,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		onSelectLimitError() {
 			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_SELECT_LIMIT_ERROR'));
+		},
+		onAiTaskCreateError() {
+			showNotification(main_core.Loc.getMessage('IM_NOTIFIER_MESSAGE_AI_TASK_CREATE_ERROR'));
 		}
 	};
 
@@ -224,6 +234,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (error.getCode() === im_v2_const.ErrorCode.file.maxFileSize) {
 				showNotification(`${error.getMessage()}<br>${error.getDescription()}`);
 			}
+		},
+		showValidationError(text) {
+			if (!text) {
+				return;
+			}
+			showNotification(text);
 		}
 	};
 
@@ -435,5 +451,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.Notifier = Notifier;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Messenger.v2.Const, BX.UI.Notification, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Messenger.v2.Const, BX.UI.Notification, BX.Messenger.v2.Lib);
 //# sourceMappingURL=notifier.bundle.js.map

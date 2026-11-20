@@ -38,6 +38,16 @@ export const MessageManager = {
 
 		return message.componentId === MessageComponent.checkIn;
 	},
+	isCallMessage(id: MessageId): boolean
+	{
+		const message = Core.getStore().getters['messages/getById'](id);
+		if (!message)
+		{
+			return false;
+		}
+
+		return message.componentId === MessageComponent.callMessage;
+	},
 	isTodayMessage(id: MessageId): boolean
 	{
 		const message: ImModelMessage = Core.getStore().getters['messages/getById'](id);
@@ -73,11 +83,12 @@ function isEditableMessageType(id: MessageId): boolean
 {
 	const isSticker = Core.getStore().getters['stickers/messages/isSticker'](id);
 	const isCheckIn = MessageManager.isCheckInMessage(id);
+	const isCall = MessageManager.isCallMessage(id);
 	const isBuilder = Core.getStore().getters['messages/builder/hasBlocks'](id);
 	const isForward = Core.getStore().getters['messages/isForward'](id);
 	const isVideoNote = Core.getStore().getters['messages/isVideoNote'](id);
 
-	return !isSticker && !isCheckIn && !isBuilder && !isForward && !isVideoNote;
+	return !isSticker && !isCheckIn && !isCall && !isBuilder && !isForward && !isVideoNote;
 }
 
 function isExistingOwnMessage(id: MessageId): boolean

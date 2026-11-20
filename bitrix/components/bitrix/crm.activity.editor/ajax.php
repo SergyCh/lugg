@@ -122,9 +122,11 @@ function GetCrmActivityCommunications($ID)
 	$communicationData = array();
 	if(is_array($communications))
 	{
+		$userPermissions = CCrmPerms::GetCurrentUserPermissions();
 		foreach($communications as &$comm)
 		{
 			CCrmActivity::PrepareCommunicationInfo($comm);
+			CCrmActivity::MaskCommunicationForUser($comm, $userPermissions);
 			$datum = array(
 				'id' => $comm['ID'],
 				'type' => $comm['TYPE'],
@@ -209,10 +211,12 @@ function GetCrmActivityCommunicationsPage($ID, $pageSize, $pageNumber)
 	);
 
 	$communicationData = array();
+	$userPermissions = CCrmPerms::GetCurrentUserPermissions();
 	while($result = $dbRes->Fetch())
 	{
 		$result['ENTITY_SETTINGS'] = isset($result['ENTITY_SETTINGS']) && $result['ENTITY_SETTINGS'] !== '' ? unserialize($result['ENTITY_SETTINGS'], ['allowed_classes' => false]) : array();
 		CCrmActivity::PrepareCommunicationInfo($result);
+		CCrmActivity::MaskCommunicationForUser($result, $userPermissions);
 		$communicationData[] = array(
 			'id' => $result['ID'],
 			'type' => $result['TYPE'],
@@ -2941,9 +2945,11 @@ elseif($action == 'GET_ACTIVITY')
 
 	$commData = array();
 	$communications = CCrmActivity::GetCommunications($ID);
+	$userPermissions = CCrmPerms::GetCurrentUserPermissions();
 	foreach($communications as &$arComm)
 	{
 		CCrmActivity::PrepareCommunicationInfo($arComm);
+		CCrmActivity::MaskCommunicationForUser($arComm, $userPermissions);
 		$commData[] = array(
 			'type' => $arComm['TYPE'],
 			'value' => $arComm['VALUE'],

@@ -513,7 +513,7 @@ class SecuritySettings extends AbstractSettings
 
 		$isMandatory = isset($this->data['SECURITY_OTP']) && $this->data['SECURITY_OTP'] === 'Y';
 
-		if ($this->personalOtp->isActivated())
+		if (!$isMandatory || $this->personalOtp->isActivated())
 		{
 			$this->otpSettings->setMandatoryUsing($isMandatory);
 		}

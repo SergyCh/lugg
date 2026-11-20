@@ -11,9 +11,13 @@ function createInlineEditActions({ collectionUseCases, documentUseCases })
 	};
 }
 
-function createDndActions({ collectionDndService, documentDndService })
+function createDndActions({ collectionDndService, documentDndService, favoriteDndService })
 {
 	return {
+		startFavoriteDrag: (row, event) => favoriteDndService.startDrag(row, event),
+		onFavoriteListDragOver: (event) => favoriteDndService.onListDragOver(event),
+		onFavoriteListDrop: (event) => favoriteDndService.onListDrop(event),
+		endFavoriteDrag: () => favoriteDndService.endDrag(),
 		startCollectionDrag: (collection, event) => collectionDndService.startDrag(collection, event),
 		onCollectionDragOver: (collection, event) => collectionDndService.onDragOver(collection, event),
 		onCollectionDrop: async (collection, event) => collectionDndService.onDrop(collection, event),
@@ -34,6 +38,7 @@ function createDndActions({ collectionDndService, documentDndService })
 		invalidateDndRectCache: () => {
 			collectionDndService.invalidateDragRectCache();
 			documentDndService.invalidateDragRectCache();
+			favoriteDndService.invalidateDragRectCache();
 		},
 	};
 }
@@ -57,6 +62,7 @@ export function createSidebarActions({
 	documentUseCases,
 	collectionDndService,
 	documentDndService,
+	favoriteDndService,
 	fileDropService,
 	messages,
 	router,
@@ -67,9 +73,14 @@ export function createSidebarActions({
 	setSidebarCollapsed = () => {},
 	toggleSidebarCollapsed = () => false,
 	saveSidebarState = () => {},
+	setAiChatOpen = () => false,
+	suppressSelectionScrollOnce = () => {},
+	favoriteActions = {},
 })
 {
 	return {
+		// [TPL-02] The favorites block and all three stars go through the store, nothing else.
+		...favoriteActions,
 		canEditCollection: (collection) => collectionUseCases.canEditCollection(collection),
 		canManageCollectionPermissions: (collection) => collectionUseCases.canManageCollectionPermissions(collection),
 		canEditDocument: (doc) => documentUseCases.canEditDocument(doc),
@@ -78,7 +89,11 @@ export function createSidebarActions({
 		prefetchCollectionChildren: async (collection) => collectionUseCases.prefetchCollectionChildren(collection),
 		isCollectionExpanded: (collectionId) => collectionUseCases.isCollectionExpanded(collectionId),
 		toggleCollectionExpanded: async (collection) => collectionUseCases.toggleCollectionExpanded(collection),
-		toggleCollectionsSection: () => collectionUseCases.toggleCollectionsSection(),
+		// Remembered the same way the width and the collapsed panel are: one write per press.
+		toggleCollectionsSection: () => {
+			collectionUseCases.toggleCollectionsSection();
+			saveSidebarState();
+		},
 		toggleSharedSection: () => documentUseCases.toggleSharedSection(),
 		ensureSharedLoaded: () => documentUseCases.ensureSharedLoaded(),
 		loadMoreSharedTree: () => documentUseCases.loadMoreSharedTree(),
@@ -92,6 +107,12 @@ export function createSidebarActions({
 		loadMoreCollections: async () => collectionUseCases.loadMoreCollections(),
 		refreshCollections: async () => collectionUseCases.refreshCollections(),
 		openDocument: async (doc) => documentUseCases.openDocument(doc),
+		// Same navigation, minus the reveal: the row the user clicked is in frame already.
+		openDocumentFromTree: async (doc) => {
+			suppressSelectionScrollOnce();
+
+			return documentUseCases.openDocument(doc);
+		},
 		prefetchDocumentChildren: async (doc) => documentUseCases.prefetchDocumentChildren(doc),
 		toggleDoc: async (doc) => documentUseCases.toggleDoc(doc),
 		loadMoreChildren: async (doc) => documentUseCases.loadMoreChildren(doc),
@@ -106,7 +127,7 @@ export function createSidebarActions({
 		deleteDocument: async (doc) => documentUseCases.deleteDocument(doc),
 		archiveDocument: async (doc) => documentUseCases.archiveDocument(doc),
 		restoreDocument: async (doc) => documentUseCases.restoreDocument(doc),
-		...createDndActions({ collectionDndService, documentDndService }),
+		...createDndActions({ collectionDndService, documentDndService, favoriteDndService }),
 		...createFileDropActions({ fileDropService }),
 		...createInlineEditActions({ collectionUseCases, documentUseCases }),
 		setSidebarWidth: (width) => setSidebarWidth(width),
@@ -115,6 +136,9 @@ export function createSidebarActions({
 		setSidebarCollapsed: (collapsed) => setSidebarCollapsed(collapsed),
 		toggleSidebarCollapsed: () => toggleSidebarCollapsed(),
 		saveSidebarState: (payload) => saveSidebarState(payload),
+		// [ALG-01] The only way the shell flips the rail panel state — mutation goes through
+		// actions everywhere in the module.
+		setAiChatOpen: (open) => setAiChatOpen(open),
 		navigateToSearch: (query) => {
 			if (router && routeNames.search)
 			{

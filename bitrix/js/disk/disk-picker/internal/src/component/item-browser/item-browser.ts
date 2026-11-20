@@ -22,18 +22,44 @@ import { useItemStore } from '../../model/item/item';
 import { type PickerItem } from '../../model/item/types';
 import { useSelectionStore } from '../../model/selection/selection';
 import { useSessionStore } from '../../model/session/session';
+import { ItemRowSkeleton } from '../item-row-skeleton/item-row-skeleton';
 import { EmptyState } from '../empty-state/empty-state';
 import { ItemRow } from '../item-row/item-row';
 import { ItemTable } from '../item-table/item-table';
 
 import './item-browser.css';
 
-const LIST_ROW_HEIGHT = 44;
-const GROUP_TITLE_HEIGHT = 28;
-const TABLE_ROW_HEIGHT = 45;
+// 52px row — the inset and the icon inside it — plus the 8px gap below, mirroring item-row.css.
+const LIST_ROW_HEIGHT = 60;
+// 28px of label plus its 4px above and below: the element is content-box, so the padding is
+// added to the height and the row it occupies is 36. The virtual scroll counts this number for
+// every group, so an undercount here shifts the rows below by 8px per group.
+const GROUP_TITLE_HEIGHT = 36;
+// The same 52 plus 8 as the list row, here from the cells' inset and the border-spacing in
+// item-table.css, so the two views scroll alike.
+const TABLE_ROW_HEIGHT = 60;
 const VIRTUAL_VIEWPORT_HEIGHT = 640;
 const VIRTUAL_OVERSCAN = 440;
 const PAGINATION_ROOT_MARGIN = '120px 0px';
+// The swap animation in item-browser.css: 300ms of travel plus the 210ms the last staggered
+// row waits before it starts. The class has to outlive both.
+const SWITCH_ANIMATION_MS = 510;
+
+// The row as a whole, in both views. `data-composite-id` sits on the element that holds the
+// tab stop, and the eye of the row is not inside it - a sibling in the list, a cell of its
+// own in the table - so a lookup that starts from the eye has to climb to the row first.
+const ROW_SELECTOR = '.disk-picker-item-row-wrap, .disk-picker-item-table__row';
+
+// The item the event came from, whichever element of the row holds the focus.
+function compositeIdOfEvent(event: Event): number | null
+{
+	const target = event.target as HTMLElement;
+	const holder = target.closest<HTMLElement>('[data-composite-id]')
+		?? target.closest<HTMLElement>(ROW_SELECTOR)?.querySelector<HTMLElement>('[data-composite-id]')
+		?? null;
+
+	return holder === null ? null : Number(holder.dataset.compositeId);
+}
 
 type ItemGroup = {
 	key: string,
@@ -122,6 +148,7 @@ export function windowByOffset<T extends { top: number, height: number }>(
 export const ItemBrowser = defineComponent({
 	name: 'DiskPickerItemBrowser',
 	components: {
+		ItemRowSkeleton,
 		EmptyState,
 		ItemRow,
 		ItemTable,
@@ -129,7 +156,9 @@ export const ItemBrowser = defineComponent({
 	},
 	setup(): Object
 	{
-		return { ViewMode };
+		// Uneven lengths read as a list of names rather than as a pattern; the count fills the
+		// visible height of the list at its own row advance.
+		return { ViewMode, skeletonWidths: [230, 180, 260, 200, 150, 240, 190] };
 	},
 	data(): {
 		pendingNavFocus: boolean,
@@ -138,6 +167,11 @@ export const ItemBrowser = defineComponent({
 		paginationObserver: IntersectionObserver | null,
 		scrollFrame: number | null,
 		pendingScrollTop: number,
+		switching: boolean,
+		switchTimer: number | null,
+		switchPending: boolean,
+		switchDirection: 'forward' | 'back' | 'none',
+		crumbCount: number,
 		}
 	{
 		return {
@@ -147,9 +181,20 @@ export const ItemBrowser = defineComponent({
 			paginationObserver: null,
 			scrollFrame: null,
 			pendingScrollTop: 0,
+			switching: false,
+			switchTimer: null,
+			switchPending: false,
+			switchDirection: 'none',
+			crumbCount: 0,
 		};
 	},
 	computed: {
+		// True once the list has left its top: the sticky table head thickens then, so its
+		// labels do not have to compete with the rows passing underneath.
+		scrolled(): boolean
+		{
+			return this.virtualScrollTop > 0;
+		},
 		items(): PickerItem[]
 		{
 			return useItemStore().items;
@@ -179,6 +224,18 @@ export const ItemBrowser = defineComponent({
 		contentLoading(): boolean
 		{
 			return this.session.contentLoading;
+		},
+		fullContentLoading(): boolean
+		{
+			return this.contentLoading && !this.session.preserveContentOnLoading;
+		},
+		overlayContentLoading(): boolean
+		{
+			return this.contentLoading && this.session.preserveContentOnLoading;
+		},
+		navigationPending(): boolean
+		{
+			return this.session.navigationPending;
 		},
 		// Feed identity: a change means a navigation (folder, source or recent) that
 		// re-renders the whole list.
@@ -225,6 +282,18 @@ export const ItemBrowser = defineComponent({
 			}
 
 			return this.session.stageType === StageType.Folder ? Outline.FOLDER : Outline.FILE;
+		},
+		// Every empty state carries artwork: a glyph beside a line of text read as an error where
+		// the design has a picture. An empty disk or an empty recent feed has no drawing of its
+		// own yet and borrows the one the preview panel shows for "no file".
+		emptyGraphic(): string
+		{
+			if (this.searchActive || this.filtersActive)
+			{
+				return 'no-results';
+			}
+
+			return this.session.stageType === StageType.Folder ? 'folder' : 'no-file';
 		},
 		emptyTitle(): string
 		{
@@ -330,7 +399,7 @@ export const ItemBrowser = defineComponent({
 		{
 			if (this.session.contentLoading)
 			{
-				return '';
+				return this.loc('DISK_PICKER_LOADING');
 			}
 
 			if (this.hasError)
@@ -353,7 +422,18 @@ export const ItemBrowser = defineComponent({
 		feedKey(): void
 		{
 			const root = this.$el as HTMLElement | undefined;
+			// Only arm the animation here. The rows of the previous feed are still on screen at
+			// this point — running it now plays the swap on the content being left behind, and
+			// then again on the content that arrives, which reads as one navigation animated
+			// twice. The watcher on the loading flag below starts it when there is something new
+			// to show.
+			this.switchPending = true;
 			this.virtualScrollTop = 0;
+			// A feed served from the cache never turns the loading flag on, so the watcher below
+			// would wait for a load that has already happened and hold the animation until the next
+			// navigation, playing it there with the wrong direction. If the content is on screen by
+			// the next tick, it is the new content and it travels now.
+			this.$nextTick(() => this.runPendingSwitch());
 			if (root && root.contains(document.activeElement))
 			{
 				this.pendingNavFocus = true;
@@ -364,8 +444,13 @@ export const ItemBrowser = defineComponent({
 				root.scrollTop = 0;
 			}
 		},
+		// Switching the projection swaps the whole content for another shape of the same feed.
+		// Nothing is fetched, so the new shape is on screen within the tick and the animation
+		// starts at once.
 		viewMode(): void
 		{
+			this.switchDirection = 'none';
+			this.markSwitch();
 			this.virtualScrollTop = 0;
 			this.$nextTick(() => this.observePaginationSentinel());
 		},
@@ -380,15 +465,31 @@ export const ItemBrowser = defineComponent({
 				this.$nextTick(() => this.observePaginationSentinel());
 			}
 
+			// The animation armed by a change of feed runs the moment that feed's content stops
+			// loading, so the rows that appear are the ones that travel. A page appended to the
+			// same feed leaves the flag untouched and is not animated.
+			if (!loading)
+			{
+				this.runPendingSwitch();
+			}
+
 			if (!loading && this.pendingNavFocus)
 			{
 				this.pendingNavFocus = false;
 				this.$nextTick(() => this.focusAfterNavigation());
 			}
 		},
+		navigationPending(pending: boolean): void
+		{
+			if (!pending)
+			{
+				this.$nextTick(() => this.observePaginationSentinel());
+			}
+		},
 	},
 	mounted(): void
 	{
+		this.crumbCount = this.session.breadcrumbs.length;
 		this.paginationObserver = new IntersectionObserver(
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting))
@@ -412,8 +513,67 @@ export const ItemBrowser = defineComponent({
 			cancelAnimationFrame(this.scrollFrame);
 			this.scrollFrame = null;
 		}
+
+		if (this.switchTimer !== null)
+		{
+			clearTimeout(this.switchTimer);
+			this.switchTimer = null;
+		}
 	},
 	methods: {
+		// Runs the armed animation once, whichever of the two paths gets here first: the cached
+		// navigation through the next tick, or the fetched one through the end of its load.
+		runPendingSwitch(): void
+		{
+			if (!this.switchPending || this.contentLoading)
+			{
+				return;
+			}
+
+			this.switchPending = false;
+			this.resolveSwitchDirection();
+			this.markSwitch();
+		},
+		// Which way the navigation went, told by the path: a step into a folder lengthens the
+		// breadcrumbs, a step back shortens them, and anything else — another disk, the recent
+		// feed, a search — is not a move along a path and gets no direction of its own. The path
+		// is read here rather than when the feed changed: it arrives with the content, and at the
+		// moment of the click it is still the one being left.
+		resolveSwitchDirection(): void
+		{
+			const crumbCount = this.session.breadcrumbs.length;
+			// Both counts have to be inside a path: arriving at a disk from the recent feed lengthens
+			// the breadcrumbs from nothing, and that is a change of feed rather than a step deeper.
+			if (crumbCount > this.crumbCount && this.crumbCount > 0)
+			{
+				this.switchDirection = 'forward';
+			}
+			else if (crumbCount < this.crumbCount && crumbCount > 0)
+			{
+				this.switchDirection = 'back';
+			}
+			else
+			{
+				this.switchDirection = 'none';
+			}
+
+			this.crumbCount = crumbCount;
+		},
+		// A change of feed or of projection replaces the whole content at once; the flag
+		// carries the class that fades it in, and clears itself when the fade is over.
+		markSwitch(): void
+		{
+			if (this.switchTimer !== null)
+			{
+				clearTimeout(this.switchTimer);
+			}
+
+			this.switching = true;
+			this.switchTimer = setTimeout(() => {
+				this.switching = false;
+				this.switchTimer = null;
+			}, SWITCH_ANIMATION_MS);
+		},
 		loc(messageCode: string, replacements?: { [key: string]: string }): string
 		{
 			return Loc.getMessage(messageCode, replacements) ?? '';
@@ -439,12 +599,14 @@ export const ItemBrowser = defineComponent({
 			const first = root.querySelector<HTMLElement>('[data-composite-id]');
 			(first ?? root).focus();
 		},
+		// The focus lands on the eye of a row as readily as on the row itself, and the tab
+		// stop has to follow it there: the row is found the same way the arrows find it.
 		handleCompositeFocus(event: FocusEvent): void
 		{
-			const target = (event.target as HTMLElement).closest<HTMLElement>('[data-composite-id]');
-			if (target)
+			const compositeId = compositeIdOfEvent(event);
+			if (compositeId !== null)
 			{
-				this.focusedObjectId = Number(target.dataset.compositeId);
+				this.focusedObjectId = compositeId;
 			}
 		},
 		handleCompositeKeydown(event: KeyboardEvent): void
@@ -455,8 +617,18 @@ export const ItemBrowser = defineComponent({
 				return;
 			}
 
-			const target = (event.target as HTMLElement).closest<HTMLElement>('[data-composite-id]');
-			const currentIndex = this.items.findIndex((item) => item.objectId === Number(target?.dataset.compositeId));
+			// Only the keys that walk the list are held back while the rows underneath are being
+			// replaced; Tab and everything else keep working, so the dialog stays traversable.
+			if (this.overlayContentLoading)
+			{
+				event.preventDefault();
+				event.stopPropagation();
+
+				return;
+			}
+
+			const compositeId = compositeIdOfEvent(event);
+			const currentIndex = this.items.findIndex((item) => item.objectId === compositeId);
 			if (currentIndex < 0)
 			{
 				return;
@@ -518,13 +690,19 @@ export const ItemBrowser = defineComponent({
 		{
 			const sentinel = this.$refs.paginationSentinel as HTMLElement | undefined;
 			this.paginationObserver?.disconnect();
-			if (sentinel)
+			if (sentinel && !this.session.navigationPending)
 			{
 				this.paginationObserver?.observe(sentinel);
 			}
 		},
+		// The overlay blocks the retry buttons for the pointer; Enter must not bypass it.
 		handleRetryContent(): void
 		{
+			if (this.overlayContentLoading)
+			{
+				return;
+			}
+
 			if (this.searchActive)
 			{
 				void searchItems(this.session.searchQuery, this.session.callbacks);
@@ -543,6 +721,11 @@ export const ItemBrowser = defineComponent({
 		},
 		handleRetryNextPage(): void
 		{
+			if (this.overlayContentLoading)
+			{
+				return;
+			}
+
 			void retryNextPage(this.session.callbacks);
 		},
 		handleResetFilters(): void
@@ -553,15 +736,37 @@ export const ItemBrowser = defineComponent({
 	template: `
 		<div
 			class="disk-picker-item-browser"
+			:class="{
+				'--navigation-blocked': overlayContentLoading,
+				'--scrolled': scrolled,
+				'--switching': switching,
+				'--switch-forward': switching && switchDirection === 'forward',
+				'--switch-back': switching && switchDirection === 'back',
+				'--table': viewMode === ViewMode.Table,
+			}"
 			tabindex="-1"
+			:aria-busy="contentLoading"
 			@focusin="handleCompositeFocus"
 			@keydown="handleCompositeKeydown"
 			@scroll.passive="handleVirtualScroll"
 		>
 			<div class="disk-picker-item-browser__status" role="status" aria-live="polite">{{ announcement }}</div>
 
+			<div
+				v-if="fullContentLoading"
+				class="disk-picker-item-browser__skeleton"
+				data-testid="universal-disk-picker-content-loader"
+				aria-hidden="true"
+			>
+				<ItemRowSkeleton
+					v-for="(width, index) in skeletonWidths"
+					:key="index"
+					:width="width"
+				/>
+			</div>
+
 			<EmptyState
-				v-if="hasError"
+				v-else-if="hasError"
 				:icon="errorIcon"
 				:title="errorTitle"
 				:action-label="loc('DISK_PICKER_RETRY')"
@@ -573,6 +778,7 @@ export const ItemBrowser = defineComponent({
 			<EmptyState
 				v-else-if="isEmpty"
 				:icon="emptyIcon"
+				:graphic="emptyGraphic"
 				:title="emptyTitle"
 				:action-label="emptyActionLabel"
 				test-id="universal-disk-picker-empty-state"
@@ -625,6 +831,14 @@ export const ItemBrowser = defineComponent({
 					</button>
 				</div>
 				<div ref="paginationSentinel" class="disk-picker-item-browser__sentinel" aria-hidden="true"></div>
+				<div
+					v-if="overlayContentLoading"
+					class="disk-picker-item-browser__loading-overlay"
+					data-testid="universal-disk-picker-content-loading-overlay"
+					aria-hidden="true"
+					@wheel.prevent
+					@touchmove.prevent
+				></div>
 			</template>
 		</div>
 	`,

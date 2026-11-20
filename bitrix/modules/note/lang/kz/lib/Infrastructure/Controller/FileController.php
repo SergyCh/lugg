@@ -1,4 +1,8 @@
 <?php
+$MESS['NOTE_FILE_CONTROLLER_DISK_ERROR_ACCESS'] = 'Құжатқа файл қосу үшін құқықтар жеткіліксіз';
+$MESS['NOTE_FILE_CONTROLLER_DISK_ERROR_DISABLED'] = 'Дискіден файл қосу қолжетімсіз';
+$MESS['NOTE_FILE_CONTROLLER_DISK_ERROR_DOCUMENT'] = 'Құжат табылмады';
+$MESS['NOTE_FILE_CONTROLLER_DISK_ERROR_PICKER_CONFIG'] = 'Файлды таңдауды ашу мүмкін болмады, қайталап көріңіз';
 $MESS["NOTE_FILE_CONTROLLER_DOWNLOAD_ERROR_ACCESS"] = "Құжатқа қолжетімділік құқықтары жеткіліксіз, Битрикс24 әкімшісіне хабарласыңыз";
 $MESS["NOTE_FILE_CONTROLLER_DOWNLOAD_ERROR_DOCUMENT"] = "Құжат табылмады";
 $MESS["NOTE_FILE_CONTROLLER_DOWNLOAD_ERROR_FILE"] = "Файл құжатта табылмады";

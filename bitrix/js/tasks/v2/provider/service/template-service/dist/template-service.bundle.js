@@ -350,7 +350,10 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				return [data.id, null];
 			} catch (error) {
 				console.error(tasks_v2_const.Endpoint.TaskFromTemplateAdd, error);
-				return [0, new Error(error.errors?.[0]?.message)];
+				const [firstError] = error.errors ?? [];
+				const resultError = new Error(firstError?.message);
+				resultError.code = firstError?.code;
+				return [0, resultError];
 			}
 		}
 		async addFromExistingTask(taskId) {

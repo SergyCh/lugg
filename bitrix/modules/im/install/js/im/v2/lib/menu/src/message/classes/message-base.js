@@ -20,6 +20,7 @@ import { PermissionManager } from 'im.v2.lib.permission';
 import { PromoManager } from 'im.v2.lib.promo';
 import { Utils } from 'im.v2.lib.utils';
 import { type ImModelMessage, type ImModelChat, type ImModelFile } from 'im.v2.model';
+import { AiTaskService } from 'im.v2.provider.service.ai-task';
 import { DiskService } from 'im.v2.provider.service.disk';
 import { MessageService } from 'im.v2.provider.service.message';
 
@@ -79,7 +80,8 @@ export class MessageMenu extends BaseMenu
 			this.getDownloadFileItem(),
 			this.getForwardItem(),
 			this.getAskCopilotItem(),
-			this.getCreateTaskItem(),
+			this.getCreateAiTaskItem(),
+			this.isAiTaskFromMessageAvailable() ? null : this.getCreateTaskItem(),
 			...this.getAdditionalItems(),
 		];
 
@@ -354,6 +356,49 @@ export class MessageMenu extends BaseMenu
 		};
 	}
 
+	isAiTaskFromMessageAvailable(): boolean
+	{
+		return FeatureManager.isFeatureAvailable(Feature.isAiTaskFromMessageAvailable);
+	}
+
+	getCreateAiTaskItem(): ?MenuItemOptions
+	{
+		if (!this.isAiTaskFromMessageAvailable())
+		{
+			return null;
+		}
+
+		if (
+			this.isDeletedMessage()
+			|| this.#isStickerMessage()
+			|| this.#isSystemMessage()
+			|| this.#isCurrentUserGuest()
+		)
+		{
+			return null;
+		}
+
+		if (ChannelManager.isChannel(this.context.dialogId))
+		{
+			return null;
+		}
+
+		const isBGPTv2 = FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
+
+		return {
+			title: Loc.getMessage('IM_LIB_MENU_CREATE_AI_TASK'),
+			icon: OutlineIcons.AI_STARS,
+			design: isBGPTv2 ? MenuItemDesign.BitrixGPT : MenuItemDesign.Copilot,
+			onClick: () => {
+				Analytics.getInstance().messageContextMenu.onCreateTask(this.context.dialogId);
+
+				const messageId = this.context.id;
+				const chatId = this.context.chatId;
+				void (new AiTaskService()).createForMessage(messageId, { chatId });
+			},
+		};
+	}
+
 	getCreateMeetingItem(): ?MenuItemOptions
 	{
 		if (this.isDeletedMessage() || this.#isStickerMessage() || this.#isCurrentUserGuest())
@@ -563,6 +608,7 @@ export class MessageMenu extends BaseMenu
 			this.getMarkItem(),
 			this.getFavoriteItem(),
 			this.getSaveToDiskItem(),
+			this.isAiTaskFromMessageAvailable() ? this.getCreateTaskItem() : null,
 			this.getCreateMeetingItem(),
 		];
 
@@ -602,6 +648,11 @@ export class MessageMenu extends BaseMenu
 	#isStickerMessage(): boolean
 	{
 		return this.store.getters['stickers/messages/isSticker'](this.context.id);
+	}
+
+	#isSystemMessage(): boolean
+	{
+		return this.context.authorId === 0;
 	}
 
 	#needNestedMenu(additionalItems: MenuItemOptions[]): boolean

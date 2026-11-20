@@ -20,8 +20,6 @@ import { ParserUrl } from '../functions/url.js';
 import { getCore, getLogger, getConst, isMarkdownFeatureEnabled } from '../utils/core-proxy.js';
 import { type ParserConfig } from '../types/parser-config';
 
-const { FileType, FileIconType, AttachDescription } = getConst();
-
 type ResultRecentConfig = {
 	files: boolean | Object[],
 	attach: boolean | string | Object[],
@@ -270,6 +268,7 @@ const isAttach = (payload: TextPrefixPayload) => {
 };
 
 const getTextForFile = (rawText: string, files: boolean | Array): string => {
+	const { FileIconType } = getConst();
 	let preparedText = rawText;
 	if (Type.isArray(files) && files.length > 0)
 	{
@@ -284,6 +283,7 @@ const getTextForFile = (rawText: string, files: boolean | Array): string => {
 };
 
 const getTextForAttach = (text: string, attach: AttachType): string => {
+	const { AttachDescription } = getConst();
 	let attachDescription = extractAttachDescription(attach);
 
 	if (Type.isStringFilled(attachDescription))
@@ -326,13 +326,14 @@ const getTextForSticker = (): string => {
 	return `[${Loc.getMessage('IM_PARSER_ICON_TYPE_STICKER')}]`;
 };
 
-const getTextByFileType = (text: string, type: $Values<typeof FileIconType> = FileIconType.file): string => {
+const getTextByFileType = (text: string, type: string = getConst().FileIconType.file): string => {
 	const iconText = Loc.getMessage(`IM_PARSER_ICON_TYPE_${type.toUpperCase()}`);
 
 	return `[${iconText}] ${text}`.trim();
 };
 
 const getTextByFile = (text: string, files: Array<Object>): string => {
+	const { FileType, FileIconType } = getConst();
 	const [file] = files;
 
 	// todo: remove this hack after fix receiving messages with files on P&P

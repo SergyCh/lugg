@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core, main_core_events, ui_vue3, im_v2_component_list_items_recent, im_v2_component_search, im_v2_const, im_v2_lib_analytics, im_v2_lib_logger, im_v2_component_list_container_elements_headerMenu, im_v2_component_list_container_elements_vibeCodeCatalogButton, ui_infoHelper, im_public, im_v2_component_elements_copilotRolesDialog, im_v2_component_elements_menu, im_v2_component_list_container_elements_createChatPromo, im_v2_lib_createChat, im_v2_lib_feature, im_v2_lib_permission, im_v2_lib_promo, im_v2_provider_service_copilot, im_v2_lib_copilot, im_v2_lib_folder, ui_iconSet_api_vue, im_v2_lib_helpdesk, im_v2_lib_invite) {
+(function (exports, main_core, main_core_events, ui_vue3, im_v2_component_list_items_recent, im_v2_component_search, im_v2_const, im_v2_lib_analytics, im_v2_lib_logger, im_v2_component_list_container_elements_headerMenu, im_v2_component_list_container_elements_vibeCodeCatalogButton, ui_infoHelper, ui_iconSet_api_vue, ui_iconSet_outline, im_public, im_v2_component_elements_copilotRolesDialog, im_v2_component_elements_menu, im_v2_component_list_container_elements_createChatPromo, im_v2_lib_createChat, im_v2_lib_feature, im_v2_lib_permission, im_v2_lib_promo, im_v2_provider_service_copilot, im_v2_lib_copilot, im_v2_lib_folder, im_v2_lib_helpdesk, im_v2_lib_invite) {
 	'use strict';
 
 	// @vue/component
@@ -16,12 +16,23 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					'[color_highlight]': '<span class="bx-im-create-chat-menu-description-banner__highlight">',
 					'[/color_highlight]': '</span>'
 				});
+			},
+			closeAriaLabel() {
+				return main_core.Loc.getMessage('IM_RECENT_CREATE_COLLAB_DESCRIPTION_BANNER_CLOSE_ARIA');
 			}
 		},
 		template: `
 		<div class="bx-im-create-chat-menu-description-banner__container">
 			<div class="bx-im-create-chat-menu-description-banner__content" v-html="preparedText"></div>
-			<div class="bx-im-create-chat-menu-description-banner__close-icon" @click.stop="$emit('close')"></div>
+			<div
+				class="bx-im-create-chat-menu-description-banner__close-icon --focus-visible"
+				role="button"
+				tabindex="0"
+				:aria-label="closeAriaLabel"
+				@click.stop="$emit('close')"
+				@keydown.enter.prevent="$emit('close')"
+				@keydown.space.prevent="$emit('close')"
+			></div>
 		</div>
 	`
 	};
@@ -44,14 +55,29 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			this.copilotManager = new im_v2_lib_copilot.CopilotManager();
 		},
 		methods: {
+			handleActivationKeydown(event) {
+				if (event.key === 'Enter' || event.key === ' ') {
+					// Synthesize the native click the mouse path uses: the parent binds @click.stop,
+					// which falls through to this root element.
+					event.preventDefault();
+					this.$el.click();
+				}
+			},
 			loc(phraseCode, replacements = {}) {
 				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
 			}
 		},
 		template: `
-		<div class="bx-im-create-chat-menu-item__button --copilot" :title="title">
-			<BIcon 
-				:name="OutlineIcons.MORE_L" 
+		<div
+			class="bx-im-create-chat-menu-item__button --copilot --focus-visible"
+			data-testid="im-copilot-role-selection-button"
+			:title="title"
+			role="button"
+			tabindex="0"
+			@keydown="handleActivationKeydown"
+		>
+			<BIcon
+				:name="OutlineIcons.MORE_L"
 				:hoverable="true"
 				class="bx-im-create-chat-menu-item__icon-more"
 			/>
@@ -77,9 +103,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<div class="bx-im-create-chat-help__container">
-			<div @click="openHelpArticle" class="bx-im-create-chat-help__content">
+			<div
+				class="bx-im-create-chat-help__content --focus-visible"
+				data-testid="im-create-chat-help"
+				role="button"
+				tabindex="0"
+				@click="openHelpArticle"
+				@keydown.enter.prevent="openHelpArticle"
+				@keydown.space.prevent="openHelpArticle"
+			>
 				<div class="bx-im-create-chat-help__icon"></div>
-				<div class="bx-im-create-chat-help__text">{{ loc('IM_RECENT_CREATE_CHAT_WHAT_TO_CHOOSE') }}</div>	
+				<div class="bx-im-create-chat-help__text">{{ loc('IM_RECENT_CREATE_CHAT_WHAT_TO_CHOOSE') }}</div>
 			</div>
 		</div>
 	`
@@ -103,17 +137,36 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div @click="onContainerClick" class="bx-im-recent-invite-promo__container">
-			<div class="bx-im-recent-invite-promo__icon"></div>
-			<div class="bx-im-recent-invite-promo__content">
-				<div class="bx-im-recent-invite-promo__title">
-					{{ loc('IM_RECENT_CREATE_INVITE_TITLE') }}
-				</div>
-				<div class="bx-im-recent-invite-promo__subtitle">
-					{{ loc('IM_RECENT_CREATE_INVITE_SUBTITLE') }}
+		<div class="bx-im-recent-invite-promo">
+			<div
+				class="bx-im-recent-invite-promo__container --focus-visible"
+				data-testid="im-invite-promo"
+				role="button"
+				tabindex="0"
+				@click="onContainerClick"
+				@keydown.enter.prevent="onContainerClick"
+				@keydown.space.prevent="onContainerClick"
+			>
+				<div class="bx-im-recent-invite-promo__icon"></div>
+				<div class="bx-im-recent-invite-promo__content">
+					<div class="bx-im-recent-invite-promo__title">
+						{{ loc('IM_RECENT_CREATE_INVITE_TITLE') }}
+					</div>
+					<div class="bx-im-recent-invite-promo__subtitle">
+						{{ loc('IM_RECENT_CREATE_INVITE_SUBTITLE') }}
+					</div>
 				</div>
 			</div>
-			<div @click.stop="onCloseClick" class="bx-im-recent-invite-promo__close-icon"></div>
+			<div
+				class="bx-im-recent-invite-promo__close-icon --focus-visible"
+				data-testid="im-invite-promo-close"
+				role="button"
+				tabindex="0"
+				:aria-label="loc('IM_RECENT_CREATE_INVITE_CLOSE_ARIA')"
+				@click.stop="onCloseClick"
+				@keydown.enter.prevent.stop="onCloseClick"
+				@keydown.space.prevent.stop="onCloseClick"
+			></div>
 		</div>
 	`
 	};
@@ -134,7 +187,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			CopilotRoleSelectionButton,
 			CopilotRolesDialog: im_v2_component_elements_copilotRolesDialog.CopilotRolesDialog,
 			InvitePromo,
-			DescriptionBanner
+			DescriptionBanner,
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		data() {
 			return {
@@ -150,6 +204,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		computed: {
 			ChatType: () => im_v2_const.ChatType,
 			MenuItemIcon: () => im_v2_component_elements_menu.MenuItemIcon,
+			Outline: () => ui_iconSet_api_vue.Outline,
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
 			hasMenuAccess() {
 				const actions = [this.canCreateChat, this.canCreateChannel, this.canCreateConference, this.isCollabAvailable, this.isFolderAvailable];
 				return actions.includes(true);
@@ -352,12 +410,25 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		template: `
 		<div
 			v-if="hasMenuAccess"
-			class="bx-im-list-container-recent__create-chat_icon"
+			class="bx-im-list-container-recent__create-chat_icon --focus-visible"
 			:class="{'--active': showMenu}"
+			role="button"
+			tabindex="0"
+			data-testid="im-create-chat-menu-trigger"
+			:aria-label="loc('IM_RECENT_CREATE_CHAT_MENU_BUTTON_ARIA')"
+			:aria-expanded="showMenu"
 			@click="handleShowPopup"
+			@keydown.enter.prevent="handleShowPopup"
+			@keydown.space.prevent="handleShowPopup"
 			ref="icon"
 		>
+			<BIcon
+				v-if="isAirDesignEnabled && !isLoading"
+				:name="Outline.CREATE_CHAT"
+				class="bx-im-list-container-recent__create-chat_icon-air"
+			/>
 			<div
+				v-else
 				class="bx-im-list-container-recent__create-chat_icon_status"
 				:class="iconStatusClasses"
 			></div>
@@ -365,6 +436,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		<MessengerMenu v-if="showMenu" :config="menuConfig" @close="showMenu = false">
 			<MenuItem
 				v-if="canCreateChat"
+				data-testid="im-create-chat-menu-item-chat"
 				:icon="MenuItemIcon.chat"
 				:title="loc('IM_RECENT_CREATE_GROUP_CHAT_TITLE_V2')"
 				:subtitle="loc('IM_RECENT_CREATE_GROUP_CHAT_SUBTITLE_MSGVER_1')"
@@ -372,9 +444,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			/>
 			<MenuItem
 				v-if="isCopilotAvailableAndCreatable"
+				data-testid="im-create-chat-menu-item-copilot"
 				:icon="copilotIcon"
 				:title="createCopilotTitle"
 				:subtitle="loc('IM_RECENT_CREATE_COPILOT_SUBTITLE_MSGVER_1')"
+				hasInteractiveAfterContent
 				@click.stop="onDefaultCopilotCreateClick"
 			>
 				<template #after-content>
@@ -383,6 +457,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			</MenuItem>
 			<MenuItem
 				v-if="canCreateChannel"
+				data-testid="im-create-chat-menu-item-channel"
 				:icon="MenuItemIcon.channel"
 				:title="loc('IM_RECENT_CREATE_CHANNEL_TITLE_V2')"
 				:subtitle="loc('IM_RECENT_CREATE_CHANNEL_SUBTITLE_MSGVER_1')"
@@ -392,6 +467,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<MenuItem
 					v-if="isCollabV2Available"
 					:disabled="!isCollabV2AvailableByTariff"
+					data-testid="im-create-chat-menu-item-collab"
 					:icon="MenuItemIcon.collabV2"
 					:title="loc('IM_RECENT_CREATE_COLLAB_V2_TITLE')"
 					:subtitle="loc('IM_RECENT_CREATE_COLLAB_V2_SUBTITLE')"
@@ -399,6 +475,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				/>
 				<MenuItem
 					v-else
+					data-testid="im-create-chat-menu-item-collab"
 					:icon="MenuItemIcon.collab"
 					:title="loc('IM_RECENT_CREATE_COLLAB_TITLE')"
 					:subtitle="loc('IM_RECENT_CREATE_COLLAB_SUBTITLE_MSGVER_1')"
@@ -411,6 +488,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			</template>
 			<MenuItem
 				v-if="canCreateConference"
+				data-testid="im-create-chat-menu-item-conference"
 				:icon="MenuItemIcon.conference"
 				:title="loc('IM_RECENT_CREATE_CONFERENCE_TITLE')"
 				:subtitle="loc('IM_RECENT_CREATE_CONFERENCE_SUBTITLE_MSGVER_1')"
@@ -539,8 +617,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-list-container-recent__scope bx-im-list-container-recent__container" ref="recent-container">
-			<div class="bx-im-list-container-recent__header_container">
+		<div class="bx-im-list-container-recent__scope bx-im-list-container-recent__container" data-testid="im-list-recent" ref="recent-container">
+			<!-- In the compact collab peek the header is occluded by the drawer; keep it out of the tab order (mouse there is moot). -->
+			<div class="bx-im-list-container-recent__header_container" :inert="avatarsOnly || null">
 				<VibeCodeCatalogButton />
 				<HeaderMenu
 					:unreadMode="unreadMode"
@@ -548,9 +627,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					@toggleUnreadMode="onToggleUnreadMode"
 				/>
 				<div class="bx-im-list-container-recent__search-input_container">
-					<ChatSearchInput 
-						:searchMode="searchMode" 
+					<ChatSearchInput
+						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
+						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseRecentSearch"
 						@updateSearch="onUpdateSearch"
@@ -579,5 +659,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.CreateChatMenu = CreateChatMenu;
 	exports.RecentListContainer = RecentListContainer;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX, BX.Event, BX.Vue3, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.UI, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.List, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX, BX.Event, BX.Vue3, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.UI, BX.UI.IconSet, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.List, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
 //# sourceMappingURL=recent-container.bundle.js.map

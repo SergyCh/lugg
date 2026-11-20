@@ -1,24 +1,33 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, ui_vue3, ui_vue3_pinia, ui_analytics, ui_system_typography_vue, ui_iconSet_api_core, ui_iconSet_outline, ui_vue3_components_button, ui_a11y, ui_buttons, ui_iconSet_main, ui_notification, ui_notificationPanel, main_loader, main_core_events, ui_iconSet_api_vue, ui_vue3_directives_hint, ui_vue3_components_avatar, pull_client) {
+(function (exports, main_core, ui_vue3, ui_vue3_pinia, ui_analytics, ui_system_typography_vue, ui_iconSet_api_core, ui_iconSet_outline, ui_vue3_components_button, ui_a11y, ui_buttons, ui_iconSet_main, ui_notification, ui_notificationPanel, main_loader, ui_iconSet_api_vue, ui_vue3_directives_hint, main_core_events) {
 	'use strict';
 
 	const HeaderElement = Object.freeze({
 		Logo: 'logo',
 		Name: 'name',
+		ContentWarning: 'contentWarning',
 		Rename: 'rename',
 		SaveStatus: 'saveStatus',
 		Boost: 'boost',
 		Edit: 'edit',
 		Presence: 'presence',
 		Access: 'access',
-		CopyLink: 'copyLink'
+		CopyLink: 'copyLink',
+		Download: 'download',
+		Presentation: 'presentation'
 	});
 
 	const SaveStatusInjectionKey = 'diskDocumentHeaderSaveStatus';
 	const EditorAdapterInjectionKey = 'diskDocumentHeaderEditorAdapter';
 	const EditUrlInjectionKey = 'diskDocumentHeaderEditUrl';
 	const ShowPromoImmediatelyInjectionKey = 'diskDocumentHeaderShowPromoImmediately';
+	const NameAsPageHeadingInjectionKey = 'diskDocumentHeaderNameAsPageHeading';
+	const PresentationAdapterInjectionKey = 'diskDocumentHeaderPresentationAdapter';
+
+	const HeaderErrorCode = Object.freeze({
+		NoDocumentSession: 'NO_DOCUMENT_SESSION'
+	});
 
 	const objectTypes = ['document', 'board'];
 	const modes = ['view', 'edit'];
@@ -47,7 +56,8 @@ this.BX = this.BX || {};
 				extension: readString(object, 'extension')
 			},
 			urls: {
-				unifiedLink: readString(urls, 'unifiedLink')
+				unifiedLink: readString(urls, 'unifiedLink'),
+				download: readString(urls, 'download')
 			},
 			access: {
 				controlType: readString(access, 'controlType')
@@ -226,7 +236,18 @@ this.BX = this.BX || {};
 		}
 	});
 
+	const SessionBoundElements = new Set([HeaderElement.Rename, HeaderElement.Presence]);
+	const NoSessionError$1 = {
+		code: HeaderErrorCode.NoDocumentSession,
+		message: ''
+	};
 	async function loadComposition(documentSessionHash) {
+		if (!main_core.Type.isStringFilled(documentSessionHash)) {
+			return {
+				success: false,
+				error: NoSessionError$1
+			};
+		}
 		const result = await documentHeaderService.getComposition(documentSessionHash);
 		if (!result.success) {
 			return {
@@ -247,6 +268,10 @@ this.BX = this.BX || {};
 		useCompositionStore().setComposition(composition);
 		return true;
 	}
+	function requiresDocumentSession(response) {
+		const composition = mapCompositionDtoToModel(response);
+		return composition === null || composition.elements.some(element => SessionBoundElements.has(element));
+	}
 
 	function toEditableName(storedName, extension) {
 		const suffix = `.${extension}`;
@@ -262,6 +287,13 @@ this.BX = this.BX || {};
 		Refused: 'refused'
 	});
 	async function renameObject(documentSessionHash, newName) {
+		if (!main_core.Type.isStringFilled(documentSessionHash)) {
+			return {
+				success: false,
+				refusal: RenameRefusal.Refused,
+				message: ''
+			};
+		}
 		const store = useCompositionStore();
 		const previousName = store.composition?.object.name ?? '';
 		const extension = store.composition?.object.extension ?? '';
@@ -369,7 +401,17 @@ this.BX = this.BX || {};
 		}
 	});
 
+	const NoSessionError = {
+		code: HeaderErrorCode.NoDocumentSession,
+		message: ''
+	};
 	async function loadInitialPresence(documentSessionHash) {
+		if (!main_core.Type.isStringFilled(documentSessionHash)) {
+			return {
+				success: false,
+				error: NoSessionError
+			};
+		}
 		const store = usePresenceStore();
 		const result = await documentHeaderService.getPresence(documentSessionHash);
 		if (!result.success) {
@@ -471,6 +513,7 @@ this.BX = this.BX || {};
 		Name: 'disk-document-header-name',
 		NameField: 'disk-document-header-name-field',
 		NameSubmit: 'disk-document-header-name-submit',
+		ContentWarning: 'disk-document-header-content-warning',
 		SaveStatus: 'disk-document-header-save-status',
 		SaveStatusRetry: 'disk-document-header-save-status-retry',
 		Boost: 'disk-document-header-boost',
@@ -482,7 +525,9 @@ this.BX = this.BX || {};
 		PresenceList: 'disk-document-header-presence-list',
 		PresenceItem: 'disk-document-header-presence-item',
 		Access: 'disk-document-header-access',
-		CopyLink: 'disk-document-header-copy-link'
+		CopyLink: 'disk-document-header-copy-link',
+		Download: 'disk-document-header-download',
+		Presentation: 'disk-document-header-presentation'
 	});
 
 	const HeaderWidthLevel = Object.freeze({
@@ -631,6 +676,14 @@ this.BX = this.BX || {};
 			return null;
 		}
 	}
+	async function loadAvatar() {
+		try {
+			const extension = await main_core.Runtime.loadExtension('ui.vue3.components.avatar');
+			return extension.Avatar ?? null;
+		} catch {
+			return null;
+		}
+	}
 	async function loadInput() {
 		try {
 			const extension = await main_core.Runtime.loadExtension('ui.system.input.vue');
@@ -710,6 +763,17 @@ this.BX = this.BX || {};
 		}
 	}
 
+	const AllowedLinkSchemes = new Set(['http:', 'https:']);
+	function isFollowableUrl(url) {
+		if (url.trim() === '') {
+			return false;
+		}
+		try {
+			return AllowedLinkSchemes.has(new URL(url, document.baseURI).protocol);
+		} catch {
+			return false;
+		}
+	}
 	const ActionDescriptors = [{
 		element: HeaderElement.Access,
 		icon: ui_iconSet_api_core.Outline.THREE_PERSONS,
@@ -728,6 +792,23 @@ this.BX = this.BX || {};
 		run: composition => {
 			void copyLink(composition.urls.unifiedLink);
 		}
+	}, {
+		element: HeaderElement.Download,
+		icon: ui_iconSet_api_core.Outline.DOWNLOAD,
+		phraseCode: 'DISK_DOCUMENT_HEADER_DOWNLOAD_ACTION',
+		testId: HeaderTestId.Download,
+		hasCaption: true,
+		linkUrl: composition => composition.urls.download
+	}, {
+		element: HeaderElement.Presentation,
+		icon: ui_iconSet_api_core.Outline.EXPAND_M,
+		phraseCode: 'DISK_DOCUMENT_HEADER_PRESENTATION_ACTION',
+		testId: HeaderTestId.Presentation,
+		hasCaption: false,
+		isAvailable: context => context.presentationAdapter !== null,
+		run: (composition, context) => {
+			context.presentationAdapter?.enter();
+		}
 	}];
 	const ActionBar = ui_vue3.defineComponent({
 		name: 'DiskDocumentHeaderActionBar',
@@ -743,32 +824,60 @@ this.BX = this.BX || {};
 		setup() {
 			return {
 				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
-				ButtonSize: ui_vue3_components_button.ButtonSize
+				ButtonSize: ui_vue3_components_button.ButtonSize,
+				presentationAdapter: ui_vue3.inject(PresentationAdapterInjectionKey, null)
 			};
 		},
 		data() {
 			return {
 				waitingElement: null,
-				spinner: null
+				spinner: null,
+				isPresentationActive: false,
+				unsubscribeFromPresentation: null
 			};
 		},
 		computed: {
 			...ui_vue3_pinia.mapState(useCompositionStore, ['composition', 'hasElement']),
+			actionContext() {
+				return {
+					presentationAdapter: this.presentationAdapter
+				};
+			},
 			actions() {
 				const composition = this.composition;
 				if (composition === null) {
 					return [];
 				}
-				return ActionDescriptors.filter(descriptor => this.hasElement(descriptor.element)).map(descriptor => this.createAction(descriptor, composition));
+				const actions = [];
+				for (const descriptor of ActionDescriptors) {
+					if (!this.hasElement(descriptor.element) || !(descriptor.isAvailable?.(this.actionContext) ?? true)) {
+						continue;
+					}
+					const linkUrl = descriptor.linkUrl?.(composition);
+					if (linkUrl !== undefined && !isFollowableUrl(linkUrl)) {
+						continue;
+					}
+					actions.push(this.createAction(descriptor, composition, linkUrl ?? ''));
+				}
+				return actions;
 			}
 		},
 		watch: {
 			waitingElement() {
 				this.syncButtonAttributes();
 				this.syncSpinner();
+			},
+			isPresentationActive: {
+				flush: 'sync',
+				handler(isActive) {
+					if (!isActive) {
+						this.focusAction(HeaderElement.Presentation);
+					}
+				}
 			}
 		},
 		mounted() {
+			this.subscribeToPresentation();
 			this.syncButtonAttributes();
 			this.syncSpinner();
 		},
@@ -777,27 +886,55 @@ this.BX = this.BX || {};
 			this.syncSpinner();
 		},
 		beforeUnmount() {
+			this.unsubscribeFromPresentation?.();
+			this.unsubscribeFromPresentation = null;
 			this.destroySpinner();
 		},
 		methods: {
-			createAction(descriptor, composition) {
+			subscribeToPresentation() {
+				const adapter = this.presentationAdapter;
+				if (adapter === null) {
+					return;
+				}
+				this.isPresentationActive = adapter.isActive();
+				this.unsubscribeFromPresentation = adapter.subscribeToState(isActive => {
+					this.isPresentationActive = isActive;
+				});
+			},
+			createAction(descriptor, composition, linkUrl) {
 				const caption = main_core.Loc.getMessage(descriptor.phraseCode) ?? '';
 				const {
 					run
 				} = descriptor;
+				const context = this.actionContext;
 				return {
 					element: descriptor.element,
 					icon: descriptor.icon,
 					caption,
 					text: descriptor.hasCaption && this.showCaptions ? caption : '',
+					linkUrl,
 					dataset: {
 						headerAction: descriptor.element,
 						testid: descriptor.testId
 					},
-					run: () => run(composition)
+					run: run === undefined ? null : () => run(composition, context)
 				};
 			},
+			focusAction(element) {
+				this.findActionNode(element)?.focus();
+			},
+			findActionNode(element) {
+				const bar = this.$el;
+				if (!(bar instanceof HTMLElement)) {
+					return null;
+				}
+				const node = bar.querySelector(`[data-header-action="${element}"]`);
+				return node instanceof HTMLElement ? node : null;
+			},
 			async handleAction(action) {
+				if (action.run === null) {
+					return;
+				}
 				if (this.waitingElement !== null) {
 					return;
 				}
@@ -813,17 +950,14 @@ this.BX = this.BX || {};
 				}
 			},
 			syncButtonAttributes() {
-				const bar = this.$el;
-				if (!(bar instanceof HTMLElement)) {
-					return;
-				}
 				this.actions.forEach(action => {
-					const node = bar.querySelector(`[data-header-action="${action.element}"]`);
-					if (!(node instanceof HTMLElement)) {
+					const node = this.findActionNode(action.element);
+					if (node === null) {
 						return;
 					}
 					const isWaiting = action.element === this.waitingElement;
 					main_core.Dom.attr(node, 'aria-label', action.caption);
+					main_core.Dom.attr(node, 'download', action.linkUrl === '' ? null : '');
 					main_core.Dom.attr(node, 'aria-busy', String(isWaiting));
 					main_core.Dom.attr(node, 'aria-disabled', isWaiting ? 'true' : null);
 				});
@@ -833,12 +967,8 @@ this.BX = this.BX || {};
 					this.destroySpinner();
 					return;
 				}
-				const bar = this.$el;
-				if (!(bar instanceof HTMLElement)) {
-					return;
-				}
-				const target = bar.querySelector(`[data-header-action="${this.waitingElement}"]`);
-				if (!(target instanceof HTMLElement)) {
+				const target = this.findActionNode(this.waitingElement);
+				if (target === null) {
 					return;
 				}
 				this.spinner ??= ui_vue3.markRaw(new ButtonSpinner());
@@ -857,6 +987,7 @@ this.BX = this.BX || {};
 				:text="action.text"
 				:leftIcon="action.icon"
 				:dataset="action.dataset"
+				:link="action.linkUrl"
 				:size="ButtonSize.MEDIUM"
 				:style="AirButtonStyle.OUTLINE"
 				@click="handleAction(action)"
@@ -891,6 +1022,79 @@ this.BX = this.BX || {};
 			class="disk-document-header-boost-slot"
 			:data-testid="HeaderTestId.Boost"
 		></div>
+	`
+	});
+
+	function showHint(event) {
+		dispatchHintEvent(event.currentTarget, 'mouseenter');
+	}
+	function hideHint(event) {
+		dispatchHintEvent(event.currentTarget, 'mouseleave');
+	}
+	function dispatchHintEvent(target, eventName) {
+		if (target instanceof HTMLElement) {
+			target.dispatchEvent(new MouseEvent(eventName));
+		}
+	}
+
+	const IconSize$1 = 24;
+	const ContentWarning = ui_vue3.defineComponent({
+		name: 'DiskDocumentHeaderContentWarning',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		directives: {
+			hint: ui_vue3_directives_hint.hint
+		},
+		setup() {
+			return {
+				HeaderTestId,
+				IconSize: IconSize$1,
+				WarningIcon: ui_iconSet_api_core.Outline.ALERT
+			};
+		},
+		computed: {
+			...ui_vue3_pinia.mapState(useCompositionStore, ['hasElement']),
+			isPresent() {
+				return this.hasElement(HeaderElement.ContentWarning);
+			},
+			warningText() {
+				return main_core.Loc.getMessage('DISK_DOCUMENT_HEADER_CONTENT_WARNING') ?? '';
+			},
+			hintParams() {
+				return {
+					text: this.warningText,
+					popupOptions: {
+						zIndexOptions: {
+							alwaysOnTop: true
+						}
+					}
+				};
+			}
+		},
+		methods: {
+			showHint,
+			hideHint
+		},
+		template: `
+		<span
+			v-if="isPresent"
+			v-hint="hintParams"
+			class="disk-document-header-content-warning"
+			:data-testid="HeaderTestId.ContentWarning"
+			role="img"
+			tabindex="0"
+			:aria-label="warningText"
+			@focus="showHint"
+			@blur="hideHint"
+			@keydown.esc="hideHint"
+		>
+			<BIcon
+				:name="WarningIcon"
+				:size="IconSize"
+				color="var(--ui-color-accent-main-warning)"
+			/>
+		</span>
 	`
 	});
 
@@ -1219,11 +1423,12 @@ this.BX = this.BX || {};
 		props: {
 			documentSessionHash: {
 				type: String,
-				required: true
+				default: ''
 			}
 		},
 		setup() {
 			return {
+				shouldRenderNameAsPageHeading: ui_vue3.inject(NameAsPageHeadingInjectionKey, false),
 				HeaderTestId,
 				CheckIcon: ui_iconSet_api_core.Outline.CHECK_L,
 				CheckSize,
@@ -1253,6 +1458,12 @@ this.BX = this.BX || {};
 			},
 			canRename() {
 				return this.hasElement(HeaderElement.Rename);
+			},
+			nameTag() {
+				return this.shouldRenderNameAsPageHeading ? 'h1' : 'span';
+			},
+			triggerTag() {
+				return this.shouldRenderNameAsPageHeading ? 'div' : 'span';
 			},
 			extension() {
 				return this.composition?.object.extension ?? '';
@@ -1428,12 +1639,8 @@ this.BX = this.BX || {};
 				this.spinner?.destroy();
 				this.spinner = null;
 			},
-			showHint(event) {
-				dispatchHintEvent(event.currentTarget, 'mouseenter');
-			},
-			hideHint(event) {
-				dispatchHintEvent(event.currentTarget, 'mouseleave');
-			}
+			showHint,
+			hideHint
 		},
 		template: `
 		<div
@@ -1480,7 +1687,8 @@ this.BX = this.BX || {};
 					color="var(--ui-color-accent-main-primary)"
 				/>
 			</button>
-			<span
+			<component
+				:is="triggerTag"
 				v-else
 				ref="trigger"
 				v-hint="hintParams"
@@ -1497,14 +1705,19 @@ this.BX = this.BX || {};
 				@focus="showHint"
 				@blur="hideHint"
 			>
-				<TextLg ref="text" class="disk-document-header-object-name__text" wrap="truncate">{{ displayName }}</TextLg>
+				<TextLg
+					ref="text"
+					:tag="nameTag"
+					class="disk-document-header-object-name__text"
+					wrap="truncate"
+				>{{ displayName }}</TextLg>
 				<BIcon
 					v-if="canRename"
 					class="disk-document-header-object-name__pencil"
 					:name="PencilIcon"
 					:size="PencilSize"
 				/>
-			</span>
+			</component>
 		</div>
 	`
 	});
@@ -1515,11 +1728,6 @@ this.BX = this.BX || {};
 	function messageNode(field, message) {
 		const drawn = [...field.querySelectorAll('*')].filter(node => node.childElementCount === 0 && (node.textContent ?? '').trim() === message).at(-1);
 		return drawn instanceof HTMLElement ? drawn : null;
-	}
-	function dispatchHintEvent(target, eventName) {
-		if (target instanceof HTMLElement) {
-			target.dispatchEvent(new MouseEvent(eventName));
-		}
 	}
 	function showRefusalPanel(message) {
 		hideRefusalPanel();
@@ -1562,10 +1770,10 @@ this.BX = this.BX || {};
 	const ListOffset = 8;
 	const ListSelector = '.disk-document-header-presence-list';
 	const ListFocusFrames = 60;
+	const AvatarAttempts = 3;
 	const PresenceStack = ui_vue3.defineComponent({
 		name: 'DiskDocumentHeaderPresenceStack',
 		components: {
-			Avatar: ui_vue3_components_avatar.Avatar,
 			TextSm: ui_system_typography_vue.TextSm,
 			TextXs: ui_system_typography_vue.TextXs
 		},
@@ -1583,14 +1791,23 @@ this.BX = this.BX || {};
 				closedAt: 0,
 				popover: null,
 				isPopoverLoading: false,
+				avatar: null,
+				isAvatarLoading: false,
+				avatarAttempts: 0,
 				spinner: null
 			};
 		},
 		computed: {
 			...ui_vue3_pinia.mapState(useCompositionStore, ['hasElement']),
 			...ui_vue3_pinia.mapState(usePresenceStore, ['isAvailable', 'participants']),
-			isPresent() {
+			hasRoster() {
 				return this.hasElement(HeaderElement.Presence) && this.isAvailable && this.participants.length > 0;
+			},
+			isPresent() {
+				return this.hasRoster && this.avatar !== null;
+			},
+			isAwaited() {
+				return this.hasRoster && this.avatar === null && this.avatarAttempts < AvatarAttempts;
 			},
 			visibleParticipants() {
 				return this.participants.slice(0, VisibleCount);
@@ -1603,6 +1820,11 @@ this.BX = this.BX || {};
 			},
 			listLabel() {
 				return main_core.Loc.getMessage('DISK_DOCUMENT_HEADER_PRESENCE_LIST') ?? '';
+			},
+			stackSizeStyle() {
+				return {
+					'--disk-document-header-presence-stack-avatar-size': `${StackAvatarSize}px`
+				};
 			},
 			popoverOptions() {
 				if (this.popover === null) {
@@ -1618,11 +1840,37 @@ this.BX = this.BX || {};
 				};
 			}
 		},
+		watch: {
+			hasRoster: {
+				immediate: true,
+				handler() {
+					void this.loadFaces();
+				}
+			},
+			participants: {
+				handler() {
+					void this.loadFaces();
+				}
+			}
+		},
 		beforeUnmount() {
 			this.isOpen = false;
 			this.destroySpinner();
 		},
 		methods: {
+			async loadFaces() {
+				if (!this.hasRoster || this.avatar !== null || this.isAvatarLoading) {
+					return;
+				}
+				if (this.avatarAttempts >= AvatarAttempts) {
+					return;
+				}
+				this.isAvatarLoading = true;
+				const avatar = await loadAvatar();
+				this.isAvatarLoading = false;
+				this.avatarAttempts += 1;
+				this.avatar = avatar === null ? null : ui_vue3.markRaw(avatar);
+			},
 			avatarOptions(participant, size) {
 				return {
 					size,
@@ -1708,7 +1956,12 @@ this.BX = this.BX || {};
 			}
 		},
 		template: `
-		<div v-if="isPresent" class="disk-document-header-presence-stack" :data-testid="HeaderTestId.Presence">
+		<div
+			v-if="isPresent"
+			class="disk-document-header-presence-stack"
+			:style="stackSizeStyle"
+			:data-testid="HeaderTestId.Presence"
+		>
 			<button
 				ref="trigger"
 				type="button"
@@ -1719,7 +1972,8 @@ this.BX = this.BX || {};
 				:aria-label="triggerLabel"
 				@click="toggleList"
 			>
-				<Avatar
+				<component
+					:is="avatar"
 					v-for="participant in visibleParticipants"
 					:key="participant.id"
 					class="disk-document-header-presence-stack__avatar"
@@ -1748,10 +2002,25 @@ this.BX = this.BX || {};
 					class="disk-document-header-presence-list__row"
 					:data-testid="HeaderTestId.PresenceItem + '-' + participant.id"
 				>
-					<Avatar :options="avatarOptions(participant, ListAvatarSize)"/>
+					<component :is="avatar" :options="avatarOptions(participant, ListAvatarSize)"/>
 					<TextSm class="disk-document-header-presence-list__name">{{ participant.name }}</TextSm>
 				</div>
 			</component>
+		</div>
+		<div
+			v-else-if="isAwaited"
+			class="disk-document-header-presence-stack disk-document-header-presence-stack--awaited"
+			:style="stackSizeStyle"
+			aria-hidden="true"
+		>
+			<span
+				v-for="participant in visibleParticipants"
+				:key="participant.id"
+				class="disk-document-header-presence-stack__avatar"
+			></span>
+			<TextXs v-if="hiddenCount > 0" class="disk-document-header-presence-stack__counter" accent>
+				+{{ hiddenCount }}
+			</TextXs>
 		</div>
 	`
 	});
@@ -1940,6 +2209,7 @@ this.BX = this.BX || {};
 		components: {
 			ActionBar,
 			BoostSlot,
+			ContentWarning,
 			EditAction,
 			HeadlineMd: ui_system_typography_vue.HeadlineMd,
 			ObjectName,
@@ -1949,7 +2219,7 @@ this.BX = this.BX || {};
 		props: {
 			documentSessionHash: {
 				type: String,
-				required: true
+				default: ''
 			},
 			boostContainerId: {
 				type: String,
@@ -2031,6 +2301,7 @@ this.BX = this.BX || {};
 					<div class="disk-document-header__divider"></div>
 				</template>
 				<ObjectName :documentSessionHash="documentSessionHash"/>
+				<ContentWarning/>
 				<SaveStatusIndicator/>
 			</div>
 			<div class="disk-document-header__end">
@@ -2051,7 +2322,7 @@ this.BX = this.BX || {};
 		props: {
 			documentSessionHash: {
 				type: String,
-				required: true
+				default: ''
 			},
 			boostContainerId: {
 				type: String,
@@ -2156,7 +2427,9 @@ this.BX = this.BX || {};
 			app.provide(SaveStatusInjectionKey, this.#saveStatus);
 			app.provide(EditorAdapterInjectionKey, this.#context.adapter);
 			app.provide(EditUrlInjectionKey, this.#context.editUrl);
+			app.provide(PresentationAdapterInjectionKey, this.#context.presentationAdapter ?? null);
 			app.provide(ShowPromoImmediatelyInjectionKey, this.#context.shouldShowPromoImmediately);
+			app.provide(NameAsPageHeadingInjectionKey, this.#context.shouldRenderNameAsPageHeading === true);
 			app.mount(this.#container);
 			this.#app = app;
 		}
@@ -2177,7 +2450,7 @@ this.BX = this.BX || {};
 		if (!main_core.Type.isElementNode(container)) {
 			problems.push('container');
 		}
-		if (!main_core.Type.isStringFilled(context.documentSessionHash)) {
+		if (requiresDocumentSession(context.composition) && !main_core.Type.isStringFilled(context.documentSessionHash)) {
 			problems.push('documentSessionHash');
 		}
 		if (!isEditorAdapter(context.adapter)) {
@@ -2198,6 +2471,12 @@ this.BX = this.BX || {};
 		if (!main_core.Type.isBoolean(context.shouldShowPromoImmediately)) {
 			problems.push('shouldShowPromoImmediately');
 		}
+		if (context.shouldRenderNameAsPageHeading !== undefined && !main_core.Type.isBoolean(context.shouldRenderNameAsPageHeading)) {
+			problems.push('shouldRenderNameAsPageHeading');
+		}
+		if (context.presentationAdapter !== undefined && !isPresentationAdapter(context.presentationAdapter)) {
+			problems.push('presentationAdapter');
+		}
 		return problems;
 	}
 	function isSessionBoostContext(boost) {
@@ -2206,8 +2485,20 @@ this.BX = this.BX || {};
 	function isEditorAdapter(adapter) {
 		return main_core.Type.isObject(adapter) && main_core.Type.isFunction(adapter.subscribeToSaveStatus) && main_core.Type.isFunction(adapter.retrySave) && main_core.Type.isFunction(adapter.canRetrySave);
 	}
+	function isPresentationAdapter(adapter) {
+		return main_core.Type.isObject(adapter) && main_core.Type.isFunction(adapter.enter) && main_core.Type.isFunction(adapter.exit) && main_core.Type.isFunction(adapter.subscribeToState) && main_core.Type.isFunction(adapter.isActive);
+	}
 	function reportFailure(event, detail) {
 		console.error(`[disk.document-header] ${event} failed: ${detail}`);
+	}
+
+	async function loadPullClient() {
+		try {
+			const extension = await main_core.Runtime.loadExtension('pull.client');
+			return extension.PullClient ?? null;
+		} catch {
+			return null;
+		}
 	}
 
 	const StopReason = 'Document header presence stopped';
@@ -2233,6 +2524,7 @@ this.BX = this.BX || {};
 		#config = null;
 		#handler = new PresencePullHandler();
 		#client = null;
+		#transport = null;
 		#ownsClient = false;
 		#unsubscribe = null;
 		#heartbeatTimer = null;
@@ -2282,7 +2574,12 @@ this.BX = this.BX || {};
 				await this.#register();
 				return !this.#isStopped;
 			}
-			const client = new pull_client.PullClient({
+			this.#transport ??= await loadPullClient();
+			const PullClient = this.#transport;
+			if (PullClient === null || this.#isStopped || this.#client !== null) {
+				return false;
+			}
+			const client = new PullClient({
 				skipStorageInit: true
 			});
 			this.#client = client;
@@ -2290,7 +2587,7 @@ this.BX = this.BX || {};
 			this.#unsubscribe = client.subscribe(this.#handler);
 			const started = await this.#startClient(client);
 			if (this.#client !== client) {
-				client.stop(pull_client.PullClient.CloseReasons.MANUAL, StopReason);
+				client.stop(PullClient.CloseReasons.MANUAL, StopReason);
 				return false;
 			}
 			if (started !== true) {
@@ -2407,7 +2704,7 @@ this.BX = this.BX || {};
 			this.#client = null;
 			this.#ownsClient = false;
 			if (ownsClient) {
-				client?.stop(pull_client.PullClient.CloseReasons.MANUAL, StopReason);
+				client?.stop(this.#transport?.CloseReasons.MANUAL, StopReason);
 			}
 		}
 		#bindPageHide() {
@@ -2432,24 +2729,121 @@ this.BX = this.BX || {};
 		return errors.some(error => TerminalErrorCodes.includes(error?.code ?? ''));
 	}
 
+	class FullscreenPresentation {
+		#container;
+		#isActive = false;
+		#isNativeActive = false;
+		#isRequestedByButton = false;
+		#listeners = new Set();
+		#fullscreenChangeHandler;
+		#keyDownHandler;
+		constructor(container) {
+			this.#container = container;
+			this.#fullscreenChangeHandler = () => this.#handleFullscreenChange();
+			this.#keyDownHandler = event => this.#handleKeyDown(event);
+			main_core.Event.bind(document, 'fullscreenchange', this.#fullscreenChangeHandler);
+			main_core.Event.bind(document, 'keydown', this.#keyDownHandler);
+		}
+		enter() {
+			if (this.#isActive || document.fullscreenElement) {
+				return;
+			}
+			this.#isRequestedByButton = true;
+			let request = null;
+			if (main_core.Type.isFunction(this.#container.requestFullscreen)) {
+				try {
+					request = this.#container.requestFullscreen();
+				} catch {
+					request = null;
+				}
+			}
+			this.#setActive(true);
+			if (request instanceof Promise) {
+				request.catch(() => {});
+			}
+		}
+		exit() {
+			if (!this.#isActive && document.fullscreenElement !== this.#container) {
+				return;
+			}
+			this.#isRequestedByButton = false;
+			if (document.fullscreenElement === this.#container && main_core.Type.isFunction(document.exitFullscreen)) {
+				try {
+					const request = document.exitFullscreen();
+					if (request instanceof Promise) {
+						request.catch(() => {});
+					}
+				} catch {
+				}
+				return;
+			}
+			this.#setActive(false);
+		}
+		isActive() {
+			return this.#isActive;
+		}
+		subscribeToState(listener) {
+			this.#listeners.add(listener);
+			return () => {
+				this.#listeners.delete(listener);
+			};
+		}
+		destroy() {
+			main_core.Event.unbind(document, 'fullscreenchange', this.#fullscreenChangeHandler);
+			main_core.Event.unbind(document, 'keydown', this.#keyDownHandler);
+			this.#listeners.clear();
+		}
+		#setActive(isActive) {
+			if (this.#isActive === isActive) {
+				return;
+			}
+			this.#isActive = isActive;
+			this.#listeners.forEach(listener => listener(isActive));
+		}
+		#handleFullscreenChange() {
+			if (document.fullscreenElement === this.#container) {
+				this.#isNativeActive = true;
+				this.#setActive(true);
+				if (!this.#isRequestedByButton) {
+					this.exit();
+				}
+				return;
+			}
+			if (this.#isNativeActive) {
+				this.#isNativeActive = false;
+				this.#isRequestedByButton = false;
+				this.#setActive(false);
+			}
+		}
+		#handleKeyDown(event) {
+			if (event.key === 'Escape' && this.#isActive) {
+				this.exit();
+			}
+		}
+	}
+
 	exports.ActionBar = ActionBar;
 	exports.BeforeStartEditEvent = BeforeStartEditEvent;
 	exports.BoostSlot = BoostSlot;
 	exports.CaptionsFitWidth = CaptionsFitWidth;
+	exports.ContentWarning = ContentWarning;
 	exports.DocumentHeader = DocumentHeader;
 	exports.EditAction = EditAction;
 	exports.EditUrlInjectionKey = EditUrlInjectionKey;
 	exports.EditorAdapterInjectionKey = EditorAdapterInjectionKey;
+	exports.FullscreenPresentation = FullscreenPresentation;
 	exports.Header = Header;
 	exports.HeaderElement = HeaderElement;
 	exports.HeaderServiceErrorCode = HeaderServiceErrorCode;
 	exports.HeaderWidthLevel = HeaderWidthLevel;
 	exports.IconWordsFitWidth = IconWordsFitWidth;
+	exports.NameAsPageHeadingInjectionKey = NameAsPageHeadingInjectionKey;
 	exports.ObjectName = ObjectName;
 	exports.PresenceActionContract = PresenceActionContract;
 	exports.PresenceChannel = PresenceChannel;
 	exports.PresencePullContract = PresencePullContract;
 	exports.PresenceStack = PresenceStack;
+	exports.PresentationAdapterInjectionKey = PresentationAdapterInjectionKey;
 	exports.RenameRefusal = RenameRefusal;
 	exports.SaveStatusIndicator = SaveStatusIndicator;
 	exports.SaveStatusInjectionKey = SaveStatusInjectionKey;
@@ -2477,5 +2871,5 @@ this.BX = this.BX || {};
 	exports.useCompositionStore = useCompositionStore;
 	exports.usePresenceStore = usePresenceStore;
 
-})(this.BX.Disk = this.BX.Disk || {}, BX, BX.Vue3, BX.Vue3.Pinia, BX.UI.Analytics, BX.UI.System.Typography.Vue, BX.UI.IconSet, window, BX.Vue3.Components, BX.UI.Accessibility, BX.UI, window, BX.UI.Notification, BX.UI, BX, BX.Event, BX.UI.IconSet, BX.Vue3.Directives, BX.UI.Vue3.Components, BX);
+})(this.BX.Disk = this.BX.Disk || {}, BX, BX.Vue3, BX.Vue3.Pinia, BX.UI.Analytics, BX.UI.System.Typography.Vue, BX.UI.IconSet, window, BX.Vue3.Components, BX.UI.Accessibility, BX.UI, window, BX.UI.Notification, BX.UI, BX, BX.UI.IconSet, BX.Vue3.Directives, BX.Event);
 //# sourceMappingURL=document-header.bundle.js.map

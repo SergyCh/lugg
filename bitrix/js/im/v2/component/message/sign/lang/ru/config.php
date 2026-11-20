@@ -50,6 +50,14 @@ $MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_SIGNED_EMPLOYEE_TITLE"] = "Документ �
 $MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_SIGNED_EMPLOYEE_DESCRIPTION"] = "Вы подписали и отправили документ #DOCUMENT_NAME#. Когда компания завершит работу с документом, вы получите уведомление";
 $MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_SIGNED_EMPLOYEE_BUTTON_TEXT"] = "Открыть документ";
 
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_TITLE"] = "Документ получен";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION"] = "#USER_LINK# получил(а) документ #DOCUMENT_NAME#. Когда компания завершит работу с документом, вы получите уведомление";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_BUTTON_TEXT"] = "Открыть документ";
+
+$MESS["IM_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_TITLE"] = "Документ подписан";
+$MESS["IM_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION"] = "Документ #DOCUMENT_NAME# подписан и доступен в вашем профиле в разделе Мои документы. #USER_LINK# получил(а) подписанный документ.";
+$MESS["IM_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_BUTTON_TEXT"] = "Открыть документ";
+
 $MESS["IM_MESSAGE_SIGN_INVITE_B2B_DOCUMENT_SIGNING_TITLE"] = "Документ отправлен на подпись";
 $MESS["IM_MESSAGE_SIGN_INVITE_B2B_DOCUMENT_SIGNING_DESCRIPTION"] = "Документ #DOCUMENT_NAME#. отправлен на подпись. Когда документ подпишут все стороны, он появится в файлах коллабы";
 
@@ -129,6 +137,28 @@ $MESS["IM_MESSAGE_SIGN_DOCUMENT_STOPPED_BUTTON_TEXT"] = "К процессу п�
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_CANCELLED_TITLE"] = "Подписание документа отменено";
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_CANCELLED_DESCRIPTION"] = "Документ #DOCUMENT_NAME# больше недоступен для подписания";
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_CANCELLED_BUTTON_TEXT"] = "К процессу подписания";
+
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_TITLE"] = "Документ аннулирован";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_DESCRIPTION"] = "Ваше подписание документа #DOCUMENT_NAME# аннулировано пользователем #INITIATOR_LINK#.";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_BUTTON_TEXT"] = "К процессу подписания";
+
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_0"] = "Подписание аннулировано";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_1"] = "Подписания аннулированы";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_2"] = "Подписания аннулированы";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_0"] = "Пользователь #INITIATOR_LINK# аннулировал подписание сотрудника по документу #DOCUMENT_NAME#.";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_1"] = "Пользователь #INITIATOR_LINK# аннулировал #COUNT# подписания сотрудников по документу #DOCUMENT_NAME#.";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_2"] = "Пользователь #INITIATOR_LINK# аннулировал #COUNT# подписаний сотрудников по документу #DOCUMENT_NAME#.";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_BUTTON_TEXT"] = "К процессу подписания";
+
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_TITLE"] = "Аннулирование документа отменено";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_DESCRIPTION"] = "Аннулирование вашего подписания документа #DOCUMENT_NAME# отменено пользователем #INITIATOR_LINK#. Отметка «Аннулировано» снята, статус документа снова «Подписано».";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_BUTTON_TEXT"] = "К процессу подписания";
+
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_TITLE"] = "Аннулирование отменено";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_0"] = "Пользователь #INITIATOR_LINK# снял отметку «Аннулировано» с подписания сотрудника по документу #DOCUMENT_NAME#. Статус подписания снова «Подписано».";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_1"] = "Пользователь #INITIATOR_LINK# снял #COUNT# отметки «Аннулировано» по документу #DOCUMENT_NAME#. Статус подписаний снова «Подписано».";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_2"] = "Пользователь #INITIATOR_LINK# снял #COUNT# отметок «Аннулировано» по документу #DOCUMENT_NAME#. Статус подписаний снова «Подписано».";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_BUTTON_TEXT"] = "К процессу подписания";
 
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_STOPPED_TO_ASSIGNEE_TITLE"] = "Подписание документа отменено";
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_STOPPED_TO_ASSIGNEE_DESCRIPTION"] = "#INITIATOR_LINK# отменил(а) подписание документа #DOCUMENT_NAME#. Вам больше не нужно подписывать документ";

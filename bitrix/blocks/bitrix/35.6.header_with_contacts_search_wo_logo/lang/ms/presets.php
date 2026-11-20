@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_35_6_HEADER--PRESET_LINK"] = "Pautan kenalan";
-$MESS["LANDING_BLOCK_35_6_HEADER--PRESET_TEXT"] = "Teks kenalan";
-?>

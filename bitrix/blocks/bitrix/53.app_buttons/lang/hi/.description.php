@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_53_APP_BUTTONS--BTN"] = "बटन";
-$MESS["LANDING_BLOCK_53_APP_BUTTONS--BTN_IMG"] = "बटन इमेज";
-$MESS["LANDING_BLOCK_53_APP_BUTTONS--NAME"] = "दो ऐप बटन पेज पर सेंटर्ड";
-?>

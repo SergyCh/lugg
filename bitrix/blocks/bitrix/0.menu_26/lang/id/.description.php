@@ -1,7 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_MENU_26-HAMBURGER"] = "Menu hamburger";
-$MESS["LANDING_BLOCK_MENU_26-LINK"] = "Tautan";
-$MESS["LANDING_BLOCK_MENU_26-NAME"] = "Menu vertikal diciutkan";
-$MESS["LANDING_BLOCK_MENU_26-NAVBAR"] = "Menu";
-$MESS["LANDING_BLOCK_MENU_26-TEXT"] = "Teks";
-?>

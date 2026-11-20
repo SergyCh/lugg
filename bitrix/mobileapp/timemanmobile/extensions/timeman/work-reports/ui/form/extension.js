@@ -68,7 +68,18 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 			this.getTestId = createTestIdGenerator({ context: this });
 		}
 
+		// Guards re-entry synchronously: `saving` lands only after setState, so two quick taps
+		// would both get through a state-based check.
+		#submitting = false;
+
 		#onClickButton = async () => {
+			if (this.#submitting)
+			{
+				return;
+			}
+
+			this.#submitting = true;
+
 			const { onClick } = this.props;
 			const { report } = this.state;
 
@@ -77,10 +88,11 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 			this.setState({ saving: true }, async () => {
 				try
 				{
-					onClick?.({ report });
+					await onClick?.({ report });
 				}
 				finally
 				{
+					this.#submitting = false;
 					this.setState({ saving: false });
 				}
 			});
@@ -274,24 +286,29 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 				);
 			}
 
-			return TextAreaInput({
-				testId: this.getTestId('report'),
-				ref: this.#bindInputRef,
-				height: TEXT_AREA_HEIGHT,
-				showCharacterCount: false,
-				size: InputSize.L,
-				design: InputDesign.LIGHT_GREY,
-				onFocus: this.#onFocusTextArea,
-				onChange: this.#onChangeReport,
-				onErase: this.#onEraseReport,
-				value: report,
-				erase: hasText,
-				placeholder: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_COMMENT_PLACEHOLDER'),
-				multiline: true,
-				style: {
-					marginBottom: Indent.XL3.toNumber(),
+			return View(
+				{
+					interactable: true,
 				},
-			});
+				TextAreaInput({
+					testId: this.getTestId('report'),
+					ref: this.#bindInputRef,
+					height: TEXT_AREA_HEIGHT,
+					showCharacterCount: false,
+					size: InputSize.L,
+					design: InputDesign.LIGHT_GREY,
+					onFocus: this.#onFocusTextArea,
+					onChange: this.#onChangeReport,
+					onErase: this.#onEraseReport,
+					value: report,
+					erase: hasText,
+					placeholder: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_COMMENT_PLACEHOLDER'),
+					multiline: true,
+					style: {
+						marginBottom: Indent.XL3.toNumber(),
+					},
+				}),
+			);
 		}
 
 		#renderChipsPanel()

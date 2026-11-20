@@ -22,12 +22,18 @@ export const CopilotTextarea = {
 			default: false,
 		},
 		withDraft: {
-			type: Boolean,
+			/** @type boolean | { draftDialogId: string } */
+			type: [Boolean, Object],
 			default: true,
 		},
 		deferredDialogPromise: {
 			type: Object,
 			default: null,
+		},
+		heightConfig: {
+			/** @type {{ storageKey?: string, minHeight?: number }} */
+			type: Object,
+			default: undefined,
 		},
 	},
 	computed: {
@@ -66,6 +72,7 @@ export const CopilotTextarea = {
 			:disabled="disabled"
 			:withDraft="withDraft"
 			:deferredDialogPromise="deferredDialogPromise"
+			:heightConfig="heightConfig"
 		>
 			<template #bottom-panel-buttons>
 				<ToolbarButtons

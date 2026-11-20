@@ -22,3 +22,4 @@ $MESS["TASKS_GRID_GROUP_ACTION_NAME_SETTASKCONTROL"] = "Anforderung der Kontroll
 $MESS["TASKS_GRID_GROUP_ACTION_NAME_SETTASKCONTROL_YES"] = "Kontrolle nach Fertigstellung ist erforderlich. Gruppenaktion wird gestoppt, wenn Sie diesen Bowser-Tab oder dieses Fenster schließen.";
 $MESS["TASKS_GRID_GROUP_ACTION_NAME_UNMUTE"] = "Stummschaltung der Aufgaben aufheben...";
 $MESS["TASKS_GRID_GROUP_ACTION_NONE"] = "Keine Aktion ausgewählt.";
+$MESS['TASKS_GRID_GROUP_ACTION_NAME_BINDCRM'] = 'Aufgaben werden an das CRM-Element angebunden. Gruppenaktion wird gestoppt, wenn Sie diesen Tab oder dieses Fenster schließen.';

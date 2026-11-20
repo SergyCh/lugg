@@ -20,7 +20,7 @@ if ($currentUser)
 	$arResult['SIGNED_USER_ID'] = (new OtpSigner())->signUserId($currentUser->getId());
 	$personalOtp = new PersonalOtp($currentUser);
 	$pushOtp = MobilePush::createByDefault();
-	$arResult['END_MANDATORY_PERIOD'] = $personalOtp->getGracePeriod()?->getTimestamp();
+	$arResult['END_MANDATORY_PERIOD'] = time();
 	$arResult['PROMOTE_MODE'] = $pushOtp->getPromoteMode()->value;
 	$arResult['PUSH_OTP_CONFIG'] = $personalOtp->getOtpConfig();
 	$arResult['DEEPLINK'] = $personalOtp->getDeeplink($arResult['PUSH_OTP_CONFIG']['intent']);

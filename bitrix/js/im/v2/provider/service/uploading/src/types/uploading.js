@@ -41,9 +41,9 @@ export type UploadFilesParams = {
 	maxParallelUploads: number,
 }
 
-export type UploadParams = {
-	files: Array<File | Blob>,
-	dialogId: string,
-	autoUpload: boolean,
-	sendAsFile: boolean,
+export type AddFilesResult = {
+	uploaderFiles: Array<Object>,
+	uploaderId: string,
+	loadAllComplete: Promise<any>,
+	uploadAllComplete: Promise<any>,
 }

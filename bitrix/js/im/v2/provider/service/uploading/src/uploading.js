@@ -1,6 +1,6 @@
 import { Type } from 'main.core';
 import { type BaseEvent, EventEmitter } from 'main.core.events';
-import { FileStatus as UploaderFileStatus, isResizableImage, type UploaderFile, type UploaderError } from 'ui.uploader.core';
+import { FileOrigin, FileStatus as UploaderFileStatus, isResizableImage, type UploaderFile, type UploaderError } from 'ui.uploader.core';
 import { type Store } from 'ui.vue3.vuex';
 
 import { type RestClient } from 'rest.client';
@@ -127,8 +127,15 @@ export class UploadingService extends EventEmitter
 				[UploaderWrapper.Event.onFileStatusChange]: (event: BaseEvent) => {
 					const { file }: { file: UploaderFile } = event.getData();
 
-					if (file.getStatus() === UploaderFileStatus.PENDING)
+					// SERVER-origin files (picked from disk) settle at COMPLETE right after preload —
+					// there is nothing to upload — so mirror their metadata into the store here too.
+					const isLoadedFromDisk = file.getStatus() === UploaderFileStatus.COMPLETE
+						&& file.getOrigin() === FileOrigin.SERVER;
+
+					if (file.getStatus() === UploaderFileStatus.PENDING || isLoadedFromDisk)
 					{
+						this.#updateFileSizeInStore(file);
+
 						if (this.#isMediaFile(file))
 						{
 							this.#updateFilePreviewInStore(file, sendAsFile);
@@ -140,13 +147,13 @@ export class UploadingService extends EventEmitter
 							file.setTreatImageAsFile(true);
 							file.setCustomData('sendAsFile', true);
 						}
+					}
 
-						const target: UploaderWrapper = event.getTarget();
+					const target: UploaderWrapper = event.getTarget();
 
-						if (target.isAllPending())
-						{
-							loadAllComplete.resolve();
-						}
+					if (target.isAllLoadSettled())
+					{
+						loadAllComplete.resolve();
 					}
 				},
 				[UploaderWrapper.Event.onFileUploadStart]: (event: BaseEvent) => {
@@ -314,6 +321,110 @@ export class UploadingService extends EventEmitter
 			loadAllComplete,
 			uploadAllComplete,
 		};
+	}
+
+	async addFilesFromDisk(params: {
+		files: Array<{ id: string, name: string }>,
+		dialogId: string,
+		sendAsFile?: boolean,
+	}): Promise<{
+		uploaderFiles: UploaderFile[],
+		uploaderId: string,
+		loadAllComplete: Promise<any>,
+		uploadAllComplete: Promise<any>,
+	}>
+	{
+		const { files, dialogId, sendAsFile = false } = params;
+
+		const {
+			uploaderWrapper,
+			loadAllComplete,
+			uploadAllComplete,
+		} = await this.#createUploader({
+			dialogId,
+			autoUpload: false,
+			sendAsFile,
+			maxParallelUploads: 1,
+			maxParallelLoads: 10,
+		});
+		const uploaderId: string = uploaderWrapper.getId();
+		const chatId = this.#getChatId(dialogId);
+
+		this.#uploaderWrappers.set(uploaderId, uploaderWrapper);
+
+		const items = files.map((file: { id: string, name: string }) => {
+			return {
+				id: file.id,
+				name: file.name,
+				customData: {
+					diskFileId: file.id,
+					sendAsFile,
+					chatId,
+					dialogId,
+				},
+			};
+		});
+
+		const uploaderFiles = uploaderWrapper.addDiskFiles(items);
+
+		return {
+			uploaderFiles,
+			uploaderId,
+			loadAllComplete,
+			uploadAllComplete,
+		};
+	}
+
+	sendDiskFilesFromPreview(params: {
+		files: UploaderFile[],
+		dialogId: string,
+		text?: string,
+		replyId?: number,
+		sendAsFile?: boolean,
+	})
+	{
+		const { files, dialogId, text = '', replyId, sendAsFile = false } = params;
+		if (!Type.isArrayFilled(files))
+		{
+			return;
+		}
+
+		const chatId = this.#getDialog(dialogId).chatId;
+		const uploaderId = this.getUploaderIdByFileId(files[0].getId());
+
+		files.forEach((file: UploaderFile, index: number) => {
+			const diskFileId: string = file.getCustomData('diskFileId');
+			const realFileId: string = diskFileId.toString().slice(1); // 'n123' => '123'
+			const temporaryFileId: string = file.getId();
+			const tempMessageId: string = Utils.text.getUuidV4();
+
+			const message = {
+				tempMessageId,
+				fileIds: [temporaryFileId],
+				dialogId,
+				text: index === 0 ? text : '',
+				replyId,
+			};
+
+			this.#sendingService.sendMessageWithFiles(message).then(() => {
+				this.commitFile({
+					chatId,
+					temporaryFileId,
+					tempMessageId,
+					realFileId,
+					fromDisk: true,
+					sendAsFile,
+					replyId,
+				});
+			}).catch((error) => {
+				console.error('UploadingService: sendDiskFilesFromPreview error:', error);
+			});
+		});
+
+		if (uploaderId)
+		{
+			this.#destroyUploader(uploaderId);
+		}
 	}
 
 	getFiles(uploaderId): UploaderFile[]
@@ -488,11 +599,25 @@ export class UploadingService extends EventEmitter
 			...fileIdParams,
 		};
 
-		this.#restClient.callMethod(RestMethod.imDiskFileCommit, this.#appendReplyId(payload, replyId)).catch((error) => {
+		this.#restClient.callMethod(RestMethod.imDiskFileCommit, this.#appendReplyId(payload, replyId)).catch((result) => {
 			this.#setMessageError(tempMessageId);
 			this.#updateFileProgress(temporaryFileId, 0, FileStatus.error);
-			console.error('commitFile error', error);
+			this.#notifyCommitError(result);
+			console.error('commitFile error', result);
 		});
+	}
+
+	#notifyCommitError(result): void
+	{
+		const errorDescription = result?.error?.()?.ex?.error_description;
+		if (errorDescription)
+		{
+			Notifier.file.showValidationError(errorDescription);
+
+			return;
+		}
+
+		Notifier.onDefaultError();
 	}
 
 	commitMessage(uploaderId: string): Promise

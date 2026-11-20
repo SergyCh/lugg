@@ -149,14 +149,19 @@ class PersonalOtp
 
 	public function getGracePeriod(): ?DateTime
 	{
-		$mobilePush = MobilePush::createByDefault();
+		$personalDate = $this->getDeactivateUntil();
+		if ($personalDate !== null)
+		{
+			return $personalDate;
+		}
 
+		$mobilePush = MobilePush::createByDefault();
 		if (!$this->isPushType() && $mobilePush->gracePeriodEnabled())
 		{
 			return DateTime::createFromTimestamp($mobilePush->getGracePeriod());
 		}
 
-		return $this->getDeactivateUntil();
+		return null;
 	}
 
 	public function getOtpConfig(): array

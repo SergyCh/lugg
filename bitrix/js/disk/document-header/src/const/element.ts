@@ -5,6 +5,7 @@
 export const HeaderElement = Object.freeze({
 	Logo: 'logo',
 	Name: 'name',
+	ContentWarning: 'contentWarning',
 	Rename: 'rename',
 	SaveStatus: 'saveStatus',
 	Boost: 'boost',
@@ -12,6 +13,8 @@ export const HeaderElement = Object.freeze({
 	Presence: 'presence',
 	Access: 'access',
 	CopyLink: 'copyLink',
+	Download: 'download',
+	Presentation: 'presentation',
 } as const);
 
 export type HeaderElementValue = typeof HeaderElement[keyof typeof HeaderElement];

@@ -1273,6 +1273,20 @@ class CAllCrmActivity
 			return false; //is not found
 		}
 
+		if ($checkPerms === true)
+		{
+			$userId = isset($options['CURRENT_USER'])
+				? (int)$options['CURRENT_USER']
+				: (int)CCrmSecurityHelper::GetCurrentUserID();
+
+			if (\Bitrix\Crm\Activity\CallDeletionRestriction::isDeletionRestricted($ID, $ary, $userId))
+			{
+				self::RegisterError(['text' => 'Access denied.']);
+
+				return false;
+			}
+		}
+
 		$incomingChannel = \Bitrix\Crm\Activity\IncomingChannel::getInstance();
 		$isIncomingChannel = $incomingChannel->isIncomingChannel($ID);
 		$ary['IS_INCOMING_CHANNEL'] = $isIncomingChannel ? 'Y' : 'N';
@@ -6066,6 +6080,28 @@ class CAllCrmActivity
 
 		$permissionEntityType = CCrmPerms::ResolvePermissionEntityType($ownerTypeName, $ownerID);
 		return CCrmAuthorizationHelper::CheckReadPermission($permissionEntityType, $ownerID, $userPermissions);
+	}
+	public static function MaskCommunicationForUser(array &$comm, $userPermissions)
+	{
+		$entityTypeID = isset($comm['ENTITY_TYPE_ID']) ? (int)$comm['ENTITY_TYPE_ID'] : CCrmOwnerType::Undefined;
+		$entityID = isset($comm['ENTITY_ID']) ? (int)$comm['ENTITY_ID'] : 0;
+
+		if($entityID <= 0 || !CCrmOwnerType::IsDefined($entityTypeID))
+		{
+			return;
+		}
+
+		if(self::CheckReadPermission($entityTypeID, $entityID, $userPermissions))
+		{
+			return;
+		}
+
+		$comm['TITLE'] = GetMessage('CRM_ACTIVITY_HIDDEN_CLIENT');
+		$comm['DESCRIPTION'] = '';
+		$comm['VALUE'] = '';
+		$comm['FORMATTED_VALUE'] = '';
+		$comm['ENTITY_ID'] = 0;
+		$comm['ENTITY_TYPE_ID'] = CCrmOwnerType::Undefined;
 	}
 	public static function CheckItemPostponePermission(array $fields, $userPermissions = null)
 	{

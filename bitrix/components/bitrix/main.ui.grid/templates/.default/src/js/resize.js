@@ -129,9 +129,15 @@
 
 			if (x !== cpos.width)
 			{
+				const headCells = this.parent.getAllRows()[0].children;
 				const fixedCells = this.parent.getAllRows()[0]
 					.querySelectorAll('.main-grid-fixed-column').length;
-				let column = this.parent.getColumnByIndex(this.__resizeCell - fixedCells);
+
+				// A right-fixed column is matched by its distance from the end of the row:
+				// the leading service cells differ from row to row.
+				const column = cell.classList.contains('main-grid-fixed-column-right')
+					? this.parent.getColumnCellsByRightOffset(headCells.length - 1 - this.__resizeCell)
+					: this.parent.getColumnByIndex(this.__resizeCell - fixedCells);
 
 				// Resize current column
 				column.forEach((item) => {
@@ -141,17 +147,18 @@
 					BX.Dom.style(item.firstElementChild, 'width', `${x}px`);
 				});
 
-				// Resize false columns
-				if (column[0].classList.contains('main-grid-fixed-column'))
-				{
-					column = this.parent.getColumnByIndex(this.__resizeCell - fixedCells + 1);
+				// A fixed column is taken out of the table layout, and its placeholder
+				// holds the width in place of it - left and right pinned alike.
+				column.forEach((item) => {
+					const placeholder = item.nextElementSibling;
 
-					column.forEach((item) => {
-						item.style.width = `${x}px`;
-						item.style.minWidth = `${x}px`;
-						item.style.maxWidth = `${x}px`;
-					});
-				}
+					if (placeholder && placeholder.classList.contains('main-grid-fixed-column-placeholder'))
+					{
+						placeholder.style.width = `${x}px`;
+						placeholder.style.minWidth = `${x}px`;
+						placeholder.style.maxWidth = `${x}px`;
+					}
+				});
 
 				this.parent.adjustFixedColumnsPosition();
 				this.parent.adjustFadePosition(this.parent.getFadeOffset());

@@ -117,6 +117,7 @@ class IntranetUserProfileSectionSecurity extends CBitrixComponent
 		$this->arResult["PASSWORD"]["CAN_VIEW"] = $user->isCurrent() || $isAdmin ? 'Y' : 'N';
 		$this->arResult["USER"]["CAN_LOGOUT"] = $user->isCurrent() ? 'Y' : 'N';
 		$this->arResult['IS_CLOUD'] = Loader::includeModule('bitrix24');
+		$this->arResult['CAN_SHOW_PROFILE_MANAGEMENT'] = $this->canShowProfileManagement();
 
 		if (
 			Loader::includeModule('bitrix24')
@@ -198,5 +199,10 @@ class IntranetUserProfileSectionSecurity extends CBitrixComponent
 	private function createDays(): array
 	{
 		return (new DayListProvider())->getList();
+	}
+
+	private function canShowProfileManagement(): bool
+	{
+		return $this->arResult['IS_CLOUD'] && $this->arResult['IS_CURRENT_USER'];
 	}
 }

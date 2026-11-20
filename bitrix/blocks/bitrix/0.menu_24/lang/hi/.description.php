@@ -1,6 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_MENU_24-LINK"] = "लिंक";
-$MESS["LANDING_BLOCK_MENU_24-NAME"] = "लंबवत मेन्यू";
-$MESS["LANDING_BLOCK_MENU_24-NAVBAR"] = "मेन्यू";
-$MESS["LANDING_BLOCK_MENU_24-TEXT"] = "लिंक टेक्स्ट";
-?>

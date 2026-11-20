@@ -8,6 +8,7 @@
  */
 
 use Bitrix\Main\Application;
+use Bitrix\Main\Type\Callback;
 use Bitrix\Main\UserFieldTable;
 use Bitrix\Main\UserFieldLangTable;
 use Bitrix\Main\ORM\Fields;
@@ -676,7 +677,7 @@ class CAllUserTypeEntity extends CDBResult
 		// events
 		foreach (GetModuleEvents("main", "OnBeforeUserTypeUpdate", true) as $arEvent)
 		{
-			if (ExecuteModuleEventEx($arEvent, [&$arFields]) === false)
+			if (ExecuteModuleEventEx($arEvent, [&$arFields, $ID]) === false)
 			{
 				if ($APPLICATION->GetException())
 				{
@@ -876,8 +877,21 @@ class CAllUserTypeEntity extends CDBResult
 				$DB->Query("DELETE FROM b_utm_" . $entityId . " WHERE FIELD_ID = '" . $ID . "'");
 
 				// delayed column drop
+				$callback = new Callback([CUserTypeEntity::class, 'syncColumnsAgent'], [$arField['ENTITY_ID']]);
+
 				CTimeZone::Disable();
-				CAgent::AddAgent("CUserTypeEntity::syncColumnsAgent('{$arField["ENTITY_ID"]}');", 'main', 'N', 1, '', 'Y', ConvertTimeStamp(time() + 30, 'FULL'), 100, false, false);
+				CAgent::AddAgent(
+					$callback,
+					'main',
+					'N',
+					1,
+					'',
+					'Y',
+					ConvertTimeStamp(time() + 30, 'FULL'),
+					100,
+					false,
+					false
+				);
 				CTimeZone::Enable();
 			}
 		}
@@ -965,7 +979,7 @@ class CAllUserTypeEntity extends CDBResult
 		return $res;
 	}
 
-	public static function syncColumnsAgent(string $entityId): string
+	public static function syncColumnsAgent(string $entityId): ?Callback
 	{
 		global $DB;
 
@@ -976,7 +990,7 @@ class CAllUserTypeEntity extends CDBResult
 
 		if (!$connection->isTableExists($table))
 		{
-			return '';
+			return null;
 		}
 
 		// prevents concurrent execution
@@ -1011,7 +1025,7 @@ class CAllUserTypeEntity extends CDBResult
 		$connection->unlock('uf_sync_' . $entityId);
 
 		// one time agent
-		return '';
+		return null;
 	}
 }
 

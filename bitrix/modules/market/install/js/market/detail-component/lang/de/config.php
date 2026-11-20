@@ -1,12 +1,15 @@
 <?php
 $MESS["MARKET_DETAIL_ACTION_JS_ACCESS_DENIED"] = "Wenden Sie sich an Ihren Bitrix24 Administrator, wenn Sie die App installieren möchten.";
 $MESS["MARKET_DETAIL_ACTION_JS_ADD_FAVORITE"] = "Zu Lesezeichen hinzufügen";
+$MESS["MARKET_DETAIL_ACTION_JS_ADMIN_REQUIRED"] = "Erfordert eine Genehmigung des Administrators";
 $MESS["MARKET_DETAIL_ACTION_JS_CONFIG"] = "Konfigurieren";
 $MESS["MARKET_DETAIL_ACTION_JS_DELETE"] = "Deinstallieren";
 $MESS["MARKET_DETAIL_ACTION_JS_INSTALL"] = "Installieren";
 $MESS["MARKET_DETAIL_ACTION_JS_OPEN_APP"] = "Öffnen";
 $MESS["MARKET_DETAIL_ACTION_JS_REFRESH"] = "Aktualisieren";
 $MESS["MARKET_DETAIL_ACTION_JS_REIMPORT"] = "Neu installieren";
+$MESS["MARKET_DETAIL_ACTION_JS_REQUEST_ALREADY_SENT"] = "Sie haben bereits eine Anfrage zur Installation dieser App gesendet";
+$MESS["MARKET_DETAIL_ACTION_JS_REQUEST_ERROR"] = "Ihre Anfrage kann nicht gesendet werden. Bitte versuchen Sie es später erneut.";
 $MESS["MARKET_DETAIL_ACTION_JS_RM_FAVORITE"] = "Aus den Lesezeihen entfernen";
 $MESS["MARKET_DETAIL_ACTION_JS_VIEW_DEMO"] = "Testversion anzeigen";
 $MESS["MARKET_DETAIL_ITEM_JS_ALL"] = "Alle";

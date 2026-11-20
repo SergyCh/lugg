@@ -77,6 +77,10 @@ export const ChatDialog = {
 			type: Boolean,
 			default: false,
 		},
+		directForward: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	data(): Object
 	{
@@ -112,6 +116,10 @@ export const ChatDialog = {
 		isChatOpenedInWidget(): boolean
 		{
 			return this.$store.getters['copilot/isChatOpenedInWidget'](this.dialogId);
+		},
+		shouldForwardDirectly(): boolean
+		{
+			return this.directForward || this.isChatOpenedInWidget;
 		},
 		dialogInited(): boolean
 		{
@@ -989,7 +997,7 @@ export const ChatDialog = {
 				v-if="forwardPopup.show"
 				:messagesIds="forwardPopup.messagesIds"
 				:dialogId="dialogId"
-				:directForward="isChatOpenedInWidget"
+				:directForward="shouldForwardDirectly"
 				@close="onCloseForwardPopup"
 			/>
 			<GuestNamePopup 

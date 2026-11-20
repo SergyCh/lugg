@@ -12,6 +12,12 @@ if (!\Bitrix\Main\Loader::includeModule('im'))
 	return [];
 }
 
+$emojiPickerExcluded = [];
+if (\Bitrix\Main\Application::getInstance()->getLicense()->getRegion() === 'ru')
+{
+	$emojiPickerExcluded = ['👭', '👬', '🌈', '💑', '💏', '🖕'];
+}
+
 return [
 	'css' => 'dist/textarea.bundle.css',
 	'js' => 'dist/textarea.bundle.js',
@@ -61,6 +67,7 @@ return [
 		'im.v2.lib.sticker',
 		'im.v2.lib.text-highlighter',
 		'im.v2.lib.textarea',
+		'im.v2.lib.uploading',
 		'im.v2.lib.user',
 		'im.v2.lib.utils',
 		'im.v2.provider.service.chat',
@@ -81,11 +88,13 @@ return [
 		'ui.system.input.vue',
 		'ui.uploader.core',
 		'ui.vue3.components.rich-loc',
+		'ui.vue3.directives.hint',
 		'vote.application',
 	],
 	'skip_core' => false,
 	'settings' => [
 		'maxLength' => \CIMMessenger::MESSAGE_LIMIT,
 		'minSearchTokenSize' => \Bitrix\Main\ORM\Query\Filter\Helper::getMinTokenSize(),
-	]
+		'emojiPickerExcluded' => $emojiPickerExcluded,
+	],
 ];

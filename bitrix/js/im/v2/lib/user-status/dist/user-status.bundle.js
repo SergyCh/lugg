@@ -9,7 +9,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	class UserStatusManager {
 		static #instance;
 		#absentList = new Set();
+		#absentCheckTimeout = null;
 		#absentCheckInterval = null;
+		#birthdayLoadTimeout = null;
 		#birthdayLoadInterval = null;
 		static getInstance() {
 			if (!this.#instance) {
@@ -35,9 +37,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		clear() {
 			this.#absentList = new Set();
-			clearTimeout(this.#absentCheckInterval);
+			clearTimeout(this.#absentCheckTimeout);
+			clearInterval(this.#absentCheckInterval);
+			this.#absentCheckTimeout = null;
 			this.#absentCheckInterval = null;
-			clearTimeout(this.#birthdayLoadInterval);
+			clearTimeout(this.#birthdayLoadTimeout);
+			clearInterval(this.#birthdayLoadInterval);
+			this.#birthdayLoadTimeout = null;
 			this.#birthdayLoadInterval = null;
 		}
 		#setUserBirthdayFlag(userId, flag) {
@@ -58,12 +64,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		#startAbsentCheckInterval(userId) {
 			this.#absentList.add(userId);
-			if (this.#absentCheckInterval) {
+			if (this.#absentCheckTimeout || this.#absentCheckInterval) {
 				return;
 			}
-			this.#absentCheckInterval = setTimeout(() => {
+			this.#absentCheckTimeout = setTimeout(() => {
+				this.#absentCheckTimeout = null;
 				this.#checkAbsentList();
-				setInterval(() => {
+				this.#absentCheckInterval = setInterval(() => {
 					this.#checkAbsentList();
 				}, DAY);
 			}, im_v2_lib_utils.Utils.date.getTimeToNextMidnight());
@@ -86,12 +93,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		}
 		#startBirthdayLoadInterval() {
-			if (this.#birthdayLoadInterval) {
+			if (this.#birthdayLoadTimeout || this.#birthdayLoadInterval) {
 				return;
 			}
-			this.#birthdayLoadInterval = setTimeout(() => {
+			this.#birthdayLoadTimeout = setTimeout(() => {
+				this.#birthdayLoadTimeout = null;
 				void im_v2_provider_service_recent.LegacyRecentService.getInstance().loadFirstPage();
-				setInterval(() => {
+				this.#birthdayLoadInterval = setInterval(() => {
 					void im_v2_provider_service_recent.LegacyRecentService.getInstance().loadFirstPage();
 				}, DAY);
 			}, im_v2_lib_utils.Utils.date.getTimeToNextMidnight());

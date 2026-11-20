@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_MENU_25-LINK"] = "Bağlantı";
-$MESS["LANDING_BLOCK_MENU_25-NAME"] = "Ayraçlı dikey menü";
-$MESS["LANDING_BLOCK_MENU_25-NAVBAR"] = "Menü";
-?>

@@ -14,6 +14,7 @@ use Bitrix\Crm\RepeatSale\Service\Context;
 use Bitrix\Crm\RepeatSale\Service\Operation;
 use Bitrix\Main\ArgumentOutOfRangeException;
 use Bitrix\Main\Error;
+use Bitrix\Main\UserTable;
 
 abstract class BaseHandler
 {
@@ -177,8 +178,12 @@ abstract class BaseHandler
 
 		foreach ($items as $item)
 		{
-			$assignmentUserId = $strategyObtainingAssignmentId?->getAssignmentUserId($item, $lastAssignmentId) ?? $item->getAssignedById();
-			$assignmentUserId ??= 1;
+			$assignmentUserId = $strategyObtainingAssignmentId?->getAssignmentUserId($item, $lastAssignmentId);
+			if ($assignmentUserId === null)
+			{
+				$fallbackUserId = (int)$item->getAssignedById();
+				$assignmentUserId = $this->isActiveUser($fallbackUserId) ? $fallbackUserId : 1;
+			}
 
 			$this->getOperation($item, $assignmentUserId)->launch();
 
@@ -188,6 +193,21 @@ abstract class BaseHandler
 		$segmentData->setLastAssignmentId($lastAssignmentId);
 
 		return $result;
+	}
+
+	private function isActiveUser(int $userId): bool
+	{
+		if ($userId <= 0)
+		{
+			return false;
+		}
+
+		$row = UserTable::getRow([
+			'select' => ['ID'],
+			'filter' => ['=ID' => $userId, '=ACTIVE' => 'Y'],
+		]);
+
+		return $row !== null;
 	}
 
 	abstract protected function getOperation(Item $item, int $lastAssignmentId): Operation;

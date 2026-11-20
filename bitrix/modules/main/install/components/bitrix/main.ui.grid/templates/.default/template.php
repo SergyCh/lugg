@@ -157,15 +157,47 @@ if ($emptyFooter)
 	$gridClasses[] = 'main-grid-empty-footer';
 }
 
+$hasHeaderHints = false;
+foreach ($arResult['COLUMNS'] as $header)
+{
+	if (isset($header['hint']))
+	{
+		$hasHeaderHints = true;
+		break;
+	}
+}
+
+$settingsWindowPrinted = empty($arResult['USE_CHECKBOX_LIST_FOR_SETTINGS_POPUP']);
+$sectionsPrinted =
+	$settingsWindowPrinted
+	&& !empty($arResult['HEADERS_SECTIONS'])
+	&& is_array($arParams['HEADERS_SECTIONS'])
+;
+
+$hasSectionHints = false;
+if ($sectionsPrinted)
+{
+	foreach ($arResult['HEADERS_SECTIONS'] as $headerSection)
+	{
+		if (isset($headerSection['hint']))
+		{
+			$hasSectionHints = true;
+			break;
+		}
+	}
+}
+
+$printHintInit = $hasHeaderHints || $hasSectionHints;
+
 ?>
 
 <div class="<?=join(' ', $gridClasses)?>" id="<?=$arParams["GRID_ID"]?>" data-ajaxid="<?=$arParams["AJAX_ID"]?>"<?=$arResult['IS_AJAX'] ? " style=\"display: none;\"" : ""?>><?php
 	?><form name="form_<?=$arParams["GRID_ID"]?>" action="<?=POST_FORM_ACTION_URI; ?>" method="POST"><?php
 		?><?=bitrix_sessid_post() ?><?php
-		if (!$arResult['USE_CHECKBOX_LIST_FOR_SETTINGS_POPUP'])
+		if ($settingsWindowPrinted)
 		{
 			?><div class="main-grid-settings-window"><?php
-				$headersSectionsEnabled = !empty($arResult['HEADERS_SECTIONS']) && is_array($arParams['HEADERS_SECTIONS']);
+				$headersSectionsEnabled = $sectionsPrinted;
 				if ($headersSectionsEnabled || !empty($arResult['ENABLE_FIELDS_SEARCH']))
 				{
 				?><div class="main-grid-settings-window-search-wrapper"><?php
@@ -218,11 +250,6 @@ if ($emptyFooter)
 							<h3 class="main-grid-settings-window-section-title">
 								<?= Text\HtmlFilter::encode($headerSection['name']) ?>
 								<?php if (isset($headerSection["hint"])): ?>
-									<script>
-										BX.ready(function() {
-											BX.UI.Hint.init(BX('hint_section_<?= CUtil::JSEscape($headerSection['id']) ?>'));
-										});
-									</script>
 									<span id="hint_section_<?= Text\HtmlFilter::encode($headerSection['id']) ?>" class="main-grid-head-title-tooltip" title="">
 										<span <?= empty($headerSection['hintInteractivity']) ? '' : 'data-hint-interactivity'?> <?= empty($headerSection['hintHtml']) ? '' : 'data-hint-html' ?> data-hint="<?= Text\HtmlFilter::encode($headerSection["hint"]) ?>"></span>
 									</span>
@@ -321,11 +348,6 @@ if ($emptyFooter)
 												?><span class="main-grid-head-title<?=$arParams['DISABLE_HEADERS_TRANSFORM'] ? " main-grid-head-title-without-transform" : ""?>"><?php
 												echo Text\HtmlFilter::encode($header["showname"] ? $header["name"] : "");
 												if (isset($header["hint"])) :
-													?><script><?php
-														?>BX.ready(function() {
-															BX.UI.Hint.init(BX('hint_<?=$header["id"]?>'));
-														});<?php
-													?></script><?php
 													?><span id="hint_<?=$header["id"]?>" class="main-grid-head-title-tooltip" title=""><?php
 														?><span <?=empty($header['hintInteractivity']) ? '' : 'data-hint-interactivity'?> <?=empty($header['hintHtml']) ? '' : 'data-hint-html'?> data-hint="<?= Text\HtmlFilter::encode($header["hint"]) ?>"></span><?php
 													?></span><?php
@@ -343,8 +365,8 @@ if ($emptyFooter)
 									endforeach ?><?php
 									?><th class="main-grid-cell-head main-grid-cell-static main-grid-special-empty"></th><?php
 								?></tr><?php
-							?></thead>
-							<tbody><?php
+							?></thead><?php
+							?><tbody><?php
 							if (
 								empty($arParams['ROWS'])
 								|| (count($arParams['ROWS']) === 1 && $arParams['ROWS'][0]['id'] === 'template_0')
@@ -712,6 +734,30 @@ if ($emptyFooter)
 					endif ?><?php
 				?></tbody><?php
 			?></table><?php
+			if ($printHintInit) :
+				// Printed outside the table: a node between </thead> and <tbody> breaks the section adjacency
+				// the grid row lookup relies on. On reload the core runs the script from the response text.
+				?><script>
+					BX.ready(function() {
+						<?php if ($hasHeaderHints) : ?>
+						var table = BX('<?=\CUtil::JSEscape($arParams["GRID_ID"])?>_table');
+						var head = table ? table.tHead : null;
+						if (head)
+						{
+							BX.UI.Hint.init(head);
+						}
+						<?php endif; ?>
+						<?php if ($hasSectionHints) : ?>
+						var grid = BX('<?=\CUtil::JSEscape($arParams["GRID_ID"])?>');
+						var settings = grid ? grid.querySelector('.main-grid-settings-window') : null;
+						if (settings)
+						{
+							BX.UI.Hint.init(settings);
+						}
+						<?php endif; ?>
+					});
+				</script><?php
+			endif;
 		?></div><?php
 	?></div><?php
 ?></div><?php

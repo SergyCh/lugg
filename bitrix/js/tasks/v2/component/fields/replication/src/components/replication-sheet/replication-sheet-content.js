@@ -142,7 +142,7 @@ export const ReplicationSheetContent = {
 		},
 		showHelpDesk(): void
 		{
-			top.BX.Helper.show('redirect=detail&code=18127718');
+			top.BX.Helper.show('redirect=detail&code=26946040');
 		},
 		showSaveConfirmDialog(): void
 		{

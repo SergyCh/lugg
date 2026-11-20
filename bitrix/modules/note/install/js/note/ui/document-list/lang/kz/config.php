@@ -41,4 +41,7 @@ $MESS["NOTE_DOCUMENT_LIST_BULK_SELECTED_ALL"] = "Барлығы таңдалды
 $MESS["NOTE_DOCUMENT_LIST_BULK_SELECT_ALL"] = "Барлығын таңдау";
 $MESS["NOTE_DOCUMENT_LIST_BULK_TOOLBAR_ARIA"] = "Құжаттармен топтық әрекеттер";
 $MESS["NOTE_DOCUMENT_LIST_EMPTY"] = "Құжаттар жоқ";
+$MESS['NOTE_DOCUMENT_LIST_LOAD_MORE_ERROR'] = 'Келесі құжаттарды жүктеу мүмкін болмады, қайталап көріңіз';
+$MESS['NOTE_DOCUMENT_LIST_LOAD_MORE_RETRY'] = 'Қайталап көру';
+$MESS['NOTE_DOCUMENT_LIST_SECTION_TOGGLE_ARIA'] = 'Құжаттар тізімін жию немесе жаю';
 $MESS["NOTE_DOCUMENT_LIST_SELECT_ITEM_ARIA"] = "Таңдау: #TITLE#";

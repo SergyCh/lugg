@@ -1,10 +1,17 @@
+import { Type } from 'main.core';
+
 import { Core } from 'im.v2.application.core';
 import { RecentType, RestMethod, type RecentTypeItem, ParentChatScope, type ParentChatIdType } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
 import { Logger } from 'im.v2.lib.logger';
 import { runAction } from 'im.v2.lib.rest';
 import { UserManager } from 'im.v2.lib.user';
-import { type RawChat, type RawMessage, type RawRecentItem } from 'im.v2.provider.service.types';
+import {
+	type RawChat,
+	type RawMessage,
+	type RawRecentItem,
+	type RawStickerMessage,
+} from 'im.v2.provider.service.types';
 
 import {
 	type BaseRecentQueryParams,
@@ -184,6 +191,9 @@ export class BaseRecentService
 		const messagesPromise = Core.getStore().dispatch('messages/store', messages);
 		const filesPromise = Core.getStore().dispatch('files/set', files);
 		const recentPromise = this.saveRecentItems(restResult);
+		// sticker messages have no text, recent preview detects them through the stickers model
+		const stickerMessages = this.#getStickerMessages(messages);
+		const stickersPromise = Core.getStore().dispatch('stickers/messages/set', stickerMessages);
 
 		const copilotManager = new CopilotManager();
 		const copilotPromise = copilotManager.handleRecentListResponse(copilot);
@@ -196,7 +206,32 @@ export class BaseRecentService
 			recentPromise,
 			autoDeletePromise,
 			copilotPromise,
+			stickersPromise,
 		]);
+	}
+
+	#getStickerMessages(messages: RawMessage[]): RawStickerMessage[]
+	{
+		const stickerMessages = [];
+		if (!messages)
+		{
+			return stickerMessages;
+		}
+
+		messages.forEach((message: RawMessage) => {
+			const stickerParams = message.params?.STICKER_PARAMS;
+			if (!Type.isPlainObject(stickerParams))
+			{
+				return;
+			}
+
+			stickerMessages.push({
+				messageId: message.id,
+				...stickerParams,
+			});
+		});
+
+		return stickerMessages;
 	}
 
 	#getChatsWithCounters(chats: RawChat[], recentItems: RawRecentItem[]): RawChat[]

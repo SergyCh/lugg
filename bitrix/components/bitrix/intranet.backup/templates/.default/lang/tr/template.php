@@ -1,5 +1,0 @@
-<?
-$MESS["BACKUP_SAVE_BUTTON"] = "Kaydet";
-$MESS["BACKUP_CANCEL_BUTTON"] = "İptal";
-$MESS["BACKUP_STOP_BUTTON"] = "İptal";
-?>

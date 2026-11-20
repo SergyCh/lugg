@@ -1,5 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_4"] = "項目在右側，項目內容在左側";
-$MESS["LANDING_BLOCK_FAQ_4_CARD"] = "區塊";
-$MESS["LANDING_BLOCK_FAQ_4_TEXT"] = "文字";
-$MESS["LANDING_BLOCK_FAQ_4_TITLE"] = "標題";

@@ -127,6 +127,29 @@ export const blocksBuilderFieldsConfig: FieldsConfig = [
 		targetFieldName: 'fileIds',
 		checkFunction: Type.isArray,
 	},
+	{
+		fieldName: 'label',
+		targetFieldName: 'label',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'placeholder',
+		targetFieldName: 'placeholder',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'disabled',
+		targetFieldName: 'disabled',
+		checkFunction: Type.isBoolean,
+	},
+	{
+		fieldName: 'options',
+		targetFieldName: 'options',
+		checkFunction: Type.isArray,
+		formatFunction: (target) => {
+			return target.map((option) => formatFieldsWithConfig(option, formFieldOptionFieldsConfig));
+		},
+	},
 ];
 
 const iconFieldsConfig: FieldsConfig = [
@@ -142,7 +165,25 @@ const iconFieldsConfig: FieldsConfig = [
 	},
 ];
 
+const formFieldOptionFieldsConfig: FieldsConfig = [
+	{
+		fieldName: 'id',
+		targetFieldName: 'id',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'label',
+		targetFieldName: 'label',
+		checkFunction: Type.isString,
+	},
+];
+
 const buttonFieldsConfig: FieldsConfig = [
+	{
+		fieldName: 'id',
+		targetFieldName: 'id',
+		checkFunction: isNumberOrString,
+	},
 	{
 		fieldName: 'type',
 		targetFieldName: 'type',
@@ -172,6 +213,11 @@ const buttonFieldsConfig: FieldsConfig = [
 		fieldName: 'actionParams',
 		targetFieldName: 'actionParams',
 		checkFunction: Type.isPlainObject,
+	},
+	{
+		fieldName: 'disabled',
+		targetFieldName: 'disabled',
+		checkFunction: Type.isBoolean,
 	},
 ];
 

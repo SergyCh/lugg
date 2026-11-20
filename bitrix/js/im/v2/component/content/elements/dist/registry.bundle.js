@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, im_v2_application_core, im_v2_component_animation, im_v2_component_elements_avatar, im_v2_component_elements_loader, im_v2_const, im_v2_lib_permission, im_v2_provider_service_chat, ui_iconSet_api_vue, im_v2_component_entitySelector, im_v2_lib_analytics, call_component_callButton, main_core, im_v2_lib_utils, im_v2_component_elements_chatTitle, main_core_events, ui_vue3, im_v2_component_dialog_chat, im_v2_component_sidebar, im_v2_component_textarea, im_v2_lib_textarea, im_v2_lib_theme, ui_vue3_directives_hint, im_v2_component_elements_button, im_v2_lib_confirm, im_v2_provider_service_message, ui_vue3_components_richLoc, im_v2_lib_copilot, im_v2_lib_feature, im_v2_lib_helpdesk, ui_uploader_core, im_v2_provider_service_uploading) {
+(function (exports, im_v2_application_core, im_v2_component_animation, im_v2_component_elements_avatar, im_v2_component_elements_loader, im_v2_const, im_v2_lib_feature, im_v2_lib_permission, im_v2_provider_service_chat, ui_iconSet_api_vue, im_v2_component_entitySelector, im_v2_lib_analytics, call_component_callButton, main_core, im_v2_lib_utils, im_v2_component_elements_chatTitle, main_core_events, ui_vue3, im_v2_component_dialog_chat, im_v2_component_sidebar, im_v2_component_textarea, im_v2_lib_textarea, im_v2_lib_theme, ui_vue3_components_button, ui_vue3_directives_hint, im_v2_component_elements_button, im_v2_lib_confirm, im_v2_provider_service_aiTask, im_v2_provider_service_message, ui_vue3_components_richLoc, im_v2_lib_copilot, im_v2_lib_helpdesk, ui_uploader_core, im_v2_lib_uploading) {
 	'use strict';
 
 	const ICON_SIZE$2 = 24;
@@ -285,6 +285,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			class="bx-im-chat-header__icon --ds-icon"
 			:title="loc('IM_CONTENT_CHAT_HEADER_OPEN_SIDEBAR')"
 			:class="{'--active': isSidebarOpened}"
+			data-testid="im-chat-header-sidebar-btn"
 			@click="toggleRightPanel"
 		>
 			<BIcon :name="Outline.COLUMNS_SIDEBAR_PENDING" :size="ICON_SIZE" />
@@ -690,9 +691,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			chatTitleComponent() {
 				return this.isUser ? UserTitle : GroupChatTitle;
 			},
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
+			showAirSkeleton() {
+				return !this.isInited && this.isAirDesignEnabled;
+			},
 			containerClasses() {
 				return {
-					'--compact': this.compactMode
+					'--compact': this.compactMode,
+					'--air': this.isAirDesignEnabled
 				};
 			}
 		},
@@ -742,7 +750,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<div class="bx-im-chat-header__scope bx-im-chat-header__container" :class="containerClasses" ref="container">
-			<div class="bx-im-chat-header__left">
+			<div v-if="showAirSkeleton" class="bx-im-chat-header__skeleton-left">
+				<div class="bx-im-chat-header__skeleton-avatar"></div>
+				<div class="bx-im-chat-header__skeleton-info">
+					<div class="bx-im-chat-header__skeleton-bar --title"></div>
+					<div class="bx-im-chat-header__skeleton-bar --subtitle"></div>
+				</div>
+			</div>
+			<div v-else class="bx-im-chat-header__left">
 				<slot name="left">
 					<HeaderAvatar :dialogId="dialogId" />
 					<slot name="title" :onNewTitleHandler="onNewTitleSubmit">
@@ -755,19 +770,127 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					</slot>
 				</slot>
 			</div>
-			<LineLoader v-if="!isInited" :width="45" :height="22" />
+			<div v-if="showAirSkeleton" class="bx-im-chat-header__skeleton-bar --action"></div>
+			<LineLoader v-else-if="!isInited" :width="45" :height="22" />
 			<FadeAnimation @afterEnter="emitButtonPanelReady" :duration="100">
 				<div v-if="isInited" class="bx-im-chat-header__right">
 					<slot name="before-actions"></slot>
 					<CallHeaderButton v-if="showCallButton" :dialogId="dialogId" :compactMode="compactMode" />
-					<slot v-if="showAddToChatButton" name="add-to-chat-button">
-						<AddToChatButton :dialogId="dialogId" />
-					</slot>
-					<SearchButton v-if="showSearchButton" :dialogId="dialogId" />
-					<SidebarButton v-if="showSidebarButton" :dialogId="dialogId" />
+					<div class="bx-im-chat-header__actions">
+						<slot v-if="showAddToChatButton" name="add-to-chat-button">
+							<AddToChatButton :dialogId="dialogId" />
+						</slot>
+						<SearchButton v-if="showSearchButton" :dialogId="dialogId" />
+						<SidebarButton v-if="showSidebarButton" :dialogId="dialogId" />
+					</div>
 				</div>
 			</FadeAnimation>
 		</div>
+	`
+	};
+
+	const AriaRole = Object.freeze({
+		alert: 'alert',
+		status: 'status'
+	});
+	const AriaLive = Object.freeze({
+		assertive: 'assertive',
+		polite: 'polite'
+	});
+
+	// @vue/component
+	const AiTaskPanel = {
+		name: 'AiTaskPanel',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		data() {
+			return {
+				dismissedAnchorId: null
+			};
+		},
+		computed: {
+			OutlineIcons: () => ui_iconSet_api_vue.Outline,
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			},
+			operation() {
+				return this.$store.getters['aiTask/getForChat'](this.dialog.chatId);
+			},
+			isVisible() {
+				if (!this.operation?.visible) {
+					return false;
+				}
+				return this.operation.anchorMessageId !== this.dismissedAnchorId;
+			},
+			isError() {
+				return this.operation?.status === im_v2_const.AiTaskStatus.notFound;
+			},
+			role() {
+				return this.isError ? AriaRole.alert : AriaRole.status;
+			},
+			ariaLive() {
+				return this.isError ? AriaLive.assertive : AriaLive.polite;
+			},
+			isAnalyzing() {
+				// `null` is the local state before the first pull event arrives.
+				const status = this.operation?.status ?? null;
+				return status === null || status === im_v2_const.AiTaskStatus.search;
+			},
+			hasMultipleMessages() {
+				return (this.operation?.messageCount ?? 1) > 1;
+			},
+			statusText() {
+				if (this.isError) {
+					return this.loc('IM_CONTENT_AI_TASK_PANEL_ERROR');
+				}
+				if (this.isAnalyzing) {
+					return this.hasMultipleMessages ? this.loc('IM_CONTENT_AI_TASK_PANEL_ANALYZING_MULTIPLE') : this.loc('IM_CONTENT_AI_TASK_PANEL_ANALYZING');
+				}
+				return this.loc('IM_CONTENT_AI_TASK_PANEL_CREATING_TASK');
+			}
+		},
+		methods: {
+			onClose() {
+				// Local dismiss only: does not cancel the server-side task creation.
+				this.dismissedAnchorId = this.operation?.anchorMessageId ?? null;
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<Transition name="bx-im-ai-task-panel-transition">
+			<div v-if="isVisible" class="bx-im-ai-task-panel" :class="{ '--error': isError }" data-testid="ai-task-panel">
+				<div
+					class="bx-im-ai-task-panel__content"
+					:role="role"
+					:aria-live="ariaLive"
+				>
+					<span class="bx-im-ai-task-panel__icon" aria-hidden="true"></span>
+					<span class="bx-im-ai-task-panel__text">{{ statusText }}</span>
+				</div>
+				<button
+					type="button"
+					class="bx-im-ai-task-panel__close"
+					:aria-label="loc('IM_CONTENT_AI_TASK_PANEL_CLOSE')"
+					data-testid="ai-task-panel-close-btn"
+					@click="onClose"
+				>
+					<BIcon
+						:name="OutlineIcons.CROSS_L"
+						:hoverable="true"
+						aria-hidden="true"
+					/>
+				</button>
+			</div>
+		</Transition>
 	`
 	};
 
@@ -776,6 +899,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		name: 'BulkActionsPanel',
 		components: {
 			ChatButton: im_v2_component_elements_button.ChatButton,
+			UiButton: ui_vue3_components_button.Button,
 			ForwardPopup: im_v2_component_entitySelector.ForwardPopup
 		},
 		directives: {
@@ -797,6 +921,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			ButtonSize: () => im_v2_component_elements_button.ButtonSize,
 			ButtonIcon: () => im_v2_component_elements_button.ButtonIcon,
 			ButtonColor: () => im_v2_component_elements_button.ButtonColor,
+			UiButtonSize: () => ui_vue3_components_button.ButtonSize,
+			AirButtonStyle: () => ui_vue3_components_button.AirButtonStyle,
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -839,6 +965,27 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isCopilotChat() {
 				return this.dialog.type === im_v2_const.ChatType.copilot;
 			},
+			bulkActionMessageLimit() {
+				const settings = main_core.Extension.getSettings('im.v2.component.message-list');
+				return settings.get('multipleActionMessageLimit', 20);
+			},
+			canCreateAiTask() {
+				return !this.isCopilotChat && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAiTaskFromMessageAvailable);
+			},
+			isAiTaskDisabled() {
+				return !this.selectedMessagesSize || this.selectedMessagesSize > this.bulkActionMessageLimit;
+			},
+			isAiTaskOverLimit() {
+				return this.selectedMessagesSize > this.bulkActionMessageLimit;
+			},
+			aiTaskButtonLabel() {
+				if (this.isAiTaskOverLimit) {
+					return this.loc('IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK_LIMIT', {
+						'#LIMIT#': this.bulkActionMessageLimit
+					});
+				}
+				return this.loc('IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK');
+			},
 			messageCounterText() {
 				if (!this.selectedMessagesSize) {
 					return this.loc('IM_CONTENT_BULK_ACTIONS_SELECT_MESSAGES');
@@ -874,6 +1021,29 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			closeForwardPopup() {
 				this.messagesIds = [];
 				this.showForwardPopup = false;
+			},
+			onCreateAiTaskButtonClick() {
+				const messageIds = [...this.selectedMessages];
+				const chatId = this.dialog.chatId;
+				// Anchor = newest (max id) selected message. Must match the backend, which reports every
+				// pull status of a multiselect against this same anchor — see
+				// Bitrix\Im\V2\Integration\AI\TaskCreation\MultipleMessagesCreator::resolveAnchorMessageId()
+				// ((int)max($messageIds)). Non-numeric ids (e.g. unsent temp-id messages) are filtered out,
+				// otherwise Math.max would yield NaN and the panel would never correlate a pull status.
+				const numericMessageIds = messageIds.filter(id => this.$store.getters['messages/isRealMessage'](id));
+				if (numericMessageIds.length === 0) {
+					// With no numeric anchor Math.max() returns -Infinity, which slips through the NaN-guards
+					// downstream and spawns a dead operation that never correlates a pull status.
+					this.closeBulkActionsMode();
+					return;
+				}
+				const anchorMessageId = Math.max(...numericMessageIds);
+				void new im_v2_provider_service_aiTask.AiTaskService().createForMessages(numericMessageIds, {
+					chatId,
+					anchorMessageId,
+					messageCount: numericMessageIds.length
+				});
+				this.closeBulkActionsMode();
 			},
 			async onDeleteButtonClick() {
 				const confirmResult = await im_v2_lib_confirm.showDeleteMessagesConfirm(this.confirmTitle);
@@ -933,6 +1103,18 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 							@click="onDeleteButtonClick"
 						/>
 					</div>
+					<UiButton
+						v-if="canCreateAiTask"
+						:size="UiButtonSize.MEDIUM"
+						:style="AirButtonStyle.TINTED_BITRIX_GPT"
+						:disabled="isAiTaskDisabled"
+						:text="loc('IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK')"
+						:aria-label="aiTaskButtonLabel"
+						:aria-disabled="isAiTaskDisabled ? 'true' : 'false'"
+						:title="isAiTaskOverLimit ? aiTaskButtonLabel : null"
+						data-testid="bulk-actions-panel-ai-task-btn"
+						@click="onCreateAiTaskButtonClick"
+					/>
 					<ChatButton
 						:size="ButtonSize.L"
 						:icon="ButtonIcon.Forward"
@@ -1096,8 +1278,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			async onDrop(event) {
 				event.preventDefault();
-				const multiUploadingService = this.getMultiUploadingService();
-				const multiUploadingResult = await multiUploadingService.upload({
+				const multiUploadingResult = await this.getUploadManager().addLocalFiles({
 					files: await ui_uploader_core.getFilesFromDataTransfer(event.dataTransfer),
 					dialogId: this.dialogId,
 					sendAsFile: false,
@@ -1110,11 +1291,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				this.showDropArea = false;
 			},
-			getMultiUploadingService() {
-				if (!this.multiUploadingService) {
-					this.multiUploadingService = new im_v2_provider_service_uploading.MultiUploadingService();
+			getUploadManager() {
+				if (!this.uploadManager) {
+					this.uploadManager = new im_v2_lib_uploading.UploadManager();
 				}
-				return this.multiUploadingService;
+				return this.uploadManager;
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
@@ -1281,6 +1462,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			MutePanel,
 			JoinPanel,
 			BulkActionsPanel,
+			AiTaskPanel,
 			LoadingBar
 		},
 		directives: {
@@ -1308,6 +1490,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			withDropArea: {
 				type: Boolean,
 				default: true
+			},
+			// blocked-panel рисуется поверх ленты (лента получает полную высоту),
+			// а не полосой под ней — нужно контенту канала для frost-эффекта бара подписки
+			withOverlayBlockedPanel: {
+				type: Boolean,
+				default: false
 			},
 			backgroundId: {
 				type: String,
@@ -1351,10 +1539,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				return im_v2_lib_theme.ThemeManager.getCurrentBackgroundStyle(this.dialogId);
 			},
+			showsBlockedPanel() {
+				return !this.canSend && !this.isBulkActionsMode;
+			},
 			dialogContainerStyle() {
 				let textareaHeight = this.textareaHeight;
 				if (!this.canSend || this.isBulkActionsMode) {
 					textareaHeight = Height.blockedTextarea;
+				}
+				if (this.showsBlockedPanel && this.withOverlayBlockedPanel) {
+					textareaHeight = 0;
 				}
 				return {
 					height: `calc(100% - ${this.headerHeight}px - ${textareaHeight}px)`
@@ -1446,7 +1640,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						<ChatHeader :dialogId="dialogId" :key="dialogId" />
 					</slot>
 				</div>
-				<slot name="sub-header"></slot>
+				<slot name="sub-header">
+					<AiTaskPanel :dialogId="dialogId" />
+				</slot>
 				<div :style="dialogContainerStyle" class="bx-im-content-chat__dialog_container">
 					<Transition name="loading-bar-transition">
 						<LoadingBar v-if="showLoadingBar" />
@@ -1474,10 +1670,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 							</slot>
 						</div>
 					</div>
-					<slot v-else-if="isGuest" name="join-panel">
-						<JoinPanel :dialogId="dialogId" />
+					<slot v-else name="blocked-panel">
+						<slot v-if="isGuest" name="join-panel">
+							<JoinPanel :dialogId="dialogId" />
+						</slot>
+						<MutePanel v-else :dialogId="dialogId" />
 					</slot>
-					<MutePanel v-else :dialogId="dialogId" />
 				</Transition>
 				<DropArea
 					v-if="withDropArea"
@@ -1642,10 +1840,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.BaseChatContent = BaseChatContent;
 	exports.BaseEmptyState = BaseEmptyState;
 	exports.ChatHeader = ChatHeader;
+	exports.DropArea = DropArea;
 	exports.EmptyStateListItemName = EmptyStateListItemName;
 	exports.EntityButton = EntityButton;
 	exports.GroupChatTitle = GroupChatTitle;
 	exports.IconClass = IconClass;
 	exports.UserCounter = UserCounter;
-})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX?.Messenger?.v2?.Application??{}, BX?.Messenger?.v2?.Component?.Animation??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.UI?.IconSet??{}, BX?.Messenger?.v2?.Component?.EntitySelector??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Call?.Component??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Event??{}, BX?.Vue3??{}, BX?.Messenger?.v2?.Component?.Dialog??{}, BX?.Messenger?.v2?.Component??{}, BX?.Messenger?.v2?.Component??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Vue3?.Directives??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.UI?.Vue3?.Components??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.Uploader??{}, BX?.Messenger?.v2?.Service??{});;
+})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX?.Messenger?.v2?.Application??{}, BX?.Messenger?.v2?.Component?.Animation??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.UI?.IconSet??{}, BX?.Messenger?.v2?.Component?.EntitySelector??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Call?.Component??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Event??{}, BX?.Vue3??{}, BX?.Messenger?.v2?.Component?.Dialog??{}, BX?.Messenger?.v2?.Component??{}, BX?.Messenger?.v2?.Component??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Vue3?.Components??{}, BX?.Vue3?.Directives??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Service??{}, BX?.UI?.Vue3?.Components??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.Uploader??{}, BX?.Messenger?.v2?.Lib??{});;
 //# sourceMappingURL=registry.bundle.js.map

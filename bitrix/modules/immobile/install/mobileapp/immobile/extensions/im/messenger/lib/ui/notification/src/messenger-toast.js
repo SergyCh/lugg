@@ -43,6 +43,7 @@ jn.define('im/messenger/lib/ui/notification/messenger-toast', (require, exports,
 		folderSorted: 'folderSorted',
 		folderSetChat: 'folderSetChat',
 		marketAppsEmpty: 'marketAppsEmpty',
+		aiTaskNotFound: 'aiTaskNotFound',
 	};
 
 	const ToastIconName = {
@@ -179,6 +180,10 @@ jn.define('im/messenger/lib/ui/notification/messenger-toast', (require, exports,
 		{
 			return Loc.getMessage('IMMOBILE_MESSENGER_UI_NOTIFY_TOAST_MARKET_APPS_EMPTY');
 		},
+		get aiTaskNotFound()
+		{
+			return Loc.getMessage('IMMOBILE_MESSENGER_UI_NOTIFY_TOAST_AI_TASK_NOT_FOUND');
+		},
 	};
 
 	const ToastButtonText = {
@@ -246,6 +251,10 @@ jn.define('im/messenger/lib/ui/notification/messenger-toast', (require, exports,
 		sharingLinkChatNotFound: {
 			position: Position.TOP,
 			offset: 50,
+			backgroundColor: Color.accentMainAlert.toHex(),
+		},
+		aiTaskNotFound: {
+			iconName: Icon.ALERT.getIconName(),
 			backgroundColor: Color.accentMainAlert.toHex(),
 		},
 	};

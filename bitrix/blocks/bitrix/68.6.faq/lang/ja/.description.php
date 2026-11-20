@@ -1,7 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_6"] = "アコーディオン";
-$MESS["LANDING_BLOCK_FAQ_6_CARD"] = "ブロック";
-$MESS["LANDING_BLOCK_FAQ_6_ICON"] = "アイコン";
-$MESS["LANDING_BLOCK_FAQ_6_IMG"] = "画像";
-$MESS["LANDING_BLOCK_FAQ_6_TEXT"] = "テキスト";
-$MESS["LANDING_BLOCK_FAQ_6_TITLE"] = "タイトル";

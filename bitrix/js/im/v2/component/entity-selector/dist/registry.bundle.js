@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core, im_public, im_v2_application_core, im_v2_component_elements_popup, im_v2_const, im_v2_lib_analytics, im_v2_lib_feature, im_v2_lib_guest, im_v2_lib_localStorage, im_v2_lib_notifier, im_v2_lib_permission, im_v2_lib_utils, im_v2_provider_service_chat, im_v2_provider_service_guestInvitation, main_core_events, ui_vue3_components_button, im_v2_lib_helpdesk, im_v2_component_elements_scrollWithGradient, main_popup, ui_vue3_directives_hint, intranet_languages, ui_entitySelector, im_v2_component_search, im_v2_lib_channel, im_v2_lib_access, ui_iconSet_api_core, ui_iconSet_api_vue, im_v2_lib_confirm, im_v2_component_elements_button, ui_infoHelper, intranet_invitationInput, im_v2_lib_collab, im_v2_provider_service_collabInvitation, im_v2_lib_soundNotification, im_v2_provider_service_sending, ui_buttons, ui_system_dialog, im_v2_lib_layout) {
+(function (exports, main_core, im_public, im_v2_application_core, im_v2_component_elements_popup, im_v2_const, im_v2_lib_analytics, im_v2_lib_feature, im_v2_lib_guest, im_v2_lib_localStorage, im_v2_lib_notifier, im_v2_lib_permission, im_v2_lib_utils, im_v2_provider_service_chat, im_v2_provider_service_guestInvitation, main_core_events, ui_vue3_components_button, im_v2_lib_helpdesk, im_v2_component_elements_scrollWithGradient, main_popup, ui_vue3_directives_hint, intranet_languages, ui_entitySelector, im_v2_component_search, im_v2_lib_channel, im_v2_lib_access, ui_iconSet_api_core, ui_iconSet_api_vue, im_v2_lib_confirm, im_v2_component_elements_button, ui_infoHelper, intranet_invitationInput, im_v2_lib_collab, im_v2_provider_service_collabInvitation, im_v2_lib_soundNotification, im_v2_provider_service_sending, im_v2_component_list_container_elements_navigationSection, im_v2_lib_copilot, im_v2_lib_recent, ui_buttons, ui_system_dialog, im_v2_lib_layout) {
 	'use strict';
 
 	const ITEM_CLASS = 'bx-im-add-guests-tab__language-selector_item';
@@ -1381,9 +1381,126 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	};
 
 	// @vue/component
+	const ForwardNavigation = {
+		name: 'ForwardNavigation',
+		components: {
+			ScrollWithGradient: im_v2_component_elements_scrollWithGradient.ScrollWithGradient,
+			NavigationSection: im_v2_component_list_container_elements_navigationSection.NavigationSection
+		},
+		props: {
+			sections: {
+				type: Array,
+				required: true
+			},
+			currentSection: {
+				type: String,
+				default: null
+			}
+		},
+		emits: ['selectSection'],
+		computed: {
+			ScrollDirection: () => im_v2_component_elements_scrollWithGradient.ScrollDirection,
+			items() {
+				return this.sections;
+			}
+		},
+		methods: {
+			onSelectSection(type) {
+				this.$emit('selectSection', type);
+			}
+		},
+		template: `
+		<ScrollWithGradient :direction="ScrollDirection.horizontal">
+			<div class="bx-im-entity-selector-forward-navigation__section_container" role="tablist">
+				<NavigationSection
+					v-for="{ type, getTitle } in items"
+					:key="type"
+					role="tab"
+					:aria-selected="currentSection === type"
+					:text="getTitle()"
+					:isSelected="currentSection === type"
+					@click="onSelectSection(type)"
+				/>
+			</div>
+		</ScrollWithGradient>
+	`
+	};
+
+	const getCurrentUser = () => {
+		return im_v2_application_core.Core.getStore().getters['users/get'](im_v2_application_core.Core.getUserId());
+	};
+	const currentUserHasChannels = () => {
+		return getCurrentUser()?.type === im_v2_const.UserType.user;
+	};
+	const isCurrentUserGuest = () => {
+		return getCurrentUser()?.type === im_v2_const.UserType.guest;
+	};
+
+	const getCopilotTitle = () => main_core.Loc.getMessage('IM_ENTITY_SELECTOR_FORWARD_TAB_COPILOT', {
+		'#COPILOT_NAME#': new im_v2_lib_copilot.CopilotManager().getName()
+	});
+	const ForwardSectionConfig = {
+		[im_v2_component_search.ForwardAllSection]: {
+			type: im_v2_component_search.ForwardAllSection,
+			getTitle: () => main_core.Loc.getMessage('IM_ENTITY_SELECTOR_FORWARD_TAB_ALL'),
+			isAvailable: () => true
+		},
+		[im_v2_const.RecentType.default]: {
+			type: im_v2_const.RecentType.default,
+			getTitle: () => main_core.Loc.getMessage('IM_ENTITY_SELECTOR_FORWARD_TAB_CHATS'),
+			isAvailable: () => true
+		},
+		[im_v2_const.RecentType.taskComments]: {
+			type: im_v2_const.RecentType.taskComments,
+			getTitle: () => main_core.Loc.getMessage('IM_ENTITY_SELECTOR_FORWARD_TAB_TASKS'),
+			isAvailable: () => true
+		},
+		[im_v2_const.RecentType.collab]: {
+			type: im_v2_const.RecentType.collab,
+			getTitle: () => {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCollabV2Available) ? main_core.Loc.getMessage('IM_ENTITY_SELECTOR_FORWARD_TAB_COLLABS_V2') : main_core.Loc.getMessage('IM_ENTITY_SELECTOR_FORWARD_TAB_COLLABS');
+			},
+			isAvailable: () => true
+		},
+		[im_v2_const.RecentType.openChannel]: {
+			type: im_v2_const.RecentType.openChannel,
+			getTitle: () => main_core.Loc.getMessage('IM_ENTITY_SELECTOR_FORWARD_TAB_CHANNELS'),
+			isAvailable: () => currentUserHasChannels()
+		},
+		[im_v2_const.RecentType.copilot]: {
+			type: im_v2_const.RecentType.copilot,
+			getTitle: getCopilotTitle,
+			isAvailable: () => im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.copilotAvailable) && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.copilotActive)
+		}
+	};
+
+	const ForwardChatOpeners = {
+		[im_v2_const.ChatType.taskComments]: dialogId => im_public.Messenger.openTaskComments(dialogId),
+		[im_v2_const.ChatType.collab]: dialogId => im_public.Messenger.openCollab(dialogId),
+		[im_v2_const.ChatType.openChannel]: dialogId => im_public.Messenger.openChannel(dialogId),
+		[im_v2_const.ChatType.generalChannel]: dialogId => im_public.Messenger.openChannel(dialogId),
+		[im_v2_const.ChatType.copilot]: dialogId => im_public.Messenger.openCopilot(dialogId),
+		default: dialogId => im_public.Messenger.openChat(dialogId)
+	};
+
+	async function openForwardChat(dialogId) {
+		const {
+			type,
+			parentChatId
+		} = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId, true);
+		const isNestedInCollab = parentChatId > 0 && !im_v2_lib_recent.RecentManager.isTypeWithNestedChats(type);
+		if (!isNestedInCollab) {
+			const openLayout = ForwardChatOpeners[type] ?? ForwardChatOpeners.default;
+			return openLayout(dialogId);
+		}
+		return ForwardChatOpeners[im_v2_const.ChatType.collab](dialogId);
+	}
+
+	// @vue/component
 	const ForwardContent = {
 		name: 'ForwardContent',
 		components: {
+			ForwardNavigation,
 			ForwardSearch: im_v2_component_search.ForwardSearch,
 			ChatSearchInput: im_v2_component_search.ChatSearchInput
 		},
@@ -1405,19 +1522,35 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		data() {
 			return {
 				searchQuery: '',
-				isLoading: false
+				isLoading: false,
+				currentSection: null
 			};
+		},
+		computed: {
+			navigationSections() {
+				if (isCurrentUserGuest()) {
+					return [];
+				}
+				return Object.values(ForwardSectionConfig).filter(section => section.isAvailable());
+			}
+		},
+		created() {
+			this.currentSection = this.navigationSections[0]?.type ?? im_v2_const.RecentType.default;
 		},
 		beforeUnmount() {
 			im_v2_lib_analytics.Analytics.getInstance().messageForward.onClosePopup();
 		},
 		methods: {
+			onSelectSection(section) {
+				this.currentSection = section;
+			},
 			onLoading(value) {
 				this.isLoading = value;
 			},
 			onUpdateSearch(query) {
 				im_v2_lib_analytics.Analytics.getInstance().messageForward.onStartSearch({
-					dialogId: this.dialogId
+					dialogId: this.dialogId,
+					section: this.currentSection
 				});
 				this.searchQuery = query.trim().toLowerCase();
 			},
@@ -1429,7 +1562,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					forwardIds: this.messagesIds,
 					dialogId: forwardDialogId
 				});
-				im_v2_lib_notifier.Notifier.message.onForwardComplete(this.messagesIds, forwardDialogId);
+				im_v2_lib_notifier.Notifier.message.onForwardComplete(this.messagesIds, () => {
+					void openForwardChat(forwardDialogId);
+				});
 				im_v2_lib_soundNotification.SoundNotificationManager.getInstance().playOnce(im_v2_const.SoundType.send);
 			},
 			async onSelectItem(event) {
@@ -1444,7 +1579,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (this.directForward || isSelfChatForward && !isSelfChatOpen) {
 					void this.forwardDirectly(forwardDialogId);
 				} else {
-					await im_public.Messenger.openChat(forwardDialogId);
+					await openForwardChat(forwardDialogId);
 					this.getEmitter().emit(im_v2_const.EventType.textarea.insertForward, {
 						messagesIds: this.messagesIds,
 						dialogId: forwardDialogId
@@ -1459,18 +1594,25 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		template: `
 		<div class="bx-im-entity-selector-forward__container">
 			<div class="bx-im-entity-selector-forward__input">
-				<ChatSearchInput 
-					:searchMode="true" 
-					:isLoading="isLoading" 
-					:withIcon="false" 
+				<ChatSearchInput
+					:searchMode="true"
+					:isLoading="isLoading"
+					:withIcon="false"
 					:delayForFocusOnStart="1"
 					@updateSearch="onUpdateSearch"
 				/>
 			</div>
+			<ForwardNavigation
+				v-if="navigationSections.length > 0"
+				:sections="navigationSections"
+				:currentSection="currentSection"
+				@selectSection="onSelectSection"
+			/>
 			<div class="bx-im-entity-selector-forward__search-result-container">
 				<ForwardSearch
 					:query="searchQuery"
 					:dialogId="dialogId"
+					:recentSection="currentSection"
 					@clickItem="onSelectItem"
 					@loading="onLoading"
 				/>
@@ -1794,5 +1936,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.AttachToCollabV2 = AttachToCollabV2;
 	exports.ForwardPopup = ForwardPopup;
 
-})(this.BX.Messenger.v2.Component.EntitySelector = this.BX.Messenger.v2.Component.EntitySelector || {}, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Event, BX.Vue3.Components, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Main, BX.Vue3.Directives, BX.Intranet, BX.UI.EntitySelector, BX.Messenger.v2.Component, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.UI, BX.Intranet, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI, BX.UI.System, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.EntitySelector = this.BX.Messenger.v2.Component.EntitySelector || {}, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Event, BX.Vue3.Components, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Main, BX.Vue3.Directives, BX.Intranet, BX.UI.EntitySelector, BX.Messenger.v2.Component, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.UI, BX.Intranet, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Component.List, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI, BX.UI.System, BX.Messenger.v2.Lib);
 //# sourceMappingURL=registry.bundle.js.map

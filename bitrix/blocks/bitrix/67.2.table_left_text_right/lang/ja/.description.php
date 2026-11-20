@@ -1,7 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_67_2_BLOCK"] = "ブロック";
-$MESS["LANDING_BLOCK_67_2_ELEMENTS"] = "アイテムコレクション";
-$MESS["LANDING_BLOCK_67_2_NAME"] = "左側に表があるテキスト";
-$MESS["LANDING_BLOCK_67_2_TEXT"] = "テキスト";
-$MESS["LANDING_BLOCK_67_2_TEXT_2"] = "表内のテキスト";
-$MESS["LANDING_BLOCK_67_2_TITLE"] = "タイトル";

@@ -24,9 +24,39 @@ BX.Tasks.GridActions = {
 	{
 		this.groupSelector = null;
 		this.flowSelectorDialog = null;
+		this.crmSelectorDialog = null;
 
 		BX.bind(BX(searchField + '_control'), 'click', BX.delegate(function() {
-				if (mode === 'flow')
+				if (mode === 'crm')
+				{
+					if (!this.crmSelectorDialog)
+					{
+						this.crmSelectorDialog = new BX.UI.EntitySelector.Dialog({
+							targetNode: BX(searchField + '_control'),
+							width: 350,
+							height: 400,
+							multiple: false,
+							dropdownMode: true,
+							enableSearch: true,
+							context: 'tasks-list-crm-bind',
+							entities: this.getCrmSelectorEntities(),
+							events: {
+								'Item:onBeforeSelect': (baseEvent) => {
+									const item = baseEvent.getData().item;
+									// getTitle() returns '' safely; item.title is null for a title-less
+									// CRM element, so reading item.title.text would throw.
+									BX(searchField + '_control').value =
+										BX.util.htmlspecialcharsback(item.getTitle()) || '';
+									BX(groupIdField + '_control').value =
+										BX.Tasks.GridActions.mapCrmItemId(item.getEntityId(), item.getId());
+								},
+							},
+						});
+					}
+
+					this.crmSelectorDialog.show();
+				}
+				else if (mode === 'flow')
 				{
 					if (!this.flowSelectorDialog)
 					{
@@ -368,6 +398,150 @@ BX.Tasks.GridActions = {
 		dialog.show();
 	},
 
+	// Same CRM entity set as the task card CRM field (see tasks.v2 crm-dialog).
+	// dynamicTypeIds mirrors the portal CRM UF settings when the card field
+	// extension is on the page; otherwise the selector shows all SPA types.
+	getCrmSelectorEntities: function() {
+		var crmSettings = (BX.Extension && BX.Extension.getSettings)
+			? BX.Extension.getSettings('tasks.v2.component.fields.crm')
+			: null;
+		var taskCrmSettings = (crmSettings && crmSettings.crmIntegration)
+			? crmSettings.crmIntegration.task
+			: null;
+
+		// null (not []) when the card field extension is absent: the dynamic-multiple provider auto-loads
+		// all smart processes only when dynamicTypeIds is missing/not an array; an empty array would be a
+		// valid filter that loads nothing, hiding smart processes from the picker.
+		var dynamicTypeIds = taskCrmSettings === null
+			? null
+			: Object.entries(taskCrmSettings)
+				.filter(function([entityId, enabled]) {
+					return enabled === 'Y' && entityId.indexOf('DYNAMIC_') === 0;
+				})
+				.map(function([entityId]) {
+					return Number(entityId.slice('DYNAMIC_'.length));
+				});
+
+		return ['deal', 'contact', 'company', 'lead', 'smart_invoice', 'dynamic_multiple']
+			.map(function(entityId) {
+				return {
+					id: entityId,
+					dynamicLoad: true,
+					dynamicSearch: true,
+					options: {
+						dynamicTypeIds: dynamicTypeIds,
+						showTab: true,
+						allowAllCategories: true,
+					},
+					dynamicSearchMatchMode: 'all',
+				};
+			});
+	},
+
+	// Encodes a selected entity-selector item as the DTO-01 crmItemId
+	// ({ABBR}_{id}; SPA => T{hex(typeId)}_{itemId}). Mirrors tasks.v2 CrmMappers.mapId.
+	mapCrmItemId: function(entityId, id) {
+		var prefixMap = {
+			deal: 'D',
+			contact: 'C',
+			company: 'CO',
+			lead: 'L',
+			smart_invoice: 'SI',
+		};
+
+		if (!prefixMap[entityId])
+		{
+			var parts = String(id).split(':');
+
+			return 'T' + Number(parts[0]).toString(16) + '_' + parts[1];
+		}
+
+		return prefixMap[entityId] + '_' + id;
+	},
+
+	getCrmSelectedItemsFromCell: function(target) {
+		var container = target.closest('.tasks-list-crm');
+		if (!container)
+		{
+			return [];
+		}
+
+		return [].slice.call(container.querySelectorAll('[data-crm-filter-value]'))
+			.map(function(chip) {
+				try
+				{
+					var item = JSON.parse(chip.getAttribute('data-crm-filter-value') || '');
+
+					return BX.Type.isArray(item) && item.length === 2 ? item : null;
+				}
+				catch (error)
+				{
+					return null;
+				}
+			})
+			.filter(function(item) {
+				return item !== null;
+			});
+	},
+
+	onCrmBindAddClick: function(taskId, target) {
+		var selectedItems = this.getCrmSelectedItemsFromCell(target);
+
+		// cacheable:false so the dialog is destroyed on close instead of piling up in the selector's
+		// instance registry; a new dialog is created for every "+" click.
+		var dialog = new BX.UI.EntitySelector.Dialog({
+			targetNode: target,
+			enableSearch: true,
+			multiple: true,
+			compactView: true,
+			tagSelectorOptions: {
+				maxHeight: 68,
+				textBoxWidth: '50%',
+			},
+			cacheable: false,
+			context: 'tasks-list-crm-bind',
+			entities: this.getCrmSelectorEntities(),
+			preselectedItems: selectedItems,
+			undeselectedItems: selectedItems,
+			events: {
+				'Item:onSelect': function(event) {
+					var item = event.getData().item;
+					var crmItemId = BX.Tasks.GridActions.mapCrmItemId(item.getEntityId(), item.getId());
+
+					BX.Tasks.GridActions.bindCrmItem(taskId, crmItemId);
+					event.getTarget().hide();
+				},
+			},
+		});
+		dialog.show();
+	},
+
+	bindCrmItem: function(taskId, crmItemId) {
+		return BX.ajax.runAction('tasks.task.bindCrmItem', {
+			data: {
+				taskId: Number(taskId),
+				crmItemId: crmItemId,
+			},
+		}).then(function() {
+			BX.Tasks.GridActions.reloadRow(taskId);
+		}).catch(function(response) {
+			BX.UI.Notification.Center.notify({
+				content: BX.message('TASKS_LIST_CRM_BIND_ERROR'),
+				actions: [{
+					title: BX.message('TASKS_LIST_CRM_BIND_RETRY'),
+					events: {
+						click: function(event, balloon) {
+							balloon.close();
+							BX.Tasks.GridActions.bindCrmItem(taskId, crmItemId);
+						},
+					},
+				}],
+			});
+
+			return Promise.reject(response);
+		});
+	},
+
 	toggleFilter: function(options, selected, extendable) {
 		var filterManager = BX.Main.filterManager.getById(this.gridId);
 		if (!filterManager)
@@ -489,6 +663,114 @@ BX.Tasks.GridActions = {
 
 		filterApi.setFields(fields);
 		filterApi.apply();
+	},
+
+	// Toggles the chip's element in the CRM_ITEM filter: an active chip is removed, an inactive one added.
+	toggleCrmItemFilter: function(chip) {
+		var value = chip.getAttribute('data-crm-filter-value');
+		var label = chip.getAttribute('data-crm-filter-label');
+
+		if (chip.classList.contains('tasks-grid-filter-active'))
+		{
+			this.unfilterByCrmItem(value, label);
+		}
+		else
+		{
+			this.filterByCrmItem(value, label);
+		}
+	},
+
+	// crmItemId is the entity-selector filter value (e.g. '["deal","15"]'), matching what the CRM_ITEM
+	// filter field stores when the element is picked in the dialog, so add/remove are symmetric.
+	filterByCrmItem: function(crmItemId, crmItemLabel) {
+		if (!crmItemId)
+		{
+			return;
+		}
+
+		var filterManager = BX.Main.filterManager.getById(this.gridId);
+		if (!filterManager)
+		{
+			console.log('BX.Main.filterManager not initialised');
+			return;
+		}
+
+		// entity_selector filter field needs the value and its label in parallel
+		// arrays; without the label the chip is not rendered.
+		this.extendFilter(
+			filterManager,
+			{
+				CRM_ITEM: [crmItemId],
+				CRM_ITEM_label: [crmItemLabel || crmItemId],
+			},
+			true,
+		);
+	},
+
+	unfilterByCrmItem: function(crmItemId, crmItemLabel) {
+		if (!crmItemId)
+		{
+			return;
+		}
+
+		var filterManager = BX.Main.filterManager.getById(this.gridId);
+		if (!filterManager)
+		{
+			console.log('BX.Main.filterManager not initialised');
+			return;
+		}
+
+		// Mirror of filterByCrmItem: drop this element's value/label from the CRM_ITEM
+		// filter set. reduceFilter clears the field entirely when the last value is removed.
+		this.reduceFilter(
+			filterManager,
+			{
+				CRM_ITEM: [crmItemId],
+				CRM_ITEM_label: [crmItemLabel || crmItemId],
+			},
+			true,
+		);
+	},
+
+	// Binds a hover CRM mini-card (crm.mini-card) to each accessible CRM chip. The chip title is plain
+	// text now, so the card is reachable only by hovering the chip. Chips are re-created on every grid
+	// reload, so this runs on init and on Grid::updated; chips are marked to avoid double-binding.
+	initCrmMiniCards: function() {
+		var chips = [].slice.call(
+			document.querySelectorAll('.tasks-list-crm [data-crm-mini-card-id]:not([data-crm-mini-card-bound])'),
+		);
+		if (!chips.length)
+		{
+			return;
+		}
+
+		// Mark synchronously so a concurrent init (rapid Grid::updated) never binds the same chip twice.
+		chips.forEach(function(chip) {
+			chip.setAttribute('data-crm-mini-card-bound', '1');
+		});
+
+		BX.Runtime.loadExtension('crm.mini-card').then(function(exports) {
+			var EntityMiniCard = exports.EntityMiniCard;
+			if (!EntityMiniCard)
+			{
+				return;
+			}
+
+			chips.forEach(function(chip) {
+				var entityTypeId = parseInt(chip.getAttribute('data-crm-mini-card-type-id'), 10);
+				var entityId = parseInt(chip.getAttribute('data-crm-mini-card-id'), 10);
+				if (!entityTypeId || !entityId)
+				{
+					return;
+				}
+
+				new EntityMiniCard({
+					bindElement: chip,
+					entityTypeId: entityTypeId,
+					entityId: entityId,
+				});
+			});
+		});
 	},
 
 	changePin: function(taskId, groupId, event) {
@@ -985,6 +1267,11 @@ BX.Tasks.GridActions = {
 			data.flowId = Number(gridActions.flowId);
 		}
 
+		if (action === 'bindcrm')
+		{
+			data.crmItemId = gridActions.crmItemId;
+		}
+
 		return data;
 	},
 
@@ -1024,15 +1311,14 @@ BX.Tasks.GridActions = {
 							},
 						],
 						{
-							callbackOnSuccess: (function(node, taskId, value) {
+							callbackOnSuccess: (function(taskId) {
 								return function(reply) {
-									// if (node.parentNode.parentNode.tagName === 'TD')
-									//     node.parentNode.parentNode.innerHTML = tasksListNS.renderDeadline(taskId, value, true);
-									// else
-									//     node.parentNode.innerHTML = tasksListNS.renderDeadline(taskId, value, true);
-
+									if (!BX.Tasks.GridActions.checkCanMove())
+									{
+										BX.Tasks.GridActions.reloadRow(taskId);
+									}
 								};
-							})(node, taskId, value),
+							})(taskId),
 							callbackOnFailure: (response) => {
 								const data = response.rawReply;
 								if (data.message)
@@ -1045,10 +1331,6 @@ BX.Tasks.GridActions = {
 						},
 					);
 					BX.CJSTask.ajaxUrl = path;
-					if (!BX.Tasks.GridActions.checkCanMove())
-					{
-						BX.Tasks.GridActions.reloadRow(taskId);
-					}
 				};
 			})(node, taskId),
 		});
@@ -1550,6 +1832,7 @@ BX(function() {
 			this.colorPinnedRows();
 			this.showStub();
 			this.clearAnalyticsParams();
+			BX.Tasks.GridActions.initCrmMiniCards();
 
 			if (options.arParams && options.arParams['LAZY_LOAD'])
 			{
@@ -2581,6 +2864,77 @@ BX(function() {
 			BX.Tasks.GridActions.reloadGrid();
 		}
 	}, this));
+
+	// Delegated click inside the CRM cell. The chip body adds its element to the CRM_ITEM filter; the
+	// remove button (shown by CSS only while the chip is active) removes it; the card link opens the CRM
+	// card and must not filter. Capture phase + stopPropagation: the click must not bubble to the grid's
+	// row-select handler, so filtering by a chip does not tick the row checkbox. The handler is a no-op
+	// when the feature is off (no matching nodes in the DOM), so it registers unconditionally.
+	document.addEventListener('click', function(event) {
+		var removeButton = event.target.closest('[data-crm-filter-remove]');
+		if (removeButton)
+		{
+			var activeChip = removeButton.closest('[data-crm-filter-value]');
+			if (activeChip)
+			{
+				event.stopPropagation();
+				BX.PreventDefault(event);
+				BX.Tasks.GridActions.unfilterByCrmItem(
+					activeChip.getAttribute('data-crm-filter-value'),
+					activeChip.getAttribute('data-crm-filter-label'),
+				);
+			}
+
+			return;
+		}
+
+		var chip = event.target.closest('.tasks-list-crm [data-crm-filter-value]');
+		if (chip)
+		{
+			event.stopPropagation();
+			BX.PreventDefault(event);
+			BX.Tasks.GridActions.toggleCrmItemFilter(chip);
+
+			return;
+		}
+
+		// Delegated click on the empty CRM cell "+" button: opens the CRM selector and binds the chosen
+		// element to the task. Backend renders the button only when allowed.
+		var addButton = event.target.closest('[data-crm-bind-add]');
+		if (addButton)
+		{
+			event.stopPropagation();
+			BX.PreventDefault(event);
+			BX.Tasks.GridActions.onCrmBindAddClick(addButton.getAttribute('data-task-id'), addButton);
+		}
+	}, true);
+
+	// Keyboard path for the focusable chip (role="button", tabindex=0): Enter/Space toggles the filter.
+	// The remove button is a native <button>, so it keeps its own Enter/Space handling via the click above.
+	document.addEventListener('keydown', function(event) {
+		if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar')
+		{
+			return;
+		}
+
+		if (event.target.closest('[data-crm-filter-remove]'))
+		{
+			return;
+		}
+
+		var chip = event.target.closest('.tasks-list-crm [data-crm-filter-value]');
+		if (chip)
+		{
+			event.stopPropagation();
+			BX.PreventDefault(event);
+			BX.Tasks.GridActions.toggleCrmItemFilter(chip);
+		}
+	}, true);
+
+	// CRM chips are re-rendered on every grid reload; re-bind their hover mini-cards each time.
+	BX.addCustomEvent('Grid::updated', function() {
+		BX.Tasks.GridActions.initCrmMiniCards();
+	});
 
 	BX.addCustomEvent('BX.Main.Filter:apply', function(filterId, data, ctx) {
 		var stringUrl = window.location.href;

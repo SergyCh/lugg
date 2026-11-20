@@ -24,10 +24,18 @@ export const CreateChatHelp = {
 	},
 	template: `
 		<div class="bx-im-create-chat-help__container">
-			<div @click="openHelpArticle" class="bx-im-create-chat-help__content">
+			<div
+				class="bx-im-create-chat-help__content --focus-visible"
+				data-testid="im-create-chat-help"
+				role="button"
+				tabindex="0"
+				@click="openHelpArticle"
+				@keydown.enter.prevent="openHelpArticle"
+				@keydown.space.prevent="openHelpArticle"
+			>
 				<div class="bx-im-create-chat-help__icon"></div>
-				<div class="bx-im-create-chat-help__text">{{ loc('IM_RECENT_CREATE_CHAT_WHAT_TO_CHOOSE') }}</div>	
+				<div class="bx-im-create-chat-help__text">{{ loc('IM_RECENT_CREATE_CHAT_WHAT_TO_CHOOSE') }}</div>
 			</div>
 		</div>
-	`
+	`,
 };

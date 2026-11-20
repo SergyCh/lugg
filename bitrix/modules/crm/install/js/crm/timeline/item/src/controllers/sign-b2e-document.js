@@ -206,7 +206,7 @@ export class SignB2eDocument extends Base
 	{
 		if (api && featureResolver && featureResolver.released('createDocumentChat'))
 		{
-			const chatId = (await api.createDocumentChat(chatType, documentId, false)).chatId;
+			const chatId = (await api.createDocumentChat(chatType, documentId)).chatId;
 
 			Runtime.loadExtension('im.public.iframe').then((exports: Object) => {
 				exports.Messenger.openChat(`chat${chatId}`);

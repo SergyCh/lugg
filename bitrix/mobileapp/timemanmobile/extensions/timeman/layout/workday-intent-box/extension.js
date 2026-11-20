@@ -67,9 +67,11 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 			this.onIntentSent = this.#onIntentSent.bind(this);
 			this.onCheckInSent = this.#onCheckInSent.bind(this);
 
+			this.preselectedIntentId = this.#getPreselectedIntentId();
+
 			this.state = {
 				contentId: ContentId.INTENT_SCREEN,
-				intentId: WorkdayIntentId.WORKDAY,
+				intentId: this.preselectedIntentId,
 			};
 
 			void downloadImages([
@@ -104,6 +106,7 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 				intentList,
 				shifts,
 				parentWidget,
+				preselectedIntentId: this.preselectedIntentId,
 				testId: 'workday-intent-box',
 				ref: this.bindIntentScreenRef,
 				onIntentSent: this.onIntentSent,
@@ -140,9 +143,15 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 
 		#onIntentSent(intentId)
 		{
+			// Invariant: this event MUST be posted as the first statement, before any await and before
+			// the success-screen. The opener synchronously sets sessionHasTargetAction on it earlier than
+			// onViewRemoved (close) arrives, which is what guards against a double outcome (targetAction + dismiss).
+			BX.postComponentEvent('workday-intent-box.onTargetAction', [{ intentId }]);
+
 			this.setState({ intentId }, async () => {
 				if (intentId !== WorkdayIntentId.WORKDAY)
 				{
+					// Kept for backward compatibility with external subscribers (see SDD-mobile P2.T1).
 					BX.postComponentEvent('workday-intent-box.onAbsenceAdded');
 					void this.#showSuccessScreen();
 
@@ -255,6 +264,17 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 			parentWidget.setBottomSheetHeight(mediumPositionHeight);
 		}
 
+		#getPreselectedIntentId()
+		{
+			const { preselectedIntentId, intentList } = this.props;
+
+			// guard against server/client version mismatch
+			const isKnownIntent = Object.values(WorkdayIntentId).includes(preselectedIntentId);
+			const isAvailableIntent = Object.values(intentList).some((intent) => intent.id === preselectedIntentId);
+
+			return isKnownIntent && isAvailableIntent ? preselectedIntentId : WorkdayIntentId.WORKDAY;
+		}
+
 		#bindIntentScreenRef(ref)
 		{
 			this.intentScreenRef = ref;
@@ -275,6 +295,7 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 		chatIdWithAiAdvice: 0,
 		isDayStartCheckInEnabled: false,
 		parentWidget: PageManager,
+		preselectedIntentId: WorkdayIntentId.WORKDAY,
 	};
 
 	WorkdayIntentBox.propTypes = {
@@ -296,6 +317,7 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 		chatIdWithAiAdvice: PropTypes.number,
 		isDayStartCheckInEnabled: PropTypes.bool,
 		parentWidget: PropTypes.object,
+		preselectedIntentId: PropTypes.string,
 	};
 
 	module.exports = { WorkdayIntentBox };

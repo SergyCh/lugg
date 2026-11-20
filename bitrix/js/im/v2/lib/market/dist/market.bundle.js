@@ -23,7 +23,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return placement.options.context.some(marketType => this.#matchDialogType(marketType, dialogType));
 		}
 		#matchDialogType(marketType, dialogType) {
-			switch (marketType) {
+			switch (String(marketType).toLowerCase()) {
 				case MarketTypes.user:
 					return this.#isUser(dialogType);
 				case MarketTypes.chat:

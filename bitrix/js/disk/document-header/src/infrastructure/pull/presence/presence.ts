@@ -1,8 +1,12 @@
 import { ajax as Ajax, Type } from 'main.core';
-import { PullClient } from 'pull.client';
 
 import { type PresenceConfig, PresenceActionContract, PresencePullContract } from '../../../const/presence';
 import { applyPresenceConfig, syncPresenceFromPull } from '../../../feature/sync-presence/sync-presence';
+import {
+	loadPullClient,
+	type PullClientClass,
+	type PullClientInstance,
+} from '../../../lib/deferred-pull/deferred-pull';
 import { usePresenceStore } from '../../../model/presence/presence';
 
 const StopReason = 'Document header presence stopped';
@@ -14,9 +18,6 @@ const MillisecondsInSecond = 1000;
 
 /** Seconds by which a presence request stays short of the beat, and its own least duration. */
 const RequestTimeoutMargin = 1;
-
-/** The client of the module describes the channel itself; the header only carries it from the server. */
-type PullStartConfig = Parameters<InstanceType<typeof PullClient>['start']>[0];
 
 /** Delivers the roster event to the synchronizer; what the event means is decided there, not here. */
 export class PresencePullHandler
@@ -56,10 +57,12 @@ export class PresenceChannel
 {
 	#componentName: string;
 	/** The client of the page, opened and closed by the page itself. */
-	#pageClient: PullClient | null;
+	#pageClient: PullClientInstance | null;
 	#config: PresenceConfig | null = null;
 	#handler: PresencePullHandler = new PresencePullHandler();
-	#client: PullClient | null = null;
+	#client: PullClientInstance | null = null;
+	/** The transport arrives with the first channel opened here and stays for the ones after it. */
+	#transport: PullClientClass | null = null;
 	#ownsClient: boolean = false;
 	#unsubscribe: (() => void) | null = null;
 	#heartbeatTimer: ReturnType<typeof setInterval> | null = null;
@@ -69,7 +72,7 @@ export class PresenceChannel
 	#hasLeft: boolean = false;
 	#request: Promise<void> | null = null;
 
-	constructor(componentName: string, pageClient: PullClient | null = null)
+	constructor(componentName: string, pageClient: PullClientInstance | null = null)
 	{
 		this.#componentName = componentName;
 		this.#pageClient = pageClient;
@@ -134,6 +137,15 @@ export class PresenceChannel
 			return !this.#isStopped;
 		}
 
+		// The transport is not a part of the header: it arrives with the first channel opened here. A
+		// beat which came while it was on its way may have opened the channel already.
+		this.#transport ??= await loadPullClient();
+		const PullClient = this.#transport;
+		if (PullClient === null || this.#isStopped || this.#client !== null)
+		{
+			return false;
+		}
+
 		const client = new PullClient({ skipStorageInit: true });
 		this.#client = client;
 		this.#ownsClient = true;
@@ -166,11 +178,11 @@ export class PresenceChannel
 	 * wait is given the same span as a presence request; what it does not fit is let go, and the next
 	 * beat opens the channel anew.
 	 */
-	#startClient(client: PullClient): Promise<boolean>
+	#startClient(client: PullClientInstance): Promise<boolean>
 	{
 		let timer: ReturnType<typeof setTimeout> | null = null;
 
-		const connected = client.start(this.#config?.pullConfig as PullStartConfig).catch(() => false);
+		const connected = client.start(this.#config?.pullConfig).catch(() => false);
 		const expired = new Promise((resolve: (value: boolean) => void) => {
 			timer = setTimeout(() => resolve(false), this.#requestTimeout() * MillisecondsInSecond);
 		});
@@ -338,7 +350,7 @@ export class PresenceChannel
 		this.#ownsClient = false;
 		if (ownsClient)
 		{
-			client?.stop(PullClient.CloseReasons.MANUAL, StopReason);
+			client?.stop(this.#transport?.CloseReasons.MANUAL, StopReason);
 		}
 	}
 

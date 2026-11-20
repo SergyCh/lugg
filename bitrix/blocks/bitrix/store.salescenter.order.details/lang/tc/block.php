@@ -1,3 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_STORE_SALESCENTER_ORDER_DETAIL_ALERT"] = "此區塊將顯示客戶訂單詳情。";
-?>

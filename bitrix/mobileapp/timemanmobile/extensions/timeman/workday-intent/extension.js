@@ -18,27 +18,44 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			this.storage = new StorageCache('timeman', 'workdayIntent');
 			this.storage.setDefaultData({ timestampToOpenAt: Date.now() });
 
+			this.lastPeriodKey = null;
+			this.lastRetryIntervalSeconds = 3600;
+
 			this.isComponentOpen = false;
 			this.isComponentTryingToOpen = false;
+			this.sessionHasTargetAction = false;
 
 			this.#subscribeToBoxEvents();
 			this.#subscribeToOpenEvents();
 
-			void this.#tryToOpenComponent();
+			void this.#tryToOpenComponent(true);
 		}
 
 		#subscribeToBoxEvents()
 		{
 			BX.addCustomEvent('workday-intent-box.onViewRemoved', () => {
+				const wasOpen = this.isComponentOpen;
+
 				this.isComponentOpen = false;
 				this.isComponentTryingToOpen = false;
+
+				if (wasOpen && !this.sessionHasTargetAction)
+				{
+					void this.#registerOutcome('dismiss');
+				}
 
 				BX.postComponentEvent('BackgroundUIManager::onCloseActiveComponent');
 			});
 			BX.addCustomEvent('workday-intent-box.onChatOpen', ({ dialogId }) => {
 				void DialogOpener.open({ dialogId });
 			});
-			BX.addCustomEvent('workday-intent-box.onAbsenceAdded', () => this.#setToOpenAtNextDay());
+			// The EVENT-01 payload { intentId } is intentionally ignored here:
+			// the outcome is the same for every intent — targetAction.
+			BX.addCustomEvent('workday-intent-box.onTargetAction', () => {
+				this.sessionHasTargetAction = true;
+
+				void this.#registerOutcome('targetAction');
+			});
 		}
 
 		#subscribeToOpenEvents()
@@ -62,9 +79,18 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 				'tasks.tabs:onTabSelected',
 				'stafftrack.check-in-v2.tabs:onTabSelected',
 			];
-			const handler = this.#tryToOpenComponent.bind(this);
+			// Wrapper ignores the event payload so it is not passed as the `force` argument.
+			const handler = () => {
+				void this.#tryToOpenComponent(false);
+			};
 
 			events.forEach((event) => BX.addCustomEvent(event, handler));
+
+			// App returning to foreground is an authoritative trigger: ask the backend
+			// bypassing the local timer, which may be stuck in the future.
+			BX.addCustomEvent('onAppActive', () => {
+				void this.#tryToOpenComponent(true);
+			});
 
 			BX.addCustomEvent('Comments.UploadQueue::setItem', (data) => {
 				if (data.formId === 'bitrix:socialnetwork.blog.post.comment')
@@ -81,16 +107,16 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			;
 		}
 
-		async #tryToOpenComponent()
+		async #tryToOpenComponent(force = false)
 		{
-			if (this.isComponentTryingToOpen)
+			if (this.isComponentTryingToOpen && !force)
 			{
 				return;
 			}
 
 			this.isComponentTryingToOpen = true;
 
-			if (!this.#isReadyToOpenByTime())
+			if (!force && !this.#isReadyToOpenByTime())
 			{
 				this.isComponentTryingToOpen = false;
 
@@ -100,6 +126,25 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			const data = await this.#getWorkdayIntentBoxData();
 			if (data?.canOpen)
 			{
+				// Only #openComponent (the real show) and #registerShow (backend reschedule) advance the timer.
+				// Here we just remember the schedule: if the show is cancelled (app backgrounded, screen left),
+				// timestampToOpenAt stays "ready" and the retry happens on the next trigger.
+				this.#rememberSchedule(data.schedule);
+
+				// Defensive (Android lifecycle): a previously scheduled open can latch BackgroundUIManager
+				// (currentComponent set, openCallback never fired because JS timers were suspended while the
+				// app was backgrounded during the debounce). A latched slot with an equal priority blocks every
+				// new open. Release our own stuck slot before retrying; guarded so we never cancel another
+				// feature's pending component.
+				if (
+					!this.isComponentOpen
+					&& BackgroundUIManager.currentComponent?.componentName === COMPONENT_NAME
+					&& !BackgroundUIManager.isComponentOpened
+				)
+				{
+					BackgroundUIManager.onCloseActiveComponent();
+				}
+
 				BackgroundUIManager.openComponent(COMPONENT_NAME, this.#openComponent.bind(this, data), 10000);
 				setTimeout(() => {
 					this.isComponentTryingToOpen = false;
@@ -110,11 +155,11 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 
 			if (data)
 			{
-				this.#setToOpenAtNextDay();
+				this.#planNextAttempt(data.schedule);
 			}
 			else
 			{
-				this.#setToOpenInMinutes(10);
+				this.#planNextAttempt(undefined);
 			}
 
 			this.isComponentTryingToOpen = false;
@@ -124,7 +169,7 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 		{
 			if (this.isComponentOpen)
 			{
-				this.#setToOpenInMinutes(60);
+				this.#setToOpenInMinutes(this.lastRetryIntervalSeconds / 60);
 
 				return;
 			}
@@ -140,9 +185,10 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 				return;
 			}
 
-			this.#setToOpenInMinutes(60);
+			this.#setToOpenInMinutes(this.lastRetryIntervalSeconds / 60);
 
 			this.isComponentOpen = true;
+			this.sessionHasTargetAction = false;
 
 			ComponentHelper.openLayout(
 				{
@@ -152,6 +198,7 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 					componentParams: {
 						intentList: data.intentList,
 						shifts: data.shifts,
+						preselectedIntentId: data.preselectedIntentId,
 						chatIdWithAiAdvice: data.chatIdWithAiAdvice,
 						isDayStartCheckInEnabled: data.isDayStartCheckInEnabled,
 					},
@@ -159,25 +206,158 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 				},
 				PageManager,
 			);
+
+			void this.#registerShow();
 		}
 
-		#setToOpenInMinutes(minutes)
+		async #registerShow()
 		{
-			this.storage.set({ timestampToOpenAt: Date.now() + minutes * 60 * 1000 });
+			const periodKey = this.lastPeriodKey;
+			if (!periodKey)
+			{
+				return;
+			}
+
+			const response = await this.#registerShowApi(periodKey);
+			if (response === null)
+			{
+				this.#setToOpenInMinutes(this.lastRetryIntervalSeconds / 60);
+
+				return;
+			}
+
+			const errors = response.errors ?? [];
+			const isPeriodMismatchOrLimit = errors.some(
+				(error) => error?.code === 'period_mismatch_or_limit',
+			);
+			if (isPeriodMismatchOrLimit)
+			{
+				const data = await this.#getWorkdayIntentBoxData();
+				this.#planNextAttempt(data ? data.schedule : undefined);
+
+				return;
+			}
+
+			this.#planNextAttempt(response.data?.schedule);
 		}
 
-		#setToOpenAtNextDay()
+		async #registerOutcome(outcome)
+		{
+			const periodKey = this.lastPeriodKey;
+			if (!periodKey)
+			{
+				return;
+			}
+
+			const response = await this.#registerOutcomeApi(periodKey, outcome);
+			if (response === null)
+			{
+				this.#setToOpenInMinutes(this.lastRetryIntervalSeconds / 60);
+
+				return;
+			}
+
+			const errors = response.errors ?? [];
+			const isPeriodMismatchOrLimit = errors.some(
+				(error) => error?.code === 'period_mismatch_or_limit',
+			);
+			if (isPeriodMismatchOrLimit)
+			{
+				const data = await this.#getWorkdayIntentBoxData();
+				this.#planNextAttempt(data ? data.schedule : undefined);
+
+				return;
+			}
+
+			this.#planNextAttempt(response.data?.schedule);
+		}
+
+		#rememberSchedule(schedule)
+		{
+			if (schedule)
+			{
+				this.lastPeriodKey = schedule.periodKey;
+				this.lastRetryIntervalSeconds = schedule.retryIntervalSeconds;
+			}
+		}
+
+		#planNextAttempt(schedule)
+		{
+			const now = Date.now();
+			const nowSec = Math.floor(now / 1000);
+
+			let openAtMs;
+			if (schedule === undefined)
+			{
+				openAtMs = now + 10 * 60 * 1000;
+			}
+			else if (schedule === null)
+			{
+				openAtMs = this.#startOfNextLocalDayMs();
+			}
+			else
+			{
+				const s = schedule;
+
+				this.lastPeriodKey = s.periodKey;
+				this.lastRetryIntervalSeconds = s.retryIntervalSeconds;
+
+				if (s.targetStartTimestamp === 0)
+				{
+					openAtMs = this.#startOfNextLocalDayMs();
+				}
+				else if (
+					s.suppressedUntilTimestamp > nowSec
+					|| s.hasTargetAction
+					|| s.showCount >= s.maxShows
+					|| s.dismissCount >= s.maxDismisses
+				)
+				{
+					openAtMs = Math.max(s.suppressedUntilTimestamp, s.periodEndTimestamp) * 1000;
+				}
+				else if (nowSec < s.targetStartTimestamp)
+				{
+					openAtMs = s.targetStartTimestamp * 1000;
+				}
+				else
+				{
+					openAtMs = now + s.retryIntervalSeconds * 1000;
+				}
+			}
+
+			this.#setTimestampToOpenAt(openAtMs);
+		}
+
+		#startOfNextLocalDayMs()
 		{
 			const tomorrow = new Date();
 			tomorrow.setDate(tomorrow.getDate() + 1);
 			tomorrow.setHours(0, 0, 0, 0);
 
-			this.storage.set({ timestampToOpenAt: tomorrow.getTime() });
+			return tomorrow.getTime();
+		}
+
+		#setToOpenInMinutes(minutes)
+		{
+			this.#setTimestampToOpenAt(Date.now() + minutes * 60 * 1000);
+		}
+
+		#setTimestampToOpenAt(timestampMs)
+		{
+			this.storage.set({ timestampToOpenAt: timestampMs, userId: env.userId });
 		}
 
 		#isReadyToOpenByTime()
 		{
-			return this.storage.get().timestampToOpenAt <= Date.now();
+			const { timestampToOpenAt, userId } = this.storage.get();
+			// The stored timer belongs to another account (storage is not per-user on all platforms),
+			// so treat it as ready and let a fresh getData decide.
+			if (String(userId) !== String(env.userId))
+			{
+				return true;
+			}
+
+			return timestampToOpenAt <= Date.now();
 		}
 
 		#getWorkdayIntentBoxData()
@@ -185,6 +365,51 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			return new Promise((resolve) => {
 				void new RunActionExecutor('timemanmobile.WorkdayIntent.getWorkdayIntentBoxData')
 					.setHandler((response) => (response?.status === 'success' ? resolve(response.data) : resolve(null)))
+					.call()
+					.catch(console.error)
+				;
+			});
+		}
+
+		#registerShowApi(periodKey)
+		{
+			return new Promise((resolve) => {
+				void new RunActionExecutor('timemanmobile.WorkdayIntent.registerShow', { periodKey })
+					.setHandler((response) => {
+						if (!response)
+						{
+							resolve(null);
+
+							return;
+						}
+
+						resolve({
+							data: response.data,
+							errors: response.data?.errors ?? response.errors ?? [],
+						});
+					})
+					.call()
+				;
+			});
+		}
+
+		#registerOutcomeApi(periodKey, outcome)
+		{
+			return new Promise((resolve) => {
+				void new RunActionExecutor('timemanmobile.WorkdayIntent.registerOutcome', { periodKey, outcome })
+					.setHandler((response) => {
+						if (!response)
+						{
+							resolve(null);
+
+							return;
+						}
+
+						resolve({
+							data: response.data,
+							errors: response.data?.errors ?? response.errors ?? [],
+						});
+					})
 					.call()
 				;
 			});

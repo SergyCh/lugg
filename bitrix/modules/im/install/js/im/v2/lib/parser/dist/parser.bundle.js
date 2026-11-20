@@ -2097,9 +2097,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		});
 	};
 
-	const {
-		EventType: EventType$2
-	} = getConst();
 	const ActionType = {
 		put: 'put',
 		send: 'send'
@@ -2185,6 +2182,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const {
 				emitter
 			} = context;
+			const {
+				EventType
+			} = getConst();
 			const element = event.target;
 			const messageId = getMessageIdForClickElement(element);
 			const dialogId = getDialogIdByMessageId(messageId) ?? '';
@@ -2195,7 +2195,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (!textToInsert) {
 					return;
 				}
-				emitter.emit(EventType$2.textarea.insertText, {
+				emitter.emit(EventType.textarea.insertText, {
 					text: textToInsert,
 					dialogId
 				});
@@ -2206,7 +2206,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (!textToSend) {
 					return;
 				}
-				emitter.emit(EventType$2.textarea.sendMessage, {
+				emitter.emit(EventType.textarea.sendMessage, {
 					text: textToSend,
 					dialogId
 				});
@@ -2253,11 +2253,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	};
 
-	const {
-		MessageMentionType: MessageMentionType$2
-	} = getConst();
 	const ParserCall = {
 		decode(text) {
+			const {
+				MessageMentionType
+			} = getConst();
 			let result = text;
 			result = result.replaceAll(/\[call(?:=([\d #()+./-]+))?](.+?)\[\/call]/gi, (whole, number, text) => {
 				if (!text) {
@@ -2275,7 +2275,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					tag: 'span',
 					attrs: {
 						className: 'bx-im-mention',
-						'data-type': MessageMentionType$2.call,
+						'data-type': getConst().MessageMentionType.call,
 						'data-destination': destination
 					},
 					text: main_core.Text.decode(text)
@@ -2366,31 +2366,30 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	};
 
-	const {
-		EventType: EventType$1,
-		MessageMentionType: MessageMentionType$1,
-		SidebarDetailBlock,
-		SpecialMentionDialogId: SpecialMentionDialogId$1,
-		ChatType
-	} = getConst();
 	const MENTION_CSS_CLASS = 'bx-im-mention';
 	class MentionHandler {
-		#handlersByMentionType = {
-			[MessageMentionType$1.user]: dataset => this.#handleChat(dataset),
-			[MessageMentionType$1.chat]: dataset => this.#handleChat(dataset),
-			[MessageMentionType$1.lines]: dataset => this.#handleLines(dataset),
-			[MessageMentionType$1.context]: dataset => this.#handleContext(dataset),
-			[MessageMentionType$1.call]: dataset => this.#handleCall(dataset)
-		};
-		#handlersByDialogId = {
-			[this.#getCopilotBotDialogId()]: () => this.#handleCopilot(),
-			[SpecialMentionDialogId$1.allParticipants]: () => this.#handleAllParticipants()
-		};
+		#handlersByMentionType;
+		#handlersByDialogId;
 		constructor(context) {
 			const {
 				emitter
 			} = context;
 			this.emitter = emitter;
+			const {
+				MessageMentionType,
+				SpecialMentionDialogId
+			} = getConst();
+			this.#handlersByMentionType = {
+				[MessageMentionType.user]: dataset => this.#handleChat(dataset),
+				[MessageMentionType.chat]: dataset => this.#handleChat(dataset),
+				[MessageMentionType.lines]: dataset => this.#handleLines(dataset),
+				[MessageMentionType.context]: dataset => this.#handleContext(dataset),
+				[MessageMentionType.call]: dataset => this.#handleCall(dataset)
+			};
+			this.#handlersByDialogId = {
+				[this.#getCopilotBotDialogId()]: () => this.#handleCopilot(),
+				[SpecialMentionDialogId.allParticipants]: () => this.#handleAllParticipants()
+			};
 		}
 		handleClick(event) {
 			if (!main_core.Dom.hasClass(event.target, MENTION_CSS_CLASS)) {
@@ -2426,8 +2425,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		}
 		#handleContext(dataset) {
+			const {
+				EventType
+			} = getConst();
 			const messageId = Number.parseInt(dataset.messageId, 10);
-			this.emitter.emit(EventType$1.dialog.goToMessageContext, {
+			this.emitter.emit(EventType.dialog.goToMessageContext, {
 				messageId,
 				dialogId: dataset.dialogId
 			});
@@ -2440,6 +2442,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		#handleAllParticipants() {
 			const {
+				EventType,
+				ChatType,
+				SidebarDetailBlock
+			} = getConst();
+			const {
 				entityId
 			} = getCore().getStore().getters['application/getLayout'];
 			const {
@@ -2451,20 +2458,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (type === ChatType.user) {
 				return;
 			}
-			this.emitter.emit(EventType$1.sidebar.open, {
+			this.emitter.emit(EventType.sidebar.open, {
 				panel: SidebarDetailBlock.members,
 				dialogId: entityId
 			});
 		}
 	}
 
-	const {
-		UserType,
-		MessageMentionType,
-		SpecialMentionDialogId = {}
-	} = getConst();
-	const SpecialMentionHandlers = {
-		[SpecialMentionDialogId.allParticipants]: userName => ParserMention.renderAllParticipantsMention(userName)
+	let specialMentionHandlers = null;
+	const getSpecialMentionHandlers = () => {
+		if (specialMentionHandlers === null) {
+			const {
+				SpecialMentionDialogId = {}
+			} = getConst();
+			specialMentionHandlers = {
+				[SpecialMentionDialogId.allParticipants]: userName => ParserMention.renderAllParticipantsMention(userName)
+			};
+		}
+		return specialMentionHandlers;
 	};
 	const MENTION_BASE_CLASS = 'bx-im-mention';
 	const MentionModifier = {
@@ -2473,9 +2484,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 	const ParserMention = {
 		decode(text) {
+			const specialMentionHandlers = getSpecialMentionHandlers();
+			const {
+				UserType,
+				MessageMentionType
+			} = getConst();
 			text = text.replace(/\[USER=(all|[0-9]+)( REPLACE)?](.*?)\[\/USER]/gi, (whole, userId, replace, userName) => {
-				if (SpecialMentionHandlers[userId]) {
-					return SpecialMentionHandlers[userId](userName);
+				if (specialMentionHandlers[userId]) {
+					return specialMentionHandlers[userId](userName);
 				}
 				userId = Number.parseInt(userId, 10);
 				if (!main_core.Type.isNumber(userId) || userId === 0) {
@@ -2595,6 +2611,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			mentionHandler.handleClick(event);
 		},
 		renderAllParticipantsMention(userName) {
+			const {
+				MessageMentionType,
+				SpecialMentionDialogId = {}
+			} = getConst();
 			const className = `${MENTION_BASE_CLASS} ${MentionModifier.highlight}`;
 			return main_core.Dom.create({
 				tag: 'span',
@@ -2608,9 +2628,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	};
 
-	const {
-		EventType
-	} = getConst();
 	const QUOTE_SIGN = '&gt;&gt;';
 	const NO_CONTEXT_TAG = 'none';
 	const PREVIEW_LINE_LIMIT = 4;
@@ -2749,6 +2766,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const {
 				emitter
 			} = context;
+			const {
+				EventType
+			} = getConst();
 			emitter.emit(EventType.dialog.goToMessageContext, {
 				messageId: Number.parseInt(messageId, 10),
 				dialogId: dialogId.toString()
@@ -2961,11 +2981,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	};
 
-	const {
-		FileType,
-		FileIconType,
-		AttachDescription
-	} = getConst();
 	const Purifier = {
 		purifyMessage(message) {
 			const messageFiles = getCore().getStore().getters['messages/getMessageFiles'](message.id);
@@ -3165,6 +3180,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		return attach === true || main_core.Type.isArrayFilled(attach) || main_core.Type.isStringFilled(attach);
 	};
 	const getTextForFile = (rawText, files) => {
+		const {
+			FileIconType
+		} = getConst();
 		let preparedText = rawText;
 		if (main_core.Type.isArray(files) && files.length > 0) {
 			preparedText = getTextByFile(rawText, files);
@@ -3174,6 +3192,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		return preparedText.trim();
 	};
 	const getTextForAttach = (text, attach) => {
+		const {
+			AttachDescription
+		} = getConst();
 		let attachDescription = extractAttachDescription(attach);
 		if (main_core.Type.isStringFilled(attachDescription)) {
 			const shouldSkipDescription = attachDescription === AttachDescription.skipMessage;
@@ -3201,11 +3222,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const getTextForSticker = () => {
 		return `[${main_core.Loc.getMessage('IM_PARSER_ICON_TYPE_STICKER')}]`;
 	};
-	const getTextByFileType = (text, type = FileIconType.file) => {
+	const getTextByFileType = (text, type = getConst().FileIconType.file) => {
 		const iconText = main_core.Loc.getMessage(`IM_PARSER_ICON_TYPE_${type.toUpperCase()}`);
 		return `[${iconText}] ${text}`.trim();
 	};
 	const getTextByFile = (text, files) => {
+		const {
+			FileType,
+			FileIconType
+		} = getConst();
 		const [file] = files;
 
 		// todo: remove this hack after fix receiving messages with files on P&P
@@ -3825,51 +3850,43 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	const SOURCE_REGEX = /\[source=(?<sourceId>\d+)](?<sourceText>.*?)\[\/source]/gi;
+	const CONTAINER_CLASS = 'bx-im-message-source-item__container --ui-hoverable';
+	const ELLIPSIS_CLASS = '--ellipsis';
 	const ParserInlineSourceLink = {
-		purify(text) {
-			return text.replaceAll(SOURCE_REGEX, (whole, sourceId, sourceText) => sourceText);
-		},
-		getSegments(text) {
-			const result = [];
-			let lastIndex = 0;
-			for (const match of text.matchAll(SOURCE_REGEX)) {
-				const hasTextBeforeSource = match.index > lastIndex;
-				if (hasTextBeforeSource) {
-					const textSegment = getTextSegment(text, lastIndex, match.index);
-					if (textSegment) {
-						result.push(textSegment);
-					}
-				}
-				result.push(getSourceSegment(match));
-				lastIndex = match.index + match[0].length;
-			}
-			const hasTrailingText = lastIndex < text.length;
-			if (hasTrailingText) {
-				const segment = getTextSegment(text, lastIndex, text.length);
-				if (segment) {
-					result.push(segment);
-				}
-			}
-			return result;
+		/**
+		 * Replace each [source=N]...[/source] token with an inline source badge
+		 * carrying data-source-id. Input MUST be the output of Parser.decodeText /
+		 * decodeInlineText (already Text.encode'd HTML), so the token body is inlined
+		 * as-is: re-encoding here would double-escape it and break in-badge formatting.
+		 * Links inside the token body are flattened to their content: the badge itself
+		 * is the single click target (opens the source URL), so a nested <a> would
+		 * trigger a second navigation on the same click.
+		 *
+		 * @param {string} text
+		 * @returns {string}
+		 */
+		decode(text) {
+			return text.replace(SOURCE_REGEX, (whole, sourceId, sourceText) => {
+				const inner = main_core.Dom.create({
+					tag: 'span',
+					attrs: {
+						className: ELLIPSIS_CLASS
+					},
+					html: sourceText
+				});
+				inner.querySelectorAll('a').forEach(anchor => anchor.replaceWith(...anchor.childNodes));
+				return main_core.Dom.create({
+					tag: 'span',
+					attrs: {
+						className: CONTAINER_CLASS,
+						'data-source-id': sourceId,
+						'data-testid': 'im-message-source-item'
+					},
+					html: inner.outerHTML
+				}).outerHTML;
+			});
 		}
 	};
-	function getTextSegment(text, from, to) {
-		const value = text.slice(from, to);
-		if (value.trim().length > 0) {
-			return {
-				type: 'text',
-				value
-			};
-		}
-		return null;
-	}
-	function getSourceSegment(match) {
-		return {
-			type: 'source',
-			id: match.groups.sourceId,
-			text: match.groups.sourceText
-		};
-	}
 
 	const Parser = {
 		purify: config => Purifier.purify(config),
@@ -3954,8 +3971,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		getContextCodeFromForwardId(forwardId) {
 			return ParserUtils.getFinalContextTag(forwardId);
 		},
-		getInlineSourceLinkSegments(text) {
-			return ParserInlineSourceLink.getSegments(text);
+		/**
+		 * Decode [source=N]...[/source] tokens into inline source badges.
+		 * Input MUST already be encoded HTML (output of decodeText / decodeInlineText),
+		 * never raw user text: the result goes to v-html unescaped (XSS).
+		 * See ParserInlineSourceLink.decode.
+		 *
+		 * @param {string} text
+		 * @returns {string}
+		 */
+		decodeInlineSourceLinks(text) {
+			return ParserInlineSourceLink.decode(text);
 		}
 	};
 

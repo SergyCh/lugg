@@ -27,10 +27,19 @@ if (!empty($error['TITLE']))
 
 Extension::load('note.app');
 
+// Avatar rules for the chat button, loaded only when the chat is reachable. Position matters: the
+// tariff slider below loads its extensions after the mount script, and copying that spot here would
+// leave the button unstyled for the first frames.
+if (!empty($arResult['AI_CHAT_ENABLED']))
+{
+	Extension::load('note.ui.ai-chat-avatar');
+}
+
 $mountId = 'note-editor-app';
 $documentId = (int)($arResult['DOCUMENT_ID'] ?? 0);
 $directLink = (string)($arResult['DIRECT_LINK'] ?? 'N');
 $initialCollectionsJson = Json::encode($arResult['INITIAL_COLLECTIONS'] ?? null);
+$initialFavoritesJson = Json::encode($arResult['INITIAL_FAVORITES'] ?? null);
 $initialSidebarContextJson = Json::encode($arResult['INITIAL_SIDEBAR_CONTEXT'] ?? null);
 $initialWelcomeDocId = (int)($arResult['INITIAL_WELCOME_DOC_ID'] ?? 0);
 $sidebarOptionsJson = Json::encode($arResult['SIDEBAR_OPTIONS'] ?? null);
@@ -41,6 +50,8 @@ $notificationsEnabled = !empty($arResult['NOTIFICATIONS_ENABLED']);
 $hotkeysEnabled = !empty($arResult['HOTKEYS_ENABLED']);
 $sharedTreeEnabled = !empty($arResult['SHARED_TREE_ENABLED']);
 $markdownIoEnabled = !empty($arResult['MARKDOWN_IO_ENABLED']);
+$aiChatEnabled = !empty($arResult['AI_CHAT_ENABLED']);
+$aiChatName = (string)($arResult['AI_CHAT_NAME'] ?? '');
 $theme = ($arResult['THEME'] ?? 'light') === 'dark' ? 'dark' : 'light';
 $themeContextClass = $theme === 'dark' ? '--ui-context-content-dark' : '--ui-context-content-light';
 
@@ -74,6 +85,7 @@ $APPLICATION->SetTitle(Loc::getMessage('NOTE_EDITOR_TEMPLATE_PAGE_TITLE'));
 			directLink: '<?= CUtil::JSEscape($directLink) ?>',
 			documentId: <?= $documentId ?>,
 			initialCollections: <?= $initialCollectionsJson ?>,
+			initialFavorites: <?= $initialFavoritesJson ?>,
 			initialSidebarContext: <?= $initialSidebarContextJson ?>,
 			initialWelcomeDocId: <?= $initialWelcomeDocId ?>,
 			sidebarOptions: <?= $sidebarOptionsJson ?>,
@@ -83,6 +95,8 @@ $APPLICATION->SetTitle(Loc::getMessage('NOTE_EDITOR_TEMPLATE_PAGE_TITLE'));
 			hotkeysEnabled: <?= $hotkeysEnabled ? 'true' : 'false' ?>,
 			sharedTreeEnabled: <?= $sharedTreeEnabled ? 'true' : 'false' ?>,
 			markdownIoEnabled: <?= $markdownIoEnabled ? 'true' : 'false' ?>,
+			aiChatEnabled: <?= $aiChatEnabled ? 'true' : 'false' ?>,
+			aiChatName: '<?= CUtil::JSEscape($aiChatName) ?>',
 			theme: '<?= CUtil::JSEscape($theme) ?>',
 			tariffBlocked: <?= $tariffSliderCode !== '' ? 'true' : 'false' ?>,
 		});

@@ -90,6 +90,8 @@ export const AnalyticsEvent = Object.freeze({
 	closeSearch: 'cancel_search',
 	selectSearchRecent: 'click_recent_suggest',
 	openTaskCard: 'open_task_description',
+	openSideCard: 'open_side_card',
+	closeSideCard: 'close_side_card',
 	addUser: 'add_mentioned_user',
 	openUnreadMode: 'show_unread',
 	readAllChats: 'read_all',
@@ -102,6 +104,7 @@ export const AnalyticsEvent = Object.freeze({
 	suggestsShow: 'suggests_show',
 	suggestsClick: 'suggests_click',
 	modeChange: 'mode_change',
+	clickStopGeneration: 'click_stop_generation',
 });
 
 export const AnalyticsTool = Object.freeze({
@@ -111,6 +114,7 @@ export const AnalyticsTool = Object.freeze({
 	infoHelper: 'InfoHelper',
 	inform: 'inform',
 	notification: 'notification',
+	tasks: 'tasks',
 });
 
 export const AnalyticsCategory = Object.freeze({
@@ -133,6 +137,7 @@ export const AnalyticsCategory = Object.freeze({
 	videoMessage: 'videomessage',
 	notificationOperations: 'notif_ops',
 	banners: 'banners',
+	taskOperations: 'task_operations',
 });
 
 export const AnalyticsType = Object.freeze({
@@ -158,6 +163,7 @@ export const AnalyticsType = Object.freeze({
 	formatLink: 'link',
 	formatCode: 'code',
 	tasks: 'tasks',
+	chatTask: 'chat_task',
 	ahaSpringRelease2026: 'ahaspringrelease2026',
 });
 
@@ -187,6 +193,7 @@ export const AnalyticsSection = Object.freeze({
 	notificationLayout: 'notification_tab',
 	mentionPopup: 'mention_popup',
 	im: 'im',
+	chatTasks: 'chat_tasks',
 });
 
 export const AnalyticsSubSection = Object.freeze({
@@ -206,6 +213,16 @@ export const AnalyticsSubSection = Object.freeze({
 	sharedLink: 'link',
 	sharedLinkMenu: 'link_context_menu',
 	sharedLinkCompactMenu: 'link_menu',
+	chatTaskCard: 'chat_task_card',
+});
+
+export const AnalyticsForwardTab = Object.freeze({
+	all: 'all',
+	chats: 'chats',
+	tasks: 'tasks',
+	projects: 'projects',
+	channels: 'channels',
+	copilot: 'copilot',
 });
 
 export const AnalyticsElement = Object.freeze({
@@ -215,10 +232,13 @@ export const AnalyticsElement = Object.freeze({
 	startButton: 'start_button',
 	more: 'more',
 	taskButton: 'task_button',
+	openButton: 'open_button',
+	closeButton: 'close_button',
 });
 
 export const AnalyticsStatus = Object.freeze({
 	success: 'success',
+	error: 'error',
 	errorTurnedOff: 'error_turnedoff',
 	notFound: 'not_found',
 });

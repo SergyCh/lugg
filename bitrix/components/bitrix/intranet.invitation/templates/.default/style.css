@@ -460,8 +460,8 @@
 .intranet-invitation-status.--invite-link-disabled:before {
 	content: '';
 	background-image: image-set(
-			url(./images/invitation-link.png) 1x,
-			url(./images/invitation-link@2x.png) 2x
+			url(./images/invitation-link.webp) 1x,
+			url(./images/invitation-link@2x.webp) 2x
 	);
 	background-position: center;
 	background-repeat: no-repeat;

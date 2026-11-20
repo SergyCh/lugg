@@ -9,6 +9,9 @@ export { ActivityLineComponent } from './activity-line';
 export { VersionTimelineComponent } from './version-timeline';
 export { ViewsWidgetComponent } from './views-widget';
 export { SubscriptionBellComponent } from './subscription-bell';
+export { SubscriptionBellView } from './subscription-bell-view';
+export { FavoriteStarComponent } from './favorite-star';
+export { FavoriteApi } from './favorite-api';
 export { HistoryApi, isRestoreDirtyWindowError, RESTORE_DIRTY_WINDOW_ERROR_CODE } from './history-api';
 export {
 	SubscriptionApi,
@@ -17,5 +20,6 @@ export {
 	SUBSCRIPTION_MODE_SELF,
 	SUBSCRIPTION_MODE_SUBTREE,
 	SUBSCRIPTION_MODE_ALL,
+	SUBSCRIPTION_MODE_MUTED,
 } from './subscription-api';
 export { createHistoryMessages } from './messages';

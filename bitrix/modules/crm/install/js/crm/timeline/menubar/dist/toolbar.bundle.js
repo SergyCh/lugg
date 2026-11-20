@@ -5338,7 +5338,7 @@ this.BX.Crm = this.BX.Crm || {};
 			this.setActiveItemById(this.getFirstItemIdWithLayout());
 		}
 		getFirstItemIdWithLayout() {
-			if (this.#isReadonly) {
+			if (this.#isReadonly || !this.#menu) {
 				return null;
 			}
 			let firstId = null;
@@ -5370,6 +5370,9 @@ this.BX.Crm = this.BX.Crm || {};
 		static #defaultInstance = null;
 		static instances = {};
 		#selectMenuItem(id) {
+			if (!this.#menu) {
+				return;
+			}
 			const activeItem = this.#menu.getItemById(this.#selectedItemId);
 			const currentDiv = this.#menu.getItemById(id);
 			let wasActiveInMoreMenu = false;

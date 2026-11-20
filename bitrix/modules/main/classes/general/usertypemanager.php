@@ -543,11 +543,18 @@ class CUserTypeManager
 
 		$files = $options['FILES'] ?? $_FILES;
 		$form = isset($options['FORM']) && is_array($options['FORM']) ? $options['FORM'] : $_POST;
+		$fields = isset($options['FIELDS']) && is_array($options['FIELDS']) ? array_flip($options['FIELDS']) : null;
 
 		$arUserFields = $this->GetUserFields($entity_id);
 		foreach ($arUserFields as $arUserField)
 		{
 			$fieldName = $arUserField['FIELD_NAME'];
+
+			if ($fields !== null && !isset($fields[$fieldName]))
+			{
+				continue;
+			}
+
 			if ($arUserField["EDIT_IN_LIST"] == "Y")
 			{
 				if (!isset($form[$fieldName]))

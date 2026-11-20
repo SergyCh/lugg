@@ -106,6 +106,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					<ChatSearchInput
 						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
+						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseRecentSearch"
 						@updateSearch="onUpdateSearch"

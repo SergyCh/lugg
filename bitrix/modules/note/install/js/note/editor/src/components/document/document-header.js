@@ -66,6 +66,13 @@ export const DocumentHeaderComponent = {
 			type: Boolean,
 			default: false,
 		},
+		// Why finishing the edit session is unavailable while canEdit is still true, or null when it is
+		// available. Editing itself stays open in that state - what is gone is the way back to the
+		// server, so it is the Done button this blocks, not the Edit one.
+		saveBlockedReason: {
+			type: String,
+			default: null,
+		},
 		isSaving: {
 			type: Boolean,
 			default: false,
@@ -99,8 +106,8 @@ export const DocumentHeaderComponent = {
 	{
 		return {
 			ancestorsMenu: null,
-			// Responsive breadcrumb: available row width and cached per-crumb widths drive how many
-			// middle crumbs collapse into the "…" overflow menu (root + current stay readable).
+			// Width of the row and the natural widths of its units: what decides whether the root point
+			// still has room beside the document (see isRootPointCollapsed).
 			availableWidth: 0,
 			crumbWidths: {},
 			measurePass: false,
@@ -109,7 +116,6 @@ export const DocumentHeaderComponent = {
 	created()
 	{
 		this.ancestorsMenu = markRaw(new ActionMenuService({ additionalClassName: ANCESTORS_MENU_MODIFIER }));
-		this.crumbEls = {};
 		this.breadcrumbResizeObserver = null;
 	},
 	mounted()
@@ -132,7 +138,7 @@ export const DocumentHeaderComponent = {
 	watch: {
 		crumbSignature(): void
 		{
-			// Labels/levels changed — crumb widths are stale, so re-measure them from scratch.
+			// Labels changed - the measured widths belong to the previous path, so measure again.
 			this.scheduleCrumbMeasure();
 		},
 	},
@@ -165,6 +171,25 @@ export const DocumentHeaderComponent = {
 			}
 
 			return this.isSaving || !this.canEdit;
+		},
+		// Blocked is not the same as disabled. The button keeps its place, its look and its slot in the
+		// tab order, but does not finish the session: a native `disabled` would drop it out of the tab
+		// order, and the reason - the only thing that explains why the text is not being saved - would be
+		// reachable by mouse hover alone. Pressing it says the reason instead (finishEdit answers it).
+		isSaveBlocked(): boolean
+		{
+			return Boolean(this.saveBlockedReason) && !this.primaryButtonDisabled;
+		},
+		// A11Y (WCAG 2.5.3, label in name): the accessible name has to contain the visible label, so the
+		// reason is appended to it rather than replacing it. On the mobile render there is no visible
+		// label, and this is what tells the icon apart from its neighbours - so that one always takes the
+		// name, while the desktop button takes it only while it carries the reason: with a visible label
+		// and nothing to add, an aria-label would only repeat what is written on the button.
+		doneButtonAriaLabel(): string
+		{
+			return this.saveBlockedReason
+				? `${this.messages.done}. ${this.saveBlockedReason}`
+				: this.messages.done;
 		},
 		secondaryActionsDisabled(): boolean
 		{
@@ -222,8 +247,7 @@ export const DocumentHeaderComponent = {
 		},
 		showCollectionSegment(): boolean
 		{
-			// Shared mode shows the container too, but as plain text: without collectionId
-			// canOpenCollection stays false, so pathCrumbs renders it non-clickable.
+			// Shared mode shows the container too - see rootPointCrumb for how it renders there.
 			return (this.effectiveMode === 'normal' || this.effectiveMode === 'shared')
 				&& Boolean(this.collectionLabel);
 		},
@@ -270,110 +294,99 @@ export const DocumentHeaderComponent = {
 		{
 			return Array.isArray(this.ancestors) && this.ancestors.length > 0;
 		},
-		pathCrumbs(): Array
+		// The path is four slots at most, whatever the depth of the document: the section, the point the
+		// section starts from (the knowledge base), one "…" standing for everything in between, and the
+		// document itself. Archive and the recycle bin have no root point and no chain, so there it is
+		// the section and the document. The row used to lay every ancestor out and drop them into the
+		// "…" only when it ran out of width, so the same document read differently at two window sizes.
+		rootPointCrumb(): Object | null
 		{
-			// Ordered middle segments between root and current (collection, then the ancestor chain).
-			// These are the ones that collapse into the "…" overflow menu when the row runs out of room.
-			const crumbs = [];
-
-			if (this.showCollectionSegment && this.collectionLabel)
+			if (!this.showCollectionSegment || !this.collectionLabel)
 			{
-				crumbs.push({
-					key: 'collection',
-					type: this.canOpenCollection ? 'collection' : 'text',
-					id: Number(this.collectionId) || 0,
-					title: String(this.collectionLabel),
-					href: this.canOpenCollection ? this.collectionHref : '',
-				});
+				return null;
 			}
 
-			if (this.showAncestorsSegment && this.hasAncestors)
+			return {
+				key: 'collection',
+				// Shared mode shows the container too, but as plain text: without a collectionId
+				// canOpenCollection stays false and the crumb renders non-clickable.
+				type: this.canOpenCollection ? 'collection' : 'text',
+				id: Number(this.collectionId) || 0,
+				title: String(this.collectionLabel),
+				href: this.canOpenCollection ? this.collectionHref : '',
+			};
+		},
+		// Every document between the root point and the current one. Always behind the "…", however much
+		// room the row has: laid out inline they made the same document read differently at two window
+		// sizes, and the chain of a deep document ate the width its own title needed.
+		ancestorCrumbs(): Array
+		{
+			if (!this.showAncestorsSegment || !this.hasAncestors)
 			{
-				this.ancestors.forEach((ancestor) => {
-					const id = Number(ancestor.id) || 0;
-					crumbs.push({
-						key: `anc-${id}`,
-						type: 'ancestor',
-						id,
-						title: String(ancestor.title || `#${id}`),
-						href: this.ancestorHref(id),
-					});
-				});
+				return [];
 			}
 
-			return crumbs;
+			return this.ancestors.map((ancestor) => {
+				const id = Number(ancestor.id) || 0;
+
+				return {
+					key: `anc-${id}`,
+					type: 'ancestor',
+					id,
+					title: String(ancestor.title || `#${id}`),
+					href: this.ancestorHref(id),
+				};
+			});
 		},
 		crumbSignature(): string
 		{
-			// Cheap change detector for the path — triggers a width re-measure when labels/levels change.
+			// Cheap change detector for the path - triggers a width re-measure when the labels change.
 			return JSON.stringify({
 				mode: this.effectiveMode,
 				root: this.rootLabel,
+				point: this.rootPointCrumb?.title ?? '',
 				current: this.headerDocumentTitle,
-				crumbs: this.pathCrumbs.map((crumb) => [crumb.key, crumb.title]),
+				ancestors: this.ancestorCrumbs.length,
 			});
 		},
-		collapseStart(): number
+		// Too narrow a row drops the root point into the "…" as well, so what is left is the section and
+		// the document. Decided on natural widths (measured with nothing shrunk), not on what the flexbox
+		// has already squeezed - otherwise the answer would depend on its own previous answer.
+		isRootPointCollapsed(): boolean
 		{
-			// How many leading middle crumbs to hide into the "…" menu. 0 = show them all.
-			if (this.measurePass)
+			if (!this.rootPointCrumb || this.measurePass)
 			{
-				return 0;
-			}
-
-			const crumbs = this.pathCrumbs;
-			const avail = this.availableWidth;
-			if (crumbs.length === 0 || avail <= 0)
-			{
-				return 0;
+				return false;
 			}
 
 			const widths = this.crumbWidths;
-			const rootWidth = widths.__root || 0;
-			const currentWidth = widths.__current || 0;
-
-			let sumAll = rootWidth + currentWidth;
-			for (const crumb of crumbs)
+			if (this.availableWidth <= 0 || !Number.isFinite(widths.point))
 			{
-				// A width we haven't measured yet — bail out to "show all" and let the next measure decide.
-				if (!(crumb.key in widths))
-				{
-					return 0;
-				}
-				sumAll += widths[crumb.key];
+				return false;
 			}
 
-			if (sumAll <= avail)
-			{
-				return 0;
-			}
+			const needed = (widths.root || 0)
+				+ widths.point
+				+ (this.ancestorCrumbs.length > 0 ? (widths.more || 0) : 0)
+				+ (widths.current || 0);
 
-			const budget = avail - rootWidth - currentWidth - (widths.__more || 0);
-			let used = 0;
-			let shown = 0;
-			for (let i = crumbs.length - 1; i >= 0; i--)
-			{
-				const width = widths[crumbs[i].key] || 0;
-				if (used + width <= budget)
-				{
-					used += width;
-					shown += 1;
-				}
-				else
-				{
-					break;
-				}
-			}
+			return needed > this.availableWidth;
+		},
+		showRootPointInline(): boolean
+		{
+			return Boolean(this.rootPointCrumb) && !this.isRootPointCollapsed;
+		},
+		// What the "…" stands for, in path order: the root point when it had to give up its place,
+		// then the documents between it and the current one.
+		collapsedCrumbs(): Array
+		{
+			const crumbs = this.isRootPointCollapsed ? [this.rootPointCrumb] : [];
 
-			return crumbs.length - shown;
+			return [...crumbs, ...this.ancestorCrumbs];
 		},
 		showMoreButton(): boolean
 		{
-			return this.collapseStart > 0;
-		},
-		collapsedCrumbs(): Array
-		{
-			return this.pathCrumbs.slice(0, this.collapseStart);
+			return this.collapsedCrumbs.length > 0;
 		},
 		effectiveCollaborationStatus(): string
 		{
@@ -438,30 +451,10 @@ export const DocumentHeaderComponent = {
 
 			const items = this.collapsedCrumbs.map((crumb) => ({
 				text: crumb.title,
-				onClick: () => {
-					if (crumb.type === 'collection')
-					{
-						this.$emit('open-collection', Number(crumb.id));
-					}
-					else if (crumb.type === 'ancestor')
-					{
-						this.$emit('open-document', Number(crumb.id));
-					}
-				},
+				onClick: () => this.handleCrumbClick(crumb),
 			}));
 
 			this.ancestorsMenu.open(items, target, { key: 'breadcrumb-overflow' });
-		},
-		setCrumbEl(key: string, el: HTMLElement | null): void
-		{
-			if (el)
-			{
-				this.crumbEls[key] = el;
-			}
-			else
-			{
-				delete this.crumbEls[key];
-			}
 		},
 		updateAvailableWidth(): void
 		{
@@ -473,45 +466,30 @@ export const DocumentHeaderComponent = {
 		},
 		measureCrumbs(): void
 		{
-			// Read natural widths of every unit (each includes its leading separator). Fresh object so
-			// widths of crumbs no longer on the path don't linger across navigations.
+			// Natural width of every unit, each including its leading separator. Read during a measure
+			// pass, when nothing shrinks - see the `--measuring` rule in the stylesheet.
 			const widths = {};
-
-			const root = this.$refs.rootUnit;
-			if (root instanceof HTMLElement)
+			const units = { root: 'rootUnit', point: 'rootPointUnit', more: 'moreUnit', current: 'currentUnit' };
+			for (const [key, ref] of Object.entries(units))
 			{
-				widths.__root = root.offsetWidth;
-			}
-
-			const current = this.$refs.currentUnit;
-			if (current instanceof HTMLElement)
-			{
-				widths.__current = current.offsetWidth;
-			}
-
-			const more = this.$refs.moreUnit;
-			if (more instanceof HTMLElement && more.offsetWidth > 0)
-			{
-				widths.__more = more.offsetWidth;
-			}
-			else if (this.crumbWidths.__more)
-			{
-				widths.__more = this.crumbWidths.__more;
-			}
-
-			this.pathCrumbs.forEach((crumb) => {
-				const el = this.crumbEls[crumb.key];
+				const el = this.$refs[ref];
 				if (el instanceof HTMLElement && el.offsetWidth > 0)
 				{
-					widths[crumb.key] = el.offsetWidth;
+					widths[key] = el.offsetWidth;
 				}
-			});
+			}
+
+			// The "…" is out of the row whenever there is nothing behind it, and a width of its own is
+			// still needed to answer whether the root point fits beside it. Keep the last one read.
+			if (!Number.isFinite(widths.more) && Number.isFinite(this.crumbWidths.more))
+			{
+				widths.more = this.crumbWidths.more;
+			}
 
 			this.crumbWidths = widths;
 		},
 		scheduleCrumbMeasure(): void
 		{
-			// Force every crumb visible for one tick so all widths are measurable, then collapse.
 			this.measurePass = true;
 			this.$nextTick(() => {
 				this.measureCrumbs();
@@ -536,6 +514,22 @@ export const DocumentHeaderComponent = {
 						<span v-else class="note-page-breadcrumb-root" :title="rootLabel">{{ rootLabel }}</span>
 					</span>
 					<span
+						v-if="rootPointCrumb"
+						v-show="showRootPointInline || measurePass"
+						ref="rootPointUnit"
+						class="note-page-breadcrumb-unit"
+					>
+						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="20" />
+						<a
+							v-if="rootPointCrumb.href"
+							class="note-page-breadcrumb-link"
+							:href="rootPointCrumb.href"
+							:title="rootPointCrumb.title"
+							@click.prevent="handleCrumbClick(rootPointCrumb)"
+						>{{ rootPointCrumb.title }}</a>
+						<span v-else class="note-page-breadcrumb-text" :title="rootPointCrumb.title">{{ rootPointCrumb.title }}</span>
+					</span>
+					<span
 						v-show="showMoreButton || measurePass"
 						ref="moreUnit"
 						class="note-page-breadcrumb-unit --more"
@@ -548,23 +542,6 @@ export const DocumentHeaderComponent = {
 							:aria-label="messages.more"
 							@click="handleMoreClick"
 						><BIcon class="note-page-breadcrumb-more" name="more-s" :size="20" /></button>
-					</span>
-					<span
-						v-for="(crumb, index) in pathCrumbs"
-						v-show="index >= collapseStart"
-						:key="crumb.key"
-						:ref="(el) => setCrumbEl(crumb.key, el)"
-						class="note-page-breadcrumb-unit"
-					>
-						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="20" />
-						<a
-							v-if="crumb.href"
-							class="note-page-breadcrumb-link"
-							:href="crumb.href"
-							:title="crumb.title"
-							@click.prevent="handleCrumbClick(crumb)"
-						>{{ crumb.title }}</a>
-						<span v-else class="note-page-breadcrumb-text" :title="crumb.title">{{ crumb.title }}</span>
 					</span>
 					<span ref="currentUnit" class="note-page-breadcrumb-unit --current">
 						<BIcon class="note-page-breadcrumb-separator" name="chevron-right-s" :size="20" />
@@ -623,8 +600,9 @@ export const DocumentHeaderComponent = {
 							v-else-if="!isPreviewing && canShowEditButton"
 							type="button"
 							class="note-page-document-action-icon"
-							:title="messages.done"
-							:aria-label="messages.done"
+							:title="saveBlockedReason ?? messages.done"
+							:aria-label="doneButtonAriaLabel"
+							:aria-disabled="isSaveBlocked ? 'true' : null"
 							:disabled="primaryButtonDisabled"
 							data-testid="note-doc-done"
 							@click="$emit('finish-edit')"
@@ -670,6 +648,10 @@ export const DocumentHeaderComponent = {
 							v-else-if="canShowEditButton"
 							type="button"
 							class="ui-btn --air ui-btn-md --style-filled ui-btn-no-caps"
+							:class="{ 'ui-btn-disabled': isSaveBlocked }"
+							:title="saveBlockedReason"
+							:aria-label="saveBlockedReason ? doneButtonAriaLabel : null"
+							:aria-disabled="isSaveBlocked ? 'true' : null"
 							:disabled="primaryButtonDisabled"
 							data-testid="note-doc-done"
 							@click="$emit('finish-edit')"

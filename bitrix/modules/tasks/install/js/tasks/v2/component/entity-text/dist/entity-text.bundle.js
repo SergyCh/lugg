@@ -20,9 +20,13 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 					this.getEditor().update(() => {
 						const selection = ui_lexical_core.$getSelection() || ui_lexical_core.$getPreviousSelection();
 						if (ui_lexical_core.$isRangeSelection(selection)) {
-							this.#eventEmitter.emit('checkListButtonClick', selection.getTextContent());
-							this.getEditor().blur();
-							this.getEditor().dispatchCommand(ui_textEditor.Commands.HIDE_DIALOG_COMMAND);
+							// Keep the toolbar open so the picker can anchor to the live button.
+							// It closes on CheckListAddFromTextResolved, not on this click.
+							this.#eventEmitter.emit('checkListButtonClick', {
+								text: selection.getTextContent(),
+								// Live node stays valid while the toolbar is open; the popup recomputes position.
+								anchor: button.getContainer()
+							});
 						}
 					});
 				});
@@ -154,16 +158,27 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 					}
 				},
 				removePlugins: [],
-				extraPlugins: [CheckListPlugin],
+				// No "to checklist" button in results, so the plugin is skipped there.
+				extraPlugins: this.#isCheckListAvailable() ? [CheckListPlugin] : [],
 				copilot: this.#getCopilotParams()
 			};
-			this.#editor = new ui_textEditor.TextEditor({
+			const editorOptions = {
 				...ExtendedEditorOptions,
 				...additionalEditorOptions
-			});
+			};
+			if (!this.#isCheckListAvailable()) {
+				// Remove the button in sync with the plugin, else the toolbar references an unregistered component.
+				editorOptions.floatingToolbar = ExtendedEditorOptions.floatingToolbar.filter(item => item !== CHECK_LIST_BUTTON);
+			}
+			this.#editor = new ui_textEditor.TextEditor(editorOptions);
 		}
 		setEditorText(content) {
 			this.#editor.setText(content);
+		}
+
+		// Called from the Vue layer after the action completes; the plugin no longer hides the toolbar on click.
+		closeFloatingToolbar() {
+			this.#editor?.dispatchCommand(ui_textEditor.Commands.HIDE_DIALOG_COMMAND);
 		}
 		getFiles() {
 			return this.#uploaderAdapter.getItems();
@@ -174,15 +189,19 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 			this.#editor = null;
 		}
 		#subscribeToEvents() {
-			const checkListPlugin = this.#editor.getPlugin(CheckListPlugin.getName());
-			checkListPlugin.getEmitter().subscribe('checkListButtonClick', this.handleClickInCheckList);
+			if (this.#isCheckListAvailable()) {
+				const checkListPlugin = this.#editor.getPlugin(CheckListPlugin.getName());
+				checkListPlugin.getEmitter().subscribe('checkListButtonClick', this.handleClickInCheckList);
+			}
 			this.#fileService.subscribe('onFileComplete', this.onFileComplete);
 			this.#fileService.subscribe('onFileRemove', this.onFileRemove);
 			main_core.Event.bind(document, 'visibilitychange', this.onVisibilityChange);
 		}
 		#unsubscribeToEvents() {
-			const checkListPlugin = this.#editor.getPlugin(CheckListPlugin.getName());
-			checkListPlugin.getEmitter().unsubscribe('checkListButtonClick', this.handleClickInCheckList);
+			if (this.#isCheckListAvailable()) {
+				const checkListPlugin = this.#editor.getPlugin(CheckListPlugin.getName());
+				checkListPlugin.getEmitter().unsubscribe('checkListButtonClick', this.handleClickInCheckList);
+			}
 			this.#fileService.unsubscribe('onFileComplete', this.onFileComplete);
 			this.#fileService.unsubscribe('onFileRemove', this.onFileRemove);
 			main_core.Event.unbind(document, 'visibilitychange', this.onVisibilityChange);
@@ -269,6 +288,10 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 			}
 			return {};
 		}
+		#isCheckListAvailable() {
+			// The button's event is only consumed by the task description, not the result editor.
+			return this.#entityType !== EntityTextTypes.Result;
+		}
 		handleEditorChange = () => {
 			this.#syncHighlightsDebounced();
 			this.emit('editorChanged');
@@ -280,8 +303,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 			this.emit('editorBlurred');
 		};
 		handleClickInCheckList = baseEvent => {
-			const selectionText = baseEvent.getData();
-			this.emit('addCheckList', selectionText);
+			this.emit('addCheckList', baseEvent.getData());
 		};
 		onFileComplete = event => {
 			const file = event.getData();

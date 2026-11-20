@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_59_2-BUTTON"] = "बटन";
-$MESS["LANDING_BLOCK_59_2-NAME"] = "सर्च बार";
-$MESS["LANDING_BLOCK_59_2-SEARCH"] = "खोजें";
-?>

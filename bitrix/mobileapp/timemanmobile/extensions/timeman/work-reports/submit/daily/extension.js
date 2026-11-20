@@ -19,6 +19,9 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 		#latestReport = '';
 		#recordId = null;
 
+		/**
+		 * @param {DailyReportBoxOptions} [options]
+		 */
 		constructor({ parentWidget } = {})
 		{
 			if (parentWidget)
@@ -99,7 +102,7 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 
 		/**
 		 * @param {DailyReportBoxOpenReportOptions} [options]
-		 * @returns {Promise<function(object): DailyReportContainer|null>}
+		 * @returns {Promise<DailyReportLayoutResult|null>}
 		 */
 		async openLayout({ dateFilter, recordId } = {})
 		{
@@ -117,7 +120,7 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 
 		/**
 		 * @param {CreateContainerComponentParams} params
-		 * @returns {function(object): DailyReportContainer}
+		 * @returns {function(LayoutWidget): DailyReportContainer}
 		 */
 		#createContainerComponent({ data })
 		{
@@ -135,7 +138,6 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 					onSave: this.#onSaveReport({
 						layoutWidget,
 						recordId: data.recordId,
-						dateReport: data.dateReport,
 					}),
 				});
 			};
@@ -188,7 +190,7 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 
 		/**
 		 * @param {CreateReportComponentParams} params
-		 * @returns {function(object): WorkReportForm}
+		 * @returns {function(LayoutWidget): WorkReportForm}
 		 */
 		#createReportComponent({ data, viewOptions })
 		{
@@ -198,7 +200,6 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 				onClick: this.#onSaveReport({
 					layoutWidget,
 					recordId: data.recordId,
-					dateReport: data.dateReport,
 				}),
 				...data,
 				period: ReportTypeEnum.DAY,
@@ -212,29 +213,39 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 		}
 
 		/**
+		 * The save runs before the sheet is closed on purpose: the widget takes its JS context down with
+		 * it, so anything awaited inside a `close()` callback never resumes and the toast is never shown.
+		 *
 		 * @param {SaveReportParams} params
 		 * @returns {function(WorkReportFormOnClick): Promise<void>}
 		 */
-		#onSaveReport = ({ recordId, layoutWidget, dateReport }) => ({ report }) => {
+		#onSaveReport = ({ recordId, layoutWidget }) => async ({ report }) => {
 			this.#saved = true;
-			layoutWidget.close(async () => {
-				try
-				{
-					await this.#api.saveDailyReport({
-						recordId,
-						reportText: report ?? '',
-					});
 
-					showToast({
-						message: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SAVE_SUCCESS'),
-					});
-				}
-				catch (error)
-				{
-					showErrorToast();
-					console.error(error);
-				}
-			});
+			let error = null;
+			try
+			{
+				await this.#api.saveDailyReport({
+					recordId,
+					reportText: report ?? '',
+				});
+			}
+			catch (caught)
+			{
+				error = caught;
+			}
+
+			layoutWidget.close();
+
+			if (error)
+			{
+				showErrorToast();
+				console.error(error);
+
+				return;
+			}
+
+			showToast({ message: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SAVE_SUCCESS') });
 		};
 
 		/**

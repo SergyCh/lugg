@@ -5,9 +5,11 @@ use Bitrix\Main\Localization\Loc;
 use Bitrix\Note\Internal\Access\AccessController;
 use Bitrix\Note\Internal\Access\ActionDictionary;
 use Bitrix\Main\Engine\CurrentUser;
+use Bitrix\Note\Internal\Integration\AiAssistant\AiChatAvailability;
 use Bitrix\Note\Internal\Service\License\LicenseService;
 use Bitrix\Note\Internal\Service\Sidebar\DirectOpenContextService;
 use Bitrix\Note\Internal\Service\Sidebar\InitialCollectionsService;
+use Bitrix\Note\Internal\Service\Sidebar\InitialFavoritesService;
 use Bitrix\Note\Internal\Service\Sidebar\WelcomeRedirectService;
 use Bitrix\Note\Internal\Configuration;
 
@@ -78,6 +80,11 @@ class NoteEditorComponent extends CBitrixComponent
 		$directLink = (string)$this->arParams['DIRECT_LINK'];
 		$initialSidebarContext = null;
 		$initialCollections = (new InitialCollectionsService())->resolve(registerPullWatches: !$isBlocked);
+		// The favorites block is painted with the rest of the sidebar, so its first page travels with
+		// the page instead of costing a request of its own - same reasoning as the collections above.
+		// Not under a block though: the page source would carry the titles of documents the user reaches
+		// by a personal grant, while the AJAX controllers that would answer for them are gated shut.
+		$initialFavorites = $isBlocked ? null : (new InitialFavoritesService())->resolve();
 		$sidebarOptions = $this->resolveSidebarOptions();
 		$welcomeDocumentId = 0;
 
@@ -105,10 +112,16 @@ class NoteEditorComponent extends CBitrixComponent
 			}
 		}
 
+		// Asked once, after ACL. Independent of the tariff slider (which does not cancel mounting),
+		// but suppressed under a block: behind the paywall teaser the chat has nothing to do.
+		$aiChat = $this->createAiChatAvailability();
+		$aiChatEnabled = !$isBlocked && $aiChat->isAvailable();
+
 		$this->arResult = [
 			'DOCUMENT_ID' => $documentId,
 			'DIRECT_LINK' => $directLink,
 			'INITIAL_COLLECTIONS' => $initialCollections,
+			'INITIAL_FAVORITES' => $initialFavorites,
 			'INITIAL_SIDEBAR_CONTEXT' => $initialSidebarContext,
 			'INITIAL_WELCOME_DOC_ID' => $welcomeDocumentId,
 			'SIDEBAR_OPTIONS' => $sidebarOptions,
@@ -118,12 +131,16 @@ class NoteEditorComponent extends CBitrixComponent
 			// corresponding slider on top of the mounted interface.
 			'TARIFF_SLIDER_CODE' => $blockSliderCode,
 			'HISTORY_ENABLED' => Configuration::isHistoryUiEnabled(),
-			'NOTIFICATIONS_ENABLED' => Configuration::isNotificationsUiEnabled(),
+			'NOTIFICATIONS_ENABLED' => Configuration::isNotificationsEnabled(),
 			'HOTKEYS_ENABLED' => Configuration::isHotkeysUiEnabled(),
 			// Replaces the flat note.shared page/button with the collapsible sidebar tree section.
 			'SHARED_TREE_ENABLED' => Configuration::isSubtreeInheritanceEnabled(),
 			// Feature flag: download/upload .md menu items are hidden unless explicitly enabled.
 			'MARKDOWN_IO_ENABLED' => Configuration::isMarkdownIoEnabled(),
+			// DTO-01. Both keys stay empty unless the chat is actually reachable, so the front end
+			// cannot tell "flag off" from "conditions did not hold" — and must not try to.
+			'AI_CHAT_ENABLED' => $aiChatEnabled,
+			'AI_CHAT_NAME' => $aiChatEnabled ? $aiChat->getName() : '',
 		];
 
 		$this->renderTemplate();
@@ -132,6 +149,11 @@ class NoteEditorComponent extends CBitrixComponent
 	protected function createLicenseService(): LicenseService
 	{
 		return new LicenseService();
+	}
+
+	protected function createAiChatAvailability(): AiChatAvailability
+	{
+		return new AiChatAvailability();
 	}
 
 	// Seam for unit tests: lets a test observe whether the direct-open document body
@@ -169,7 +191,23 @@ class NoteEditorComponent extends CBitrixComponent
 		return [
 			'width' => $width,
 			'collapsed' => $collapsed,
+			// Which blocks of the panel stand open. Read here rather than left to the client so the panel
+			// is drawn the way it was left: taken from the page, the blocks are at their state in the first
+			// frame instead of closing themselves once a preference arrives.
+			'favoritesOpen' => $this->resolveSidebarSection($options, 'favoritesOpen'),
+			'collectionsOpen' => $this->resolveSidebarSection($options, 'collectionsOpen'),
 		];
+	}
+
+	/**
+	 * A block of the panel is open unless it was explicitly closed: everyone who never touched a section
+	 * header keeps the panel they have had all along.
+	 */
+	private function resolveSidebarSection(mixed $options, string $key): bool
+	{
+		$raw = is_array($options) ? ($options[$key] ?? null) : null;
+
+		return $raw !== 'N';
 	}
 
 	private function isMobileHit(): bool

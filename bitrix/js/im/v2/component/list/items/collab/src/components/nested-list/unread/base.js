@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList } from 'im.v2.component.list.items.base';
+import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
 import { RecentEmptyState } from 'im.v2.component.list.items.elements.empty-state';
 import { type ImModelRecentItem } from 'im.v2.model';
 import { DraftManager } from 'im.v2.lib.draft';
@@ -17,6 +17,7 @@ import { CollabNestedRecentMenu } from '../classes/context-menu';
 export const BaseCollabNestedUnreadList = {
 	name: 'BaseCollabNestedUnreadList',
 	components: { BaseRecentList, RecentEmptyState },
+	mixins: [ItemContextMenuMixin],
 	props: {
 		parentChatId: {
 			type: Number,
@@ -159,6 +160,7 @@ export const BaseCollabNestedUnreadList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 			data-test-id="im_container-recent__unread-list"

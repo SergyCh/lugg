@@ -7,6 +7,11 @@ const GetParameterByChatType = {
 	[ChatType.collab]: GetParameter.openCollab,
 };
 
+const GetParameterByMessageChatType = {
+	[ChatType.taskComments]: GetParameter.openTaskComments,
+	[ChatType.collab]: GetParameter.openChat,
+};
+
 export const ChatManager = {
 	prepareParentChatId(parentChatId: ParentChatIdType): number
 	{
@@ -31,10 +36,13 @@ export const ChatManager = {
 
 	buildMessageLink(dialogId: string, messageId: number): string
 	{
-		const chatLink = this.buildChatLink(dialogId);
-		const chatUrl = new URL(chatLink);
-		chatUrl.searchParams.set(GetParameter.openMessage, messageId.toString());
+		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
+		const chatGetParameter = GetParameterByMessageChatType[chat.type] ?? GetParameter.openChat;
+		const getParams = new URLSearchParams({
+			[chatGetParameter]: dialogId,
+			[GetParameter.openMessage]: messageId.toString(),
+		});
 
-		return chatUrl.toString();
+		return `${Core.getHost()}${Path.online}?${getParams.toString()}`;
 	},
 };

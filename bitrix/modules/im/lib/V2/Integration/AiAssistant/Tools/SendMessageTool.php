@@ -7,6 +7,7 @@ namespace Bitrix\Im\V2\Integration\AiAssistant\Tools;
 use Bitrix\Im\Dialog;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Integration\AiAssistant\Tools\Dto\SendMessageDto;
+use Bitrix\Im\V2\Integration\AiAssistant\ToolScope;
 use Bitrix\Im\V2\Message;
 use Bitrix\Im\V2\Permission\Action;
 use Bitrix\Im\V2\Service\Context;
@@ -17,6 +18,11 @@ use Bitrix\Main\Validation\ValidationService;
 
 class SendMessageTool extends BaseImTool
 {
+	protected function getScope(): ToolScope
+	{
+		return ToolScope::Write;
+	}
+
 	public function getName(): string
 	{
 		return 'send_message';

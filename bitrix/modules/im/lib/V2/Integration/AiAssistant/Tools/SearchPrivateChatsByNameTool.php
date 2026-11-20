@@ -7,6 +7,7 @@ namespace Bitrix\Im\V2\Integration\AiAssistant\Tools;
 use Bitrix\Im\V2\Entity\User\User;
 use Bitrix\Im\V2\Entity\User\UserCollection;
 use Bitrix\Im\V2\Integration\AiAssistant\Tools\Dto\SearchPrivateChatsByNameDto;
+use Bitrix\Im\V2\Integration\AiAssistant\ToolScope;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Validation\ValidationService;
 use Bitrix\Main\Web\Json;
@@ -15,6 +16,11 @@ use Throwable;
 class SearchPrivateChatsByNameTool extends BaseImTool
 {
 	private const SEARCH_LIMIT = 100;
+
+	protected function getScope(): ToolScope
+	{
+		return ToolScope::Read;
+	}
 
 	public function getName(): string
 	{

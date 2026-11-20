@@ -6,4 +6,6 @@ $MESS["NOTE_IMPORT_ERROR_URL_HOST"] = "Қате дереккөз хосты кө
 $MESS["NOTE_IMPORT_ERROR_URL_SCHEME"] = "Тек HTTP немесе HTTPS бастапқы мекенжайлары жарамды";
 $MESS["NOTE_IMPORT_IN_PROGRESS"] = "Импорт қазірдің өзінде жүзеге асырылуда";
 $MESS["NOTE_IMPORT_SESSION_NOT_FOUND"] = "Импорт сессиясы табылмады";
+$MESS['NOTE_IMPORT_SOURCE_NOT_FOUND'] = 'Білім қоры табылмады. Ол жойылған болуы мүмкін';
+$MESS['NOTE_IMPORT_SOURCE_UNAVAILABLE'] = 'Осы дереккөзден импорттау Битрикс24-те қолжетімсіз';
 $MESS["NOTE_IMPORT_TREE_FAILED"] = "Жинақтамада құжаттардың құрылымын алу мүмкін болмады, сәл кейінірек қайталап көріңіз";

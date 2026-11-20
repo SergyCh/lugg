@@ -8,6 +8,7 @@ import { UserMiniProfileComponent } from './components/app';
 import { MiniProfileDirection } from './type';
 import type { UserMiniProfileOptions } from './type';
 import { resolveViewportDirection } from './lib/resolve-popup-direction';
+import type { PopupVerticalPosition } from './lib/resolve-popup-direction';
 import { Tracking } from './utils/tracking';
 
 import 'ui.design-tokens';
@@ -24,6 +25,7 @@ export class UserMiniProfile
 	#tracking: Tracking;
 
 	#app: VueCreateAppResult | null = null;
+	#popupDirection: ?PopupVerticalPosition = null;
 
 	#closeHandler: () => void = null;
 
@@ -53,11 +55,19 @@ export class UserMiniProfile
 	show(): void
 	{
 		this.#createAppIfNeed();
-		this.#getPopup().show();
+
+		const popup = this.#getPopup();
+		if (!popup.isShown())
+		{
+			this.#popupDirection = null;
+		}
+
+		popup.show();
 	}
 
 	close(): void
 	{
+		this.#popupDirection = null;
 		this.#getPopup().close();
 
 		PopupManager.getPopups()
@@ -76,6 +86,7 @@ export class UserMiniProfile
 		}
 
 		const popup = this.#getPopup();
+		this.#popupDirection = null;
 		popup.close();
 		popup.setBindElement(element);
 		this.#tracking.setBindElement(element);
@@ -113,10 +124,6 @@ export class UserMiniProfile
 		});
 	}
 
-	// In viewport mode the popup is repositioned by the Vue component on data load
-	// and on right-side expand/collapse via popup.adjustPosition(). Override it so the
-	// direction is always recomputed from the current anchor position — this keeps the
-	// chosen side stable across those re-adjustments instead of falling back to content height.
 	#enforceViewportDirection(popup: Popup): void
 	{
 		if (this.#options.direction !== MiniProfileDirection.Viewport)
@@ -125,7 +132,17 @@ export class UserMiniProfile
 		}
 
 		const adjustPosition = popup.adjustPosition.bind(popup);
-		popup.adjustPosition = () => adjustPosition(this.#getBindOptions());
+		popup.adjustPosition = () => {
+			const bindOptions = this.#getBindOptions();
+			bindOptions.position = this.#popupDirection ?? bindOptions.position;
+
+			adjustPosition(bindOptions);
+
+			if (popup.isShown() && this.#popupDirection === null)
+			{
+				this.#popupDirection = popup.isBottomAngle() ? 'top' : 'bottom';
+			}
+		};
 	}
 
 	#getBindOptions(): Object

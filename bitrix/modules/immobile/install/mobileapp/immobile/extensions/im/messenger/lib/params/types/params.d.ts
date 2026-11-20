@@ -33,6 +33,7 @@ declare type ImFeatures = {
 	isCopilotMentionAvailable: boolean,
 	videoNoteTranscriptionAvailable: boolean,
 	isBitrixGptV2Available: boolean,
+	isBitrixGptStopGenerationAvailable: boolean,
 	aiAssistantMcpSelectorAvailable: boolean,
 	isAiAssistantAgentModeAvailable: boolean,
 	isCopilotForceSearchAvailable: boolean,
@@ -46,6 +47,8 @@ declare type ImFeatures = {
 	collabPreviewSourceEnabled: boolean,
 	isCopilotDraftChatAvailable: boolean,
 	isAttachChatToProjectAvailable: boolean,
+	isAiTaskCreationFromMessagesAvailable: boolean,
+	isMessageFormBlockAvailable: boolean,
 }
 
 declare type UserInfo = {

@@ -396,11 +396,6 @@ if(isset($_GET['id']))
 	$arResult['VARIABLES']['deal_ids'] = array_map('intval', $entityIDs);
 }
 
-\CCrmEntityHelper::setEnabledFactoryFlagByRequest(
-	Crm\Settings\DealSettings::getCurrent(),
-	\Bitrix\Main\Application::getInstance()->getContext()->getRequest()
-);
-
 if(\Bitrix\Crm\Settings\LayoutSettings::getCurrent()->isSliderEnabled()
 	&& ($componentPage === 'edit' || $componentPage === 'show')
 )

@@ -1299,7 +1299,7 @@
 				options: {
 					cacheable: false,
 					allowChangeHistory: false,
-					width: 1250,
+					width: 1800,
 					customRightBoundary: 0,
 				},
 			},

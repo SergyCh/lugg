@@ -1,5 +1,5 @@
 import { type JsonObject } from 'main.core';
-import { type EventEmitter } from 'main.core.events';
+import { EventEmitter } from 'main.core.events';
 import 'planner';
 import 'ui.design-tokens';
 import 'ui.fontawesome4';
@@ -9,7 +9,7 @@ import { type BitrixVueComponentProps } from 'ui.vue3';
 import 'im.integration.viewer';
 import { ListNavigator } from 'im.v2.component.list.navigator';
 import { OpenlinesContent } from 'im.v2.component.content.openlines';
-import { Layout, type LayoutType } from 'im.v2.const';
+import { EventType, Layout, type LayoutType } from 'im.v2.const';
 import 'im.v2.css.classes';
 import 'im.v2.css.icons';
 import 'im.v2.css.tokens';
@@ -81,6 +81,7 @@ export const Messenger = {
 				'--dark-theme': ThemeManager.isDarkTheme(),
 				'--light-theme': ThemeManager.isLightTheme(),
 				'--desktop': DesktopManager.isDesktop(),
+				'--air-design': FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled),
 			};
 		},
 	},
@@ -120,11 +121,17 @@ export const Messenger = {
 			messengerContainer: this.$refs.container,
 			context: { emitter: this.getEmitter() },
 		});
+
+		EventEmitter.subscribe(EventType.slider.onClose, this.handleSliderClose);
+		EventEmitter.emit(EventType.messenger.onReady);
 	},
 	beforeUnmount()
 	{
 		this.getLayoutManager().destroy();
 		EscManager.getInstance().unregister();
+
+		EventEmitter.unsubscribe(EventType.slider.onClose, this.handleSliderClose);
+		EventEmitter.emit(EventType.messenger.onClose);
 	},
 	methods:
 	{
@@ -139,6 +146,10 @@ export const Messenger = {
 		getEmitter(): EventEmitter
 		{
 			return this.$Bitrix.eventEmitter;
+		},
+		handleSliderClose(): void
+		{
+			EventEmitter.emit(EventType.messenger.onClose);
 		},
 	},
 	template: `

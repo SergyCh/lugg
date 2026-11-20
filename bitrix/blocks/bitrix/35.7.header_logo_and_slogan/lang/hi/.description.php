@@ -1,6 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_35_7_HEADER--CONTAINER"] = "ब्लॉक";
-$MESS["LANDING_BLOCK_35_7_HEADER--LOGO"] = "लोगो";
-$MESS["LANDING_BLOCK_35_7_HEADER--NAME"] = "लोगो और मोटो के साथ हेडर";
-$MESS["LANDING_BLOCK_35_7_HEADER--SLOGAN"] = "मोटो";
-?>

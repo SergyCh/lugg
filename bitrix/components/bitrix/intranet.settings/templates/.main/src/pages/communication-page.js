@@ -354,6 +354,13 @@ export class CommunicationPage extends BaseSettingsPage
 			CommunicationPage.addToSectionHelper(unifiedLinkDefaultAccessLevelSelector, settingsSection);
 		}
 
+		if (this.hasValue('DISK_UNIFIED_LINK_FOLDER_DEFAULT_ACCESS_LEVEL'))
+		{
+			const unifiedLinkFolderDefaultAccessLevelSelector = new Selector(this.getValue('DISK_UNIFIED_LINK_FOLDER_DEFAULT_ACCESS_LEVEL'));
+
+			CommunicationPage.addToSectionHelper(unifiedLinkFolderDefaultAccessLevelSelector, settingsSection);
+		}
+
 		if (this.hasValue('DISK_LIMIT_PER_FILE'))
 		{
 			const messageNode = Tag.render`<span>${Loc.getMessage(

@@ -1,12 +1,27 @@
+import { Core } from 'im.v2.application.core';
+import { AiAssistantSearchBlockName, ChatType, CopilotGenerationStatus, CopilotRole, MessageComponent, RestMethod, UserRole } from 'im.v2.const';
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
+import { Logger } from 'im.v2.lib.logger';
+import { runAction } from 'im.v2.lib.rest';
+import { Utils } from 'im.v2.lib.utils';
+
 import { type JsonObject } from 'main.core';
 import { type Store } from 'ui.vue3.vuex';
-
-import { Core } from 'im.v2.application.core';
-import { ChatType, CopilotRole, MessageComponent, UserRole } from 'im.v2.const';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
-import { Utils } from 'im.v2.lib.utils';
 import { type ImModelMessage, type ImModelChat, type ImModelCopilotRole } from 'im.v2.model';
 import { CopilotChatService } from 'im.v2.provider.service.copilot';
+
+export function isCopilotGenerationActive(message: ImModelMessage, store: Store): boolean
+{
+	if (message.componentParams?.copilotGenerationActive === true)
+	{
+		return true;
+	}
+
+	// transitional fallback: older pending messages come without the flag
+	const blocks = store.getters['messages/builder/getBlocks'](message.id);
+
+	return blocks.some((block: { type: string }) => block.type === AiAssistantSearchBlockName);
+}
 
 export class CopilotManager
 {
@@ -60,6 +75,11 @@ export class CopilotManager
 	draftChatGetRealPromise(): ?Promise<?string>
 	{
 		return this.#draftFetchPromise;
+	}
+
+	getEmptyStateDraftKey(): string
+	{
+		return `bgpt-empty-state-${Core.getSiteId()}-${Core.getUserId()}`;
 	}
 
 	draftChatDispose(): void
@@ -137,6 +157,7 @@ export class CopilotManager
 			this.store.dispatch('copilot/roles/add', roles),
 			this.store.dispatch('copilot/chats/set', chats),
 			this.store.dispatch('copilot/messages/add', messages),
+			this.store.dispatch('copilot/votes/add', this.#extractVotesFromMessages(messages)),
 		]);
 	}
 
@@ -166,7 +187,40 @@ export class CopilotManager
 			this.store.dispatch('copilot/roles/add', roles),
 			this.store.dispatch('copilot/chats/set', chats),
 			this.store.dispatch('copilot/messages/add', messages),
+			this.store.dispatch('copilot/votes/add', this.#extractVotesFromMessages(messages)),
 		]);
+	}
+
+	#extractVotesFromMessages(messages: ?Array<JsonObject>): Array<{ messageId: number, value: 'like' | 'dislike' }>
+	{
+		if (!Array.isArray(messages))
+		{
+			return [];
+		}
+
+		const votes = [];
+		for (const message of messages)
+		{
+			const vote = message?.vote;
+			let value = null;
+			if (vote?.like === true)
+			{
+				value = 'like';
+			}
+			else if (vote?.dislike === true)
+			{
+				value = 'dislike';
+			}
+
+			if (value === null)
+			{
+				continue;
+			}
+
+			votes.push({ messageId: message.id, value });
+		}
+
+		return votes;
 	}
 
 	getRoleAvatarUrl(payload: { avatarDialogId: string, contextDialogId: string }): string
@@ -207,6 +261,48 @@ export class CopilotManager
 		return this.isCopilotChat(dialogId) && userCounter > 2;
 	}
 
+	isStopGenerationAvailable(dialogId: string): boolean
+	{
+		if (!FeatureManager.isFeatureAvailable(Feature.isBitrixGptStopGenerationAvailable))
+		{
+			return false;
+		}
+
+		if (!this.isCopilotChat(dialogId) || this.isGroupCopilotChat(dialogId))
+		{
+			return false;
+		}
+
+		const generationState = this.store.getters['copilot/chats/getGenerationState'](dialogId);
+
+		return generationState?.status === CopilotGenerationStatus.generating;
+	}
+
+	async stopGeneration(dialogId: string): Promise<void>
+	{
+		// optimistic reset before the request: the button leaves the stop state,
+		// so a rapid second click cannot fire another request
+		void this.store.dispatch('copilot/chats/clearGenerationState', dialogId);
+
+		try
+		{
+			const { status, initiatorId } = await runAction(RestMethod.imV2CopilotGenerationStop, {
+				data: { dialogId },
+			});
+
+			void this.store.dispatch('copilot/chats/setGenerationState', {
+				dialogId,
+				generationState: { status, initiatorId },
+			});
+		}
+		catch (error)
+		{
+			// the server rejected the stop request: the optimistic state is already
+			// cleared, chat-load and pull will restore the truth
+			Logger.error('CopilotManager: stopGeneration failed', error);
+		}
+	}
+
 	isCopilotMessage(messageId: number): boolean
 	{
 		const message: ImModelMessage = this.store.getters['messages/getById'](messageId);
@@ -221,6 +317,25 @@ export class CopilotManager
 		}
 
 		return message.componentId === MessageComponent.copilotCreation;
+	}
+
+	isProcessingMessage(messageId: number): boolean
+	{
+		const message = this.store.getters['messages/getById'](messageId);
+
+		return message?.componentParams?.copilotProcess === true;
+	}
+
+	isErrorMessage(messageId: number): boolean
+	{
+		const message: ?ImModelMessage = this.store.getters['messages/getById'](messageId);
+
+		return message?.componentParams?.copilotError === true;
+	}
+
+	isMessageFooterAvailable(messageId: number): boolean
+	{
+		return !this.isProcessingMessage(messageId) && !this.isErrorMessage(messageId);
 	}
 
 	getMessageRoleAvatar(messageId: number): ?string

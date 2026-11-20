@@ -188,6 +188,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			});
 			return this.#uploader.addFiles(filesEntries);
 		}
+		addDiskFiles(items) {
+			return items.map(item => {
+				return this.#uploader.addFile(item.id, {
+					name: item.name,
+					preload: true,
+					customData: item.customData ?? {}
+				});
+			}).filter(Boolean);
+		}
 		removeFile(fileId) {
 			this.#uploader.getFile(fileId)?.remove?.();
 		}
@@ -202,6 +211,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		isAllPending() {
 			return this.getFiles().every(currentFile => {
 				return currentFile.getStatus() === ui_uploader_core.FileStatus.PENDING;
+			});
+		}
+		isAllLoadSettled() {
+			return this.getFiles().every(currentFile => {
+				const status = currentFile.getStatus();
+				return status === ui_uploader_core.FileStatus.PENDING || status === ui_uploader_core.FileStatus.COMPLETE || status === ui_uploader_core.FileStatus.LOAD_FAILED || status === ui_uploader_core.FileStatus.UPLOAD_FAILED;
 			});
 		}
 		isAllCompleted() {
@@ -325,7 +340,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						const {
 							file
 						} = event.getData();
-						if (file.getStatus() === ui_uploader_core.FileStatus.PENDING) {
+
+						// SERVER-origin files (picked from disk) settle at COMPLETE right after preload —
+						// there is nothing to upload — so mirror their metadata into the store here too.
+						const isLoadedFromDisk = file.getStatus() === ui_uploader_core.FileStatus.COMPLETE && file.getOrigin() === ui_uploader_core.FileOrigin.SERVER;
+						if (file.getStatus() === ui_uploader_core.FileStatus.PENDING || isLoadedFromDisk) {
+							this.#updateFileSizeInStore(file);
 							if (this.#isMediaFile(file)) {
 								this.#updateFilePreviewInStore(file, sendAsFile);
 							} else {
@@ -334,10 +354,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 								file.setTreatImageAsFile(true);
 								file.setCustomData('sendAsFile', true);
 							}
-							const target = event.getTarget();
-							if (target.isAllPending()) {
-								loadAllComplete.resolve();
-							}
+						}
+						const target = event.getTarget();
+						if (target.isAllLoadSettled()) {
+							loadAllComplete.resolve();
 						}
 					},
 					[UploaderWrapper.Event.onFileUploadStart]: event => {
@@ -479,6 +499,89 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				uploadAllComplete
 			};
 		}
+		async addFilesFromDisk(params) {
+			const {
+				files,
+				dialogId,
+				sendAsFile = false
+			} = params;
+			const {
+				uploaderWrapper,
+				loadAllComplete,
+				uploadAllComplete
+			} = await this.#createUploader({
+				dialogId,
+				autoUpload: false,
+				sendAsFile,
+				maxParallelUploads: 1,
+				maxParallelLoads: 10
+			});
+			const uploaderId = uploaderWrapper.getId();
+			const chatId = this.#getChatId(dialogId);
+			this.#uploaderWrappers.set(uploaderId, uploaderWrapper);
+			const items = files.map(file => {
+				return {
+					id: file.id,
+					name: file.name,
+					customData: {
+						diskFileId: file.id,
+						sendAsFile,
+						chatId,
+						dialogId
+					}
+				};
+			});
+			const uploaderFiles = uploaderWrapper.addDiskFiles(items);
+			return {
+				uploaderFiles,
+				uploaderId,
+				loadAllComplete,
+				uploadAllComplete
+			};
+		}
+		sendDiskFilesFromPreview(params) {
+			const {
+				files,
+				dialogId,
+				text = '',
+				replyId,
+				sendAsFile = false
+			} = params;
+			if (!main_core.Type.isArrayFilled(files)) {
+				return;
+			}
+			const chatId = this.#getDialog(dialogId).chatId;
+			const uploaderId = this.getUploaderIdByFileId(files[0].getId());
+			files.forEach((file, index) => {
+				const diskFileId = file.getCustomData('diskFileId');
+				const realFileId = diskFileId.toString().slice(1); // 'n123' => '123'
+				const temporaryFileId = file.getId();
+				const tempMessageId = im_v2_lib_utils.Utils.text.getUuidV4();
+				const message = {
+					tempMessageId,
+					fileIds: [temporaryFileId],
+					dialogId,
+					text: index === 0 ? text : '',
+					replyId
+				};
+				this.#sendingService.sendMessageWithFiles(message).then(() => {
+					this.commitFile({
+						chatId,
+						temporaryFileId,
+						tempMessageId,
+						realFileId,
+						fromDisk: true,
+						sendAsFile,
+						replyId
+					});
+				}).catch(error => {
+					console.error('UploadingService: sendDiskFilesFromPreview error:', error);
+				});
+			});
+			if (uploaderId) {
+				this.#destroyUploader(uploaderId);
+			}
+		}
 		getFiles(uploaderId) {
 			return this.#uploaderWrappers.get(uploaderId).getFiles();
 		}
@@ -613,11 +716,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				as_file: sendAsFile ? 'Y' : 'N',
 				...fileIdParams
 			};
-			this.#restClient.callMethod(im_v2_const.RestMethod.imDiskFileCommit, this.#appendReplyId(payload, replyId)).catch(error => {
+			this.#restClient.callMethod(im_v2_const.RestMethod.imDiskFileCommit, this.#appendReplyId(payload, replyId)).catch(result => {
 				this.#setMessageError(tempMessageId);
 				this.#updateFileProgress(temporaryFileId, 0, im_v2_const.FileStatus.error);
-				console.error('commitFile error', error);
+				this.#notifyCommitError(result);
+				console.error('commitFile error', result);
 			});
+		}
+		#notifyCommitError(result) {
+			const errorDescription = result?.error?.()?.ex?.error_description;
+			if (errorDescription) {
+				im_v2_lib_notifier.Notifier.file.showValidationError(errorDescription);
+				return;
+			}
+			im_v2_lib_notifier.Notifier.onDefaultError();
 		}
 		commitMessage(uploaderId) {
 			const uploader = this.#uploaderWrappers.get(uploaderId);
@@ -913,88 +1025,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
-	const MAX_FILES_COUNT_IN_ONE_MESSAGE = 10;
-	const MAX_FILES_COUNT = 100;
-	const MAX_PARALLEL_LOADS = 10;
-	const MAX_PARALLEL_UPLOADS = 3;
-	class MultiUploadingService {
-		static makeChunks(options) {
-			const {
-				files,
-				chunkSize = MAX_FILES_COUNT_IN_ONE_MESSAGE,
-				maxFilesCount = MAX_FILES_COUNT
-			} = options;
-			const chunks = [];
-			if (main_core.Type.isArray(files)) {
-				const preparedFiles = files.slice(0, maxFilesCount);
-				for (let i = 0; i < preparedFiles.length; i += chunkSize) {
-					const chunk = preparedFiles.slice(i, i + chunkSize);
-					chunks.push(chunk);
-				}
-			}
-			return chunks;
-		}
-		static getMaxParallelLoads(chunks) {
-			return Math.floor(MAX_PARALLEL_LOADS / chunks.length);
-		}
-		#getUploadingService() {
-			return UploadingService.getInstance();
-		}
-		#createUploadingId() {
-			return im_v2_lib_utils.Utils.text.getUuidV4();
-		}
-		async #addFiles(params) {
-			return this.#getUploadingService().addFiles(params);
-		}
-		async upload({
-			files,
-			dialogId,
-			autoUpload,
-			sendAsFile
-		}) {
-			const chunks = MultiUploadingService.makeChunks({
-				files
-			});
-			const addFilesResults = await Promise.all(chunks.map(chunk => {
-				return this.#addFiles({
-					files: chunk,
-					maxParallelLoads: MultiUploadingService.getMaxParallelLoads(chunks),
-					maxParallelUploads: MAX_PARALLEL_UPLOADS,
-					dialogId,
-					autoUpload,
-					sendAsFile
-				});
-			}));
-			const uploadingId = this.#createUploadingId();
-			const uploaderIds = [];
-			const loadCompletePromises = [];
-			const uploadCompletePromises = [];
-			addFilesResults.forEach(({
-				uploaderId,
-				uploaderFiles,
-				loadAllComplete,
-				uploadAllComplete
-			}) => {
-				if (main_core.Type.isArrayFilled(uploaderFiles)) {
-					uploaderIds.push(uploaderId);
-					loadCompletePromises.push(loadAllComplete);
-					uploadCompletePromises.push(uploadAllComplete);
-				}
-			});
-			const loadAllComplete = Promise.all(loadCompletePromises);
-			const uploadAllComplete = Promise.all(uploadCompletePromises);
-			const sourceFilesCount = files.length;
-			return {
-				uploadingId,
-				uploaderIds,
-				sourceFilesCount,
-				loadAllComplete,
-				uploadAllComplete
-			};
-		}
-	}
-
-	exports.MultiUploadingService = MultiUploadingService;
 	exports.UploadingService = UploadingService;
 
 })(this.BX.Messenger.v2.Service = this.BX.Messenger.v2.Service || {}, BX, BX.Event, BX.UI.Uploader, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib);

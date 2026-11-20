@@ -115,12 +115,46 @@ class EntityAddress
 
 	public function getList($params)
 	{
+		$checkOwnerPermissions = (bool)($params['checkOwnerPermissions'] ?? false);
+		unset($params['checkOwnerPermissions']);
+
+		if ($checkOwnerPermissions)
+		{
+			$params['filter'] = $this->applyOwnerPermissionsFilter(
+				isset($params['filter']) && is_array($params['filter']) ? $params['filter'] : []
+			);
+		}
+
 		return AddressTable::getList($params);
 	}
 
-	public function getCount($filter): int
+	public function getCount($filter, array $options = []): int
 	{
+		if ($options['checkOwnerPermissions'] ?? false)
+		{
+			$filter = $this->applyOwnerPermissionsFilter(is_array($filter) ? $filter : []);
+		}
+
 		return AddressTable::getCount($filter);
+	}
+
+	private function applyOwnerPermissionsFilter(array $filter): array
+	{
+		$restrictionFilter = (new Security\OwnerEntityListRestriction(
+			Service\Container::getInstance()->getUserPermissions()
+		))->buildFilter(
+			[CCrmOwnerType::Lead, CCrmOwnerType::Contact, CCrmOwnerType::Company],
+			'ANCHOR_TYPE_ID',
+			'ANCHOR_ID'
+		);
+
+		if ($restrictionFilter === null)
+		{
+			return $filter;
+		}
+
+		// combine via AND as a nested subfilter to avoid key conflicts with the existing filter
+		return empty($filter) ? $restrictionFilter : [$filter, $restrictionFilter];
 	}
 
 	/** @deprecated Use method of EntityAddressType */

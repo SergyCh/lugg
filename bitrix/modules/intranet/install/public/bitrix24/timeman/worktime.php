@@ -41,7 +41,7 @@ elseif (!(!ModuleManager::isModuleInstalled("timeman") && in_array($licenseType,
 	}
 	?>
 	<p><?= Loc::getMessage("TARIFF_RESTRICTION_TEXT") ?></p>
-	<div style="text-align: center;"><img src="images/<?= $lang ?>/timeman.png"/></div>
+	<div style="text-align: center;"><img src="images/<?= $lang ?>/timeman.webp"/></div>
 	<p><?= Loc::getMessage("TARIFF_RESTRICTION_TEXT2") ?></p>
 	<br/>
 	<?php if (\Bitrix\Main\Loader::includeModule('bitrix24')): ?>

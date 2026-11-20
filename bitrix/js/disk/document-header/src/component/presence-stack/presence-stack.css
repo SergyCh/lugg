@@ -4,6 +4,16 @@
 	align-items: center;
 }
 
+/* the faces arrive with an extension of their own, and the row keeps their place unseen until they do */
+.disk-document-header-presence-stack--awaited {
+	visibility: hidden;
+}
+
+.disk-document-header-presence-stack--awaited .disk-document-header-presence-stack__avatar {
+	width: var(--disk-document-header-presence-stack-avatar-size, 28px);
+	height: var(--disk-document-header-presence-stack-avatar-size, 28px);
+}
+
 .disk-document-header-presence-stack__trigger {
 	display: flex;
 	align-items: center;
@@ -37,8 +47,8 @@
 	flex: 0 0 auto;
 	align-items: center;
 	justify-content: center;
-	min-width: 28px;
-	height: 28px;
+	min-width: var(--disk-document-header-presence-stack-avatar-size, 28px);
+	height: var(--disk-document-header-presence-stack-avatar-size, 28px);
 	margin-left: -8px;
 	padding: 0 var(--ui-space-inset-2xs);
 	color: var(--ui-color-base-2);

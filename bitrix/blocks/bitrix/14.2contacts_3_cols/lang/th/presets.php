@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK__CONTACTS__PRESET_LINK"] = "พร้อมลิงก์";
-$MESS["LANDING_BLOCK__CONTACTS__PRESET_TEXT"] = "ข้อความ";
-?>

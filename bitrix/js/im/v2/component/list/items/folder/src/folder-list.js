@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList } from 'im.v2.component.list.items.base';
+import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
 import { DraftManager } from 'im.v2.lib.draft';
 import { type ImModelRecentItem, type ImModelLayout, type ImModelFolder } from 'im.v2.model';
 
@@ -13,6 +13,7 @@ import { EmptyState } from './components/empty-state';
 export const FolderChatList = {
 	name: 'FolderChatList',
 	components: { BaseRecentList, EmptyState },
+	mixins: [ItemContextMenuMixin],
 	props: {
 		folderId: {
 			type: Number,
@@ -112,6 +113,7 @@ export const FolderChatList = {
 			data-testid="folder-chat-list"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 		>
 			<template #empty-state>

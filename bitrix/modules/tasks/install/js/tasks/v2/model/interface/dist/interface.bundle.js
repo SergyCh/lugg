@@ -76,6 +76,9 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				deadlineUserOption: state => state.deadlineUserOption,
 				/** @function interface/defaultDeadlineTs */
 				defaultDeadlineTs: state => {
+					if (state.deadlineUserOption?.defaultDeadlineInSeconds === 0) {
+						return null;
+					}
 					if (state.deadlineUserOption && state.deadlineUserOption.isExactDeadlineTime) {
 						const worktimeTs = tasks_v2_lib_calendar.calendar.clampWorkDateTime(Date.now());
 						const durationTs = state.deadlineUserOption.defaultDeadlineInSeconds * 1000;
@@ -197,9 +200,13 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 					};
 				},
 				setDeadlineUserOption: (state, deadlineUserOption) => {
+					const normalizedDeadlineUserOption = deadlineUserOption.defaultDeadlineInSeconds === 0 ? {
+						...deadlineUserOption,
+						defaultDeadlineDate: ''
+					} : deadlineUserOption;
 					state.deadlineUserOption = {
 						...state.deadlineUserOption,
-						...deadlineUserOption
+						...normalizedDeadlineUserOption
 					};
 				},
 				addCheckListItemToDeleting: (state, itemId) => {

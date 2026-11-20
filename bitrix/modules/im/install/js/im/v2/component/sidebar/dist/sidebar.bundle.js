@@ -971,6 +971,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	// @vue/component
+	const SidebarSkeleton = {
+		name: 'SidebarSkeleton',
+		template: `
+		<div class="bx-im-sidebar-skeleton__container">
+			<div class="bx-im-sidebar-skeleton__block">
+				<div class="bx-im-sidebar-skeleton__avatar"></div>
+				<div class="bx-im-sidebar-skeleton__invite-button"></div>
+				<div class="bx-im-sidebar-skeleton__settings"></div>
+			</div>
+			<div class="bx-im-sidebar-skeleton__block">
+				<div class="bx-im-sidebar-skeleton__info"></div>
+			</div>
+			<div class="bx-im-sidebar-skeleton__block">
+				<div class="bx-im-sidebar-skeleton__files"></div>
+			</div>
+			<div class="bx-im-sidebar-skeleton__block">
+				<div class="bx-im-sidebar-skeleton__tasks"></div>
+			</div>
+		</div>
+	`
+	};
+
 	const EVENT_NAMESPACE = 'BX.Messenger.v2.Component.DetachFromCollabV2Popup';
 	class DetachFromCollabV2Popup extends main_core_events.EventEmitter {
 		#dialog;
@@ -1312,23 +1335,40 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			addMembersPopupComponent() {
 				return this.dialog.type === im_v2_const.ChatType.collab ? im_v2_component_entitySelector.AddToCollab : im_v2_component_entitySelector.AddToChat;
+			},
+			menuClass() {
+				return this.sidebarConfig.getHeaderMenuClass() ?? MainMenu;
+			}
+		},
+		watch: {
+			menuClass() {
+				this.destroyContextMenu();
+				this.createContextMenu();
 			}
 		},
 		created() {
-			this.contextMenu = new MainMenu({
-				emitter: this.getEmitter()
-			});
-			this.contextMenu.subscribe(MainMenu.events.onAddToChatShow, this.onAddChatShow);
-			this.contextMenu.subscribe(MainMenu.events.onAttachToCollabV2Show, this.onAttachToCollabV2Show);
-			this.contextMenu.subscribe(MainMenu.events.onDetachFromCollabV2Show, this.onDetachFromCollabV2Show);
+			this.createContextMenu();
 		},
 		beforeUnmount() {
-			this.contextMenu.destroy();
-			this.contextMenu.unsubscribe(MainMenu.events.onAddToChatShow, this.onAddChatShow);
-			this.contextMenu.unsubscribe(MainMenu.events.onAttachToCollabV2Show, this.onAttachToCollabV2Show);
-			this.contextMenu.unsubscribe(MainMenu.events.onDetachFromCollabV2Show, this.onDetachFromCollabV2Show);
+			this.destroyContextMenu();
 		},
 		methods: {
+			createContextMenu() {
+				const applicationContext = {
+					emitter: this.getEmitter()
+				};
+				const MenuClass = this.menuClass;
+				this.contextMenu = new MenuClass(applicationContext);
+				this.contextMenu.subscribe(MainMenu.events.onAddToChatShow, this.onAddChatShow);
+				this.contextMenu.subscribe(MainMenu.events.onAttachToCollabV2Show, this.onAttachToCollabV2Show);
+				this.contextMenu.subscribe(MainMenu.events.onDetachFromCollabV2Show, this.onDetachFromCollabV2Show);
+			},
+			destroyContextMenu() {
+				this.contextMenu.destroy();
+				this.contextMenu.unsubscribe(MainMenu.events.onAddToChatShow, this.onAddChatShow);
+				this.contextMenu.unsubscribe(MainMenu.events.onAttachToCollabV2Show, this.onAttachToCollabV2Show);
+				this.contextMenu.unsubscribe(MainMenu.events.onDetachFromCollabV2Show, this.onDetachFromCollabV2Show);
+			},
 			onDetachFromCollabV2Show() {
 				const detachFromCollabV2pPopup = new DetachFromCollabV2Popup({
 					dialogId: this.dialogId
@@ -4382,29 +4422,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	// @vue/component
-	const SidebarSkeleton = {
-		name: 'SidebarSkeleton',
-		template: `
-		<div class="bx-im-sidebar-skeleton__container">
-			<div class="bx-im-sidebar-skeleton__block">
-				<div class="bx-im-sidebar-skeleton__avatar"></div>
-				<div class="bx-im-sidebar-skeleton__invite-button"></div>
-				<div class="bx-im-sidebar-skeleton__settings"></div>
-			</div>
-			<div class="bx-im-sidebar-skeleton__block">
-				<div class="bx-im-sidebar-skeleton__info"></div>
-			</div>
-			<div class="bx-im-sidebar-skeleton__block">
-				<div class="bx-im-sidebar-skeleton__files"></div>
-			</div>
-			<div class="bx-im-sidebar-skeleton__block">
-				<div class="bx-im-sidebar-skeleton__tasks"></div>
-			</div>
-		</div>
-	`
-	};
-
-	// @vue/component
 	const MainPanel = {
 		name: 'MainPanel',
 		components: {
@@ -4425,10 +4442,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		computed: {
 			blocks() {
 				const sidebarConfig = im_v2_lib_sidebar.SidebarManager.getInstance().getConfig(this.dialogId);
-				const blocks = sidebarConfig.getBlocks(this.dialogId);
-				return blocks.map(block => {
-					return ComponentMap[block];
-				});
+				const defaultBlocks = sidebarConfig.getBlocks(this.dialogId).map(block => ComponentMap[block]);
+				const customBlocks = sidebarConfig.getCustomBlocks();
+				return [...defaultBlocks, ...customBlocks];
 			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
@@ -7581,6 +7597,131 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	class MembersMenu extends im_v2_lib_menu.UserMenu {
+		constructor(applicationContext) {
+			super(applicationContext);
+			this.chatService = new im_v2_provider_service_chat.ChatService();
+			this.callManager = im_v2_lib_call.CallManager.getInstance();
+			this.permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
+		}
+		getMenuItems() {
+			if (this.context.user.id === im_v2_application_core.Core.getUserId()) {
+				return [this.getProfileItem(), this.getOpenUserCalendarItem(), this.getLeaveItem()];
+			}
+			return [this.getMentionItem(), this.getSendItem(), this.getManagerItem(), this.getCallItem(), this.getProfileItem(), this.getOpenUserCalendarItem(), this.getKickItem()];
+		}
+		getManagerItem() {
+			if (this.isGuest()) {
+				return null;
+			}
+			const isOwner = this.context.user.id === this.context.dialog.ownerId;
+			const canChangeManagers = im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.changeManagers, this.context.dialog.dialogId);
+			if (isOwner || !canChangeManagers) {
+				return null;
+			}
+			const isManager = this.context.dialog.managerList.includes(this.context.user.id);
+			return {
+				title: isManager ? main_core.Loc.getMessage('IM_SIDEBAR_MENU_MANAGER_REMOVE_MSGVER_1') : main_core.Loc.getMessage('IM_SIDEBAR_MENU_MANAGER_ADD_MSGVER_1'),
+				onClick: () => {
+					if (isManager) {
+						this.chatService.removeManager(this.context.dialog.dialogId, this.context.user.id);
+					} else {
+						this.chatService.addManager(this.context.dialog.dialogId, this.context.user.id);
+					}
+					this.menuInstance.close();
+				}
+			};
+		}
+		getCallItem() {
+			const userDialogId = this.context.user.id.toString();
+			const chatCanBeCalled = this.callManager.chatCanBeCalled(userDialogId);
+			const chatIsAllowedToCall = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.call, userDialogId);
+			if (!chatCanBeCalled || !chatIsAllowedToCall) {
+				return null;
+			}
+			return {
+				title: main_core.Loc.getMessage('IM_LIB_MENU_CALL_2'),
+				onClick: () => {
+					this.callManager.startCall(userDialogId);
+					this.menuInstance.close();
+				}
+			};
+		}
+		getOpenUserCalendarItem() {
+			if (this.isBot() || this.isGuest() || this.isCurrentUserGuest()) {
+				return null;
+			}
+			const profileUri = im_v2_lib_utils.Utils.user.getCalendarLink(this.context.user.id);
+			const isCurrentUser = this.context.user.id === im_v2_application_core.Core.getUserId();
+			const phraseCode = isCurrentUser ? 'IM_LIB_MENU_OPEN_OWN_CALENDAR' : 'IM_LIB_MENU_OPEN_CALENDAR_V2';
+			return {
+				title: main_core.Loc.getMessage(phraseCode),
+				onClick: () => {
+					BX.SidePanel.Instance.open(profileUri);
+					this.menuInstance.close();
+				}
+			};
+		}
+		getLeaveItem() {
+			if (this.isCollabChat() && !this.canLeaveCollab()) {
+				return null;
+			}
+			const canLeaveChat = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.leave, this.context.dialog.dialogId);
+			if (!canLeaveChat) {
+				return null;
+			}
+			return {
+				title: main_core.Loc.getMessage('IM_LIB_MENU_LEAVE_MSGVER_1'),
+				onClick: async () => {
+					this.menuInstance.close();
+					const userChoice = await im_v2_lib_confirm.showLeaveChatConfirm(this.context.dialog.dialogId);
+					if (!userChoice) {
+						return;
+					}
+					if (this.isCollabChat()) {
+						this.chatService.leaveCollab(this.context.dialog.dialogId);
+					} else {
+						this.chatService.leaveChat(this.context.dialog.dialogId);
+					}
+				}
+			};
+		}
+		isBot() {
+			return this.context.user.type === im_v2_const.UserType.bot;
+		}
+		canLeaveCollab() {
+			return this.permissionManager.canPerformActionByUserType(im_v2_const.ActionByUserType.leaveCollab);
+		}
+	}
+
+	/**
+	 * Client-side members filter. Pure function: keeps the source order (server sort) and
+	 * matches the query against both the member name AND the member position, case-insensitively.
+	 * An empty query returns the full list unchanged.
+	 *
+	 * @param {MemberSearchItem[]} members ordered members list (server order)
+	 * @param {string} query raw search query
+	 * @returns {MemberSearchItem[]} filtered members preserving the source order
+	 */
+	function filterMembers(members, query) {
+		if (!Array.isArray(members)) {
+			return [];
+		}
+		const preparedQuery = (query ?? '').trim().toLowerCase();
+		if (preparedQuery.length === 0) {
+			return members;
+		}
+		return members.filter(member => {
+			const name = (member?.name ?? '').toLowerCase();
+			const position = (member?.position ?? '').toLowerCase();
+
+			// Whole-query substring match, intentionally stricter than the per-word highlighting: a member
+			// is kept only when the full query is a substring of the name or the position (so a multi-word
+			// query is not split across fields). Keep this in mind if the highlighting ever looks broader.
+			return name.includes(preparedQuery) || position.includes(preparedQuery);
+		});
+	}
+
 	// @vue/component
 	const DetailUser = {
 		name: 'DetailUser',
@@ -7712,131 +7853,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
-	/**
-	 * Client-side members filter. Pure function: keeps the source order (server sort) and
-	 * matches the query against both the member name AND the member position, case-insensitively.
-	 * An empty query returns the full list unchanged.
-	 *
-	 * @param {MemberSearchItem[]} members ordered members list (server order)
-	 * @param {string} query raw search query
-	 * @returns {MemberSearchItem[]} filtered members preserving the source order
-	 */
-	function filterMembers(members, query) {
-		if (!Array.isArray(members)) {
-			return [];
-		}
-		const preparedQuery = (query ?? '').trim().toLowerCase();
-		if (preparedQuery.length === 0) {
-			return members;
-		}
-		return members.filter(member => {
-			const name = (member?.name ?? '').toLowerCase();
-			const position = (member?.position ?? '').toLowerCase();
-
-			// Whole-query substring match, intentionally stricter than the per-word highlighting: a member
-			// is kept only when the full query is a substring of the name or the position (so a multi-word
-			// query is not split across fields). Keep this in mind if the highlighting ever looks broader.
-			return name.includes(preparedQuery) || position.includes(preparedQuery);
-		});
-	}
-
-	class MembersMenu extends im_v2_lib_menu.UserMenu {
-		constructor(applicationContext) {
-			super(applicationContext);
-			this.chatService = new im_v2_provider_service_chat.ChatService();
-			this.callManager = im_v2_lib_call.CallManager.getInstance();
-			this.permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
-		}
-		getMenuItems() {
-			if (this.context.user.id === im_v2_application_core.Core.getUserId()) {
-				return [this.getProfileItem(), this.getOpenUserCalendarItem(), this.getLeaveItem()];
-			}
-			return [this.getMentionItem(), this.getSendItem(), this.getManagerItem(), this.getCallItem(), this.getProfileItem(), this.getOpenUserCalendarItem(), this.getKickItem()];
-		}
-		getManagerItem() {
-			if (this.isGuest()) {
-				return null;
-			}
-			const isOwner = this.context.user.id === this.context.dialog.ownerId;
-			const canChangeManagers = im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.changeManagers, this.context.dialog.dialogId);
-			if (isOwner || !canChangeManagers) {
-				return null;
-			}
-			const isManager = this.context.dialog.managerList.includes(this.context.user.id);
-			return {
-				title: isManager ? main_core.Loc.getMessage('IM_SIDEBAR_MENU_MANAGER_REMOVE') : main_core.Loc.getMessage('IM_SIDEBAR_MENU_MANAGER_ADD'),
-				onClick: () => {
-					if (isManager) {
-						this.chatService.removeManager(this.context.dialog.dialogId, this.context.user.id);
-					} else {
-						this.chatService.addManager(this.context.dialog.dialogId, this.context.user.id);
-					}
-					this.menuInstance.close();
-				}
-			};
-		}
-		getCallItem() {
-			const userDialogId = this.context.user.id.toString();
-			const chatCanBeCalled = this.callManager.chatCanBeCalled(userDialogId);
-			const chatIsAllowedToCall = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.call, userDialogId);
-			if (!chatCanBeCalled || !chatIsAllowedToCall) {
-				return null;
-			}
-			return {
-				title: main_core.Loc.getMessage('IM_LIB_MENU_CALL_2'),
-				onClick: () => {
-					this.callManager.startCall(userDialogId);
-					this.menuInstance.close();
-				}
-			};
-		}
-		getOpenUserCalendarItem() {
-			if (this.isBot() || this.isGuest() || this.isCurrentUserGuest()) {
-				return null;
-			}
-			const profileUri = im_v2_lib_utils.Utils.user.getCalendarLink(this.context.user.id);
-			const isCurrentUser = this.context.user.id === im_v2_application_core.Core.getUserId();
-			const phraseCode = isCurrentUser ? 'IM_LIB_MENU_OPEN_OWN_CALENDAR' : 'IM_LIB_MENU_OPEN_CALENDAR_V2';
-			return {
-				title: main_core.Loc.getMessage(phraseCode),
-				onClick: () => {
-					BX.SidePanel.Instance.open(profileUri);
-					this.menuInstance.close();
-				}
-			};
-		}
-		getLeaveItem() {
-			if (this.isCollabChat() && !this.canLeaveCollab()) {
-				return null;
-			}
-			const canLeaveChat = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.leave, this.context.dialog.dialogId);
-			if (!canLeaveChat) {
-				return null;
-			}
-			return {
-				title: main_core.Loc.getMessage('IM_LIB_MENU_LEAVE_MSGVER_1'),
-				onClick: async () => {
-					this.menuInstance.close();
-					const userChoice = await im_v2_lib_confirm.showLeaveChatConfirm(this.context.dialog.dialogId);
-					if (!userChoice) {
-						return;
-					}
-					if (this.isCollabChat()) {
-						this.chatService.leaveCollab(this.context.dialog.dialogId);
-					} else {
-						this.chatService.leaveChat(this.context.dialog.dialogId);
-					}
-				}
-			};
-		}
-		isBot() {
-			return this.context.user.type === im_v2_const.UserType.bot;
-		}
-		canLeaveCollab() {
-			return this.permissionManager.canPerformActionByUserType(im_v2_const.ActionByUserType.leaveCollab);
-		}
-	}
-
 	const MemberTitleByChatType = {
 		[im_v2_const.ChatType.channel]: 'IM_SIDEBAR_MEMBERS_CHANNEL_DETAIL_TITLE',
 		[im_v2_const.ChatType.openChannel]: 'IM_SIDEBAR_MEMBERS_CHANNEL_DETAIL_TITLE',
@@ -7958,6 +7974,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			addMembersPopupComponent() {
 				return this.isCollab ? im_v2_component_entitySelector.AddToCollab : im_v2_component_entitySelector.AddToChat;
 			},
+			menuClass() {
+				const sidebarConfig = im_v2_lib_sidebar.SidebarManager.getInstance().getConfig(this.dialogId);
+				return sidebarConfig.getMembersMenuClass() ?? MembersMenu;
+			},
 			addPopupConfig() {
 				// The add-members icon sits at the right edge of the sidebar; AddToChat/AddToCollab
 				// content is ~400px, wider than the 320px sidebar. With offsetLeft 0 the popup would
@@ -7971,6 +7991,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		watch: {
+			menuClass() {
+				this.contextMenu.destroy();
+				this.createContextMenu();
+			},
 			dialogId(dialogId) {
 				this.isSearchHeaderOpened = false;
 				this.searchQuery = '';
@@ -8001,9 +8025,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		created() {
-			this.contextMenu = new MembersMenu({
-				emitter: this.getEmitter()
-			});
+			this.createContextMenu();
 			this.service = new MembersService({
 				dialogId: this.dialogId
 			});
@@ -8013,6 +8035,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.contextMenu.destroy();
 		},
 		methods: {
+			createContextMenu() {
+				const applicationContext = {
+					emitter: this.getEmitter()
+				};
+				const MenuClass = this.menuClass;
+				this.contextMenu = new MenuClass(applicationContext);
+			},
 			async loadFirstPage() {
 				if (this.panelInited || this.isLoading) {
 					return;
@@ -9858,6 +9887,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	exports.ChatSidebar = ChatSidebar;
+	exports.MainMenu = MainMenu;
+	exports.MembersMenu = MembersMenu;
 
 })(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Component.EntitySelector, BX.Event, BX.UI, BX.UI.System, BX.Messenger.v2.Service, BX.UI.System, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.UI.Viewer, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.UI.Notification, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Main, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.IconSet, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI.Manual, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib);
 //# sourceMappingURL=sidebar.bundle.js.map

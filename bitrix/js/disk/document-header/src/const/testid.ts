@@ -8,6 +8,7 @@ export const HeaderTestId = Object.freeze({
 	Name: 'disk-document-header-name',
 	NameField: 'disk-document-header-name-field',
 	NameSubmit: 'disk-document-header-name-submit',
+	ContentWarning: 'disk-document-header-content-warning',
 	SaveStatus: 'disk-document-header-save-status',
 	SaveStatusRetry: 'disk-document-header-save-status-retry',
 	Boost: 'disk-document-header-boost',
@@ -20,4 +21,6 @@ export const HeaderTestId = Object.freeze({
 	PresenceItem: 'disk-document-header-presence-item',
 	Access: 'disk-document-header-access',
 	CopyLink: 'disk-document-header-copy-link',
+	Download: 'disk-document-header-download',
+	Presentation: 'disk-document-header-presentation',
 } as const);

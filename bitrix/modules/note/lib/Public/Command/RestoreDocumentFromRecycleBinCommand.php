@@ -13,6 +13,7 @@ use Bitrix\Note\Internal\Configuration;
 use Bitrix\Note\Internal\Exceptions\OrphanRestoreTargetRequiredException;
 use Bitrix\Note\Internal\Model\EventTable;
 use Bitrix\Note\Internal\Service\DomainEventPublisher;
+use Bitrix\Note\Internal\Service\Link\BacklinkLifecycleNotifier;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Repository\RecycleBinRepository;
 use Bitrix\Note\Internal\Service\Collaboration\PushNotificationService;
@@ -35,6 +36,7 @@ class RestoreDocumentFromRecycleBinCommand extends AbstractCommand
 		private readonly PushNotificationService $pushService = new PushNotificationService(),
 		private readonly DomainEventPublisher $eventPublisher = new DomainEventPublisher(),
 		private readonly EventLogService $eventLogService = new EventLogService(),
+		private readonly BacklinkLifecycleNotifier $backlinkNotifier = new BacklinkLifecycleNotifier(),
 	) {}
 
 	protected function execute(): Result
@@ -121,6 +123,8 @@ class RestoreDocumentFromRecycleBinCommand extends AbstractCommand
 				$collectionId,
 				[$documentId],
 			);
+			// [D1] restoring brings this source back into view; refresh the backlinks of what it points at.
+			$this->backlinkNotifier->sourcesChanged([$documentId]);
 		}
 
 		return $result;

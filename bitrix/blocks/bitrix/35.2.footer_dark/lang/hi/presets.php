@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_35.2.FOOTER_LIGHT__PRESET__LINK"] = "संपर्क लिंक";
-$MESS["LANDING_BLOCK_35.2.FOOTER_LIGHT__PRESET__TEXT"] = "संपर्क टेक्स्ट";
-?>

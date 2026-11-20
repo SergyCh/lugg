@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_MENU_22-LINK"] = "Liên kết";
-$MESS["LANDING_BLOCK_MENU_22-NAME"] = "Menu dọc";
-$MESS["LANDING_BLOCK_MENU_22-NAVBAR"] = "Menu";
-?>

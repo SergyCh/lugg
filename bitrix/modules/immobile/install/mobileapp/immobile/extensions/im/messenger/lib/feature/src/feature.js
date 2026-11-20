@@ -217,6 +217,49 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 				&& Feature.nativeFeature.isFeatureEnabled('bitrix_gpt_brand_v1');
 		}
 
+		static get isBitrixGptStopGenerationAvailable()
+		{
+			return MessengerParams.getImFeatures().isBitrixGptStopGenerationAvailable === true;
+		}
+
+		/**
+		 * Native capability for the send button stop state: the native 'chat_send_button_v2'
+		 * feature exposes the DSButton state methods (setSendButton / setSendButtonState /
+		 * setSendButtonToForcedState) used to drive the stop button.
+		 *
+		 * @return {boolean}
+		 */
+		static get isNativeStopSendButtonSupported()
+		{
+			return Feature.nativeFeature.isFeatureEnabled('chat_send_button_v2');
+		}
+
+		/**
+		 * Stop state of the send button during an active BitrixGPT generation.
+		 *
+		 * Double-gating (same as isReplyWithMediaAvailable):
+		 *   - server flag isBitrixGptStopGenerationAvailable from getImFeatures()
+		 *     (backend IM_FEATURES snapshot);
+		 *   - native capability isNativeStopSendButtonSupported (send button stop state support).
+		 */
+		static get isStopGenerationAvailable()
+		{
+			return Feature.isBitrixGptStopGenerationAvailable
+				&& Feature.isNativeStopSendButtonSupported;
+		}
+
+		/**
+		 * Native capability for the AI glow animation applied to the copilot message bubble.
+		 * Gated by the native 'chat_ai_glow_animation' feature; the JS side only mirrors the
+		 * flag so the aiAnimation channel is not filled when the native glow is unavailable.
+		 *
+		 * @return {boolean}
+		 */
+		static get isBitrixGptAiGlowAnimationEnabled()
+		{
+			return Feature.nativeFeature?.isFeatureEnabled('chat_ai_glow_animation') ?? false;
+		}
+
 		static get isAvatarRadialGradientEnabled()
 		{
 			return Feature.isBitrixGptV2Available
@@ -399,6 +442,16 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return Feature.nativeFeature.isFeatureEnabled('chat_notify_panel');
 		}
 
+		static get isAiTaskPanelSupported()
+		{
+			return Feature.nativeFeature.isFeatureEnabled('bitrix_gpt_brand_v1');
+		}
+
+		static get isChatActionPanelMoreSupported()
+		{
+			return Feature.nativeFeature?.isFeatureEnabled('chat_action_panel_more') ?? false;
+		}
+
 		static get isTabsWidgetApiV2Supported()
 		{
 			return Feature.nativeFeature.isFeatureEnabled('tabswidget_api_v2');
@@ -526,6 +579,11 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 			return MessengerParams.isAutoTasksEnabled();
 		}
 
+		static get isAiTaskCreationFromMessagesAvailable()
+		{
+			return MessengerParams.getImFeatures().isAiTaskCreationFromMessagesAvailable === true;
+		}
+
 		static get isAttachPickerForBitrixGPTAvailable()
 		{
 			return MessengerParams.getImFeatures().isCopilotFileUploadAvailable;
@@ -619,6 +677,21 @@ jn.define('im/messenger/lib/src/feature', (require, exports, module) => {
 		static get isBlockMessageSupported()
 		{
 			return Feature.nativeFeature.isFeatureEnabled('chat_builder');
+		}
+
+		/**
+		 * Server FEAT flag isMessageFormBlockAvailable from getImFeatures()
+		 * (backend Option im/message_form_block_available, default off).
+		 *
+		 * Defensive client gate for the interactive form block: when false, mobile must not
+		 * treat a `form` block element as supported and renders it through the unsupported-block
+		 * path (see BlockMessage#gateUnsupportedFormBlock). The block message itself is already
+		 * capability-gated by isBlockMessageAvailable (native 'chat_builder'); the form has no
+		 * dedicated native capability, so no extra native flag is combined here.
+		 */
+		static get isMessageFormBlockAvailable()
+		{
+			return MessengerParams.getImFeatures().isMessageFormBlockAvailable === true;
 		}
 
 		static get isCopilotAnimatedScrollSupported()

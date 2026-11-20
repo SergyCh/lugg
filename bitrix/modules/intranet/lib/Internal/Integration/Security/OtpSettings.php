@@ -155,15 +155,16 @@ class OtpSettings
 			return;
 		}
 
+		Otp::setMandatoryUsing($isMandatory);
+
 		if (Loader::includeModule('bitrix24'))
 		{
-			$otpRights = $this->getMandatoryRights();
-			$employeeGroup = 'G' . \CBitrix24::getEmployeeGroupId();
-			$adminGroup = 'G1';
-
 			if ($isMandatory)
 			{
-				Otp::setMandatoryUsing();
+				$otpRights = $this->getMandatoryRights();
+				$employeeGroup = 'G' . \CBitrix24::getEmployeeGroupId();
+				$adminGroup = 'G1';
+
 				if (!in_array($adminGroup, $otpRights, true))
 				{
 					$otpRights[] = $adminGroup;
@@ -173,19 +174,10 @@ class OtpSettings
 				{
 					$otpRights[] = $employeeGroup;
 				}
-			}
-			else
-			{
-				foreach ($otpRights as $key => $group)
-				{
-					if ($group === $adminGroup || $group === $employeeGroup)
-					{
-						unset($otpRights[$key]);
-					}
-				}
+
+				Otp::setMandatoryRights($otpRights);
 			}
 
-			Otp::setMandatoryRights($otpRights);
 			$event = $isMandatory ? '2fa_on_portal' : '2fa_off_portal';
 			$analyticEvent = new AnalyticsEvent($event, 'user_settings', 'security');
 			$analyticEvent->send();
@@ -198,10 +190,6 @@ class OtpSettings
 			{
 				(new Bitrix24\Public\Command\Otp\DisableNotificationsCommand())->run();
 			}
-		}
-		else
-		{
-			Otp::setMandatoryUsing($isMandatory);
 		}
 	}
 

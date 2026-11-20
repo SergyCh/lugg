@@ -12,6 +12,7 @@ import { ThemeManager, type BackgroundStyle } from 'im.v2.lib.theme';
 import { type ImModelChat } from 'im.v2.model';
 
 import { ChatHeader } from '../header/chat-header';
+import { AiTaskPanel } from './components/ai-task-panel';
 import { BulkActionsPanel } from './components/bulk-actions-panel';
 import { ChatContentDisclaimer } from './components/chat-content-disclaimer/chat-content-disclaimer';
 import { DropArea } from './components/drop-area';
@@ -39,6 +40,7 @@ export const BaseChatContent = {
 		MutePanel,
 		JoinPanel,
 		BulkActionsPanel,
+		AiTaskPanel,
 		LoadingBar,
 	},
 	directives: { 'textarea-observer': TextareaObserverDirective },
@@ -66,6 +68,12 @@ export const BaseChatContent = {
 		withDropArea: {
 			type: Boolean,
 			default: true,
+		},
+		// blocked-panel рисуется поверх ленты (лента получает полную высоту),
+		// а не полосой под ней — нужно контенту канала для frost-эффекта бара подписки
+		withOverlayBlockedPanel: {
+			type: Boolean,
+			default: false,
 		},
 		backgroundId: {
 			type: String,
@@ -123,12 +131,21 @@ export const BaseChatContent = {
 
 			return ThemeManager.getCurrentBackgroundStyle(this.dialogId);
 		},
+		showsBlockedPanel(): boolean
+		{
+			return !this.canSend && !this.isBulkActionsMode;
+		},
 		dialogContainerStyle(): Object
 		{
 			let textareaHeight = this.textareaHeight;
 			if (!this.canSend || this.isBulkActionsMode)
 			{
 				textareaHeight = Height.blockedTextarea;
+			}
+
+			if (this.showsBlockedPanel && this.withOverlayBlockedPanel)
+			{
+				textareaHeight = 0;
 			}
 
 			return {
@@ -234,7 +251,9 @@ export const BaseChatContent = {
 						<ChatHeader :dialogId="dialogId" :key="dialogId" />
 					</slot>
 				</div>
-				<slot name="sub-header"></slot>
+				<slot name="sub-header">
+					<AiTaskPanel :dialogId="dialogId" />
+				</slot>
 				<div :style="dialogContainerStyle" class="bx-im-content-chat__dialog_container">
 					<Transition name="loading-bar-transition">
 						<LoadingBar v-if="showLoadingBar" />
@@ -262,10 +281,12 @@ export const BaseChatContent = {
 							</slot>
 						</div>
 					</div>
-					<slot v-else-if="isGuest" name="join-panel">
-						<JoinPanel :dialogId="dialogId" />
+					<slot v-else name="blocked-panel">
+						<slot v-if="isGuest" name="join-panel">
+							<JoinPanel :dialogId="dialogId" />
+						</slot>
+						<MutePanel v-else :dialogId="dialogId" />
 					</slot>
-					<MutePanel v-else :dialogId="dialogId" />
 				</Transition>
 				<DropArea
 					v-if="withDropArea"

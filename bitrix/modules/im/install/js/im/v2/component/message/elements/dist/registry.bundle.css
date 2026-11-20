@@ -1044,6 +1044,76 @@
 	gap: 8px;
 }
 
+.bx-im-message-block-form__container {
+	display: flex;
+	flex-direction: column;
+	max-width: 460px;
+	padding: 8px 4px 0;
+	gap: 12px;
+}
+
+.bx-im-message-block-form__fields {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.bx-im-message-block-form__field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.bx-im-message-block-form__field--group {
+	gap: 6px;
+}
+
+.bx-im-message-block-form__field-label {
+	color: var(--ui-color-base-3);
+	font-size: var(--ui-font-size-sm);
+	font-weight: var(--ui-font-weight-normal);
+}
+
+.bx-im-message-block-form__options {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.bx-im-message-block-form__option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.bx-im-message-block-form__option-label {
+	color: var(--ui-color-base-1);
+	font-size: var(--ui-font-size-lg);
+	padding-top: 2px;
+	word-break: break-word;
+}
+
+.bx-im-message-block-form__buttons {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+	padding-top: 10px;
+}
+
+.bx-im-message-block-form__buttons-row {
+	display: flex;
+	flex-wrap: wrap;
+	width: 100%;
+	gap: 8px;
+}
+
+.bx-im-message-block-form__error {
+	color: var(--ui-color-accent-main-alert);
+	font-size: var(--ui-font-size-sm);
+	word-break: break-word;
+}
+
 .bx-im-message-gallery-card__container {
 	padding: 2px 0;
 }
@@ -1185,28 +1255,6 @@
 
 .bx-im-message-block-base__container .bx-im-message-text-content__container {
 	color: var(--im-message-builder-color, inherit);
-}
-
-.bx-im-message-source-item__container {
-	display: inline-flex;
-	max-width: 122px;
-	padding: 1px 8px 2px;
-	border-radius: 512px;
-	margin-left: 3px;
-	background-color: var(--ui-color-chat-other-citation);
-	color: var(--ui-color-chat-my-base-0_2);
-	cursor: pointer;
-	font: var(--ui-font-size-xs)/15px var(--ui-font-family-primary);
-	vertical-align: baseline;
-}
-
-.bx-im-message-source-item__container + .bx-im-message-source-item__container {
-	margin-left: 2px;
-}
-
-.bx-im-message-base__wrap.--self .bx-im-message-source-item__container {
-	background-color: var(--ui-color-chat-my-channel-cmnt);
-	color: var(--ui-color-chat-my-base-0_2);
 }
 
 .bx-im-message-block-ordered-list__container {

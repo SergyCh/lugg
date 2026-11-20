@@ -76,6 +76,17 @@ class RecentProvider extends BaseProvider
 		parent::__construct();
 	}
 
+	/**
+	 * The constant itself stays protected so that descendants overriding it keep working:
+	 * raising its visibility would be source-incompatible with existing protected overrides.
+	 *
+	 * @return array<string>
+	 */
+	public static function getAllowedSearchChatTypes(): array
+	{
+		return static::ALLOWED_SEARCH_CHAT_TYPES;
+	}
+
 	protected function prepareOptions(array $options): array
 	{
 		if (isset($options[SearchOptions::SEARCH_CHAT_TYPES_OPTION]))
@@ -165,7 +176,7 @@ class RecentProvider extends BaseProvider
 
 	protected function fillDialogByRecentDefaultItems(Dialog $dialog): void
 	{
-		$items = $this->getSortedLimitedBlankItems();
+		$items = $this->getSortedLimitedBlankItems(recentOnly: true);
 		$this->fillItems($items);
 		$dialog->addRecentItems($items);
 	}
@@ -372,17 +383,17 @@ class RecentProvider extends BaseProvider
 		return array_filter($chats, static fn($chat) => $chat instanceof Chat\CopilotChat);
 	}
 
-	private function getItemsWithDates(): array
+	private function getItemsWithDates(bool $recentOnly = false): array
 	{
-		$userItemsWithDate = $this->getUserItemsWithDate();
-		$chatItemsWithDate = $this->getChatItemsWithDate();
+		$userItemsWithDate = $this->getUserItemsWithDate($recentOnly);
+		$chatItemsWithDate = $this->getChatItemsWithDate($recentOnly);
 
 		return $this->mergeByKey($userItemsWithDate, $chatItemsWithDate);
 	}
 
-	private function getSortedLimitedBlankItems(): array
+	private function getSortedLimitedBlankItems(bool $recentOnly = false): array
 	{
-		$items = $this->getItemsWithDates();
+		$items = $this->getItemsWithDates($recentOnly);
 		usort($items, function(Item $a, Item $b) {
 			if ($b->getSort() === $a->getSort())
 			{
@@ -405,7 +416,7 @@ class RecentProvider extends BaseProvider
 		return array_slice($items, 0, self::LIMIT);
 	}
 
-	private function getChatItemsWithDate(): array
+	private function getChatItemsWithDate(bool $recentOnly = false): array
 	{
 		if (!$this->searchOptions->isChatSearchEnabled())
 		{
@@ -425,7 +436,7 @@ class RecentProvider extends BaseProvider
 			return $this->getChatItemsWithDateByIds();
 		}
 
-		if ($this->searchOptions->shouldFillDialogByRecent())
+		if ($recentOnly)
 		{
 			return $this->getRecentChatItemsWithOrder();
 		}
@@ -710,14 +721,14 @@ class RecentProvider extends BaseProvider
 		;
 	}
 
-	private function getUserItemsWithDate(): array
+	private function getUserItemsWithDate(bool $recentOnly = false): array
 	{
 		$result = [];
 		if (!$this->searchOptions->isUserSearchEnabled())
 		{
 			return $result;
 		}
-		$recentJoinType = $this->searchOptions->shouldFillDialogByRecent() ? Join::TYPE_INNER : Join::TYPE_LEFT;
+		$recentJoinType = $recentOnly ? Join::TYPE_INNER : Join::TYPE_LEFT;
 		$query = UserTable::query()
 			->setSelect([
 				'ID',
@@ -752,7 +763,7 @@ class RecentProvider extends BaseProvider
 		{
 			$query->whereIn('ID', $this->userIds)->setLimit(self::TECHNICAL_LIMIT);
 		}
-		elseif ($this->searchOptions->shouldFillDialogByRecent())
+		elseif ($recentOnly)
 		{
 			$query
 				->setOrder(['RECENT.DATE_LAST_ACTIVITY' => 'DESC', 'IS_INTRANET_USER' => 'DESC', 'DATE_CREATE' => 'DESC'])
@@ -789,7 +800,7 @@ class RecentProvider extends BaseProvider
 				dialogId: (int)$row['ID'],
 				dateMessage: $row['DATE_MESSAGE'],
 				secondDate: $row['DATE_CREATE'],
-				dateLastActivity: $this->searchOptions->shouldFillDialogByRecent() ? $row['DATE_LAST_ACTIVITY'] : null,
+				dateLastActivity: $recentOnly ? $row['DATE_LAST_ACTIVITY'] : null,
 			);
 		}
 

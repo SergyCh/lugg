@@ -96,6 +96,11 @@ export const EventType = {
 	},
 
 	// external
+	messenger:
+	{
+		onReady: 'IM:Messenger:onReady', // MessengerRoot is mounted
+		onClose: 'IM:Messenger:onClose', // the surface is gone: unmount or slider close
+	},
 	layout:
 	{
 		onLayoutChange: 'IM.Layout:onLayoutChange',

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["JSPOPUP_CANCEL_CAPTION"] = "Abbrechen";
 $MESS["JSPOPUP_CANCEL_TITLE"] = "Änderungen abbrechen";
 $MESS["JSPOPUP_CLOSE_CAPTION"] = "Schließen";
@@ -83,6 +83,7 @@ $MESS["admin_lib_list_all_title"] = "Gesamt";
 $MESS["admin_lib_list_apply"] = "Anwenden";
 $MESS["admin_lib_list_check"] = "Auswählen/Abwählen";
 $MESS["admin_lib_list_check_all"] = "alle wählen/alle abwählen";
+$MESS["admin_lib_list_check_row"] = "Markieren/Markierung aufheben, Eintrag #ID#";
 $MESS["admin_lib_list_del"] = "Wollen Sie alle Einträge wirklich löschen?";
 $MESS["admin_lib_list_del_sel"] = "Wollen Sie die gewählten Einträge wirklich löschen?";
 $MESS["admin_lib_list_del_title"] = "Einträge löschen";
@@ -226,4 +227,3 @@ $MESS["calend_th"] = "Do";
 $MESS["calend_title"] = "Kalender";
 $MESS["calend_tu"] = "Di";
 $MESS["calend_we"] = "Mi";
-?>

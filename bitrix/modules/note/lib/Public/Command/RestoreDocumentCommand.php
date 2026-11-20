@@ -11,6 +11,7 @@ use Bitrix\Note\Public\Event\OnDocumentLifecycleEvent;
 use Bitrix\Note\Internal\Configuration;
 use Bitrix\Note\Internal\Exceptions\DocumentNotFoundException;
 use Bitrix\Note\Internal\Service\DomainEventPublisher;
+use Bitrix\Note\Internal\Service\Link\BacklinkLifecycleNotifier;
 use Bitrix\Note\Internal\Model\Document;
 use Bitrix\Note\Internal\Model\DocumentTable;
 use Bitrix\Note\Internal\Model\EventTable;
@@ -34,6 +35,7 @@ class RestoreDocumentCommand extends AbstractCommand
 	private readonly PushNotificationService $pushService;
 	private readonly DomainEventPublisher $eventPublisher;
 	private readonly EventLogService $eventLogService;
+	private readonly BacklinkLifecycleNotifier $backlinkNotifier;
 
 	public function __construct(
 		int $id,
@@ -46,6 +48,7 @@ class RestoreDocumentCommand extends AbstractCommand
 		?CollectionRestoreService $collectionRestoreService = null,
 		?DomainEventPublisher $eventPublisher = null,
 		?EventLogService $eventLogService = null,
+		?BacklinkLifecycleNotifier $backlinkNotifier = null,
 	)
 	{
 		$this->id = $id;
@@ -59,6 +62,7 @@ class RestoreDocumentCommand extends AbstractCommand
 			?? new CollectionRestoreService($this->collectionRepository, $this->pushService);
 		$this->eventPublisher = $eventPublisher ?? new DomainEventPublisher();
 		$this->eventLogService = $eventLogService ?? new EventLogService();
+		$this->backlinkNotifier = $backlinkNotifier ?? new BacklinkLifecycleNotifier();
 	}
 
 	protected function execute(): Result
@@ -138,6 +142,8 @@ class RestoreDocumentCommand extends AbstractCommand
 			$collectionId,
 			[$this->id],
 		);
+		// [D1] restoring brings this source back into view; refresh the backlinks of what it points at.
+		$this->backlinkNotifier->sourcesChanged([$this->id]);
 
 		$result = new Result();
 		$result->setData([

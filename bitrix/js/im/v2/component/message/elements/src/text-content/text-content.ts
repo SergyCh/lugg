@@ -12,7 +12,7 @@ export const TextContent = defineComponent({
 		},
 	},
 	template: `
-		<div class="bx-im-message-text-content__container" data-testid="im-message-text-content">
+		<div class="bx-im-message-text-content__container">
 			<slot>
 				<span v-html="text"></span>
 			</slot>

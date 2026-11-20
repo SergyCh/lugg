@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK__CONTACTS__PRESET_LINK"] = "Với liên kết";
-$MESS["LANDING_BLOCK__CONTACTS__PRESET_TEXT"] = "Văn bản";
-?>

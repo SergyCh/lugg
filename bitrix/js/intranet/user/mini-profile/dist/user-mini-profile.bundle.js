@@ -2246,6 +2246,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 		#cache = new main_core_cache.MemoryCache();
 		#tracking;
 		#app = null;
+		#popupDirection = null;
 		#closeHandler = null;
 		constructor(options) {
 			this.#options = options;
@@ -2265,9 +2266,14 @@ this.BX.Intranet = this.BX.Intranet || {};
 		}
 		show() {
 			this.#createAppIfNeed();
-			this.#getPopup().show();
+			const popup = this.#getPopup();
+			if (!popup.isShown()) {
+				this.#popupDirection = null;
+			}
+			popup.show();
 		}
 		close() {
+			this.#popupDirection = null;
 			this.#getPopup().close();
 			main_popup.PopupManager.getPopups().filter(popup => popup.isShown() && popup.getId().includes(PopupPrefixId)).forEach(popup => {
 				popup.close();
@@ -2278,6 +2284,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 				return;
 			}
 			const popup = this.#getPopup();
+			this.#popupDirection = null;
 			popup.close();
 			popup.setBindElement(element);
 			this.#tracking.setBindElement(element);
@@ -2307,17 +2314,19 @@ this.BX.Intranet = this.BX.Intranet || {};
 				return popup;
 			});
 		}
-
-		// In viewport mode the popup is repositioned by the Vue component on data load
-		// and on right-side expand/collapse via popup.adjustPosition(). Override it so the
-		// direction is always recomputed from the current anchor position — this keeps the
-		// chosen side stable across those re-adjustments instead of falling back to content height.
 		#enforceViewportDirection(popup) {
 			if (this.#options.direction !== MiniProfileDirection.Viewport) {
 				return;
 			}
 			const adjustPosition = popup.adjustPosition.bind(popup);
-			popup.adjustPosition = () => adjustPosition(this.#getBindOptions());
+			popup.adjustPosition = () => {
+				const bindOptions = this.#getBindOptions();
+				bindOptions.position = this.#popupDirection ?? bindOptions.position;
+				adjustPosition(bindOptions);
+				if (popup.isShown() && this.#popupDirection === null) {
+					this.#popupDirection = popup.isBottomAngle() ? 'top' : 'bottom';
+				}
+			};
 		}
 		#getBindOptions() {
 			const defaultOptions = {

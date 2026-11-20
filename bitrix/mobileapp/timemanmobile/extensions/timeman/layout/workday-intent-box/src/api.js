@@ -11,6 +11,7 @@ jn.define('timeman/layout/workday-intent-box/src/api', (require, exports, module
 				.enableJson()
 				.setHandler((response) => (response?.status === 'success' ? resolve(response.data) : resolve(null)))
 				.call()
+				.catch(console.error)
 			;
 		});
 	}

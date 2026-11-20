@@ -17,7 +17,6 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 			this.onPreventDismiss = false;
 			this.handleOnSave = this.handleOnSave.bind(this);
 			this.handleOnClose = this.handleOnClose.bind(this);
-			this.handleOnComplete = this.handleOnComplete.bind(this);
 		}
 
 		/** @param {ChecklistLayoutUpdateParams} params */
@@ -55,8 +54,6 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 
 			if (!parentWidget)
 			{
-				console.warn('ChecklistWidget: parameter <parentWidget> is not passed to the component');
-
 				return null;
 			}
 
@@ -129,70 +126,60 @@ jn.define('tasks/checklist/widget/src/manager/base-layout', (require, exports, m
 
 		/**
 		 * @protected
-		 * @param {boolean} show
-		 */
-		showSaveButton(show)
-		{
-			return null;
-
-			const button = [];
-
-			if (show)
-			{
-				button.push({
-					type: 'text',
-					name: Loc.getMessage('TASKSMOBILE_LAYOUT_CHECKLIST_MORE_MENU_DONE'),
-					color: Color.accentExtraDarkblue.toHex(),
-					callback: this.handleOnComplete,
-				});
-			}
-
-			this.layoutWidget.setRightButtons(button);
-		}
-
-		/**
-		 * @protected
 		 * @param {ChecklistLayoutChangeParams} [options]
 		 */
 		onChange({ alert } = {})
 		{
 			this.alert = alert;
-			this.showSaveButton(true);
 			this.showPreventDismiss(true);
 		}
 
-		/** @private */
-		handleOnComplete()
-		{
-			this.showSaveButton(false);
-			this.showPreventDismiss(false);
-			this.handleOnSave();
-		}
-
 		/** @protected */
-		handleOnClose()
+		async handleOnClose()
 		{
 			const { onClose } = this.props;
 
-			if (onClose)
+			try
 			{
-				onClose();
-			}
+				if (onClose)
+				{
+					const shouldClose = await onClose();
+					if (shouldClose === false)
+					{
+						return;
+					}
+				}
 
-			this.close();
+				this.close();
+			}
+			catch (error)
+			{
+				console.error(error);
+			}
 		}
 
 		/** @protected */
-		handleOnSave()
+		async handleOnSave()
 		{
 			const { onSave } = this.props;
 
-			if (onSave)
+			try
 			{
-				onSave();
-			}
+				if (onSave)
+				{
+					const shouldClose = await onSave();
+					if (shouldClose === false)
+					{
+						return;
+					}
+				}
 
-			this.close();
+				this.close();
+			}
+			catch (error)
+			{
+				console.error(error);
+			}
 		}
 
 		/** @param {boolean} show */

@@ -723,20 +723,6 @@ elseif($action === 'SAVE')
 			__CrmLeadDetailsEndJsonResponse($responseData);
 		}
 
-		if (
-			!$isExternal
-			&& $enableProductRows
-			&& (!$isNew || !empty($productRows))
-			// if factory was used, product rows were saved already on lead save
-			&& !Crm\Settings\LeadSettings::getCurrent()->isFactoryEnabled()
-		)
-		{
-			if(!\CCrmLead::SaveProductRows($ID, $productRows, true, true, false))
-			{
-				__CrmLeadDetailsEndJsonResponse(array('ERROR' => GetMessage('CRM_LEAD_PRODUCT_ROWS_SAVING_ERROR')));
-			}
-		}
-
 		if(!empty($productRowSettings))
 		{
 			if(!$isNew)

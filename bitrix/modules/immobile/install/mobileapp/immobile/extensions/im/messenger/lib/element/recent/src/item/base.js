@@ -17,6 +17,7 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 	const { DateHelper } = require('im/messenger/lib/helper');
 	const { DateFormatter } = require('im/messenger/lib/date-formatter');
 	const { DialogHelper, UserHelper } = require('im/messenger/lib/helper');
+	const { ChatPermission } = require('im/messenger/lib/permission-manager');
 	const {
 		Path,
 		MessageStatus,
@@ -1102,11 +1103,11 @@ jn.define('im/messenger/lib/element/recent/item/base', (require, exports, module
 		}
 
 		/**
-		 * @return {RecentWidgetItemAction}
+		 * @return {?RecentWidgetItemAction}
 		 */
 		getHideAction()
 		{
-			return HideAction;
+			return ChatPermission.canHideChat() ? HideAction : null;
 		}
 
 		/**

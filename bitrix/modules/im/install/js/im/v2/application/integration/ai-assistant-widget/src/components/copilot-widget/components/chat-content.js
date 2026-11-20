@@ -1,4 +1,5 @@
 import { CopilotContent } from 'im.v2.component.content.chat';
+import { LocalStorageKey } from 'im.v2.const';
 import { ChatDialog } from 'im.v2.component.dialog.chat';
 import { SpecialBackground } from 'im.v2.lib.theme';
 
@@ -28,6 +29,7 @@ export const CopilotWidgetChatContent = {
 	emits: ['toggleList', 'createChat', 'selectSuggestion'],
 	computed: {
 		SpecialBackground: () => SpecialBackground,
+		heightConfig: () => ({ storageKey: LocalStorageKey.textareaHeightAiAssistantWidget }),
 		isChatEmpty(): boolean
 		{
 			if (!this.dialogId)
@@ -51,6 +53,7 @@ export const CopilotWidgetChatContent = {
 			:dialogId="dialogId"
 			:withSidebar="withSidebar"
 			:backgroundId="SpecialBackground.transparent"
+			:heightConfig="heightConfig"
 		>
 			<template #header>
 				<AiAssistantWidgetChatHeader

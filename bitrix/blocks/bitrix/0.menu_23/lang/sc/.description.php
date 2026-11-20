@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_MENU_23-LINK"] = "链接";
-$MESS["LANDING_BLOCK_MENU_23-NAME"] = "垂直菜单，项目在框架中";
-$MESS["LANDING_BLOCK_MENU_23-NAVBAR"] = "菜单";
-?>

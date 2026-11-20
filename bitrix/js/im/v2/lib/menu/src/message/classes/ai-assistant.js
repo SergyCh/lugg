@@ -15,7 +15,8 @@ export class AiAssistantMessageMenu extends MessageMenu
 			this.getCopyItem(),
 			this.getDownloadFileItem(),
 			this.getForwardItem(),
-			this.getCreateTaskItem(),
+			this.getCreateAiTaskItem(),
+			this.isAiTaskFromMessageAvailable() ? null : this.getCreateTaskItem(),
 			...this.getAdditionalItems(),
 		];
 
@@ -29,6 +30,7 @@ export class AiAssistantMessageMenu extends MessageMenu
 			this.getMarkItem(),
 			this.getFavoriteItem(),
 			this.getSaveToDiskItem(),
+			this.isAiTaskFromMessageAvailable() ? this.getCreateTaskItem() : null,
 			this.getCreateMeetingItem(),
 		];
 

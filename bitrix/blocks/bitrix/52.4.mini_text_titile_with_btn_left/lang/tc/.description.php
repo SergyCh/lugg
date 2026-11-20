@@ -1,7 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_52_4-BTN"] = "按鈕";
-$MESS["LANDING_BLOCK_52_4-CONTAINER"] = "項目";
-$MESS["LANDING_BLOCK_52_4-NAME"] = "文字分為兩列；左側為按鈕";
-$MESS["LANDING_BLOCK_52_4-TEXT"] = "文字";
-$MESS["LANDING_BLOCK_52_4-TITLE"] = "標題";
-?>

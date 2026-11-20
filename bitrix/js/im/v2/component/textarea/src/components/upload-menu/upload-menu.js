@@ -1,6 +1,7 @@
-import { Type, type JsonObject } from 'main.core';
+import { Text, Type, type JsonObject } from 'main.core';
 import { type PopupOptions } from 'main.popup';
 import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
+import { hint } from 'ui.vue3.directives.hint';
 
 import { GroupSharingController } from 'calendar.sharing.interface';
 import { VoteApplication } from 'vote.application';
@@ -13,7 +14,10 @@ import { EntityCreator } from 'im.v2.lib.entity-creator';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { Notifier } from 'im.v2.lib.notifier';
 import { PermissionManager } from 'im.v2.lib.permission';
+import { UploadManager } from 'im.v2.lib.uploading';
 import { type ImModelChat, type ImModelCollabInfo } from 'im.v2.model';
+
+import { getFileUploadPolicy, buildPolicyHint } from '../../classes/upload-policy';
 
 import { DiskPopup } from './disk-popup';
 
@@ -26,12 +30,18 @@ type UploadMenuItem = {
 	showCondition?: boolean,
 }
 
+type AttachHint = {
+	html: string,
+	popupOptions: PopupOptions,
+}
+
 const ICON_SIZE = 24;
 const DOCUMENT_SIGN_SLIDER_URL = '/sign/doc/0/?chat_id=';
 
 // @vue/component
 export const UploadMenu = {
 	components: { BIcon, MessengerMenu, MenuItem, DiskPopup },
+	directives: { hint },
 	props: {
 		dialogId: {
 			type: String,
@@ -171,6 +181,43 @@ export const UploadMenu = {
 		{
 			return this.$store.getters['users/isGuest'](Core.getUserId());
 		},
+		acceptAttribute(): string | null
+		{
+			return this.uploadManager.getAcceptAttribute(this.dialogId);
+		},
+		attachHint(): AttachHint | null
+		{
+			const policy = getFileUploadPolicy(this.chatType);
+			if (policy === null)
+			{
+				return null;
+			}
+
+			const { limitsText, formatsText } = buildPolicyHint(policy);
+
+			return {
+				html: `${Text.encode(limitsText)}<br>${Text.encode(formatsText)}`,
+				popupOptions: {
+					angle: true,
+					targetContainer: document.body,
+					bindOptions: {
+						position: 'top',
+					},
+				},
+			};
+		},
+		attachLabel(): string
+		{
+			return this.loc('IM_TEXTAREA_ICON_UPLOAD_TITLE');
+		},
+		attachTitle(): string | null
+		{
+			return this.attachHint === null ? this.attachLabel : null;
+		},
+	},
+	created()
+	{
+		this.uploadManager = new UploadManager();
 	},
 	methods:
 	{
@@ -186,9 +233,7 @@ export const UploadMenu = {
 		},
 		onFileSelect(event)
 		{
-			this.$emit('fileSelect', {
-				event,
-			});
+			this.$emit('fileSelect', { event });
 			this.showMenu = false;
 		},
 		onDiskFileSelect(event)
@@ -276,12 +321,13 @@ export const UploadMenu = {
 		},
 	},
 	template: `
-		<div ref="upload" class="bx-im-textarea__icon-container">
+		<div ref="upload" class="bx-im-textarea__icon-container" v-hint="attachHint">
 			<BIcon
 				:name="OutlineIcons.ATTACH"
-				:title="loc('IM_TEXTAREA_ICON_UPLOAD_TITLE')"
 				:color="iconColor"
 				:size="ICON_SIZE"
+				:title="attachTitle"
+				:aria-label="attachLabel"
 				class="bx-im-textarea__icon"
 				@click="onUploadButtonClick"
 			/>
@@ -293,7 +339,7 @@ export const UploadMenu = {
 				:title="item.title"
 				@click="item.clickHandler"
 			/>
-			<input type="file" @change="onFileSelect" multiple class="bx-im-file-menu__file-input" ref="fileInput">
+			<input type="file" @change="onFileSelect" multiple class="bx-im-file-menu__file-input" ref="fileInput" :accept="acceptAttribute || undefined">
 		</MessengerMenu>
 		<DiskPopup v-if="showDiskPopup" @diskFileSelect="onDiskFileSelect" @close="showDiskPopup = false"/>
 	`,

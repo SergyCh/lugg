@@ -25,6 +25,9 @@ return [
 	'controllers' => [
 		'value' => [
 			'defaultNamespace' => '\\Bitrix\\Rest\\Controller',
+			'namespaces' => [
+				'\\Bitrix\\Rest\\Infrastructure\\Controller' => 'v2',
+			],
 			'restIntegration' => [
 				'enabled' => true,
 				'hideModuleScope' => true,

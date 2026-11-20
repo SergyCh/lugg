@@ -3,7 +3,7 @@ import { Dialog, Item, type DialogOptions } from 'ui.entity-selector';
 import './entity-selector-dialog.css';
 
 export { Item };
-export type ItemId = [string, number];
+export type ItemId = [string, number | string];
 
 export class EntitySelectorDialog extends Dialog
 {
@@ -70,6 +70,6 @@ export class EntitySelectorDialog extends Dialog
 	{
 		const itemId = [item.getEntityId(), item.getId()];
 
-		return items.some((it) => itemId[0] === it[0] && itemId[1] === it[1]);
+		return items.some((it) => itemId[0] === it[0] && String(itemId[1]) === String(it[1]));
 	}
 }

@@ -31,6 +31,7 @@ return [
 		'./src/dialog',
 		'./src/join-button',
 		'./src/mention-panel',
+		'./src/ai-task-panel',
 		'./src/notify-panel',
 		'./src/pin-panel',
 		'./src/restrictions',

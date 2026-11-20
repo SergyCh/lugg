@@ -237,6 +237,10 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			notifyPanel: {
 				buttonTap: 'buttonTap',
 			},
+			aiTaskPanel: {
+				closeTap: 'closeTap',
+				tap: 'tap',
+			},
 		},
 		callManager: {
 			activeCallsReceived: 'ImMobile.CallManager:activeCallsReceived',

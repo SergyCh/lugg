@@ -14,6 +14,7 @@ import {
 import { useCompositionStore } from '../../model/composition/composition';
 import { ActionBar } from '../action-bar/action-bar';
 import { BoostSlot } from '../boost-slot/boost-slot';
+import { ContentWarning } from '../content-warning/content-warning';
 import { EditAction } from '../edit-action/edit-action';
 import { ObjectName } from '../object-name/object-name';
 import { PresenceStack } from '../presence-stack/presence-stack';
@@ -43,6 +44,7 @@ export const Header = defineComponent({
 	components: {
 		ActionBar,
 		BoostSlot,
+		ContentWarning,
 		EditAction,
 		HeadlineMd,
 		ObjectName,
@@ -52,7 +54,7 @@ export const Header = defineComponent({
 	props: {
 		documentSessionHash: {
 			type: String,
-			required: true,
+			default: '',
 		},
 		boostContainerId: {
 			type: String,
@@ -146,6 +148,7 @@ export const Header = defineComponent({
 					<div class="disk-document-header__divider"></div>
 				</template>
 				<ObjectName :documentSessionHash="documentSessionHash"/>
+				<ContentWarning/>
 				<SaveStatusIndicator/>
 			</div>
 			<div class="disk-document-header__end">

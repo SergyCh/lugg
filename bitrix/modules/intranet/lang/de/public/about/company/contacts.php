@@ -53,5 +53,5 @@ $MESS["ABOUT_INFO"] = "<p><b>E-Mail Adressen:</b></p>
 <br />
  Fr.: 9.00 - 17.00
 <p><strong>So finden Sie uns</strong><b>:</b></p>
-<img height='300' width='535' src='#SITE#images/de/company/about/address_2.png' />";
+<img height='300' width='535' src='#SITE#images/de/company/about/address_2.webp' />";
 ?>

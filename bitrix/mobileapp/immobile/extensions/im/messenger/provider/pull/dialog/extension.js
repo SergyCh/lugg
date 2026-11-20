@@ -12,6 +12,7 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 		DialogType,
 		MessagesAutoDeleteDelay,
 		RecentTab,
+		CopilotGenerationStatus,
 	} = require('im/messenger/const');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
@@ -618,6 +619,38 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 					},
 				},
 			);
+		}
+
+		/**
+		 * The model keeps only an active generation: 'generating' is stored,
+		 * any terminal status (stopped/completed/error) clears the state.
+		 * Foreign or unloaded chats are cut off by the model itself: the action is a no-op
+		 * for dialogs that are not loaded into the store.
+		 *
+		 * @param {CopilotGenerationStatePullHandlerParams} params
+		 * @param {PullExtraParams} extra
+		 */
+		handleCopilotGenerationState(params, extra)
+		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
+			this.logger.info('handleCopilotGenerationState:', params);
+
+			const dialogId = String(params.dialogId);
+			if (params.status === CopilotGenerationStatus.generating)
+			{
+				void this.store.dispatch('dialoguesModel/setCopilotGenerationState', {
+					dialogId,
+					status: params.status,
+					initiatorId: params.initiatorId,
+				});
+
+				return;
+			}
+
+			void this.store.dispatch('dialoguesModel/clearCopilotGenerationState', { dialogId });
 		}
 
 		/**

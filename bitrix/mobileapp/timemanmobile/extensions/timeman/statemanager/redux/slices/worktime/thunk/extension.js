@@ -7,12 +7,26 @@ jn.define('timeman/statemanager/redux/slices/worktime/thunk', (require, exports,
 	const { isOnline } = require('device/connection');
 	const { sliceName } = require('timeman/statemanager/redux/slices/worktime/meta');
 
-	const runActionPromise = ({ action, options }) => new Promise((resolve) => {
+	const DEVICE = 'mobile';
+
+	const runActionPromise = ({ action, options }) => new Promise((resolve, reject) => {
 		(new RunActionExecutor(action, options))
 			.enableJson()
-			.setHandler(resolve)
+			.setHandler((response) => {
+				if (response.errors?.length > 0)
+				{
+					const error = new Error(response.errors[0].message);
+					error.code = response.errors[0].code;
+					reject(error);
+				}
+				else
+				{
+					resolve(response);
+				}
+			})
 			.setSkipDuplicateRequests()
-			.call(false);
+			.call(false)
+			.catch(console.error);
 	});
 
 	const condition = () => isOnline();
@@ -34,30 +48,60 @@ jn.define('timeman/statemanager/redux/slices/worktime/thunk', (require, exports,
 
 	const startWorkday = createAsyncThunk(
 		`${sliceName}/start`,
-		async () => {
-			await runActionPromise({
-				action: 'timeman.V2.Record.start',
-			});
+		async (params, { rejectWithValue }) => {
+			try
+			{
+				const response = await runActionPromise({
+					action: 'timeman.V2.Record.start',
+					options: { device: DEVICE },
+				});
+
+				return response?.data ?? null;
+			}
+			catch (error)
+			{
+				return rejectWithValue({ code: error.code, message: error.message });
+			}
 		},
 		{ condition },
 	);
 
 	const pauseWorkday = createAsyncThunk(
 		`${sliceName}/pause`,
-		async () => {
-			await runActionPromise({
-				action: 'timeman.V2.Record.pause',
-			});
+		async (params, { rejectWithValue }) => {
+			try
+			{
+				const response = await runActionPromise({
+					action: 'timeman.V2.Record.pause',
+					options: { device: DEVICE },
+				});
+
+				return response?.data ?? null;
+			}
+			catch (error)
+			{
+				return rejectWithValue({ code: error.code, message: error.message });
+			}
 		},
 		{ condition },
 	);
 
 	const continueWorkday = createAsyncThunk(
 		`${sliceName}/continue`,
-		async () => {
-			await runActionPromise({
-				action: 'timeman.V2.Record.continue',
-			});
+		async (params, { rejectWithValue }) => {
+			try
+			{
+				const response = await runActionPromise({
+					action: 'timeman.V2.Record.continue',
+					options: { device: DEVICE },
+				});
+
+				return response?.data ?? null;
+			}
+			catch (error)
+			{
+				return rejectWithValue({ code: error.code, message: error.message });
+			}
 		},
 		{ condition },
 	);
@@ -69,8 +113,9 @@ jn.define('timeman/statemanager/redux/slices/worktime/thunk', (require, exports,
 	 */
 	const stopWorkday = createAsyncThunk(
 		`${sliceName}/stop`,
-		async ({ reason, stopTimestamp } = {}) => {
-			const options = {};
+		async (params, { rejectWithValue }) => {
+			const { reason, stopTimestamp } = params ?? {};
+			const options = { device: DEVICE };
 			if (reason)
 			{
 				options.reason = reason;
@@ -81,10 +126,19 @@ jn.define('timeman/statemanager/redux/slices/worktime/thunk', (require, exports,
 				options.stopTimestamp = stopTimestamp;
 			}
 
-			await runActionPromise({
-				action: 'timeman.V2.Record.stop',
-				options,
-			});
+			try
+			{
+				const response = await runActionPromise({
+					action: 'timeman.V2.Record.stop',
+					options,
+				});
+
+				return response?.data ?? null;
+			}
+			catch (error)
+			{
+				return rejectWithValue({ code: error.code, message: error.message });
+			}
 		},
 		{ condition },
 	);

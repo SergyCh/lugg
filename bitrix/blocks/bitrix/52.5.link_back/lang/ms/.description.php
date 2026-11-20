@@ -1,4 +1,0 @@
-<?php
-$MESS["LANDING_STORE_V3_LINK_BACK_CONTAINER"] = "Item";
-$MESS["LANDING_STORE_V3_LINK_BACK_NAME_2"] = "Pautan halaman terdahulu";
-$MESS["LANDING_STORE_V3_LINK_BACK_TITLE"] = "Pautan";

@@ -2,15 +2,21 @@ import { Type } from 'main.core';
 import { type App as VueApp, BitrixVue, reactive } from 'ui.vue3';
 import { createPinia, setActivePinia } from 'ui.vue3.pinia';
 
-import { type EditorAdapter, type SaveStatus } from '../const/adapter';
+import { type EditorAdapter, type PresentationAdapter, type SaveStatus } from '../const/adapter';
 import { HeaderElement } from '../const/element';
 import {
 	EditorAdapterInjectionKey,
 	EditUrlInjectionKey,
+	NameAsPageHeadingInjectionKey,
+	PresentationAdapterInjectionKey,
 	SaveStatusInjectionKey,
 	ShowPromoImmediatelyInjectionKey,
 } from '../const/injection';
-import { applyComposition, loadComposition } from '../feature/load-composition/load-composition';
+import {
+	applyComposition,
+	loadComposition,
+	requiresDocumentSession,
+} from '../feature/load-composition/load-composition';
 import { RenameRefusal, renameObject, type RenameResult } from '../feature/rename-object/rename-object';
 import { type SessionBoostContext, showBoost } from '../feature/show-boost/show-boost';
 import { loadInitialPresence } from '../feature/sync-presence/sync-presence';
@@ -19,7 +25,8 @@ import { useCompositionStore } from '../model/composition/composition';
 import { App } from './app';
 
 export type MountContext = {
-	documentSessionHash: string,
+	// the opening as the controller knows it; an opening which is not a session of a document has none
+	documentSessionHash?: string,
 	adapter: EditorAdapter,
 	// the container the existing boost package renders its own button into
 	boostContainerId: string,
@@ -27,9 +34,14 @@ export type MountContext = {
 	logoUrl: string,
 	// the address of the switch to editing the same opening; computed by the server
 	editUrl: string,
+	// the shell which owns the presentation mode; a shell which has no such mode gives none
+	presentationAdapter?: PresentationAdapter,
 	// the scenario of showing the boost widget automatically; `null` when the server assigned none
 	sessionBoost: SessionBoostContext | null,
 	shouldShowPromoImmediately: boolean,
+	// the header stands on a page of its own and not in a shell of an editor, so the name of the
+	// object is the heading of that page; a shell which says nothing gets the name as plain text
+	shouldRenderNameAsPageHeading?: boolean,
 	// the description of the opening as the page carried it; absent when the page could not describe it
 	composition?: unknown,
 };
@@ -167,7 +179,9 @@ export class DocumentHeader
 		app.provide(SaveStatusInjectionKey, this.#saveStatus);
 		app.provide(EditorAdapterInjectionKey, this.#context.adapter);
 		app.provide(EditUrlInjectionKey, this.#context.editUrl);
+		app.provide(PresentationAdapterInjectionKey, this.#context.presentationAdapter ?? null);
 		app.provide(ShowPromoImmediatelyInjectionKey, this.#context.shouldShowPromoImmediately);
+		app.provide(NameAsPageHeadingInjectionKey, this.#context.shouldRenderNameAsPageHeading === true);
 		app.mount(this.#container);
 
 		this.#app = app;
@@ -212,7 +226,8 @@ export function validateMountContext(container: HTMLElement, context: MountConte
 		problems.push('container');
 	}
 
-	if (!Type.isStringFilled(context.documentSessionHash))
+	// the session names the opening to the controller, so it is asked for only where the header talks to it
+	if (requiresDocumentSession(context.composition) && !Type.isStringFilled(context.documentSessionHash))
 	{
 		problems.push('documentSessionHash');
 	}
@@ -249,6 +264,21 @@ export function validateMountContext(container: HTMLElement, context: MountConte
 		problems.push('shouldShowPromoImmediately');
 	}
 
+	// only a shell standing on a page of its own says so, and saying nothing is normal
+	if (
+		context.shouldRenderNameAsPageHeading !== undefined
+		&& !Type.isBoolean(context.shouldRenderNameAsPageHeading)
+	)
+	{
+		problems.push('shouldRenderNameAsPageHeading');
+	}
+
+	// the mode is not offered by every shell, and an absent adapter is normal
+	if (context.presentationAdapter !== undefined && !isPresentationAdapter(context.presentationAdapter))
+	{
+		problems.push('presentationAdapter');
+	}
+
 	return problems;
 }
 
@@ -269,6 +299,16 @@ function isEditorAdapter(adapter: EditorAdapter): boolean
 		&& Type.isFunction(adapter.subscribeToSaveStatus)
 		&& Type.isFunction(adapter.retrySave)
 		&& Type.isFunction(adapter.canRetrySave)
+	;
+}
+
+function isPresentationAdapter(adapter: PresentationAdapter): boolean
+{
+	return Type.isObject(adapter)
+		&& Type.isFunction(adapter.enter)
+		&& Type.isFunction(adapter.exit)
+		&& Type.isFunction(adapter.subscribeToState)
+		&& Type.isFunction(adapter.isActive)
 	;
 }
 

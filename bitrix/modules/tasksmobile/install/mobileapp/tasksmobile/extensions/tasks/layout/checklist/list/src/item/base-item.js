@@ -24,6 +24,7 @@ jn.define('tasks/layout/checklist/list/src/item/base-item', (require, exports, m
 			this.handleOnFocus = this.handleOnFocus.bind(this);
 			this.handleOnChange = this.handleOnChange.bind(this);
 			this.handleOnChangeTitle = this.handleOnChangeTitle.bind(this);
+			this.handleOnSelectionStylesChange = this.handleOnSelectionStylesChange.bind(this);
 			this.handleOnSubmit = this.handleOnSubmit.bind(this);
 		}
 
@@ -75,6 +76,7 @@ jn.define('tasks/layout/checklist/list/src/item/base-item', (require, exports, m
 				onFocus: this.handleOnFocus,
 				onSubmit: this.handleOnSubmit,
 				onChangeText: this.handleOnChangeTitle,
+				onSelectionStylesChange: this.handleOnSelectionStylesChange,
 				...this.getTextFieldStyle(),
 			});
 		}
@@ -102,8 +104,9 @@ jn.define('tasks/layout/checklist/list/src/item/base-item', (require, exports, m
 		/**
 		 * @param {string} title
 		 * @param {boolean} [isFocused]
+		 * @param {boolean} [shouldSave]
 		 */
-		handleOnChangeTitle(title, isFocused)
+		handleOnChangeTitle(title, isFocused, shouldSave = true)
 		{
 			const { item } = this.props;
 
@@ -111,7 +114,7 @@ jn.define('tasks/layout/checklist/list/src/item/base-item', (require, exports, m
 			item.setIsNew(false);
 			const skipSaving = isFocused && !title;
 
-			this.handleOnChange(!skipSaving);
+			this.handleOnChange(shouldSave && !skipSaving);
 		}
 
 		/** @param {boolean} [shouldSave] */
@@ -122,6 +125,17 @@ jn.define('tasks/layout/checklist/list/src/item/base-item', (require, exports, m
 			if (onChange)
 			{
 				onChange(shouldSave);
+			}
+		}
+
+		/** @param {string[]} styles */
+		handleOnSelectionStylesChange(styles)
+		{
+			const { onSelectionStylesChange } = this.props;
+
+			if (onSelectionStylesChange)
+			{
+				onSelectionStylesChange(styles);
 			}
 		}
 
@@ -209,6 +223,12 @@ jn.define('tasks/layout/checklist/list/src/item/base-item', (require, exports, m
 			this.attachmentsRef.addFile();
 		}
 
+		/** @param {'bold' | 'italic' | 'underline' | 'strikethrough'} type */
+		applyTextFormat(type)
+		{
+			this.textRef?.applyFormat(type);
+		}
+
 		/**
 		 * @param {string} [suffix]
 		 * @return {string}
@@ -237,6 +257,16 @@ jn.define('tasks/layout/checklist/list/src/item/base-item', (require, exports, m
 		getTextValue()
 		{
 			return this.textRef.getTextValue().trim();
+		}
+
+		/**
+		 * @param {boolean} [shouldSave]
+		 * @param {boolean} [force]
+		 * @return {boolean}
+		 */
+		syncTitleText(shouldSave = true, force = false)
+		{
+			return Boolean(this.textRef?.syncTextValue?.(shouldSave, force));
 		}
 
 		/** @return {void} */

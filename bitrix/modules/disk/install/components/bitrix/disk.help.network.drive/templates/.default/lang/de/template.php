@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["DISK_NETWORK_DRIVE_SHAREDDRIVE_TITLE"] = "Als ein Netzwerklaufwerk verbinden";
 $MESS["DISK_NETWORK_DRIVE_CONNECTOR_HELP_MAPDRIVE"] = "<h3>Netzlaufwerk-Verbindung</h3>
 <ul>
@@ -21,6 +21,6 @@ $MESS["DISK_NETWORK_DRIVE_HELP_OSX"] = "<h3>Bibliothek-Einbindung in Mac OS, Mac
 <ul>
 <li>Öffnen Sie <i>Finder Go->Connect to Server command</i>;</li>
 <li>Im Feld <b>Server Address</b> geben Sie die Adresse der Bibliothek ein:</p>
-<p><a href=\"javascript:ShowImg('#TEMPLATE_FOLDER#/images/de/macos.png',465,550,'Mac OS X');\">
-<img width=\"235\" height=\"278\" border=\"0\" src=\"#TEMPLATE_FOLDER#/images/de/macos_sm.png\" style=\"cursor: pointer;\" alt=\"Bild vergrößern\" /></a></li>
+<p><a href=\"javascript:ShowImg('#TEMPLATE_FOLDER#/images/de/macos.webp',465,550,'Mac OS X');\">
+<img width=\"235\" height=\"278\" border=\"0\" src=\"#TEMPLATE_FOLDER#/images/de/macos_sm.webp\" srcset=\"#TEMPLATE_FOLDER#/images/de/macos_sm.webp 1x, #TEMPLATE_FOLDER#/images/de/macos.webp 2x\" style=\"cursor: pointer;\" alt=\"Bild vergrößern\" /></a></li>
 </ul>";

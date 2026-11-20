@@ -13,6 +13,8 @@ export { MarketModel } from './market/market';
 export { CountersModel } from './counters/counters';
 export { CopilotModel } from './copilot/copilot';
 export { AiAssistantModel } from './ai-assistant/ai-assistant';
+export { AiTaskModel } from './ai-task/ai-task';
+export type { AiTaskOperation } from './ai-task/ai-task';
 export { StickersModel } from './stickers/stickers';
 
 export { formatFieldsWithConfig } from './utils/validate';
@@ -53,6 +55,7 @@ export type {
 	CopilotPrompt as ImModelCopilotPrompt,
 	CopilotAIModel as ImModelCopilotAIModel,
 	CopilotMcpAuth as ImModelCopilotMcpAuth,
+	CopilotGenerationState as ImModelCopilotGenerationState,
 	AvatarSize as ImModelCopilotAvatarSize,
 } from './type/copilot';
 export type { SidebarMultidialogItem as ImModelSidebarMultidialogItem } from './type/sidebar/multidialog';

@@ -1,5 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_1"] = "Akordeon";
-$MESS["LANDING_BLOCK_FAQ_1_CARD"] = "Bloklar";
-$MESS["LANDING_BLOCK_FAQ_1_TEXT"] = "Metin";
-$MESS["LANDING_BLOCK_FAQ_1_TITLE"] = "Başlık";

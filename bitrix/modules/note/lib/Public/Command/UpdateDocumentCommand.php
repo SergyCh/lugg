@@ -16,6 +16,7 @@ use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Service\Collaboration\PushNotificationService;
 use Bitrix\Note\Internal\Service\Document\DocumentService;
 use Bitrix\Note\Internal\Service\History\EventLogService;
+use Bitrix\Note\Internal\Service\Link\BacklinkLifecycleNotifier;
 use Bitrix\Note\Internal\Service\RecycleBin\RecycleBinFilter;
 
 class UpdateDocumentCommand extends AbstractCommand
@@ -26,6 +27,7 @@ class UpdateDocumentCommand extends AbstractCommand
 	private readonly PushNotificationService $pushService;
 	private readonly DomainEventPublisher $eventPublisher;
 	private readonly EventLogService $eventLogService;
+	private readonly BacklinkLifecycleNotifier $backlinkNotifier;
 
 	public function __construct(
 		private readonly int $id,
@@ -39,6 +41,7 @@ class UpdateDocumentCommand extends AbstractCommand
 		private readonly bool $notifyInitiator = false,
 		?DomainEventPublisher $eventPublisher = null,
 		?EventLogService $eventLogService = null,
+		?BacklinkLifecycleNotifier $backlinkNotifier = null,
 	)
 	{
 		$this->documentService = $documentService ?? new DocumentService();
@@ -47,6 +50,7 @@ class UpdateDocumentCommand extends AbstractCommand
 		$this->pushService = $pushService ?? new PushNotificationService();
 		$this->eventPublisher = $eventPublisher ?? new DomainEventPublisher();
 		$this->eventLogService = $eventLogService ?? new EventLogService();
+		$this->backlinkNotifier = $backlinkNotifier ?? new BacklinkLifecycleNotifier();
 	}
 
 	protected function execute(): Result
@@ -121,6 +125,11 @@ class UpdateDocumentCommand extends AbstractCommand
 					'documentUpdate',
 					['documentId' => $documentId, 'title' => $title],
 				);
+
+				// [D1] The new title is what a backlink popover shows for this source; nudge the
+				// documents it links to so they re-read it. Same notifier the archive/trash/restore
+				// commands use; it is best-effort inside, so a stale name never fails a saved rename.
+				$this->backlinkNotifier->sourcesChanged([$documentId]);
 			}
 
 			$pushService->dispatchAfterCommit(static function () use (

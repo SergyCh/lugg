@@ -231,7 +231,7 @@ export const Assessment = defineComponent({
 					value: this.assessmentBlockData.callScore,
 					maxValue: 100,
 					color: this.chartColor,
-					width: 76,
+					width: 64,
 					textBefore: '',
 					textAfter: '',
 					colorTrack: '',

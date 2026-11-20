@@ -6,6 +6,7 @@ namespace Bitrix\Note\Internal\Repository;
 
 use Bitrix\Main\Application;
 use Bitrix\Main\ORM\Data\Result as OrmResult;
+use Bitrix\Main\ORM\Fields\ExpressionField;
 use Bitrix\Main\ORM\Fields\Relations\Reference;
 use Bitrix\Main\Result;
 use Bitrix\Main\Type\DateTime;
@@ -38,7 +39,7 @@ class DocumentRepository
 	private const LIST_SELECT = [
 		'ID', 'COLLECTION_ID', 'PARENT_ID', 'TITLE',
 		'POSITION', 'IS_ARCHIVED', 'CREATED_BY', 'UPDATED_BY',
-		'CREATED_AT', 'UPDATED_AT',
+		'CREATED_AT', 'UPDATED_AT', 'CONTENT_UPDATED_AT',
 	];
 
 	private const TREE_SELECT = [
@@ -46,6 +47,14 @@ class DocumentRepository
 	];
 
 	private const ANCESTOR_SELECT = ['ID', 'PARENT_ID'];
+
+	/**
+	 * Content fields the collaboration bootstrap rebuilds the editor from, see getCollaborationSnapshot().
+	 * MATERIALIZED_UPTO_ID rides along for CollaborationEligibility - the same uncached row, no extra query.
+	 */
+	private const COLLABORATION_SELECT = [
+		'ID', 'COLLECTION_ID', 'CONTENT_FORMAT', 'MARKDOWN', 'YJS_STATE', 'MATERIALIZED_UPTO_ID',
+	];
 
 	public function save(Document $document): Result
 	{
@@ -96,6 +105,18 @@ class DocumentRepository
 			'collectionId' => (int)$row['COLLECTION_ID'],
 			'parentId' => $row['PARENT_ID'] !== null ? (int)$row['PARENT_ID'] : null,
 		];
+	}
+
+	/**
+	 * Uncached content snapshot for the collaboration bootstrap. Deliberately not getById(): that one is
+	 * served from the ORM cache, and compaction writes YJS_STATE and cuts the journal in a single
+	 * transaction. A cached snapshot from before that commit, paired with a journal read after it, hands
+	 * the client a state that is missing exactly the window the compaction folded away - and the client
+	 * rebuilds itself from this response, so it would then persist that hole as the settled state.
+	 */
+	public function getCollaborationSnapshot(int $id): ?Document
+	{
+		return $this->getMetaById($id, self::COLLABORATION_SELECT, useCache: false);
 	}
 
 	public function getYjsState(int $id): ?string
@@ -246,6 +267,198 @@ class DocumentRepository
 		}
 
 		DocumentTable::update($id, $fields);
+	}
+
+	/**
+	 * [ALG-01] Shared forward-only projection write used by both materialization and compaction. Runs
+	 * under an already-held 'compact' lock (this method does not take the lock itself). Reads the current
+	 * cursor uncached: if the incoming cursor is not ahead of it, a stale writer is trying to overwrite a
+	 * fresher projection — leave MARKDOWN/date/cursor untouched and return false (no rollback). Otherwise
+	 * write the projection, content date, cursor and raise the derived-stale flag in a single partial
+	 * update (never save(): UPDATED_AT must not move), and return true. Derived projections (search, links)
+	 * are recomputed later by the freshness agent, hence IS_DERIVED_STALE='Y'.
+	 */
+	public function materializeProjection(int $id, string $markdown, int $uptoId): bool
+	{
+		$row = DocumentTable::query()
+			->setSelect(['MATERIALIZED_UPTO_ID'])
+			->where('ID', $id)
+			->fetch()
+		;
+		if ($row === false)
+		{
+			return false;
+		}
+
+		$stored = $row['MATERIALIZED_UPTO_ID'];
+		if ($stored !== null && $uptoId <= (int)$stored)
+		{
+			return false;
+		}
+
+		$this->updatePartial($id, [
+			'MARKDOWN' => $markdown,
+			'CONTENT_UPDATED_AT' => new DateTime(),
+			'MATERIALIZED_UPTO_ID' => $uptoId,
+			'IS_DERIVED_STALE' => DocumentTable::DERIVED_STALE_YES,
+		]);
+
+		return true;
+	}
+
+	/**
+	 * Whether the document holds any text at all, read uncached and without reading the text itself.
+	 * Asked by the one caller that needs the answer and not the value (SaveYjsStateCommand, deciding
+	 * whether a baseline could have been rebuilt from it): selecting MARKDOWN there would pull the whole
+	 * document through a cached query, and a cached answer is the wrong one - the rest of that rule reads
+	 * uncached precisely because a stale value reopens the hole it closes.
+	 */
+	public function hasMarkdown(int $id): bool
+	{
+		$row = DocumentTable::query()
+			->setSelect(['MARKDOWN_LENGTH'])
+			->where('ID', $id)
+			->registerRuntimeField(
+				new ExpressionField('MARKDOWN_LENGTH', 'CHAR_LENGTH(%s)', ['MARKDOWN']),
+			)
+			->fetch()
+		;
+
+		return $row !== false && (int)$row['MARKDOWN_LENGTH'] > 0;
+	}
+
+	/**
+	 * [ALG-01] Current materialization cursor, read uncached. NULL means the document has never been
+	 * materialized. Callers that need it as a lower bound treat NULL as 0.
+	 */
+	public function getMaterializedUptoId(int $id): ?int
+	{
+		$row = DocumentTable::query()
+			->setSelect(['MATERIALIZED_UPTO_ID'])
+			->where('ID', $id)
+			->fetch()
+		;
+		if ($row === false || $row['MATERIALIZED_UPTO_ID'] === null)
+		{
+			return null;
+		}
+
+		return (int)$row['MATERIALIZED_UPTO_ID'];
+	}
+
+	/**
+	 * [ALG-01] Ceiling for a client-supplied materialization cursor, shared by materialization and
+	 * compaction so the two entry points cannot drift apart. Nothing but the client vouches for the
+	 * cursor: left unclamped, one inflated value lands in MATERIALIZED_UPTO_ID above every real patch id,
+	 * and the forward-only guard then refuses every later projection write, freezing MARKDOWN for good.
+	 * Clamping instead of rejecting keeps a legitimately racing client working. Compaction must pass the
+	 * journal head it read for the drain, so the cursor it persists never claims more than the patches it
+	 * actually merged.
+	 *
+	 * Takes a cursor from outside and pushes it DOWN into the allowed range; a caller with no cursor of
+	 * its own wants {@see pinMaterializationCursor()} instead. The two must not be swapped: this one can
+	 * only ever return something the caller asked for, the other always returns the top of the range.
+	 */
+	public static function clampMaterializationCursor(int $uptoId, ?int $journalLastId, ?int $storedUptoId): int
+	{
+		return max(0, min($uptoId, self::materializationCeiling($journalLastId, $storedUptoId)));
+	}
+
+	/**
+	 * [ALG-01] The cursor for a writer that replaced the whole text rather than continuing it - overwrite,
+	 * import, restore of a version. There is nothing to clamp: every patch still in the journal describes
+	 * text that no longer exists, so all of them count as accounted for and the cursor goes straight to the
+	 * top of the range. That is what makes a late materialize from a tab unaware of the overwrite land
+	 * below the watermark, where the forward-only guard drops it.
+	 *
+	 * Deliberately NOT a clamp of the journal head, although the value coincides: a clamp answers "how much
+	 * of what you claim may I believe", this answers "everything so far is settled, regardless of what
+	 * anyone claims".
+	 */
+	public static function pinMaterializationCursor(?int $journalLastId, ?int $storedUptoId): int
+	{
+		return self::materializationCeiling($journalLastId, $storedUptoId);
+	}
+
+	/**
+	 * Highest cursor value that corresponds to a real patch: the journal head, or, right after a
+	 * compaction drained the journal and there is no head left, the stored cursor.
+	 */
+	private static function materializationCeiling(?int $journalLastId, ?int $storedUptoId): int
+	{
+		return max(0, (int)$journalLastId, (int)$storedUptoId);
+	}
+
+	/**
+	 * [ALG-02] Dirty queue for the freshness agent: ids of documents whose derived projections (search,
+	 * links) need a rebuild, in ID order after $afterId, served by IX_NOTE_DOC_DERIVED_STALE. The flag
+	 * itself is the queue — there is no persistent cursor.
+	 *
+	 * @return int[]
+	 */
+	public function listStaleDerived(int $afterId, int $limit): array
+	{
+		if ($limit <= 0)
+		{
+			return [];
+		}
+
+		$rows = DocumentTable::query()
+			->setSelect(['ID'])
+			->where('IS_DERIVED_STALE', DocumentTable::DERIVED_STALE_YES)
+			->where('ID', '>', $afterId)
+			->addOrder('ID', 'ASC')
+			->setLimit($limit)
+			->fetchAll()
+		;
+
+		return array_map(static fn(array $row): int => (int)$row['ID'], $rows);
+	}
+
+	/**
+	 * [ALG-02] Clear the derived-stale flag for a whole chunk at once. Called BEFORE the reindex
+	 * (clear-then-work): a write landing during the reindex re-raises 'Y' and is picked up on the next
+	 * agent tick.
+	 *
+	 * @param int[] $ids
+	 */
+	public function clearDerivedStale(array $ids): void
+	{
+		$this->setDerivedStale($ids, DocumentTable::DERIVED_STALE_NO);
+	}
+
+	/**
+	 * [ALG-02] Put documents back into the dirty queue — after a failed rebuild, or when the agent runs
+	 * out of time with part of its chunk untouched. Raising the flag is idempotent and cannot lose a
+	 * concurrent write, which raises the very same value.
+	 *
+	 * @param int[] $ids
+	 */
+	public function markDerivedStale(array $ids): void
+	{
+		$this->setDerivedStale($ids, DocumentTable::DERIVED_STALE_YES);
+	}
+
+	/**
+	 * One statement for the whole set, not one per document: every write to b_note_document drops the ORM
+	 * cache of the entire table (Entity::cleanCache), so a chunk of 50 written one by one meant 50
+	 * portal-wide invalidations in a row. updateMulti() collapses an identical payload into a single
+	 * UPDATE ... IN (...) with a single cache drop.
+	 *
+	 * @param int[] $ids
+	 */
+	private function setDerivedStale(array $ids, string $value): void
+	{
+		$normalizedIds = array_values(array_unique(array_filter(
+			array_map(static fn($id): int => (int)$id, $ids),
+			static fn(int $id): bool => $id > 0,
+		)));
+		if (empty($normalizedIds))
+		{
+			return;
+		}
+
+		DocumentTable::updateMulti($normalizedIds, ['IS_DERIVED_STALE' => $value]);
 	}
 
 	/**
@@ -446,6 +659,42 @@ class DocumentRepository
 		;
 
 		return array_map(static fn(array $row): int => (int)$row['ID'], $rows);
+	}
+
+	/**
+	 * [P4.T2] One keyset chunk of the document table for the link-index backfill: the id and the
+	 * content format, the only two values the pass needs to tell a document it must reindex from a
+	 * legacy json one it must count and leave alone.
+	 *
+	 * Deliberately unfiltered. The live index writer applies no filter either — archive, recycle bin
+	 * and the collection main document are cut on read, not on write — so a filtered backfill would
+	 * leave an old portal with an index different from the one a full re-save would produce, and a
+	 * document restored from the bin would come back without its outgoing links.
+	 *
+	 * @return array<int, array{ID: int, CONTENT_FORMAT: string}>
+	 */
+	public function listIdsWithContentFormatAfter(int $afterId, int $limit): array
+	{
+		if ($limit <= 0)
+		{
+			return [];
+		}
+
+		$rows = DocumentTable::query()
+			->setSelect(['ID', 'CONTENT_FORMAT'])
+			->where('ID', '>', max(0, $afterId))
+			->setOrder(['ID' => 'ASC'])
+			->setLimit($limit)
+			->fetchAll()
+		;
+
+		return array_map(
+			static fn(array $row): array => [
+				'ID' => (int)$row['ID'],
+				'CONTENT_FORMAT' => (string)($row['CONTENT_FORMAT'] ?? ''),
+			],
+			$rows,
+		);
 	}
 
 	/**
@@ -746,6 +995,89 @@ class DocumentRepository
 		return $ancestorIds;
 	}
 
+	/**
+	 * [P2.T1] Batch form of getAncestorIds(): walks PARENT_ID level by level for a whole
+	 * set of documents, one query per level, so the query count follows the deepest chain
+	 * instead of the size of the set. Same semantics as the single walk - no archived and
+	 * no collection-boundary cutoff, same $maxDepth backstop - and a per-source visited set,
+	 * because a shared one would cut a common chain short for every document after the first.
+	 *
+	 * The single-document walk is kept as its own method on purpose: it reads one cached row
+	 * per level (hot path of the notification drainer and the bell), while this one trades the
+	 * cache for a constant number of queries per level.
+	 *
+	 * @param int[] $documentIds
+	 * @return array<int, int[]> documentId => ancestor ids ordered [parent, ..., root];
+	 *                           a document that does not exist maps to an empty array
+	 */
+	public function getAncestorIdsMap(array $documentIds, int $maxDepth = 200): array
+	{
+		$normalizedIds = array_values(array_unique(array_filter(
+			array_map(static fn($id): int => (int)$id, $documentIds),
+			static fn(int $id): bool => $id > 0,
+		)));
+		if (empty($normalizedIds))
+		{
+			return [];
+		}
+
+		$ancestorIds = array_fill_keys($normalizedIds, []);
+		$visited = [];
+		$current = [];
+
+		$rows = $this->getByIds($normalizedIds, self::ANCESTOR_SELECT);
+		foreach ($normalizedIds as $documentId)
+		{
+			if (!isset($rows[$documentId]))
+			{
+				continue;
+			}
+
+			$visited[$documentId] = [$documentId => true];
+			$current[$documentId] = (int)($rows[$documentId]['PARENT_ID'] ?? 0);
+		}
+
+		$depth = 0;
+		while ($depth < $maxDepth && !empty($current))
+		{
+			$wantedIds = [];
+			$parentByDocument = [];
+			foreach ($current as $documentId => $parentId)
+			{
+				if ($parentId <= 0 || isset($visited[$documentId][$parentId]))
+				{
+					continue;
+				}
+
+				$parentByDocument[$documentId] = $parentId;
+				$wantedIds[$parentId] = true;
+			}
+
+			if (empty($wantedIds))
+			{
+				break;
+			}
+
+			$parentRows = $this->getByIds(array_keys($wantedIds), self::ANCESTOR_SELECT);
+			$current = [];
+			foreach ($parentByDocument as $documentId => $parentId)
+			{
+				if (!isset($parentRows[$parentId]))
+				{
+					continue;
+				}
+
+				$visited[$documentId][$parentId] = true;
+				$ancestorIds[$documentId][] = $parentId;
+				$current[$documentId] = (int)($parentRows[$parentId]['PARENT_ID'] ?? 0);
+			}
+
+			$depth++;
+		}
+
+		return $ancestorIds;
+	}
+
 	public function hasChildren(int $collectionId, int $parentId): bool
 	{
 		if ($collectionId <= 0 || $parentId <= 0)
@@ -824,6 +1156,63 @@ class DocumentRepository
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Batch form of the probe above: several knowledge bases in one query. Returns a flat set of
+	 * (COLLECTION_ID, PARENT_ID) pairs that own at least one live child, grouping is left to the
+	 * caller. `IN` on COLLECTION_ID keeps the leftmost index prefix in use.
+	 *
+	 * @param int[] $collectionIds
+	 * @param int[] $parentIds
+	 * @return array<int, array{collectionId: int, parentId: int}>
+	 */
+	public function getChildParentPairsByCollections(array $collectionIds, array $parentIds): array
+	{
+		$normalizedCollectionIds = $this->normalizePositiveIds($collectionIds);
+		$normalizedParentIds = $this->normalizePositiveIds($parentIds);
+
+		if (empty($normalizedCollectionIds) || empty($normalizedParentIds))
+		{
+			return [];
+		}
+
+		$query = DocumentTable::query()
+			->setSelect(['COLLECTION_ID', 'PARENT_ID'])
+			->whereIn('COLLECTION_ID', $normalizedCollectionIds)
+			->where('IS_ARCHIVED', 'N')
+			->whereIn('PARENT_ID', $normalizedParentIds)
+			->setDistinct()
+			->setCacheTtl(self::ORM_CACHE_TTL)
+		;
+		$this->recycleBinFilter()->applyExclusion($query);
+		$this->mainDocumentFilter()->applyExclusion($query);
+		$result = $query->exec();
+
+		$pairs = [];
+		while ($row = $result->fetch())
+		{
+			$collectionId = (int)($row['COLLECTION_ID'] ?? 0);
+			$parentId = (int)($row['PARENT_ID'] ?? 0);
+			if ($collectionId > 0 && $parentId > 0)
+			{
+				$pairs[] = ['collectionId' => $collectionId, 'parentId' => $parentId];
+			}
+		}
+
+		return $pairs;
+	}
+
+	/**
+	 * @param array<int, mixed> $ids
+	 * @return int[]
+	 */
+	private function normalizePositiveIds(array $ids): array
+	{
+		return array_values(array_unique(array_filter(
+			array_map(static fn($id): int => (int)$id, $ids),
+			static fn(int $id): bool => $id > 0,
+		)));
 	}
 
 	public function getChildrenCountMap(int $collectionId): array

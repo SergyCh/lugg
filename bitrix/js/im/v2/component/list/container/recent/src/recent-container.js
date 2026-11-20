@@ -129,8 +129,9 @@ export const RecentListContainer = {
 		},
 	},
 	template: `
-		<div class="bx-im-list-container-recent__scope bx-im-list-container-recent__container" ref="recent-container">
-			<div class="bx-im-list-container-recent__header_container">
+		<div class="bx-im-list-container-recent__scope bx-im-list-container-recent__container" data-testid="im-list-recent" ref="recent-container">
+			<!-- In the compact collab peek the header is occluded by the drawer; keep it out of the tab order (mouse there is moot). -->
+			<div class="bx-im-list-container-recent__header_container" :inert="avatarsOnly || null">
 				<VibeCodeCatalogButton />
 				<HeaderMenu
 					:unreadMode="unreadMode"
@@ -138,9 +139,10 @@ export const RecentListContainer = {
 					@toggleUnreadMode="onToggleUnreadMode"
 				/>
 				<div class="bx-im-list-container-recent__search-input_container">
-					<ChatSearchInput 
-						:searchMode="searchMode" 
+					<ChatSearchInput
+						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
+						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseRecentSearch"
 						@updateSearch="onUpdateSearch"

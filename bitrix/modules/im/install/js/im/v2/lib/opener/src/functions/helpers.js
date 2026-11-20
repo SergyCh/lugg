@@ -1,10 +1,14 @@
 import { Type } from 'main.core';
 import { SidePanel, type SliderManager } from 'main.sidepanel';
 
+import { Core } from 'im.v2.application.core';
 import { GetParameter, NavigationMenuItem, Path } from 'im.v2.const';
 import { LayoutManager } from 'im.v2.lib.layout';
+import { RecentManager } from 'im.v2.lib.recent';
 import { Utils } from 'im.v2.lib.utils';
 import { MessengerSlider } from 'im.v2.lib.slider';
+import { type ImModelChat } from 'im.v2.model';
+import { ChatService } from 'im.v2.provider.service.chat';
 
 type NavigationItem = $Values<typeof NavigationMenuItem>;
 type GetParameterType = $Values<typeof GetParameter>;
@@ -13,6 +17,23 @@ type OpenChatConfig = {
 	dialogId: string,
 	messageId?: number,
 }
+
+export const isChatNestedInCollab = async (dialogId: string): Promise<boolean> => {
+	if (!Utils.dialog.isChatDialogId(dialogId))
+	{
+		return false;
+	}
+
+	const store = Core.getStore();
+	if (!store.getters['chats/get'](dialogId))
+	{
+		await (new ChatService()).loadChat(dialogId).catch(() => {});
+	}
+
+	const chat: ?ImModelChat = store.getters['chats/get'](dialogId);
+
+	return Boolean(chat) && chat.parentChatId > 0 && !RecentManager.isTypeWithNestedChats(chat.type);
+};
 
 export const checkHistoryDialogId = (dialogId: string): boolean => {
 	return Utils.dialog.isLinesHistoryId(dialogId) || Utils.dialog.isLinesExternalId(dialogId);
@@ -26,6 +47,17 @@ export const prepareHistorySliderLink = (dialogId: string): string => {
 	});
 
 	return `${Path.history}?${getParams.toString()}`;
+};
+
+export const openHistoryInSidePanel = (dialogId: string): void => {
+	const sidePanelManager: SliderManager = SidePanel.Instance;
+
+	sidePanelManager.open(prepareHistorySliderLink(dialogId), {
+		width: Utils.dialog.isLinesExternalId(dialogId) ? 700 : 1000,
+		allowChangeHistory: false,
+		allowChangeTitle: false,
+		cacheable: false,
+	});
 };
 
 export const normalizeEntityId = (entityId: any): string => {
@@ -53,7 +85,7 @@ export const handleOpenTarget = async (config: OpenChatConfig): void => {
 	await openChatInSlider(config);
 };
 
-const shouldOpenNewTab = (): boolean => {
+export const shouldOpenNewTab = (): boolean => {
 	if (isEmbeddedModeWithActiveSlider())
 	{
 		return true;
@@ -70,7 +102,7 @@ const isEmbeddedModeWithActiveSlider = (): boolean => {
 	return LayoutManager.getInstance().isEmbeddedMode() && sidePanelManager.getOpenSlidersCount() > 0;
 };
 
-const openChatInNewTab = ({ navigationItem, dialogId, messageId }: OpenChatConfig): void => {
+export const openChatInNewTab = ({ navigationItem, dialogId, messageId }: OpenChatConfig): void => {
 	const getParams = new URLSearchParams();
 
 	const urlParameter = getUrlParameterForNavigation(navigationItem);
@@ -108,6 +140,10 @@ const getUrlParameterForNavigation = (navigationItem: NavigationItem): GetParame
 		[NavigationMenuItem.chat]: GetParameter.openChat,
 		[NavigationMenuItem.openlines]: GetParameter.openLines,
 		[NavigationMenuItem.openlinesV2]: GetParameter.openLines,
+		[NavigationMenuItem.copilot]: GetParameter.openCopilotChat,
+		[NavigationMenuItem.channel]: GetParameter.openChannel,
+		[NavigationMenuItem.collab]: GetParameter.openCollab,
+		[NavigationMenuItem.tasksTask]: GetParameter.openTaskComments,
 	};
 
 	return navigationToGetParameterMap[navigationItem] ?? GetParameter.openChat;

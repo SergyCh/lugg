@@ -1,5 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_1"] = "アコーディオン";
-$MESS["LANDING_BLOCK_FAQ_1_CARD"] = "ブロック";
-$MESS["LANDING_BLOCK_FAQ_1_TEXT"] = "テキスト";
-$MESS["LANDING_BLOCK_FAQ_1_TITLE"] = "タイトル";

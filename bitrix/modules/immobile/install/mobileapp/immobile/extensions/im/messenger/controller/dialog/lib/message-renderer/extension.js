@@ -9,6 +9,7 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 	const { Type } = require('type');
 	const { clone, isEqual } = require('utils/object');
 	const { Uuid } = require('utils/uuid');
+	const { PerfPoint } = require('debug/prism');
 
 	const { Feature } = require('im/messenger/lib/feature');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
@@ -188,7 +189,12 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 
 		isMessageRendered(messageId)
 		{
-			return this.messageIdCollection.has(messageId);
+			// a messageId can arrive as a string (e.g. from a native builder tap event),
+			// while server message ids are indexed here as numbers — match both, otherwise
+			// a transient block update (the form submit lock) is silently dropped
+			return this.messageIdCollection.has(messageId)
+				|| this.messageIdCollection.has(Number(messageId))
+				|| this.messageIdCollection.has(String(messageId));
 		}
 
 		/**
@@ -842,6 +848,11 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 				return this.updateVideoNoteByMessageId(message);
 			}
 
+			if (message.type === MessageType.copilot)
+			{
+				return this.updateCopilotByMessageId(message);
+			}
+
 			return message;
 		}
 
@@ -871,6 +882,17 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 		{
 			const { isPlaying, playingTime } = this.store.getters['messagesModel/playbackModel/getPlayback'](this.dialogId, message.id);
 			message.setPlayVideoNote(isPlaying, playingTime);
+
+			return message;
+		}
+
+		/**
+		 * @param {CopilotMessage} message
+		 * @return {CopilotMessage}
+		 */
+		updateCopilotByMessageId(message)
+		{
+			message.setActions(this.dialogId, message.id);
 
 			return message;
 		}
@@ -1278,6 +1300,10 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 		{
 			logger.log('MessageRenderer.renderMessageBlock:', modelMessage.id, options);
 
+			// the point covers the wait in the render queue, the model-to-view
+			// conversion and the native block update
+			const point = new PerfPoint('IM Block Render Message Block', `message ${modelMessage.id}`).start();
+
 			this.renderQueuePromise = this.renderQueuePromise
 				.then(async () => {
 					const dialog = this.getDialog();
@@ -1294,13 +1320,22 @@ jn.define('im/messenger/controller/dialog/lib/message-renderer', (require, expor
 						viewMessage.setShowUsername(modelMessage, currentViewMessage.showUsername);
 					}
 
+					// the update path recreates the view message, so re-hide the avatar in private dialogs
+					const dialogType = dialog?.type;
+					if (dialogType === DialogType.user || dialogType === DialogType.private)
+					{
+						this.preparePrivateMessage(viewMessage, modelMessage);
+					}
+
 					this.viewMessageCollection[viewMessage.id] = viewMessage;
 
 					await this.view.updateMessageBlock(viewMessage, blockId, options);
+					point.end();
 
 					this.doTick();
 				})
 				.catch((error) => {
+					point.end();
 					logger.error('MessageRenderer.renderMessageBlock error:', error);
 				})
 			;

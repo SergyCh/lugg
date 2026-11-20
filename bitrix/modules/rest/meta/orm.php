@@ -912,6 +912,16 @@ namespace Bitrix\Rest\APAuth {
 	 * @method \Bitrix\Rest\APAuth\EO_Password resetLastIp()
 	 * @method \Bitrix\Rest\APAuth\EO_Password unsetLastIp()
 	 * @method \string fillLastIp()
+	 * @method \Bitrix\Main\Type\Date getDateExpire()
+	 * @method \Bitrix\Rest\APAuth\EO_Password setDateExpire(\Bitrix\Main\Type\Date|\Bitrix\Main\DB\SqlExpression $dateExpire)
+	 * @method bool hasDateExpire()
+	 * @method bool isDateExpireFilled()
+	 * @method bool isDateExpireChanged()
+	 * @method \Bitrix\Main\Type\Date remindActualDateExpire()
+	 * @method \Bitrix\Main\Type\Date requireDateExpire()
+	 * @method \Bitrix\Rest\APAuth\EO_Password resetDateExpire()
+	 * @method \Bitrix\Rest\APAuth\EO_Password unsetDateExpire()
+	 * @method \Bitrix\Main\Type\Date fillDateExpire()
 	 *
 	 * Common methods:
 	 * ---------------
@@ -974,6 +984,8 @@ namespace Bitrix\Rest\APAuth {
 	 * @method \Bitrix\Main\Type\DateTime[] fillDateLogin()
 	 * @method \string[] getLastIpList()
 	 * @method \string[] fillLastIp()
+	 * @method \Bitrix\Main\Type\Date[] getDateExpireList()
+	 * @method \Bitrix\Main\Type\Date[] fillDateExpire()
 	 *
 	 * Common methods:
 	 * ---------------
@@ -2255,6 +2267,255 @@ namespace Bitrix\Rest\Internal\Model {
 	 */
 	class EO_AppLang_Entity extends \Bitrix\Main\ORM\Entity {}
 }
+/* ORMENTITYANNOTATION:Bitrix\Rest\Internal\Model\AppInstallRequestTable:rest/lib/Internal/Model/AppInstallRequestTable.php */
+namespace Bitrix\Rest\Internal\Model {
+	/**
+	 * EO_AppInstallRequest
+	 * @see \Bitrix\Rest\Internal\Model\AppInstallRequestTable
+	 *
+	 * Custom methods:
+	 * ---------------
+	 *
+	 * @method \int getId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setId(\int|\Bitrix\Main\DB\SqlExpression $id)
+	 * @method bool hasId()
+	 * @method bool isIdFilled()
+	 * @method bool isIdChanged()
+	 * @method \string getAppCode()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setAppCode(\string|\Bitrix\Main\DB\SqlExpression $appCode)
+	 * @method bool hasAppCode()
+	 * @method bool isAppCodeFilled()
+	 * @method bool isAppCodeChanged()
+	 * @method \string remindActualAppCode()
+	 * @method \string requireAppCode()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetAppCode()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetAppCode()
+	 * @method \string fillAppCode()
+	 * @method \string getAppVersion()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setAppVersion(\string|\Bitrix\Main\DB\SqlExpression $appVersion)
+	 * @method bool hasAppVersion()
+	 * @method bool isAppVersionFilled()
+	 * @method bool isAppVersionChanged()
+	 * @method \string remindActualAppVersion()
+	 * @method \string requireAppVersion()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetAppVersion()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetAppVersion()
+	 * @method \string fillAppVersion()
+	 * @method \int getUserId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setUserId(\int|\Bitrix\Main\DB\SqlExpression $userId)
+	 * @method bool hasUserId()
+	 * @method bool isUserIdFilled()
+	 * @method bool isUserIdChanged()
+	 * @method \int remindActualUserId()
+	 * @method \int requireUserId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetUserId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetUserId()
+	 * @method \int fillUserId()
+	 * @method null|\string getCheckHash()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setCheckHash(null|\string|\Bitrix\Main\DB\SqlExpression $checkHash)
+	 * @method bool hasCheckHash()
+	 * @method bool isCheckHashFilled()
+	 * @method bool isCheckHashChanged()
+	 * @method null|\string remindActualCheckHash()
+	 * @method null|\string requireCheckHash()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetCheckHash()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetCheckHash()
+	 * @method null|\string fillCheckHash()
+	 * @method null|\string getInstallHash()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setInstallHash(null|\string|\Bitrix\Main\DB\SqlExpression $installHash)
+	 * @method bool hasInstallHash()
+	 * @method bool isInstallHashFilled()
+	 * @method bool isInstallHashChanged()
+	 * @method null|\string remindActualInstallHash()
+	 * @method null|\string requireInstallHash()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetInstallHash()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetInstallHash()
+	 * @method null|\string fillInstallHash()
+	 * @method null|\string getAppName()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setAppName(null|\string|\Bitrix\Main\DB\SqlExpression $appName)
+	 * @method bool hasAppName()
+	 * @method bool isAppNameFilled()
+	 * @method bool isAppNameChanged()
+	 * @method null|\string remindActualAppName()
+	 * @method null|\string requireAppName()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetAppName()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetAppName()
+	 * @method null|\string fillAppName()
+	 * @method null|\string getAppIconUrl()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setAppIconUrl(null|\string|\Bitrix\Main\DB\SqlExpression $appIconUrl)
+	 * @method bool hasAppIconUrl()
+	 * @method bool isAppIconUrlFilled()
+	 * @method bool isAppIconUrlChanged()
+	 * @method null|\string remindActualAppIconUrl()
+	 * @method null|\string requireAppIconUrl()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetAppIconUrl()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetAppIconUrl()
+	 * @method null|\string fillAppIconUrl()
+	 * @method \string getStatus()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setStatus(\string|\Bitrix\Main\DB\SqlExpression $status)
+	 * @method bool hasStatus()
+	 * @method bool isStatusFilled()
+	 * @method bool isStatusChanged()
+	 * @method \string remindActualStatus()
+	 * @method \string requireStatus()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetStatus()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetStatus()
+	 * @method \string fillStatus()
+	 * @method null|\int getResolvedById()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setResolvedById(null|\int|\Bitrix\Main\DB\SqlExpression $resolvedById)
+	 * @method bool hasResolvedById()
+	 * @method bool isResolvedByIdFilled()
+	 * @method bool isResolvedByIdChanged()
+	 * @method null|\int remindActualResolvedById()
+	 * @method null|\int requireResolvedById()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetResolvedById()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetResolvedById()
+	 * @method null|\int fillResolvedById()
+	 * @method \Bitrix\Main\Type\DateTime getDateCreate()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setDateCreate(\Bitrix\Main\Type\DateTime|\Bitrix\Main\DB\SqlExpression $dateCreate)
+	 * @method bool hasDateCreate()
+	 * @method bool isDateCreateFilled()
+	 * @method bool isDateCreateChanged()
+	 * @method \Bitrix\Main\Type\DateTime remindActualDateCreate()
+	 * @method \Bitrix\Main\Type\DateTime requireDateCreate()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetDateCreate()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetDateCreate()
+	 * @method \Bitrix\Main\Type\DateTime fillDateCreate()
+	 * @method null|\Bitrix\Main\Type\DateTime getDateResolve()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest setDateResolve(null|\Bitrix\Main\Type\DateTime|\Bitrix\Main\DB\SqlExpression $dateResolve)
+	 * @method bool hasDateResolve()
+	 * @method bool isDateResolveFilled()
+	 * @method bool isDateResolveChanged()
+	 * @method null|\Bitrix\Main\Type\DateTime remindActualDateResolve()
+	 * @method null|\Bitrix\Main\Type\DateTime requireDateResolve()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest resetDateResolve()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unsetDateResolve()
+	 * @method null|\Bitrix\Main\Type\DateTime fillDateResolve()
+	 *
+	 * Common methods:
+	 * ---------------
+	 *
+	 * @property-read \Bitrix\Main\ORM\Entity $entity
+	 * @property-read array $primary
+	 * @property-read int $state @see \Bitrix\Main\ORM\Objectify\State
+	 * @property-read \Bitrix\Main\Type\Dictionary $customData
+	 * @property \Bitrix\Main\Authentication\Context $authContext
+	 * @method mixed get($fieldName)
+	 * @method mixed remindActual($fieldName)
+	 * @method mixed require($fieldName)
+	 * @method bool has($fieldName)
+	 * @method bool isFilled($fieldName)
+	 * @method bool isChanged($fieldName)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest set($fieldName, $value)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest reset($fieldName)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest unset($fieldName)
+	 * @method void addTo($fieldName, $value)
+	 * @method void removeFrom($fieldName, $value)
+	 * @method void removeAll($fieldName)
+	 * @method \Bitrix\Main\ORM\Data\Result delete()
+	 * @method mixed fill($fields = \Bitrix\Main\ORM\Fields\FieldTypeMask::ALL) flag or array of field names
+	 * @method mixed[] collectValues($valuesType = \Bitrix\Main\ORM\Objectify\Values::ALL, $fieldsMask = \Bitrix\Main\ORM\Fields\FieldTypeMask::ALL)
+	 * @method \Bitrix\Main\ORM\Data\AddResult|\Bitrix\Main\ORM\Data\UpdateResult|\Bitrix\Main\ORM\Data\Result save()
+	 * @method static \Bitrix\Rest\Internal\Model\EO_AppInstallRequest wakeUp($data)
+	 */
+	class EO_AppInstallRequest extends \Bitrix\Main\ORM\Objectify\EntityObject {
+		/* @var \Bitrix\Rest\Internal\Model\AppInstallRequestTable */
+		static public $dataClass = '\Bitrix\Rest\Internal\Model\AppInstallRequestTable';
+		/**
+		 * @param bool|array $setDefaultValues
+		 */
+		public function __construct($setDefaultValues = true) {}
+	}
+}
+namespace Bitrix\Rest\Internal\Model {
+	/**
+	 * EO_AppInstallRequest_Collection
+	 *
+	 * Custom methods:
+	 * ---------------
+	 *
+	 * @method \int[] getIdList()
+	 * @method \string[] getAppCodeList()
+	 * @method \string[] fillAppCode()
+	 * @method \string[] getAppVersionList()
+	 * @method \string[] fillAppVersion()
+	 * @method \int[] getUserIdList()
+	 * @method \int[] fillUserId()
+	 * @method null|\string[] getCheckHashList()
+	 * @method null|\string[] fillCheckHash()
+	 * @method null|\string[] getInstallHashList()
+	 * @method null|\string[] fillInstallHash()
+	 * @method null|\string[] getAppNameList()
+	 * @method null|\string[] fillAppName()
+	 * @method null|\string[] getAppIconUrlList()
+	 * @method null|\string[] fillAppIconUrl()
+	 * @method \string[] getStatusList()
+	 * @method \string[] fillStatus()
+	 * @method null|\int[] getResolvedByIdList()
+	 * @method null|\int[] fillResolvedById()
+	 * @method \Bitrix\Main\Type\DateTime[] getDateCreateList()
+	 * @method \Bitrix\Main\Type\DateTime[] fillDateCreate()
+	 * @method null|\Bitrix\Main\Type\DateTime[] getDateResolveList()
+	 * @method null|\Bitrix\Main\Type\DateTime[] fillDateResolve()
+	 *
+	 * Common methods:
+	 * ---------------
+	 *
+	 * @property-read \Bitrix\Main\ORM\Entity $entity
+	 * @method void add(\Bitrix\Rest\Internal\Model\EO_AppInstallRequest $object)
+	 * @method bool has(\Bitrix\Rest\Internal\Model\EO_AppInstallRequest $object)
+	 * @method bool hasByPrimary($primary)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest getByPrimary($primary)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest[] getAll()
+	 * @method bool remove(\Bitrix\Rest\Internal\Model\EO_AppInstallRequest $object)
+	 * @method void removeByPrimary($primary)
+	 * @method array|\Bitrix\Main\ORM\Objectify\Collection|null fill($fields = \Bitrix\Main\ORM\Fields\FieldTypeMask::ALL) flag or array of field names
+	 * @method static \Bitrix\Rest\Internal\Model\EO_AppInstallRequest_Collection wakeUp($data)
+	 * @method \Bitrix\Main\ORM\Data\Result save($ignoreEvents = false)
+	 * @method void offsetSet() ArrayAccess
+	 * @method void offsetExists() ArrayAccess
+	 * @method void offsetUnset() ArrayAccess
+	 * @method void offsetGet() ArrayAccess
+	 * @method void rewind() Iterator
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest current() Iterator
+	 * @method mixed key() Iterator
+	 * @method void next() Iterator
+	 * @method bool valid() Iterator
+	 * @method int count() Countable
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest_Collection merge(?\Bitrix\Rest\Internal\Model\EO_AppInstallRequest_Collection $collection)
+	 * @method bool isEmpty()
+	 * @method array collectValues(int $valuesType = \Bitrix\Main\ORM\Objectify\Values::ALL, int $fieldsMask = \Bitrix\Main\ORM\Fields\FieldTypeMask::ALL, bool $recursive = false)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest|null find(callable $callback)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest_Collection filter(callable $callback)
+	 */
+	class EO_AppInstallRequest_Collection extends \Bitrix\Main\ORM\Objectify\Collection implements \ArrayAccess, \Iterator, \Countable {
+		/* @var \Bitrix\Rest\Internal\Model\AppInstallRequestTable */
+		static public $dataClass = '\Bitrix\Rest\Internal\Model\AppInstallRequestTable';
+	}
+}
+namespace Bitrix\Rest\Internal\Model {
+	/**
+	 * Common methods:
+	 * ---------------
+	 *
+	 * @method EO_AppInstallRequest_Result exec()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest fetchObject()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest_Collection fetchCollection()
+	 */
+	class EO_AppInstallRequest_Query extends \Bitrix\Main\ORM\Query\Query {}
+	/**
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest fetchObject()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest_Collection fetchCollection()
+	 */
+	class EO_AppInstallRequest_Result extends \Bitrix\Main\ORM\Query\Result {}
+	/**
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest createObject($setDefaultValues = true)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest_Collection createCollection()
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest wakeUpObject($row)
+	 * @method \Bitrix\Rest\Internal\Model\EO_AppInstallRequest_Collection wakeUpCollection($rows)
+	 */
+	class EO_AppInstallRequest_Entity extends \Bitrix\Main\ORM\Entity {}
+}
 /* ORMENTITYANNOTATION:Bitrix\Rest\Internal\Model\AccessPermissionTable:rest/lib/Internal/Model/AccessPermissionTable.php */
 namespace Bitrix\Rest\Internal\Model {
 	/**
@@ -2597,6 +2858,231 @@ namespace Bitrix\Rest\Internal\Model {
 	 * @method \Bitrix\Rest\Internal\Model\EO_AppAttribute_Collection wakeUpCollection($rows)
 	 */
 	class EO_AppAttribute_Entity extends \Bitrix\Main\ORM\Entity {}
+}
+/* ORMENTITYANNOTATION:Bitrix\Rest\Internal\Model\DeferredBatchTable:rest/lib/Internal/Model/DeferredBatchTable.php */
+namespace Bitrix\Rest\Internal\Model {
+	/**
+	 * EO_DeferredBatch
+	 * @see \Bitrix\Rest\Internal\Model\DeferredBatchTable
+	 *
+	 * Custom methods:
+	 * ---------------
+	 *
+	 * @method \int getId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setId(\int|\Bitrix\Main\DB\SqlExpression $id)
+	 * @method bool hasId()
+	 * @method bool isIdFilled()
+	 * @method bool isIdChanged()
+	 * @method \int getUserId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setUserId(\int|\Bitrix\Main\DB\SqlExpression $userId)
+	 * @method bool hasUserId()
+	 * @method bool isUserIdFilled()
+	 * @method bool isUserIdChanged()
+	 * @method \int remindActualUserId()
+	 * @method \int requireUserId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetUserId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetUserId()
+	 * @method \int fillUserId()
+	 * @method \string getStatus()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setStatus(\string|\Bitrix\Main\DB\SqlExpression $status)
+	 * @method bool hasStatus()
+	 * @method bool isStatusFilled()
+	 * @method bool isStatusChanged()
+	 * @method \string remindActualStatus()
+	 * @method \string requireStatus()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetStatus()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetStatus()
+	 * @method \string fillStatus()
+	 * @method null|\string getRequestParams()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setRequestParams(null|\string|\Bitrix\Main\DB\SqlExpression $requestParams)
+	 * @method bool hasRequestParams()
+	 * @method bool isRequestParamsFilled()
+	 * @method bool isRequestParamsChanged()
+	 * @method null|\string remindActualRequestParams()
+	 * @method null|\string requireRequestParams()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetRequestParams()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetRequestParams()
+	 * @method null|\string fillRequestParams()
+	 * @method \string getCommands()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setCommands(\string|\Bitrix\Main\DB\SqlExpression $commands)
+	 * @method bool hasCommands()
+	 * @method bool isCommandsFilled()
+	 * @method bool isCommandsChanged()
+	 * @method \string remindActualCommands()
+	 * @method \string requireCommands()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetCommands()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetCommands()
+	 * @method \string fillCommands()
+	 * @method \string getScopes()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setScopes(\string|\Bitrix\Main\DB\SqlExpression $scopes)
+	 * @method bool hasScopes()
+	 * @method bool isScopesFilled()
+	 * @method bool isScopesChanged()
+	 * @method \string remindActualScopes()
+	 * @method \string requireScopes()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetScopes()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetScopes()
+	 * @method \string fillScopes()
+	 * @method null|\int getResultFileId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setResultFileId(null|\int|\Bitrix\Main\DB\SqlExpression $resultFileId)
+	 * @method bool hasResultFileId()
+	 * @method bool isResultFileIdFilled()
+	 * @method bool isResultFileIdChanged()
+	 * @method null|\int remindActualResultFileId()
+	 * @method null|\int requireResultFileId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetResultFileId()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetResultFileId()
+	 * @method null|\int fillResultFileId()
+	 * @method null|\string getErrorMessage()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setErrorMessage(null|\string|\Bitrix\Main\DB\SqlExpression $errorMessage)
+	 * @method bool hasErrorMessage()
+	 * @method bool isErrorMessageFilled()
+	 * @method bool isErrorMessageChanged()
+	 * @method null|\string remindActualErrorMessage()
+	 * @method null|\string requireErrorMessage()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetErrorMessage()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetErrorMessage()
+	 * @method null|\string fillErrorMessage()
+	 * @method \Bitrix\Main\Type\DateTime getCreatedAt()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setCreatedAt(\Bitrix\Main\Type\DateTime|\Bitrix\Main\DB\SqlExpression $createdAt)
+	 * @method bool hasCreatedAt()
+	 * @method bool isCreatedAtFilled()
+	 * @method bool isCreatedAtChanged()
+	 * @method \Bitrix\Main\Type\DateTime remindActualCreatedAt()
+	 * @method \Bitrix\Main\Type\DateTime requireCreatedAt()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetCreatedAt()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetCreatedAt()
+	 * @method \Bitrix\Main\Type\DateTime fillCreatedAt()
+	 * @method \Bitrix\Main\Type\DateTime getUpdatedAt()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch setUpdatedAt(\Bitrix\Main\Type\DateTime|\Bitrix\Main\DB\SqlExpression $updatedAt)
+	 * @method bool hasUpdatedAt()
+	 * @method bool isUpdatedAtFilled()
+	 * @method bool isUpdatedAtChanged()
+	 * @method \Bitrix\Main\Type\DateTime remindActualUpdatedAt()
+	 * @method \Bitrix\Main\Type\DateTime requireUpdatedAt()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch resetUpdatedAt()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unsetUpdatedAt()
+	 * @method \Bitrix\Main\Type\DateTime fillUpdatedAt()
+	 *
+	 * Common methods:
+	 * ---------------
+	 *
+	 * @property-read \Bitrix\Main\ORM\Entity $entity
+	 * @property-read array $primary
+	 * @property-read int $state @see \Bitrix\Main\ORM\Objectify\State
+	 * @property-read \Bitrix\Main\Type\Dictionary $customData
+	 * @property \Bitrix\Main\Authentication\Context $authContext
+	 * @method mixed get($fieldName)
+	 * @method mixed remindActual($fieldName)
+	 * @method mixed require($fieldName)
+	 * @method bool has($fieldName)
+	 * @method bool isFilled($fieldName)
+	 * @method bool isChanged($fieldName)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch set($fieldName, $value)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch reset($fieldName)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch unset($fieldName)
+	 * @method void addTo($fieldName, $value)
+	 * @method void removeFrom($fieldName, $value)
+	 * @method void removeAll($fieldName)
+	 * @method \Bitrix\Main\ORM\Data\Result delete()
+	 * @method mixed fill($fields = \Bitrix\Main\ORM\Fields\FieldTypeMask::ALL) flag or array of field names
+	 * @method mixed[] collectValues($valuesType = \Bitrix\Main\ORM\Objectify\Values::ALL, $fieldsMask = \Bitrix\Main\ORM\Fields\FieldTypeMask::ALL)
+	 * @method \Bitrix\Main\ORM\Data\AddResult|\Bitrix\Main\ORM\Data\UpdateResult|\Bitrix\Main\ORM\Data\Result save()
+	 * @method static \Bitrix\Rest\Internal\Model\EO_DeferredBatch wakeUp($data)
+	 */
+	class EO_DeferredBatch extends \Bitrix\Main\ORM\Objectify\EntityObject {
+		/* @var \Bitrix\Rest\Internal\Model\DeferredBatchTable */
+		static public $dataClass = '\Bitrix\Rest\Internal\Model\DeferredBatchTable';
+		/**
+		 * @param bool|array $setDefaultValues
+		 */
+		public function __construct($setDefaultValues = true) {}
+	}
+}
+namespace Bitrix\Rest\Internal\Model {
+	/**
+	 * EO_DeferredBatch_Collection
+	 *
+	 * Custom methods:
+	 * ---------------
+	 *
+	 * @method \int[] getIdList()
+	 * @method \int[] getUserIdList()
+	 * @method \int[] fillUserId()
+	 * @method \string[] getStatusList()
+	 * @method \string[] fillStatus()
+	 * @method null|\string[] getRequestParamsList()
+	 * @method null|\string[] fillRequestParams()
+	 * @method \string[] getCommandsList()
+	 * @method \string[] fillCommands()
+	 * @method \string[] getScopesList()
+	 * @method \string[] fillScopes()
+	 * @method null|\int[] getResultFileIdList()
+	 * @method null|\int[] fillResultFileId()
+	 * @method null|\string[] getErrorMessageList()
+	 * @method null|\string[] fillErrorMessage()
+	 * @method \Bitrix\Main\Type\DateTime[] getCreatedAtList()
+	 * @method \Bitrix\Main\Type\DateTime[] fillCreatedAt()
+	 * @method \Bitrix\Main\Type\DateTime[] getUpdatedAtList()
+	 * @method \Bitrix\Main\Type\DateTime[] fillUpdatedAt()
+	 *
+	 * Common methods:
+	 * ---------------
+	 *
+	 * @property-read \Bitrix\Main\ORM\Entity $entity
+	 * @method void add(\Bitrix\Rest\Internal\Model\EO_DeferredBatch $object)
+	 * @method bool has(\Bitrix\Rest\Internal\Model\EO_DeferredBatch $object)
+	 * @method bool hasByPrimary($primary)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch getByPrimary($primary)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch[] getAll()
+	 * @method bool remove(\Bitrix\Rest\Internal\Model\EO_DeferredBatch $object)
+	 * @method void removeByPrimary($primary)
+	 * @method array|\Bitrix\Main\ORM\Objectify\Collection|null fill($fields = \Bitrix\Main\ORM\Fields\FieldTypeMask::ALL) flag or array of field names
+	 * @method static \Bitrix\Rest\Internal\Model\EO_DeferredBatch_Collection wakeUp($data)
+	 * @method \Bitrix\Main\ORM\Data\Result save($ignoreEvents = false)
+	 * @method void offsetSet() ArrayAccess
+	 * @method void offsetExists() ArrayAccess
+	 * @method void offsetUnset() ArrayAccess
+	 * @method void offsetGet() ArrayAccess
+	 * @method void rewind() Iterator
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch current() Iterator
+	 * @method mixed key() Iterator
+	 * @method void next() Iterator
+	 * @method bool valid() Iterator
+	 * @method int count() Countable
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch_Collection merge(?\Bitrix\Rest\Internal\Model\EO_DeferredBatch_Collection $collection)
+	 * @method bool isEmpty()
+	 * @method array collectValues(int $valuesType = \Bitrix\Main\ORM\Objectify\Values::ALL, int $fieldsMask = \Bitrix\Main\ORM\Fields\FieldTypeMask::ALL, bool $recursive = false)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch|null find(callable $callback)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch_Collection filter(callable $callback)
+	 */
+	class EO_DeferredBatch_Collection extends \Bitrix\Main\ORM\Objectify\Collection implements \ArrayAccess, \Iterator, \Countable {
+		/* @var \Bitrix\Rest\Internal\Model\DeferredBatchTable */
+		static public $dataClass = '\Bitrix\Rest\Internal\Model\DeferredBatchTable';
+	}
+}
+namespace Bitrix\Rest\Internal\Model {
+	/**
+	 * Common methods:
+	 * ---------------
+	 *
+	 * @method EO_DeferredBatch_Result exec()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch fetchObject()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch_Collection fetchCollection()
+	 */
+	class EO_DeferredBatch_Query extends \Bitrix\Main\ORM\Query\Query {}
+	/**
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch fetchObject()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch_Collection fetchCollection()
+	 */
+	class EO_DeferredBatch_Result extends \Bitrix\Main\ORM\Query\Result {}
+	/**
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch createObject($setDefaultValues = true)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch_Collection createCollection()
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch wakeUpObject($row)
+	 * @method \Bitrix\Rest\Internal\Model\EO_DeferredBatch_Collection wakeUpCollection($rows)
+	 */
+	class EO_DeferredBatch_Entity extends \Bitrix\Main\ORM\Entity {}
 }
 /* ORMENTITYANNOTATION:Bitrix\Rest\Internal\Model\IncomingWebhookAttributeTable:rest/lib/Internal/Model/IncomingWebhookAttributeTable.php */
 namespace Bitrix\Rest\Internal\Model {

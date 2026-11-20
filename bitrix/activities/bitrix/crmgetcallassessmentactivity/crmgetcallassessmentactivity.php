@@ -13,7 +13,6 @@ use Bitrix\Crm\Copilot\AiQualityAssessment\Controller\AiQualityAssessmentControl
 use Bitrix\Crm\Copilot\CallAssessment\CallAssessmentItem;
 use Bitrix\Crm\Copilot\CallAssessment\CallAssessmentItemChecker;
 use Bitrix\Crm\Copilot\CallAssessment\Controller\CopilotCallAssessmentController;
-use Bitrix\Crm\Copilot\CallAssessment\ItemFactory;
 use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Crm\Integration\AI\Dto\Scoring\SelectCallScoringScriptPayload;
 use Bitrix\Crm\Integration\AI\Enum\GlobalSetting;
@@ -40,11 +39,8 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		self::QUEUE_JOB_FAIL,
 	];
 	private const TIMEOUT_SECONDS = 1200;
-	private const SCORING_RETRY_DELAY_SECONDS = 1;
 	private const PHASE_SELECT_SCRIPT = 'selectScript';
 	private const PHASE_SCORING = 'scoring';
-	private const PHASE_WAIT_SCORING_SLOT = 'waitScoringSlot';
-	private const PHASE_SCORING_RETRY = 'scoringRetry';
 	private const WAIT_OUTCOME_PENDING = 'pending';
 	private const WAIT_OUTCOME_DONE_SUCCESS = 'done_success';
 	private const WAIT_OUTCOME_DONE_FAIL = 'done_fail';
@@ -135,24 +131,10 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 
 	private function executeSelectScript(int $activityId): int
 	{
-		if ($this->getAssessmentSettingsId() !== null)
-		{
-			return $this->executeScoring($activityId);
-		}
-
 		$pendingJob = JobRepository::getInstance()->getPendingJobByActivity($activityId, SelectCallScoreScript::TYPE_ID);
 		if ($pendingJob === null)
 		{
-			$candidateIds = $this->resolveCandidateAssessmentSettingsIds($activityId);
-			if (count($candidateIds) === 1)
-			{
-				// nothing left to choose between, so the call does not pay for a selector request
-				$this->AssessmentSettingsId = $candidateIds;
-
-				return $this->executeScoring($activityId);
-			}
-
-			$launchResult = $this->launchSelectScript($activityId, $candidateIds);
+			$launchResult = $this->launchSelectScript($activityId);
 			$jobId = $launchResult?->getJobId();
 			if ($jobId === null)
 			{
@@ -188,10 +170,11 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 
 	private function executeScoring(int $activityId): int
 	{
+		$this->phase = self::PHASE_SCORING;
+
 		$pendingJob = JobRepository::getInstance()->getPendingJobByActivity($activityId, ScoreCallV2::TYPE_ID);
 		if ($pendingJob === null)
 		{
-			$this->phase = self::PHASE_SCORING;
 			$launchResult = $this->launchScoring($activityId);
 			$jobId = $launchResult?->getJobId();
 			if ($jobId === null)
@@ -201,10 +184,6 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		}
 		else
 		{
-			$this->phase = $this->isScoringJobForCurrentAssessment($pendingJob)
-				? self::PHASE_SCORING
-				: self::PHASE_WAIT_SCORING_SLOT
-			;
 			$jobId = $pendingJob->getId();
 		}
 
@@ -213,15 +192,6 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		return $outcome === self::WAIT_OUTCOME_PENDING
 			? CBPActivityExecutionStatus::Executing
 			: CBPActivityExecutionStatus::Closed
-		;
-	}
-
-	private function isScoringJobForCurrentAssessment(EO_Queue $job): bool
-	{
-		$assessmentSettingsId = $this->getAssessmentSettingsId();
-
-		return $assessmentSettingsId !== null
-			&& JobRepository::getInstance()->getCallAssessmentSettingsIdByJob($job) === $assessmentSettingsId
 		;
 	}
 
@@ -301,53 +271,20 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		return $launchResult;
 	}
 
-	/**
-	 * Candidates the script selector may choose between. An explicit list configured in the template wins -
-	 * it is the choice of the user. Otherwise CRM decides which settings are admissible for this call, so
-	 * the selector never sees a setting the schedule, the client type or the call type has already ruled
-	 * out, and never has to guess among all the scripts of the portal either.
-	 *
-	 * @return int[]
-	 */
-	private function resolveCandidateAssessmentSettingsIds(int $activityId): array
-	{
-		$configuredIds = $this->getAssessmentSettingsIds();
-		if (!empty($configuredIds))
-		{
-			return $configuredIds;
-		}
-
-		return ItemFactory::getCandidateIdsByActivityId(
-			$activityId,
-			requireScoringCriteria: true,
-			requireCurrentAvailability: true,
-		);
-	}
-
-	/**
-	 * @param int[] $candidateIds
-	 */
 	// @todo need use new api
-	private function launchSelectScript(int $activityId, array $candidateIds): ?\Bitrix\Crm\Integration\AI\Result
+	private function launchSelectScript(int $activityId): ?\Bitrix\Crm\Integration\AI\Result
 	{
-		if (empty($candidateIds))
-		{
-			// scoring a call by whatever script the selector finds is worse than not scoring it: the report
-			// would be built on criteria this call was never meant to be measured by
-			$this->trackError('No call assessment setting is admissible for this call');
-
-			return null;
-		}
-
 		$itemIdentifier = new ItemIdentifier(CCrmOwnerType::Activity, $activityId);
 		$typeId = SelectCallScoreScript::TYPE_ID;
 		QueueTable::deleteByItem($itemIdentifier, $typeId);
+
+		$assessmentSettingsIds = $this->AssessmentSettingsId;
 
 		$launchResult = AIManager::launchSelectCallScoringScript(
 			$activityId,
 			(string)$this->Transcription,
 			$this->getUserId(),
-			assessmentSettingsIds: $candidateIds,
+			assessmentSettingsIds: is_array($assessmentSettingsIds) ? array_map('intval', $assessmentSettingsIds) : [],
 		);
 
 		if (!$launchResult->isSuccess() || $launchResult->getJobId() === null)
@@ -383,22 +320,7 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 
 	private function getAssessmentSettingsId(): ?int
 	{
-		$assessmentSettingsIds = $this->getAssessmentSettingsIds();
-
-		return count($assessmentSettingsIds) === 1 ? $assessmentSettingsIds[0] : null;
-	}
-
-	private function getAssessmentSettingsIds(): array
-	{
-		if (!is_array($this->AssessmentSettingsId))
-		{
-			return [];
-		}
-
-		$assessmentSettingsIds = array_map('intval', $this->AssessmentSettingsId);
-		$assessmentSettingsIds = array_filter($assessmentSettingsIds, static fn(int $id): bool => $id > 0);
-
-		return array_values(array_unique($assessmentSettingsIds));
+		return $this->AssessmentSettingsId[0] ?? null;
 	}
 
 	public function subscribe(IBPActivityExternalEventListener $eventHandler): void
@@ -433,21 +355,6 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 			return;
 		}
 
-		if ($this->phase === self::PHASE_SCORING_RETRY)
-		{
-			if ($this->isExternalEventTimeout($arEventParameters))
-			{
-				$this->unsubscribe($this);
-				$result = $this->executeScoring((int)$this->ActivityId);
-				if ($result === CBPActivityExecutionStatus::Closed)
-				{
-					$this->workflow->closeActivity($this);
-				}
-			}
-
-			return;
-		}
-
 		if ($this->isExternalEventTimeout($arEventParameters))
 		{
 			$this->trackError(
@@ -462,13 +369,6 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		}
 
 		$eventName = $arEventParameters['eventName'] ?? '';
-		if ($this->phase === self::PHASE_WAIT_SCORING_SLOT)
-		{
-			$this->unsubscribe($this);
-			$this->scheduleScoringRetry();
-
-			return;
-		}
 
 		if ($this->phase === self::PHASE_SELECT_SCRIPT)
 		{
@@ -506,24 +406,6 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		$this->workflow->closeActivity($this);
 	}
 
-	private function scheduleScoringRetry(): void
-	{
-		$this->phase = self::PHASE_SCORING_RETRY;
-		$retryHash = 'score_retry_' . md5(
-			$this->workflow->getInstanceId()
-			. ':' . $this->name
-			. ':' . (int)$this->ActivityId
-			. ':' . ($this->getAssessmentSettingsId() ?? 0),
-		);
-		$this->subscribeOnExternalEvents(
-			self::MODULE_ID,
-			self::LISTEN_EVENTS,
-			$retryHash,
-			self::SCORING_RETRY_DELAY_SECONDS,
-		);
-		$this->workflow->addEventHandler($this->name, $this);
-	}
-
 	private function handleSelectScriptEvent(string $eventName, array $arEventParameters): void
 	{
 		if ($eventName === self::QUEUE_JOB_FAIL)
@@ -540,7 +422,7 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		}
 
 		$activityId = (int)$this->ActivityId;
-		$assessmentId = $this->extractAssessmentIdFromSelectScriptResult($arEventParameters);
+		$assessmentId = $this->extractAssessmentIdFromSelectScriptResult();
 		if ($assessmentId === null)
 		{
 			$this->trackError('Failed to determine assessment settings from AI');
@@ -560,25 +442,8 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		}
 	}
 
-	/**
-	 * The AI result carried by the event is the primary source, because this activity is woken by the
-	 * very ai:onQueueJobExecute event that CRM uses to persist the job result, and the handler order on
-	 * that event is undefined. Reading the job row alone reports a not-yet-persisted PENDING row as a
-	 * failed selection and cancels the whole workflow. The row stays as a fallback for a resume that
-	 * carries no result object.
-	 */
-	private function extractAssessmentIdFromSelectScriptResult(array $arEventParameters = []): ?int
+	private function extractAssessmentIdFromSelectScriptResult(): ?int
 	{
-		$aiResult = $this->extractEventObject($arEventParameters, \Bitrix\AI\Result::class);
-		if ($aiResult instanceof \Bitrix\AI\Result)
-		{
-			$assessmentId = SelectCallScoreScript::extractScriptIdFromAIResult($aiResult);
-			if ($assessmentId !== null)
-			{
-				return $assessmentId;
-			}
-		}
-
 		if ($this->jobId === null)
 		{
 			return null;
@@ -591,16 +456,6 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		}
 
 		$result = SelectCallScoreScript::constructResult($job);
-
-		// PENDING carries neither payload nor errors, so isSuccess() is true for it: without this guard
-		// it falls through to the payload read below and a timing problem is reported as a model failure.
-		if ($result->isPending())
-		{
-			$this->trackError('Script selection job is still pending, its result cannot be read yet');
-
-			return null;
-		}
-
 		if (!$result->isSuccess())
 		{
 			return null;
@@ -616,21 +471,11 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		$job = $this->loadJobById($jobId);
 		if ($job === null)
 		{
-			if ($this->phase === self::PHASE_WAIT_SCORING_SLOT)
-			{
-				return $this->scheduleOwnScoringAfterSlotRelease();
-			}
-
 			return self::WAIT_OUTCOME_MISSING;
 		}
 
 		if ($job->requireExecutionStatus() !== QueueTable::EXECUTION_STATUS_PENDING)
 		{
-			if ($this->phase === self::PHASE_WAIT_SCORING_SLOT)
-			{
-				return $this->scheduleOwnScoringAfterSlotRelease();
-			}
-
 			return $this->processJobResult($job, $typeId);
 		}
 
@@ -649,33 +494,17 @@ class CBPCrmGetCallAssessmentActivity extends CBPActivity implements IBPEventAct
 		if ($freshJob === null)
 		{
 			$this->unsubscribe($this);
-			if ($this->phase === self::PHASE_WAIT_SCORING_SLOT)
-			{
-				return $this->scheduleOwnScoringAfterSlotRelease();
-			}
 
 			return self::WAIT_OUTCOME_MISSING;
 		}
 
 		if ($freshJob->requireExecutionStatus() !== QueueTable::EXECUTION_STATUS_PENDING)
 		{
-			$this->unsubscribe($this);
-			if ($this->phase === self::PHASE_WAIT_SCORING_SLOT)
-			{
-				return $this->scheduleOwnScoringAfterSlotRelease();
-			}
-
 			$outcome = $this->processJobResult($freshJob, $typeId);
+			$this->unsubscribe($this);
 
 			return $outcome;
 		}
-
-		return self::WAIT_OUTCOME_PENDING;
-	}
-
-	private function scheduleOwnScoringAfterSlotRelease(): string
-	{
-		$this->scheduleScoringRetry();
 
 		return self::WAIT_OUTCOME_PENDING;
 	}

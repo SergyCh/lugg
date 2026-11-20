@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core, ui_vue3, im_v2_component_list_container_elements_createChatButton, im_v2_component_list_container_elements_createChatPromo, im_v2_component_list_container_elements_headerMenu, im_v2_component_list_items_collab, im_v2_component_search, im_v2_const, im_v2_lib_analytics, im_v2_lib_collab, im_v2_lib_createChat, im_v2_lib_feature, im_v2_lib_logger, im_v2_lib_permission, im_v2_lib_promo, im_v2_component_list_container_elements_listSlider, main_core_events, im_v2_lib_utils, ui_system_highlighter, im_v2_component_elements_avatar, im_v2_lib_chat, im_v2_application_core, im_v2_lib_layout, ui_iconSet_api_vue, main_loader, im_v2_component_elements_popup, im_v2_component_entitySelector, ui_iconSet_api_core, ui_system_menu, im_v2_lib_menu, im_v2_lib_entityCreator, im_v2_lib_copilot, im_v2_provider_service_copilot, im_public, ui_infoHelper, im_v2_component_elements_scrollWithGradient, im_v2_component_list_container_elements_navigationSection, im_v2_component_elements_listLoadingState) {
+(function (exports, main_core, ui_vue3, im_v2_component_list_container_elements_createChatButton, im_v2_component_list_container_elements_createChatPromo, im_v2_component_list_container_elements_headerMenu, im_v2_component_list_items_collab, im_v2_component_search, im_v2_const, im_v2_lib_analytics, im_v2_lib_collab, im_v2_lib_createChat, im_v2_lib_feature, im_v2_lib_logger, im_v2_lib_permission, im_v2_lib_promo, im_v2_component_list_container_elements_listSlider, im_v2_lib_a11y, main_core_events, im_v2_lib_utils, ui_system_highlighter, im_v2_component_elements_avatar, im_v2_lib_chat, im_v2_application_core, im_v2_lib_layout, ui_iconSet_api_vue, im_v2_css_classes, main_loader, im_v2_component_elements_popup, im_v2_lib_menu, im_v2_component_entitySelector, ui_iconSet_api_core, ui_system_menu, im_v2_lib_entityCreator, im_v2_lib_copilot, im_v2_provider_service_copilot, im_public, ui_infoHelper, im_v2_component_elements_scrollWithGradient, im_v2_component_list_container_elements_navigationSection, im_v2_component_elements_listLoadingState) {
 	'use strict';
 
 	// @vue/component
@@ -125,8 +125,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-list-container-collab__container" ref="collab-container">
-			<div class="bx-im-list-container-collab__header_container">
+		<div class="bx-im-list-container-collab__container" data-testid="im-list-collab" ref="collab-container">
+			<!-- In the compact collab peek the header is occluded by the drawer; keep it out of the tab order (mouse there is moot). -->
+			<div class="bx-im-list-container-collab__header_container" :inert="avatarsOnly || null">
 				<HeaderMenu
 					:unreadMode="unreadMode"
 					:recentSection="RecentType.collab"
@@ -137,6 +138,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
 						:placeholder="searchInputText"
+						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseSearch"
 						@updateSearch="onUpdateSearch"
@@ -301,8 +303,29 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		computed: {
 			OutlineIcons: () => ui_iconSet_api_vue.Outline
 		},
+		methods: {
+			handleActivationKeydown(event) {
+				// Only the button itself reacts; keydowns bubbling up from nested controls stay with them.
+				if (event.target !== event.currentTarget) {
+					return;
+				}
+				if (event.key === 'Enter' || event.key === ' ') {
+					// Synthesize the native click the mouse path uses: the parent binds @click, which falls
+					// through to this root element, so keyboard and mouse share one handler.
+					event.preventDefault();
+					this.$el.click();
+				}
+			}
+		},
 		template: `
-		<div class="bx-im-nested-list-collab-card__button --ui-context-content-light" :class="{'--with-icon': withIcon}">
+		<div
+			class="bx-im-nested-list-collab-card__button --ui-context-content-light --focus-visible"
+			:class="{'--with-icon': withIcon}"
+			role="button"
+			tabindex="0"
+			:aria-label="title"
+			@keydown="handleActivationKeydown"
+		>
 			<div v-if="withIcon" class="bx-im-nested-list-collab-card__button_more">
 				<CardButtonLoader v-if="isLoading" />
 				<BIcon
@@ -387,6 +410,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			<CollabCardButton
 				v-for="({title, counter, url}, type) in buttonConfig"
 				:key="type"
+				:data-testid="'im-collab-card-button-' + type"
 				:title="title"
 				:counter="counter"
 				@click="openEntitySlider(url)"
@@ -396,6 +420,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					:isLoading="isFeatureMenuLoading"
 					:title="loc('IM_LIST_CONTAINER_COLLAB_CARD_BUTTON_MORE')"
 					:withIcon="true"
+					data-testid="im-collab-card-button-more"
 					@click="onMoreClick"
 				/>
 			</div>
@@ -525,10 +550,30 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		methods: {
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
+			},
+			handleActivationKeydown(event) {
+				// Only the button itself reacts; keydowns bubbling up from nested controls stay with them.
+				if (event.target !== event.currentTarget) {
+					return;
+				}
+				if (event.key === 'Enter' || event.key === ' ') {
+					// Synthesize the native click the mouse path uses: the parent binds @click, which falls
+					// through to this root element, so keyboard and mouse share one handler.
+					event.preventDefault();
+					this.$el.click();
+				}
 			}
 		},
 		template: `
-		<div class="bx-im-collab-card-new-tab__container --ui-context-content-light" :title="loc('IM_LIST_CONTAINER_COLLAB_CARD_BUTTON_NEW_TAB_TITLE')">
+		<div
+			class="bx-im-collab-card-new-tab__container --ui-context-content-light --focus-visible"
+			data-testid="im-collab-card-new-tab-button"
+			role="button"
+			tabindex="0"
+			:aria-label="loc('IM_LIST_CONTAINER_COLLAB_CARD_BUTTON_NEW_TAB_TITLE')"
+			:title="loc('IM_LIST_CONTAINER_COLLAB_CARD_BUTTON_NEW_TAB_TITLE')"
+			@keydown="handleActivationKeydown"
+		>
 			<BIcon :name="OutlineIcons.OPEN_NEW" :hoverable="true" class="bx-im-collab-card-new-tab__icon" />
 		</div>
 	`
@@ -820,7 +865,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		data() {
 			return {
 				showCreateChatPromo: false,
-				showAttachToCollabV2Popup: false
+				showAttachToCollabV2Popup: false,
+				isCreateMenuOpen: false
 			};
 		},
 		computed: {
@@ -852,9 +898,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		mounted() {
 			this.contextMenuManager = new CreateMenu();
 			this.contextMenuManager.subscribe(CreateMenu.events.onAttachToCollabV2Show, this.onAttachToCollabV2Show);
+			this.contextMenuManager.subscribe(im_v2_lib_menu.BaseMenu.events.close, this.onCreateMenuClose);
 		},
 		beforeUnmount() {
 			this.contextMenuManager.unsubscribe(CreateMenu.events.onAttachToCollabV2Show, this.onAttachToCollabV2Show);
+			this.contextMenuManager.unsubscribe(im_v2_lib_menu.BaseMenu.events.close, this.onCreateMenuClose);
 			this.contextMenuManager.destroy();
 		},
 		methods: {
@@ -871,7 +919,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					parentChatId: this.parentChatId,
 					collabId: this.collabId
 				};
+				this.isCreateMenuOpen = true;
 				this.contextMenuManager.openMenu(context, event.currentTarget);
+			},
+			onCreateMenuClose() {
+				this.isCreateMenuOpen = false;
 			},
 			onCloseCreateChatPromo() {
 				this.promoManager.onCloseCreateChatPromo();
@@ -887,6 +939,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					:searchMode="searchMode"
 					:isLoading="searchMode && isSearchLoading"
 					:placeholder="loc('IM_LIST_CONTAINER_COLLAB_NESTED_SEARCH_INPUT_PLACEHOLDER')"
+					:activateOnEnter="true"
 					@openSearch="$emit('openSearch')"
 					@closeSearch="$emit('closeSearch')"
 					@updateSearch="$emit('updateSearch', $event)"
@@ -900,7 +953,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				@toggleUnreadMode="$emit('toggleUnreadMode')"
 			/>
 			<div :class="createChatClasses" class="bx-im-nested-list-collab__subheader_create-button" ref="create-chat-button">
-				<CreateChatButton v-if="canCreateEntities" @click="onCreateClick" />
+				<CreateChatButton
+					v-if="canCreateEntities"
+					aria-haspopup="menu"
+					:aria-expanded="isCreateMenuOpen"
+					@click="onCreateClick"
+				/>
 			</div>
 			<CreateChatPromo v-if="showCreateChatPromo" :bindElement="$refs['create-chat-button']" @close="onCloseCreateChatPromo" />
 			<AttachToCollabV2
@@ -976,6 +1034,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						:text="getTitle()"
 						:isSelected="currentSection === type"
 						:counter="getSectionCounter(type)"
+						:data-testid="'im-navigation-section-' + type"
 						@click="onSelectSection(type)"
 					/>
 				</div>
@@ -1070,6 +1129,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			layout() {
 				return this.$store.getters['application/getLayout'];
 			},
+			chatEntityId() {
+				return this.layout.entityId;
+			},
 			listComponent() {
 				const matchingItem = CollabSectionConfig[this.currentSection];
 				if (!matchingItem) {
@@ -1102,6 +1164,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						return;
 					}
 					this.getPromoManager().init();
+				}
+			},
+			chatEntityId(newEntityId, oldEntityId) {
+				// The open collab chat was exited (entity id cleared) while this nested list stays
+				// open. Keyboard focus would be stranded on <body>, so move it onto the list.
+				const chatWasExited = !newEntityId && Boolean(oldEntityId);
+				if (chatWasExited) {
+					this.focusNestedListAfterChatExit(oldEntityId);
 				}
 			}
 		},
@@ -1163,6 +1233,38 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onToggleUnreadMode() {
 				this.unreadMode = !this.unreadMode;
 			},
+			focusNestedListAfterChatExit(exitedDialogId) {
+				// Search owns its own focus; only take over when a plain list is on screen and no popup holds
+				// focus. Wait a tick so the list is settled before focusing the row.
+				if (this.searchMode || !this.canMoveFocus()) {
+					return;
+				}
+				void this.$nextTick(() => {
+					this.focusExitedChatRow(exitedDialogId);
+				});
+			},
+			focusExitedChatRow(exitedDialogId) {
+				const list = this.unreadMode ? this.$refs.sectionUnreadList : this.$refs.sectionList;
+				const listEl = list?.$el;
+				if (!listEl) {
+					return false;
+				}
+
+				// Return focus to the row of the chat that was just open (mirrors the main recent list, whose
+				// roving entry stays on the active row), not the first row. Fall back to the first row when
+				// that chat is no longer present in the current section.
+				const exitedRow = exitedDialogId ? listEl.querySelector(`[data-id="${exitedDialogId}"]`) : null;
+				const targetRow = exitedRow?.isConnected ? exitedRow : listEl.querySelector('[data-id]');
+				if (!targetRow?.isConnected) {
+					return false;
+				}
+				targetRow.focus();
+				return true;
+			},
+			canMoveFocus() {
+				// Do not steal focus from a popup/menu that currently owns it (active focus trap).
+				return !im_v2_lib_a11y.isFocusOwnedByPopup();
+			},
 			getPromoManager() {
 				if (!this.promoManager) {
 					this.promoManager = new CollabPromoManager(this.parentChatId);
@@ -1214,6 +1316,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<KeepAlive v-show="!searchMode && !unreadMode">
 					<component
 						:is="listComponent"
+						ref="sectionList"
 						:parentChatId="parentChatId"
 						@selectChat="$emit('selectChat', $event)"
 						@loadError="$emit('close')"
@@ -1222,6 +1325,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<component
 					v-if="unreadMode"
 					:is="listUnreadComponent"
+					ref="sectionUnreadList"
 					:parentChatId="parentChatId"
 					@selectChat="$emit('selectChat', $event)"
 					@loadError="$emit('close')"
@@ -1284,5 +1388,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.CollabNestedListContainer = CollabNestedListContainer;
 	exports.NestedListLoadingState = NestedListLoadingState;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX, BX.Vue3, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Event, BX.Messenger.v2.Lib, BX.UI.System, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.UI.IconSet, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.EntitySelector, BX.UI.IconSet, BX.UI.System, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.Elements);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX, BX.Vue3, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Lib, BX.Event, BX.Messenger.v2.Lib, BX.UI.System, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Css, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.EntitySelector, BX.UI.IconSet, BX.UI.System, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.Elements);
 //# sourceMappingURL=registry.bundle.js.map

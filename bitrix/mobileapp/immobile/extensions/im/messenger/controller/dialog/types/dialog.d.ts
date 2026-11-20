@@ -91,6 +91,7 @@ declare type DialogLocatorServices = Partial<{
 	'vote-manager': VoteManager,
 	'action-button-manager': ActionButtonManager,
 	'input-action-manager': InputActionManager,
+	'audio-player': AudioPanel | AudioMessagePlayer,
 	'text-field-manager': DialogTextFieldManager,
 	'header-buttons': HeaderButtonsController,
 	'message-sender': MessageSender,

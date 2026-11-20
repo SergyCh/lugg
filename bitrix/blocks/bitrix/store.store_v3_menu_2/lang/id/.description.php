@@ -1,9 +1,0 @@
-<?php
-$MESS["LNDBLCK_STOREMENUV3_2_ITEM"] = "Item menu";
-$MESS["LNDBLCK_STOREMENUV3_2_ITEMS_BOTTOM"] = "Item menu bawah";
-$MESS["LNDBLCK_STOREMENUV3_2_ITEMS_TOP"] = "Item menu atas";
-$MESS["LNDBLCK_STOREMENUV3_2_LINK"] = "Tautan";
-$MESS["LNDBLCK_STOREMENUV3_2_NAME_2"] = "Menu untuk CRM + Templat toko online dengan header seluler";
-$MESS["LNDBLCK_STOREMENUV3_2_NAVBAR"] = "Menu";
-$MESS["LNDBLCK_STOREMENUV3_2_PHONE"] = "Telepon";
-$MESS["LNDBLCK_STOREMENUV3_2_TITLE"] = "Judul";

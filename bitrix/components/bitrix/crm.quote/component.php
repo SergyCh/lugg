@@ -222,11 +222,6 @@ if ($componentPage === 'index')
 
 $request = \Bitrix\Main\Application::getInstance()->getContext()->getRequest();
 
-\CCrmEntityHelper::setEnabledFactoryFlagByRequest(
-	Crm\Settings\QuoteSettings::getCurrent(),
-	$request,
-);
-
 if (
 		($componentPage === 'edit' || $componentPage === 'show' || $componentPage === 'details')
 		&& \CCrmOwnerType::IsSliderEnabled(\CCrmOwnerType::Quote)

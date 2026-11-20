@@ -3,7 +3,9 @@
 namespace Bitrix\ImMobile;
 
 use Bitrix\Im\V2\Application\Features;
+use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
+use Bitrix\Vibecodeconnector\Public\Service\AvailabilityService;
 
 class Settings
 {
@@ -81,7 +83,20 @@ class Settings
 
 	public static function isVibecodeButtonAvailable(): bool
 	{
-		return \Bitrix\Main\Config\Option::get('immobile', 'is_vibecode_button_available', 'N') === 'Y';
+		if (!Loader::includeModule('vibecodeconnector'))
+		{
+			return false;
+		}
+
+		if (!class_exists(AvailabilityService::class))
+		{
+			// TODO: remove this legacy fallback once vibecodeconnector ships the availability predicate everywhere.
+			return \Bitrix\Main\Config\Option::get('immobile', 'is_vibecode_button_available', 'N') === 'Y';
+		}
+
+		$currentUserId = (int)CurrentUser::get()->getId();
+
+		return (new AvailabilityService())->isAvailableForUser($currentUserId);
 	}
 
 	public static function isCopilotSelectModelEnabled(): bool

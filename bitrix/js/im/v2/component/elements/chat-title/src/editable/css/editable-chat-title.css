@@ -61,3 +61,11 @@
 	font-weight: var(--im-font-weight-medium);
 	color: var(--im-elements-editable-chat-title__font-color_input);
 }
+
+/* Title input matches the typography of the regular title (isAirDesignEnabled flag). */
+.bx-im-messenger__scope.--air-design .bx-im-elements-editable-chat-title__input {
+	font-size: var(--ui-font-size-md);
+	line-height: 19px;
+	font-weight: var(--ui-font-weight-medium);
+	color: var(--ui-color-base-1);
+}

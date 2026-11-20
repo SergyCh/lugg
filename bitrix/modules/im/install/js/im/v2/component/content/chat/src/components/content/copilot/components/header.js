@@ -50,7 +50,12 @@ export const CopilotChatHeader = {
 		{
 			const role = this.$store.getters['copilot/chats/getRole'](this.dialogId);
 
-			return role?.name ?? '';
+			if (!role)
+			{
+				return '';
+			}
+
+			return role.name;
 		},
 		formattedUserCounter(): string
 		{

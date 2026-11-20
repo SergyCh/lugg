@@ -822,6 +822,10 @@ this.BX = this.BX || {};
 				});
 				const clipboard = main_core.Reflection.getClass('BX.clipboard');
 				clipboard?.bindCopyClick(this.copyLinkLabel.getContainer(), {
+					popup: {
+						offsetTop: -10,
+						offsetLeft: 17
+					},
 					text: () => {
 						const link = document.createElement('a');
 						link.href = main_core.Type.isStringFilled(options.newWindowUrl) ? options.newWindowUrl : this.getUrl();

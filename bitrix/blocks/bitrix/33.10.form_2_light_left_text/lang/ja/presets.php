@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_FORM_33_10--PRESET_LINK"] = "連絡先リンク";
-$MESS["LANDING_BLOCK_FORM_33_10--PRESET_TEXT"] = "連絡先テキスト";
-?>

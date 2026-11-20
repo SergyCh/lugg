@@ -282,6 +282,21 @@ class RestMarketDetail extends CBitrixComponent implements Loadable
 			$this->arResult['START_INSTALL']
 		);
 
+		$this->arResult['APP']['HAS_ACTIVE_INSTALL_REQUEST'] = 'N';
+		if (
+			isset($this->arResult['APP']['BUTTONS'][Action::NO_ACCESS_INSTALL])
+			&& !empty($this->arResult['APP']['CODE'])
+		)
+		{
+			$appVersion = (string)($this->arResult['APP']['VER'] ?? '');
+
+			$restInstallRequest = new Internal\Integration\Rest\RestAppInstallRequest();
+			if ($restInstallRequest->hasActiveInstallRequest((string)$this->arResult['APP']['CODE'], $appVersion))
+			{
+				$this->arResult['APP']['HAS_ACTIVE_INSTALL_REQUEST'] = 'Y';
+			}
+		}
+
 		if (!empty($this->appItem))
 		{
 			$installedApps = Menu::getInstalledApps((int)$this->appItem['ID']);

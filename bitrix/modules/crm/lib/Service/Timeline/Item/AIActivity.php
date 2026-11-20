@@ -174,10 +174,21 @@ abstract class AIActivity extends Activity
 			$bar->addItem('viewCopilotSummary', $viewSummaryItem);
 		}
 
+		$viewSummaryDrawerItem = $this->createViewCopilotSummaryDrawerItem($list);
+		if ($viewSummaryDrawerItem)
+		{
+			$bar->addItem('viewCopilotSummaryDrawer', $viewSummaryDrawerItem);
+		}
+
 		return $bar;
 	}
 
 	protected function createViewCopilotSummaryItem(array $list): ?ActionBarItem
+	{
+		return null;
+	}
+
+	protected function createViewCopilotSummaryDrawerItem(array $list): ?ActionBarItem
 	{
 		return null;
 	}

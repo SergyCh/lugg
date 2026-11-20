@@ -105,11 +105,8 @@ this.BX.Crm = this.BX.Crm || {};
 		#application = null;
 		#container = null;
 		#closeTimeoutId = null;
-		#popupId;
 		constructor(options) {
 			this.#options = options;
-			this.#popupId = `crm-ai-report-drawer-popup-${main_core.Text.getRandom()}`;
-			this.#configureTriggerAccessibility();
 			this.#bindEvents();
 		}
 		destroy() {
@@ -133,21 +130,6 @@ this.BX.Crm = this.BX.Crm || {};
 			this.#application?.unmount();
 			this.#application = null;
 			this.#container = null;
-			if (this.#isClickTrigger()) {
-				this.#options.bindElement.removeAttribute('aria-haspopup');
-				this.#options.bindElement.removeAttribute('aria-expanded');
-				this.#options.bindElement.removeAttribute('aria-controls');
-			}
-		}
-		#configureTriggerAccessibility() {
-			if (!this.#isClickTrigger()) {
-				return;
-			}
-			main_core.Dom.attr(this.#options.bindElement, {
-				'aria-haspopup': this.#options.popupOptions.role === 'dialog' ? 'dialog' : 'true',
-				'aria-expanded': 'false',
-				'aria-controls': this.#popupId
-			});
 		}
 		#bindEvents() {
 			if (this.#isClickTrigger()) {
@@ -188,21 +170,6 @@ this.BX.Crm = this.BX.Crm || {};
 			this.#cancelClosing();
 			this.#popup?.close();
 		};
-		#handlePopupShow = () => {
-			if (this.#isClickTrigger()) {
-				main_core.Dom.attr(this.#options.bindElement, 'aria-expanded', 'true');
-			}
-		};
-		#handlePopupClose = () => {
-			if (!this.#isClickTrigger()) {
-				return;
-			}
-			main_core.Dom.attr(this.#options.bindElement, 'aria-expanded', 'false');
-			const popupContainer = this.#popup?.getPopupContainer();
-			if (popupContainer?.contains(document.activeElement)) {
-				this.#options.bindElement.focus();
-			}
-		};
 		#shouldKeepPopupOpened(event) {
 			const nextTarget = event.relatedTarget;
 			if (!main_core.Type.isDomNode(nextTarget)) {
@@ -233,14 +200,10 @@ this.BX.Crm = this.BX.Crm || {};
 		#getPopup() {
 			if (this.#popup === null) {
 				this.#popup = new main_popup.Popup({
-					id: this.#popupId,
 					bindElement: this.#options.bindElement,
 					className: `${this.#options.popupOptions.className} ui-icon-set__scope`,
 					content: this.#getContainer(),
 					width: this.#options.popupOptions.width,
-					ariaLabel: this.#options.popupOptions.ariaLabel,
-					role: this.#options.popupOptions.role,
-					focusTrap: this.#options.popupOptions.focusTrap,
 					noAllPaddings: true,
 					autoHide: this.#options.popupOptions.autoHide ?? this.#isClickTrigger(),
 					closeByEsc: this.#options.popupOptions.closeByEsc ?? this.#isClickTrigger(),
@@ -252,8 +215,6 @@ this.BX.Crm = this.BX.Crm || {};
 					},
 					animation: 'fading-slide',
 					events: {
-						onShow: this.#handlePopupShow,
-						onClose: this.#handlePopupClose,
 						onDestroy: () => {
 							this.#cancelClosing();
 							this.#application?.unmount();
@@ -312,24 +273,20 @@ this.BX.Crm = this.BX.Crm || {};
 		},
 		methods: {
 			getCallSubtitleData() {
-				if (this.subtitleData.type === 'open-lines' || this.subtitleData.type === 'email') {
+				if (this.subtitleData.type === 'open-lines') {
 					return null;
 				}
 				return this.subtitleData.data;
 			},
-			getConversationSubtitleData() {
-				if (this.subtitleData.type !== 'open-lines' && this.subtitleData.type !== 'email') {
+			getOpenLinesSubtitleData() {
+				if (this.subtitleData.type !== 'open-lines') {
 					return null;
 				}
 				return this.subtitleData.data;
-			},
-			getConversationManagersData() {
-				const managers = this.getConversationSubtitleData()?.managers;
-				return Array.isArray(managers) ? managers : [];
 			},
 			getCurrentClientData() {
-				if (this.subtitleData.type === 'open-lines' || this.subtitleData.type === 'email') {
-					return this.getConversationSubtitleData()?.client ?? null;
+				if (this.subtitleData.type === 'open-lines') {
+					return this.getOpenLinesSubtitleData()?.client ?? null;
 				}
 				return this.getCallSubtitleData()?.client ?? null;
 			},
@@ -337,16 +294,16 @@ this.BX.Crm = this.BX.Crm || {};
 				return this.getCallSubtitleData()?.responsible ?? null;
 			},
 			getPrimaryManagerData() {
-				if (this.subtitleData.type === 'open-lines' || this.subtitleData.type === 'email') {
-					return this.getConversationManagersData()[0] ?? null;
+				if (this.subtitleData.type === 'open-lines') {
+					return this.getOpenLinesSubtitleData()?.managers[0] ?? null;
 				}
 				return this.getResponsibleData();
 			},
 			getAdditionalManagersData() {
-				if (this.subtitleData.type !== 'open-lines' && this.subtitleData.type !== 'email') {
+				if (this.subtitleData.type !== 'open-lines') {
 					return [];
 				}
-				return this.getConversationManagersData().slice(1);
+				return this.getOpenLinesSubtitleData()?.managers.slice(1) ?? [];
 			},
 			getClientLinkMarkup(client) {
 				if (!main_core.Type.isStringFilled(client.clientDetailsUrl)) {
@@ -354,7 +311,6 @@ this.BX.Crm = this.BX.Crm || {};
 					<span
 						id="${CLIENT_LINK_ID}"
 						class="crm-ai-report-drawer__subtitle-highlight"
-						data-testid="crm-ai-report-drawer-subtitle-client-mini-card-trigger"
 					>
 						${main_core.Text.encode(client.clientName)}
 					</span>
@@ -365,7 +321,6 @@ this.BX.Crm = this.BX.Crm || {};
 					href="${client.clientDetailsUrl}"
 					id="${CLIENT_LINK_ID}"
 					class="crm-ai-report-drawer__subtitle-highlight"
-					data-testid="crm-ai-report-drawer-subtitle-client-link"
 				>
 					${main_core.Text.encode(client.clientName)}
 				</a>
@@ -383,7 +338,6 @@ this.BX.Crm = this.BX.Crm || {};
 					<span
 						id="${MANAGER_LINK_ID}"
 						class="crm-ai-report-drawer__subtitle-highlight"
-						data-testid="crm-ai-report-drawer-subtitle-primary-manager-popup-trigger"
 					>
 						${main_core.Text.encode(responsible.responsibleName)}
 					</span>
@@ -394,7 +348,6 @@ this.BX.Crm = this.BX.Crm || {};
 					href="${responsible.responsibleProfileUrl}"
 					id="${MANAGER_LINK_ID}"
 					class="crm-ai-report-drawer__subtitle-highlight"
-					data-testid="crm-ai-report-drawer-subtitle-primary-manager-link"
 				>
 					${main_core.Text.encode(responsible.responsibleName)}
 				</a>
@@ -406,9 +359,6 @@ this.BX.Crm = this.BX.Crm || {};
 					type="button"
 					id="${MORE_MANAGERS_LINK_ID}"
 					class="crm-ai-report-drawer__subtitle-more-managers"
-					data-testid="crm-ai-report-drawer-subtitle-more-managers-button"
-					aria-haspopup="menu"
-					aria-expanded="false"
 				>
 			`.trim();
 			},
@@ -433,46 +383,16 @@ this.BX.Crm = this.BX.Crm || {};
 				}
 				return this.renderCallSubtitle('CRM_AI_REPORT_DRAWER_HEADER_OUTGOING_CALL', data.client, data.responsible);
 			},
-			getAdditionalManagersButtonMarkup(primaryManagerMarkup, additionalManagerCount, multipleManagersMessageCode) {
-				const stringElement = main_core.Loc.getMessage(multipleManagersMessageCode, {
-					'#CLIENT_NAME#': '',
-					'#MANAGER_NAME#': primaryManagerMarkup,
-					'#BUTTON_START#': this.getMoreManagersButtonOpenMarkup(),
-					'#BUTTON_END#': '</button>',
-					'#MANAGER_COUNT#': String(additionalManagerCount)
-				}) ?? '';
-				const element = main_core.Tag.render`<span>${stringElement}</span>`;
-				const button = element.querySelector(`#${MORE_MANAGERS_LINK_ID}`);
-				return button instanceof HTMLElement ? button.outerHTML : '';
-			},
-			getManagerGroupMarkup(primaryManager, additionalManagerCount, multipleManagersMessageCode) {
-				const primaryManagerMarkup = this.getManagerLinkMarkup(primaryManager);
-				if (additionalManagerCount <= 0) {
-					return primaryManagerMarkup;
-				}
-				return [primaryManagerMarkup, this.getAdditionalManagersButtonMarkup(primaryManagerMarkup, additionalManagerCount, multipleManagersMessageCode)].filter(part => main_core.Type.isStringFilled(part)).join(' ');
-			},
-			renderPartialConversationSubtitle(client, primaryManager, additionalManagerCount, multipleManagersMessageCode) {
-				const stringElement = [main_core.Type.isNil(client) ? '' : this.getClientMarkup(client), main_core.Type.isNil(primaryManager) ? '' : this.getManagerGroupMarkup(primaryManager, additionalManagerCount, multipleManagersMessageCode)].filter(part => main_core.Type.isStringFilled(part)).join(' ');
-				return main_core.Tag.render`<span>${stringElement}</span>`;
-			},
-			renderConversationSubtitle(singleManagerMessageCode, multipleManagersMessageCode) {
-				const data = this.getConversationSubtitleData();
+			getOpenLinesSubtitle() {
+				const data = this.getOpenLinesSubtitleData();
 				if (main_core.Type.isNil(data)) {
 					return null;
 				}
-				const client = data.client;
-				const primaryManager = this.getPrimaryManagerData();
-				if (main_core.Type.isNil(client) && main_core.Type.isNil(primaryManager)) {
-					return null;
-				}
+				const clientMarkup = this.getClientMarkup(data.client);
+				const primaryManager = data.managers[0];
 				const additionalManagerCount = this.getAdditionalManagersData().length;
 				const hasAdditionalManagers = additionalManagerCount > 0;
-				if (main_core.Type.isNil(client) || main_core.Type.isNil(primaryManager)) {
-					return this.renderPartialConversationSubtitle(client, primaryManager, additionalManagerCount, multipleManagersMessageCode);
-				}
-				const clientMarkup = this.getClientMarkup(client);
-				const messageCode = hasAdditionalManagers ? multipleManagersMessageCode : singleManagerMessageCode;
+				const messageCode = hasAdditionalManagers ? 'CRM_AI_REPORT_DRAWER_HEADER_OPEN_LINES_MULTIPLE_MANAGERS' : 'CRM_AI_REPORT_DRAWER_HEADER_OPEN_LINES_SINGLE_MANAGER';
 				const stringElement = main_core.Loc.getMessage(messageCode, {
 					'#CLIENT_NAME#': clientMarkup,
 					'#MANAGER_NAME#': this.getManagerLinkMarkup(primaryManager),
@@ -481,12 +401,6 @@ this.BX.Crm = this.BX.Crm || {};
 					'#MANAGER_COUNT#': String(additionalManagerCount)
 				}) ?? '';
 				return main_core.Tag.render`<span>${stringElement}</span>`;
-			},
-			getOpenLinesSubtitle() {
-				return this.renderConversationSubtitle('CRM_AI_REPORT_DRAWER_HEADER_OPEN_LINES_SINGLE_MANAGER', 'CRM_AI_REPORT_DRAWER_HEADER_OPEN_LINES_MULTIPLE_MANAGERS');
-			},
-			getEmailSubtitle() {
-				return this.renderConversationSubtitle('CRM_AI_REPORT_DRAWER_HEADER_EMAIL_SINGLE_MANAGER', 'CRM_AI_REPORT_DRAWER_HEADER_EMAIL_MULTIPLE_MANAGERS');
 			},
 			bindClientMiniCard() {
 				const clientNameContainer = this.$refs.subtitleSection.querySelector(`#${CLIENT_LINK_ID}`);
@@ -561,17 +475,28 @@ this.BX.Crm = this.BX.Crm || {};
 				this.destroyAdditionalManagerPopups();
 			},
 			renderMoreManagersMenuItem(manager) {
-				const itemContainer = main_core.Tag.render`<span class="crm-ai-report-drawer__managers-menu-item"></span>`;
+				const itemContainer = main_core.Tag.render`<div class="crm-ai-report-drawer__managers-menu-item"></div>`;
 				const avatarContainer = main_core.Tag.render`
 				<span class="ui-icon ui-icon-common-user crm-ai-report-drawer__managers-menu-item-avatar">
 					<i></i>
 				</span>
 			`;
-				const nameContainer = main_core.Tag.render`
-				<span class="crm-ai-report-drawer__managers-menu-item-link">
-					${main_core.Text.encode(manager.responsibleName)}
-				</span>
-			`;
+				const nameContainer = main_core.Type.isStringFilled(manager.responsibleProfileUrl) ? main_core.Tag.render`
+					<a
+						href="${manager.responsibleProfileUrl}"
+						class="crm-ai-report-drawer__managers-menu-item-link"
+						data-manager-id="${manager.responsibleId}"
+					>
+						${main_core.Text.encode(manager.responsibleName)}
+					</a>
+				` : main_core.Tag.render`
+					<span
+						class="crm-ai-report-drawer__managers-menu-item-link"
+						data-manager-id="${manager.responsibleId}"
+					>
+						${main_core.Text.encode(manager.responsibleName)}
+					</span>
+				`;
 				if (main_core.Type.isStringFilled(manager.responsibleAvatarUrl)) {
 					main_core.Dom.style(avatarContainer.querySelector('i'), 'background-image', `url('${encodeURI(main_core.Text.encode(manager.responsibleAvatarUrl))}')`);
 				}
@@ -605,7 +530,7 @@ this.BX.Crm = this.BX.Crm || {};
 				this.runtime.additionalManagerPopups = controllers;
 			},
 			bindMoreManagersMenu() {
-				if (this.subtitleData.type !== 'open-lines' && this.subtitleData.type !== 'email') {
+				if (this.subtitleData.type !== 'open-lines') {
 					return;
 				}
 				const moreManagersLinkContainer = this.getMoreManagersLinkContainer();
@@ -628,18 +553,13 @@ this.BX.Crm = this.BX.Crm || {};
 					},
 					items: managers.map(manager => ({
 						html: this.renderMoreManagersMenuItem(manager),
-						href: main_core.Type.isStringFilled(manager.responsibleProfileUrl) ? manager.responsibleProfileUrl : undefined,
-						dataset: {
-							managerId: String(manager.responsibleId),
-							testid: `crm-ai-report-drawer-subtitle-additional-manager-link-${manager.responsibleId}`
-						},
+						attrs: {},
 						onclick: () => {
 							menu.close();
 							return {};
 						}
 					}))
 				});
-				main_core.Dom.attr(moreManagersLinkContainer, 'aria-controls', menuId);
 				const popupContainer = menu.getPopupWindow().getPopupContainer();
 				main_core.Event.bind(popupContainer, 'mouseenter', () => {
 					this.cancelMoreManagersMenuClose();
@@ -649,28 +569,14 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 				menu.subscribe('onShow', () => {
 					this.cancelMoreManagersMenuClose();
-					main_core.Dom.attr(moreManagersLinkContainer, 'aria-expanded', 'true');
 					this.destroyAdditionalManagerPopups();
 					this.bindAdditionalManagerPopups(menu, managers);
 				});
 				menu.subscribe('onClose', () => {
 					this.cancelMoreManagersMenuClose();
-					main_core.Dom.attr(moreManagersLinkContainer, 'aria-expanded', 'false');
 					this.destroyAdditionalManagerPopups();
-					if (popupContainer.contains(document.activeElement)) {
-						moreManagersLinkContainer.focus();
-					}
 				});
 				this.runtime.moreManagersMenu = menu;
-				main_core.Event.bind(moreManagersLinkContainer, 'click', () => {
-					this.cancelMoreManagersMenuClose();
-					if (menu.getPopupWindow().isShown()) {
-						menu.close();
-					} else {
-						menu.show();
-						menu.getNavigation().focusFirst();
-					}
-				});
 				main_core.Event.bind(moreManagersLinkContainer, 'mouseenter', () => {
 					this.cancelMoreManagersMenuClose();
 					menu.show();
@@ -692,9 +598,6 @@ this.BX.Crm = this.BX.Crm || {};
 				case 'open-lines':
 					subtitleElement = this.getOpenLinesSubtitle();
 					break;
-				case 'email':
-					subtitleElement = this.getEmailSubtitle();
-					break;
 				default:
 					return;
 			}
@@ -711,11 +614,7 @@ this.BX.Crm = this.BX.Crm || {};
 			this.destroyMoreManagersMenu();
 		},
 		template: `
-		<span
-			class="crm-ai-report-drawer__subtitle ui-typography-text-md"
-			data-testid="crm-ai-report-drawer-subtitle"
-			ref="subtitleSection"
-		/>
+		<span class="crm-ai-report-drawer__subtitle ui-typography-text-md" ref="subtitleSection" />
 	`
 	});
 
@@ -1156,8 +1055,8 @@ this.BX.Crm = this.BX.Crm || {};
 					return;
 				}
 				const fallbackHref = this.getPhoneCallHrefByAction(action);
-				main_core.Runtime.loadExtension('im.public').then(exports => {
-					const messengerExports = Array.isArray(exports) ? exports[0] : exports;
+				main_core.Runtime.loadExtension('im.public').then(exports$1 => {
+					const messengerExports = Array.isArray(exports$1) ? exports$1[0] : exports$1;
 					const messenger = messengerExports.Messenger;
 					if (!messenger?.startPhoneCall) {
 						window.location.href = fallbackHref;
@@ -1250,157 +1149,6 @@ this.BX.Crm = this.BX.Crm || {};
 	`
 	});
 
-	const EMAIL_ACTIVITY_PLANNER_SLIDER_URL = '/bitrix/components/bitrix/crm.activity.planner/slider.php';
-	const EMAIL_ACTIVITY_SLIDER_WIDTH = 1080;
-	const EmailInfoPopupContent = ui_vue3.defineComponent({
-		name: 'CrmAiReportDrawerEmailInfoPopupContent',
-		props: {
-			infoPopupData: {
-				type: Object,
-				required: true
-			}
-		},
-		computed: {
-			entityFieldTitle() {
-				return main_core.Loc.getMessage('CRM_AI_REPORT_DRAWER_INFO_POPUP_EMAIL_ENTITY_TITLE') ?? '';
-			},
-			conversationStartedAtFieldTitle() {
-				return main_core.Loc.getMessage('CRM_AI_REPORT_DRAWER_INFO_POPUP_EMAIL_STARTED_AT_TITLE') ?? '';
-			},
-			lastAnalyzedAtFieldTitle() {
-				return main_core.Loc.getMessage('CRM_AI_REPORT_DRAWER_INFO_POPUP_EMAIL_LAST_ANALYZED_AT_TITLE') ?? '';
-			},
-			managersFieldTitle() {
-				return main_core.Loc.getMessage('CRM_AI_REPORT_DRAWER_INFO_POPUP_EMAIL_MANAGERS_TITLE') ?? '';
-			},
-			openEmailText() {
-				return main_core.Loc.getMessage('CRM_AI_REPORT_DRAWER_INFO_POPUP_EMAIL_OPEN') ?? '';
-			},
-			managers() {
-				return Array.isArray(this.infoPopupData.managers) ? this.infoPopupData.managers : [];
-			},
-			hasEntity() {
-				return !main_core.Type.isNil(this.infoPopupData.entity);
-			},
-			hasEntityLink() {
-				return main_core.Type.isStringFilled(this.infoPopupData.entity?.href);
-			},
-			hasConversationStartedAt() {
-				return main_core.Type.isStringFilled(this.infoPopupData.conversationStartedAt);
-			},
-			hasLastAnalyzedAt() {
-				return main_core.Type.isStringFilled(this.infoPopupData.lastAnalyzedAt);
-			},
-			hasManagers() {
-				return this.managers.length > 0;
-			},
-			hasEmailAction() {
-				const action = this.infoPopupData.activity?.action;
-				return action?.type === 'email-activity' && main_core.Type.isInteger(action.value) && action.value > 0;
-			},
-			entityIconStyle() {
-				const ownerTypeId = this.infoPopupData.entity?.ownerTypeId ?? 0;
-				return {
-					'--crm-ai-report-drawer__info-popup-field-icon-path': `var(${resolveEntityIconPath(ownerTypeId)})`
-				};
-			}
-		},
-		methods: {
-			handleEmailClick() {
-				const action = this.infoPopupData.activity?.action;
-				if (!this.hasEmailAction || action?.type !== 'email-activity') {
-					return;
-				}
-				this.openEmailActivity(action);
-			},
-			openEmailActivity(action) {
-				const uri = new main_core.Uri(EMAIL_ACTIVITY_PLANNER_SLIDER_URL);
-				uri.setQueryParam('site_id', main_core.Loc.getMessage('SITE_ID') ?? '');
-				uri.setQueryParam('action', 'view');
-				uri.setQueryParam('activity_id', String(action.value));
-				crm_router.Router.openSlider(uri.toString(), {
-					width: EMAIL_ACTIVITY_SLIDER_WIDTH
-				});
-			}
-		},
-		template: `
-		<div
-			class="crm-ai-report-drawer__info-popup"
-			data-testid="crm-ai-report-drawer-email-info-popup"
-		>
-			<div v-if="hasEntity" class="crm-ai-report-drawer__info-popup-field">
-				<div class="crm-ai-report-drawer__info-popup-field-title ui-typography-text-xs">
-					{{ entityFieldTitle }}
-				</div>
-				<div class="crm-ai-report-drawer__info-popup-field-value-wrapper">
-					<span
-						class="crm-ai-report-drawer__info-popup-field-icon --entity"
-						:style="entityIconStyle"
-					></span>
-					<a
-						v-if="hasEntityLink"
-						:href="infoPopupData.entity.href"
-						class="crm-ai-report-drawer__info-popup-field-value --accent ui-typography-text-md"
-						data-testid="crm-ai-report-drawer-email-entity-link"
-					>
-						{{ infoPopupData.entity.title }}
-					</a>
-					<span
-						v-else
-						class="crm-ai-report-drawer__info-popup-field-value ui-typography-text-md"
-					>
-						{{ infoPopupData.entity.title }}
-					</span>
-				</div>
-			</div>
-			<div v-if="hasConversationStartedAt" class="crm-ai-report-drawer__info-popup-field">
-				<div class="crm-ai-report-drawer__info-popup-field-title ui-typography-text-xs">
-					{{ conversationStartedAtFieldTitle }}
-				</div>
-				<span class="crm-ai-report-drawer__info-popup-field-value ui-typography-text-md">
-					{{ infoPopupData.conversationStartedAt }}
-				</span>
-			</div>
-			<div v-if="hasLastAnalyzedAt" class="crm-ai-report-drawer__info-popup-field">
-				<div class="crm-ai-report-drawer__info-popup-field-title ui-typography-text-xs">
-					{{ lastAnalyzedAtFieldTitle }}
-				</div>
-				<span class="crm-ai-report-drawer__info-popup-field-value ui-typography-text-md">
-					{{ infoPopupData.lastAnalyzedAt }}
-				</span>
-			</div>
-			<div v-if="hasManagers" class="crm-ai-report-drawer__info-popup-field">
-				<div class="crm-ai-report-drawer__info-popup-field-title ui-typography-text-xs">
-					{{ managersFieldTitle }}
-				</div>
-				<div class="crm-ai-report-drawer__info-popup-field-value ui-typography-text-md">
-					<div v-for="manager in managers" :key="manager.responsibleId">
-						<a
-							v-if="manager.responsibleProfileUrl"
-							:href="manager.responsibleProfileUrl"
-							class="crm-ai-report-drawer__info-popup-field-value --accent"
-							:data-testid="'crm-ai-report-drawer-email-manager-link-' + manager.responsibleId"
-						>
-							{{ manager.responsibleName }}
-						</a>
-						<span v-else>{{ manager.responsibleName }}</span>
-					</div>
-				</div>
-			</div>
-			<div v-if="hasEmailAction" class="crm-ai-report-drawer__info-popup-field">
-				<a
-					href="#"
-					data-testid="crm-ai-report-drawer-email-open-activity"
-					class="crm-ai-report-drawer__info-popup-field-value --accent ui-typography-text-md"
-					@click.prevent="handleEmailClick"
-				>
-					{{ openEmailText }}
-				</a>
-			</div>
-		</div>
-	`
-	});
-
 	const OpenLinesInfoPopupContent = ui_vue3.defineComponent({
 		name: 'CrmAiReportDrawerOpenLinesInfoPopupContent',
 		props: {
@@ -1438,8 +1186,8 @@ this.BX.Crm = this.BX.Crm || {};
 				this.openOpenLineChat(action.value);
 			},
 			openOpenLineChat(dialogId) {
-				main_core.Runtime.loadExtension('im.public.iframe').then(exports => {
-					const messengerExports = Array.isArray(exports) ? exports[0] : exports;
+				main_core.Runtime.loadExtension('im.public.iframe').then(exports$1 => {
+					const messengerExports = Array.isArray(exports$1) ? exports$1[0] : exports$1;
 					const messenger = messengerExports.Messenger;
 					messenger?.openLines(dialogId);
 				}).catch(exception => {
@@ -1499,31 +1247,6 @@ this.BX.Crm = this.BX.Crm || {};
 	`
 	});
 
-	const infoPopupTypeConfigs = {
-		call: {
-			trigger: 'hover',
-			messageCode: 'CRM_AI_REPORT_DRAWER_INFO_POPUP_BUTTON_CALL'
-		},
-		email: {
-			trigger: 'hover',
-			messageCode: 'CRM_AI_REPORT_DRAWER_INFO_POPUP_BUTTON_EMAIL'
-		},
-		'open-lines': {
-			trigger: 'hover',
-			messageCode: 'CRM_AI_REPORT_DRAWER_INFO_POPUP_BUTTON_OPEN_LINES'
-		}
-	};
-	function resolveInfoPopupTypeConfig(type) {
-		const config = infoPopupTypeConfigs[type];
-		if (!config) {
-			throw new Error(`Unsupported info popup type: ${type}`);
-		}
-		return config;
-	}
-	function resolveInfoPopupButtonMessageCode(type) {
-		return resolveInfoPopupTypeConfig(type).messageCode;
-	}
-
 	const InfoButton = ui_vue3.defineComponent({
 		name: 'InfoButton',
 		components: {
@@ -1542,40 +1265,21 @@ this.BX.Crm = this.BX.Crm || {};
 				if (!(bindElement instanceof HTMLElement)) {
 					return;
 				}
-				const button = bindElement.querySelector('button');
-				if (!(button instanceof HTMLButtonElement)) {
-					return;
-				}
-				const config = resolveInfoPopupTypeConfig(props.infoPopupData.type);
-				const ariaLabel = main_core.Loc.getMessage(config.messageCode) ?? '';
-				const component = {
-					call: CallInfoPopupContent,
-					email: EmailInfoPopupContent,
-					'open-lines': OpenLinesInfoPopupContent
-				}[props.infoPopupData.type];
+				const popupComponent = props.infoPopupData.type === 'open-lines' ? OpenLinesInfoPopupContent : CallInfoPopupContent;
 				popup = new PopupController({
-					bindElement: button,
-					trigger: config.trigger,
-					component,
+					bindElement,
+					trigger: 'hover',
+					component: popupComponent,
 					props: {
 						infoPopupData: props.infoPopupData
 					},
 					popupOptions: {
 						width: 320,
-						className: 'crm-ai-report-drawer__popup-wrapper --info',
-						ariaLabel,
-						role: 'dialog',
-						closeByEsc: true,
-						focusTrap: config.trigger === 'click' ? {
-							initialFocus: 'first-tabbable',
-							restoreFocus: true
-						} : false
+						className: 'crm-ai-report-drawer__popup-wrapper --info'
 					}
 				});
 			};
-			ui_vue3.onMounted(() => {
-				void ui_vue3.nextTick(() => initPopup(container.value));
-			});
+			ui_vue3.onMounted(() => initPopup(container.value));
 			ui_vue3.onBeforeUnmount(() => popup?.destroy());
 			return {
 				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
@@ -1587,23 +1291,18 @@ this.BX.Crm = this.BX.Crm || {};
 		},
 		computed: {
 			buttonText() {
-				const messageCode = resolveInfoPopupButtonMessageCode(this.infoPopupData.type);
+				const messageCode = this.infoPopupData.type === 'open-lines' ? 'CRM_AI_REPORT_DRAWER_INFO_POPUP_BUTTON_OPEN_LINES' : 'CRM_AI_REPORT_DRAWER_INFO_POPUP_BUTTON_CALL';
 				return main_core.Loc.getMessage(messageCode) ?? '';
 			}
 		},
 		template: `
-		<div
-			class="crm-ai-report-drawer__toolbar-info-button"
-			data-testid="crm-ai-report-drawer-info-button"
-			ref="container"
-		>
+		<div class="crm-ai-report-drawer__toolbar-info-button" ref="container">
 			<Button
 				:text="buttonText"
 				:style="AirButtonStyle.OUTLINE"
 				:size="ButtonSize.SMALL"
 				:leftIcon="Outline.INFO_CIRCLE"
 				class="ui-btn-round"
-				:dataset="{ testid: 'crm-ai-report-drawer-info-button-trigger' }"
 			/>
 		</div>
 	`
@@ -2100,7 +1799,7 @@ this.BX.Crm = this.BX.Crm || {};
 						value: this.assessmentBlockData.callScore,
 						maxValue: 100,
 						color: this.chartColor,
-						width: 76,
+						width: 64,
 						textBefore: '',
 						textAfter: '',
 						colorTrack: '',
@@ -2312,10 +2011,6 @@ this.BX.Crm = this.BX.Crm || {};
 	const Search = ui_vue3.defineComponent({
 		name: 'Search',
 		props: {
-			testIdPrefix: {
-				type: String,
-				default: ''
-			},
 			searchArea: {
 				type: [HTMLElement, null],
 				required: true
@@ -2391,13 +2086,11 @@ this.BX.Crm = this.BX.Crm || {};
 		template: `
 		<div
 			class="crm-ai-report-drawer__content-block-header-search ui-ctl ui-ctl-w100 ui-ctl-textbox ui-ctl-after-icon"
-			:data-testid="testIdPrefix ? testIdPrefix + '-search' : null"
 		>
 			<input
 				ref="searchInput"
 				type="text"
 				class="ui-ctl-element"
-				:data-testid="testIdPrefix ? testIdPrefix + '-search-input' : null"
 				:placeholder="loc('CRM_AI_REPORT_DRAWER_SEARCH_PLACEHOLDER')"
 				v-model="searchText"
 			>
@@ -2405,8 +2098,6 @@ this.BX.Crm = this.BX.Crm || {};
 				v-if="hasSearchText"
 				type="button"
 				class="ui-ctl-after ui-ctl-icon-clear"
-				:data-testid="testIdPrefix ? testIdPrefix + '-search-clear-button' : null"
-				:aria-label="loc('CRM_AI_REPORT_DRAWER_SEARCH_CLEAR')"
 				@click.stop.prevent="clearSearch"
 			/>
 			<span v-else class="ui-ctl-icon ui-ctl-icon-search ui-ctl-after"></span>
@@ -2420,10 +2111,6 @@ this.BX.Crm = this.BX.Crm || {};
 			Search
 		},
 		props: {
-			testIdPrefix: {
-				type: String,
-				required: true
-			},
 			title: {
 				type: String,
 				required: true
@@ -2446,11 +2133,8 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		},
 		data() {
-			const id = main_core.Text.getRandom();
 			return {
-				isMinimized: this.initiallyMinimized,
-				contentId: `crm-ai-report-drawer-block-content-${id}`,
-				titleId: `crm-ai-report-drawer-block-title-${id}`
+				isMinimized: this.initiallyMinimized
 			};
 		},
 		methods: {
@@ -2466,21 +2150,18 @@ this.BX.Crm = this.BX.Crm || {};
 		},
 		template: `
 		<div class="crm-ai-report-drawer__content-block --ui-context-content-light">
-			<div
-				:class="[
-					'crm-ai-report-drawer__content-block-header',
-					isMinimized ? '--minimized' : '',
-					'crm-ai-report-drawer__spoiler-toggle-trigger',
-				]"
-				@click="handleHeaderClick"
-			>
+				<div
+					:class="[
+						'crm-ai-report-drawer__content-block-header',
+						isMinimized ? '--minimized' : '',
+						'crm-ai-report-drawer__spoiler-toggle-trigger',
+					]"
+					@click="handleHeaderClick"
+				>
 				<div class="crm-ai-report-drawer__content-block-header-main">
 					<div class="crm-ai-report-drawer__content-block-header-title-block">
 						<span v-if="iconClass" :class="iconClass" />
-						<h4
-							:id="titleId"
-							class="crm-ai-report-drawer__content-block-header-title ui-typography-heading-h4"
-						>
+						<h4 class="crm-ai-report-drawer__content-block-header-title ui-typography-heading-h4">
 							{{ title }}
 						</h4>
 					</div>
@@ -2492,30 +2173,11 @@ this.BX.Crm = this.BX.Crm || {};
 					<div v-if="$slots.headerControls" class="crm-ai-report-drawer__content-block-header-control">
 						<slot name="headerControls" />
 					</div>
-					<Search
-						v-show="!isMinimized && hasSearchArea"
-						:searchArea="searchArea"
-						:testIdPrefix="testIdPrefix"
-					/>
-					<button
-						type="button"
-						class="crm-ai-report-drawer__spoiler-toggle-trigger"
-						:data-testid="testIdPrefix + '-spoiler-toggle'"
-						:aria-expanded="!isMinimized"
-						:aria-controls="contentId"
-						:aria-labelledby="titleId"
-						@click.stop="toggleContentSpoiler"
-					>
-						<span class="crm-ai-report-drawer__spoiler-chevron" aria-hidden="true" />
-					</button>
+					<Search v-show="!isMinimized && hasSearchArea" :searchArea="searchArea" />
+					<div class="crm-ai-report-drawer__spoiler-chevron" />
 				</div>
 			</div>
-			<div
-				:id="contentId"
-				:class="['crm-ai-report-drawer__spoiler-content', isMinimized ? '--hidden' : '']"
-				:aria-hidden="isMinimized ? 'true' : 'false'"
-				:inert="isMinimized"
-			>
+			<div :class="['crm-ai-report-drawer__spoiler-content', isMinimized ? '--hidden' : '']">
 				<div class="crm-ai-report-drawer__spoiler-content-inner">
 					<div v-if="$slots.contentMeta" class="crm-ai-report-drawer__content-block-content-meta">
 						<slot name="contentMeta" />
@@ -2545,9 +2207,6 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		},
 		computed: {
-			testIdPrefix() {
-				return `crm-ai-report-drawer-text-block-${this.blockData.blockId}`;
-			},
 			hasAiLanguage() {
 				return main_core.Type.isStringFilled(this.blockData.aiLanguage?.trim());
 			},
@@ -2567,7 +2226,7 @@ this.BX.Crm = this.BX.Crm || {};
 				return 'crm-ai-report-drawer__content-block-header-transcription-icon';
 			},
 			textClass() {
-				return this.blockData.blockType === 'transcription' || this.blockData.blockType === 'summary' && this.blockData.preserveWhitespace === true ? 'crm-ai-report-drawer__text-transcription' : '';
+				return this.blockData.blockType === 'transcription' ? 'crm-ai-report-drawer__text-transcription' : '';
 			},
 			hasCreatedAt() {
 				return main_core.Type.isInteger(this.blockData.createdAt) && this.blockData.createdAt > 0;
@@ -2590,8 +2249,6 @@ this.BX.Crm = this.BX.Crm || {};
 			:iconClass="iconClass"
 			:searchArea="searchArea"
 			:initiallyMinimized="blockData.minimized"
-			:testIdPrefix="testIdPrefix"
-			:data-testid="testIdPrefix"
 		>
 			<template v-if="legacyAssessmentData" #contentMeta>
 				<div class="crm-ai-report-drawer__content-block-legacy-assessment-script-section">
@@ -2909,10 +2566,6 @@ this.BX.Crm = this.BX.Crm || {};
 		SUMMARY_HISTORY: {
 			ajaxAction: 'crm.timeline.aireportdrawer.loadSummaryHistoryDrawer',
 			code: 'summary-history'
-		},
-		TRANSCRIPT: {
-			ajaxAction: 'crm.timeline.aireportdrawer.loadTranscriptDrawer',
-			code: 'transcript'
 		}
 	};
 	class ReportDrawer {
@@ -3009,8 +2662,6 @@ this.BX.Crm = this.BX.Crm || {};
 					return SCENARIO.CALL_ASSESSMENT.code;
 				case SCENARIO.SUMMARY_HISTORY.ajaxAction:
 					return SCENARIO.SUMMARY_HISTORY.code;
-				case SCENARIO.TRANSCRIPT.ajaxAction:
-					return SCENARIO.TRANSCRIPT.code;
 				default:
 					return null;
 			}
@@ -3376,7 +3027,6 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		parseData(response) {
 			const data = response.data;
-			const isEmailReport = data.subtitle?.type === 'email' || data.infoPopup?.type === 'email';
 			return {
 				title: data.title ?? '',
 				subtitle: data.subtitle ?? null,
@@ -3385,25 +3035,10 @@ this.BX.Crm = this.BX.Crm || {};
 				infoPopup: data.infoPopup ?? null,
 				anchors: data.anchors ?? [],
 				assessmentBlocks: data.assessmentBlocks ?? [],
-				blocks: this.parseBlocks(data, isEmailReport),
+				blocks: data.blocks ?? [],
 				aiDisclaimer: data.aiDisclaimer ?? '',
 				assessmentSetting: data.assessmentSetting ?? null
 			};
-		}
-		parseBlocks(data, isEmailReport) {
-			const blocks = main_core.Type.isArray(data.blocks) ? data.blocks : [];
-			if (!isEmailReport) {
-				return blocks;
-			}
-			return blocks.map(block => {
-				if (!main_core.Type.isPlainObject(block) || block.blockType !== 'summary') {
-					return block;
-				}
-				return {
-					...block,
-					preserveWhitespace: true
-				};
-			});
 		}
 	}
 

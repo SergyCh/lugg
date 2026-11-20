@@ -1,7 +1,9 @@
 import { Type } from 'main.core';
 import { NoteAvatarStack } from 'note.ui.avatar-stack';
 import { ViewsWidgetComponent } from './views-widget';
+import { BacklinksWidgetComponent } from 'note.ui.backlinks';
 import { SubscriptionBellComponent } from './subscription-bell';
+import { FavoriteStarComponent } from './favorite-star';
 import { subscribeDocumentHistory } from './history-pull';
 import { formatActivityTimestamp } from './format-date';
 
@@ -33,7 +35,9 @@ export const ActivityLineComponent = {
 	components: {
 		NoteAvatarStack,
 		ViewsWidgetComponent,
+		BacklinksWidgetComponent,
 		SubscriptionBellComponent,
+		FavoriteStarComponent,
 	},
 	props: {
 		documentId: {
@@ -55,7 +59,8 @@ export const ActivityLineComponent = {
 		},
 		// Handed down to SubscriptionBellComponent — optional (the server falls back to the
 		// document's own collection when it's 0/omitted), passed through when the caller
-		// already has it (see note-editor.js's own `collectionId` prop).
+		// already has it (see note-editor.js's own `collectionId` prop). [P3.T1] Also read by
+		// BacklinksWidgetComponent, which labels only the sources living in another knowledge base.
 		collectionId: {
 			type: Number,
 			default: 0,
@@ -101,11 +106,30 @@ export const ActivityLineComponent = {
 			type: Object,
 			default: null,
 		},
+		// [DTO-01] Backlinks counter bundled with the document bootstrap — passed straight through
+		// to BacklinksWidgetComponent, which adopts it instead of reading the count itself. See that
+		// component's own prop doc.
+		initialBacklinks: {
+			type: Object,
+			default: null,
+		},
 		// Bell state bundled with the document bootstrap — passed straight through to
 		// SubscriptionBellComponent, which adopts it instead of its own getState call on mount.
 		initialSubscription: {
 			type: Object,
 			default: null,
+		},
+		// [TPL-01] "In favorites" flag from the document bootstrap - passed straight through to
+		// FavoriteStarComponent. `null` leaves the star to the sidebar's own state (see its prop doc).
+		initialFavorite: {
+			type: Boolean,
+			default: null,
+		},
+		// Title of the open document - handed to FavoriteStarComponent, which reports it with the star's
+		// announcement so the sidebar can draw the row of the block at once (see its prop doc).
+		documentTitle: {
+			type: String,
+			default: '',
 		},
 		// [own-view bug fix] `{ id, name, avatar, ... }` — passed straight through to
 		// ViewsWidgetComponent, which uses it to add the current user to the viewers list on
@@ -127,7 +151,8 @@ export const ActivityLineComponent = {
 			default: null,
 		},
 	},
-	emits: ['open-history'],
+	// open-internal-link is relayed from the backlinks widget: only the host has a router.
+	emits: ['open-history', 'open-internal-link'],
 	data()
 	{
 		return {
@@ -136,6 +161,10 @@ export const ActivityLineComponent = {
 			// once a `content_changed` event arrives, overrides it so the chip updates in place
 			// without a reload. Same `{ authors, time }` shape as `lastChange`.
 			liveLastChange: null,
+			// [AC-045] Effective "in favorites" flag as the star reports it (bootstrap, sidebar store or
+			// the user's own press). The bell is gated by it, so it has to be the star's value and not a
+			// second reading of the same fact.
+			starFavorite: null,
 		};
 	},
 	created()
@@ -164,6 +193,10 @@ export const ActivityLineComponent = {
 		isPreviewMode(): boolean
 		{
 			return this.previewInfo !== null;
+		},
+		isFavorite(): boolean
+		{
+			return this.starFavorite ?? Boolean(this.initialFavorite);
 		},
 		effectiveChipInfo(): Object | null
 		{
@@ -316,11 +349,30 @@ export const ActivityLineComponent = {
 					:messages="messages"
 					:open-user-profile="openUserProfile"
 				/>
+				<!-- [P2.T3] Slot order is fixed by the product: last change, views, incoming links,
+				     favorites, subscription. -->
+				<BacklinksWidgetComponent
+					:document-id="documentId"
+					:initial-backlinks="initialBacklinks"
+					@open-internal-link="$emit('open-internal-link', $event)"
+				/>
+				<!-- [P4.T3] The star is not gated by notificationsEnabled: the favorites list exists
+				     independently of the bell. In "meta" mode (a version preview) it is hidden along
+				     with the eye and the bell - see the wrapper above. -->
+				<FavoriteStarComponent
+					:document-id="documentId"
+					:initial-favorite="initialFavorite"
+					:document-title="documentTitle"
+					:collection-id="collectionId"
+					:messages="messages"
+					@favorite-change="starFavorite = $event"
+				/>
 				<SubscriptionBellComponent
 					v-if="notificationsEnabled"
 					:document-id="documentId"
 					:collection-id="collectionId"
 					:initial-state="initialSubscription"
+					:is-favorite="isFavorite"
 					:messages="messages"
 				/>
 			</span>

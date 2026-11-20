@@ -87,6 +87,173 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		}
 	}
 
+	const STALE_THRESHOLD_SECONDS = 30;
+	const WATCHDOG_TIMEOUT = 30_000;
+	const NOT_FOUND_CLEAR_DELAY = 3_000;
+	const TerminalStatus = {
+		completed: im_v2_const.AiTaskStatus.taskCreationCompleted,
+		notFound: im_v2_const.AiTaskStatus.notFound
+	};
+	class AiPullHandler {
+		#store;
+		#watchdogTimers = new Map();
+		constructor() {
+			this.#store = im_v2_application_core.Core.getStore();
+		}
+		handleChangeEngine(params) {
+			im_v2_lib_logger.Logger.warn('AiPullHandler: handleChangeEngine', params);
+			const {
+				chatId,
+				engineCode
+			} = params;
+			const dialog = this.#store.getters['chats/getByChatId'](chatId);
+			if (!dialog) {
+				return;
+			}
+			this.#store.dispatch('copilot/chats/updateModel', {
+				dialogId: dialog.dialogId,
+				aiModel: engineCode
+			});
+		}
+		handleFileTranscription(params) {
+			im_v2_lib_logger.Logger.warn('AiPullHandler: handleFileTranscription', params);
+			this.#store.dispatch('files/setTranscription', params);
+		}
+		handleSetCopilotTitle(params) {
+			im_v2_lib_logger.Logger.warn('AiPullHandler: handleSetCopilotTitle', params);
+			const {
+				dialogId
+			} = params;
+			if (!dialogId) {
+				return;
+			}
+			void this.#store.dispatch('copilot/chats/setTitleIsCustom', {
+				dialogId,
+				titleIsCustom: true
+			});
+		}
+		handleCopilotGenerationState(params) {
+			im_v2_lib_logger.Logger.warn('AiPullHandler: handleCopilotGenerationState', params);
+			const {
+				dialogId,
+				status,
+				initiatorId
+			} = params;
+			if (!dialogId) {
+				return;
+			}
+
+			// the model keeps only the active generation: any terminal status clears the state
+			void this.#store.dispatch('copilot/chats/setGenerationState', {
+				dialogId,
+				generationState: {
+					status,
+					initiatorId
+				}
+			});
+		}
+		handleChatCopilotRoleUpdate(params) {
+			if (!params.copilotRole) {
+				return;
+			}
+			const copilotManager = new im_v2_lib_copilot.CopilotManager();
+			void copilotManager.handleRoleUpdate(params.copilotRole);
+		}
+		handleAutoTaskStatus(params, extra = {}) {
+			im_v2_lib_logger.Logger.warn('AiPullHandler: handleAutoTaskStatus', params);
+			if (this.#isStale(extra)) {
+				return;
+			}
+			const {
+				chatId,
+				messageId,
+				status,
+				type
+			} = params;
+			const dialog = this.#store.getters['chats/getByChatId'](chatId);
+			if (!dialog) {
+				return;
+			}
+			const operation = this.#store.getters['aiTask/getForChat'](chatId);
+			// One tracked operation per chat: correlate by anchor and drop pull of any other operation
+			// (e.g. an overwritten previous start, or a backend operation the web panel does not track).
+			if (!operation || operation.anchorMessageId !== messageId) {
+				return;
+			}
+			if (status === TerminalStatus.completed) {
+				this.#cancelWatchdog(chatId);
+				void this.#store.dispatch('aiTask/clear', {
+					chatId
+				});
+				return;
+			}
+			if (status === TerminalStatus.notFound) {
+				this.#cancelWatchdog(chatId);
+				void this.#store.dispatch('aiTask/applyStatus', {
+					chatId,
+					messageId,
+					status,
+					type
+				});
+				// Keep the error visible briefly, then auto-hide (no further pull events will arrive).
+				setTimeout(() => {
+					void this.#store.dispatch('aiTask/clear', {
+						chatId
+					});
+				}, NOT_FOUND_CLEAR_DELAY);
+				return;
+			}
+
+			// Non-terminal statuses (search / taskCreationStarted / resultCreation*): keep the panel up,
+			// (re)arm the watchdog since the terminal event is fire-once and may be lost.
+			void this.#store.dispatch('aiTask/applyStatus', {
+				chatId,
+				messageId,
+				status,
+				type
+			});
+			this.#armWatchdog(chatId);
+		}
+		handleAiTaskTriggerMessage(chatId, message) {
+			// No system-flag guard: auto-task cards are regular (non-system) messages,
+			// and the AI_TASK_TRIGGER_MESSAGE_ID param exists only on such cards.
+			const triggerMessageId = Number(message?.params?.AI_TASK_TRIGGER_MESSAGE_ID);
+			if (!main_core.Type.isNumber(triggerMessageId) || Number.isNaN(triggerMessageId)) {
+				return;
+			}
+			const operation = this.#store.getters['aiTask/getForChat'](chatId);
+			if (!operation || operation.anchorMessageId !== triggerMessageId) {
+				return;
+			}
+
+			// Reconnect-resilient terminal signal: the task-created system message arrived.
+			this.#cancelWatchdog(chatId);
+			void this.#store.dispatch('aiTask/clear', {
+				chatId
+			});
+		}
+		#armWatchdog(chatId) {
+			this.#cancelWatchdog(chatId);
+			const timerId = setTimeout(() => {
+				this.#watchdogTimers.delete(chatId);
+				void this.#store.dispatch('aiTask/clear', {
+					chatId
+				});
+			}, WATCHDOG_TIMEOUT);
+			this.#watchdogTimers.set(chatId, timerId);
+		}
+		#cancelWatchdog(chatId) {
+			const timerId = this.#watchdogTimers.get(chatId);
+			if (timerId) {
+				clearTimeout(timerId);
+				this.#watchdogTimers.delete(chatId);
+			}
+		}
+		#isStale(extra) {
+			return main_core.Type.isNumber(extra?.server_time_ago) && extra.server_time_ago > STALE_THRESHOLD_SECONDS;
+		}
+	}
+
 	class NewMessageManager {
 		#params;
 		#extra;
@@ -137,9 +304,11 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		#store;
 		#messageViews = {};
 		#messageDeleteManager;
+		#aiPullHandler;
 		constructor() {
 			this.#store = im_v2_application_core.Core.getStore();
 			this.#messageDeleteManager = new MessageDeleteManager();
+			this.#aiPullHandler = new AiPullHandler();
 		}
 		handleMessageAdd(params) {
 			im_v2_lib_logger.Logger.warn('MessagePullHandler: handleMessageAdd', params);
@@ -152,6 +321,7 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			this.#setMessagesAutoDeleteConfig(params);
 			this.#setStickers(params);
 			this.#setBuilder(params.message);
+			this.#aiPullHandler.handleAiTaskTriggerMessage(params.chatId, params.message);
 			const messageWithTemplateId = this.#store.getters['messages/isInChatCollection']({
 				messageId: params.message.templateId
 			});
@@ -702,6 +872,17 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 			if (relation?.isHidden || !currentUserIsKicked) {
 				return;
 			}
+
+			// open channel and its comments stay readable after unsubscribe: keep them open and show the join CTA again
+			if (this.#staysReadableAfterLeave(dialogId)) {
+				void this.#store.dispatch('chats/update', {
+					dialogId,
+					fields: {
+						role: im_v2_const.UserRole.guest
+					}
+				});
+				return;
+			}
 			void this.#store.dispatch('chats/update', {
 				dialogId,
 				fields: {
@@ -874,6 +1055,19 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		#isChatOpen(dialogId) {
 			return this.#store.getters['application/isChatOpen'](dialogId);
 		}
+		#staysReadableAfterLeave(dialogId) {
+			const {
+				type
+			} = this.#store.getters['chats/get'](dialogId, true);
+			if (type === im_v2_const.ChatType.openChannel) {
+				return true;
+			}
+			if (type === im_v2_const.ChatType.comment) {
+				const parentChat = this.#store.getters['chats/getParent'](dialogId);
+				return parentChat?.type === im_v2_const.ChatType.openChannel;
+			}
+			return false;
+		}
 		#onChatAccessLost(dialogId) {
 			if (this.#isChatOpen(dialogId)) {
 				void im_public.Messenger.openChat();
@@ -1043,52 +1237,6 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 				chatId,
 				guestCount
 			});
-		}
-	}
-
-	class AiPullHandler {
-		#store;
-		constructor() {
-			this.#store = im_v2_application_core.Core.getStore();
-		}
-		handleChangeEngine(params) {
-			im_v2_lib_logger.Logger.warn('AiPullHandler: handleChangeEngine', params);
-			const {
-				chatId,
-				engineCode
-			} = params;
-			const dialog = this.#store.getters['chats/getByChatId'](chatId);
-			if (!dialog) {
-				return;
-			}
-			this.#store.dispatch('copilot/chats/updateModel', {
-				dialogId: dialog.dialogId,
-				aiModel: engineCode
-			});
-		}
-		handleFileTranscription(params) {
-			im_v2_lib_logger.Logger.warn('AiPullHandler: handleFileTranscription', params);
-			this.#store.dispatch('files/setTranscription', params);
-		}
-		handleSetCopilotTitle(params) {
-			im_v2_lib_logger.Logger.warn('AiPullHandler: handleSetCopilotTitle', params);
-			const {
-				dialogId
-			} = params;
-			if (!dialogId) {
-				return;
-			}
-			void this.#store.dispatch('copilot/chats/setTitleIsCustom', {
-				dialogId,
-				titleIsCustom: true
-			});
-		}
-		handleChatCopilotRoleUpdate(params) {
-			if (!params.copilotRole) {
-				return;
-			}
-			const copilotManager = new im_v2_lib_copilot.CopilotManager();
-			void copilotManager.handleRoleUpdate(params.copilotRole);
 		}
 	}
 
@@ -1298,6 +1446,12 @@ this.BX.Messenger.v2.Provider = this.BX.Messenger.v2.Provider || {};
 		}
 		handleSetCopilotTitle(params) {
 			this.#aiPullHandler.handleSetCopilotTitle(params);
+		}
+		handleCopilotGenerationState(params) {
+			this.#aiPullHandler.handleCopilotGenerationState(params);
+		}
+		handleAutoTaskStatus(params, extra) {
+			this.#aiPullHandler.handleAutoTaskStatus(params, extra);
 		}
 		// endregion 'ai'
 	}

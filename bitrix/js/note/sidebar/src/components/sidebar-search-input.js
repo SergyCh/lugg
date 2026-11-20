@@ -145,6 +145,12 @@ export const SidebarSearchInput = {
 				this.focusedIndex = -1;
 			}
 		},
+		// Called from the sidebar root when the collapsed rail's search entry expands the panel:
+		// the entry means "search", so the caret has to land in the field, not just open the panel.
+		focusInput(): void
+		{
+			this.$refs.input?.focus();
+		},
 		onSearchRowClick(): void
 		{
 			this.$refs.input?.focus();

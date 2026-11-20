@@ -248,9 +248,9 @@ export class ChatService
 		return this.#userService.addToChat(addConfig);
 	}
 
-	joinChat(dialogId: string): void
+	joinChat(dialogId: string): Promise<boolean>
 	{
-		this.#userService.joinChat(dialogId);
+		return this.#userService.joinChat(dialogId);
 	}
 
 	addManager(dialogId: string, userId: number): void

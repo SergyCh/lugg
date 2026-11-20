@@ -18,3 +18,8 @@
 .bx-im-copilot-audio-input__container.--active:hover {
 	background-image: url('./images/stop-hover.svg?v3');
 }
+
+.bx-im-copilot-audio-input__container.--disabled {
+	opacity: 0.5;
+	pointer-events: none;
+}

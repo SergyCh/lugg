@@ -3,7 +3,7 @@ import { Type } from 'main.core';
 import { NoteAvatarStack, avatarFallbackColor } from 'note.ui.avatar-stack';
 import { HistoryApi } from './history-api';
 import { formatActivityTimestamp } from './format-date';
-import { positionPopoverUnderTrigger, keepPopoverAnchored } from './popover-position';
+import { positionPopoverUnderTrigger, keepPopoverAnchored } from 'note.ui.popover-position';
 
 // [P3.T4] Views widget: "eye N" control in the activity line + a popover listing viewers
 // (avatar + name + viewed-at time), styled as in Tasks per the mockup (#eyeCtl / #popViews).

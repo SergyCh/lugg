@@ -367,6 +367,55 @@ final class EventHandler
 	}
 	//endregion
 
+	// region History
+	/**
+	 * TEMPORARY HACK: in the generate_call_criteria and dialog_quality_scorer
+	 * scenarios the rendered prompt (call transcription + criteria) does not fit
+	 * into b_ai_history.REQUEST_TEXT (MySQL TEXT, hard 65 535 byte limit).
+	 * Widening the column is not allowed for now, so we trim REQUEST_TEXT here -
+	 * this is an OnBeforeAdd on the history table, the actual prompt sent to the
+	 * AI engine is not affected.
+	 */
+	public static function onBeforeAiHistoryAdd(Event $event): EventResult
+	{
+		$result = new EventResult();
+
+		$fields = $event->getParameter('fields') ?? [];
+
+		$requestText = $fields['REQUEST_TEXT'] ?? null;
+		if (!is_string($requestText) || $requestText === '')
+		{
+			return $result;
+		}
+
+		$payloadJson = $fields['PAYLOAD'] ?? '';
+		if (
+			!is_string($payloadJson)
+			|| (
+				!str_contains($payloadJson, 'generate_call_criteria')
+				&& !str_contains($payloadJson, 'dialog_quality_scorer')
+			)
+		)
+		{
+			return $result;
+		}
+
+		$maxBytes = 60000;
+		$originalBytes = strlen($requestText);
+		if ($originalBytes <= $maxBytes)
+		{
+			return $result;
+		}
+
+		$marker = sprintf("\n\n[TRUNCATED FOR HISTORY: original %d bytes]", $originalBytes);
+		$truncated = mb_strcut($requestText, 0, $maxBytes - strlen($marker), 'UTF-8') . $marker;
+
+		$result->modifyFields(['REQUEST_TEXT' => $truncated]);
+
+		return $result;
+	}
+	//endregion
+
 	// region Activity
 	public static function onAfterCallActivityAdd(array $activityFields): void
 	{
@@ -469,7 +518,7 @@ final class EventHandler
 
 	public static function onItemDelete(ItemIdentifier $target): void
 	{
-		QueueTable::deleteByItem($target);
+		QueueTable::deleteAllByItem($target);
 	}
 
 	public static function onItemRestoreFromRecycleBin(ItemIdentifier $target, ItemIdentifier $recycleBinItem): void

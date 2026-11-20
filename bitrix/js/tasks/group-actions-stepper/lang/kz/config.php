@@ -22,3 +22,4 @@ $MESS["TASKS_GRID_GROUP_ACTION_NAME_SETTASKCONTROL"] = "Міндет аяқта�
 $MESS["TASKS_GRID_GROUP_ACTION_NAME_SETTASKCONTROL_YES"] = "Міндет аяқталғаннан кейін бақылауды қосу. Егер терезені жапсаңыз, процесс тоқтайды";
 $MESS["TASKS_GRID_GROUP_ACTION_NAME_UNMUTE"] = "Міндеттерге дыбысты қосамыз. Егер осы терезені жапсаңыз процесс тоқтайды";
 $MESS["TASKS_GRID_GROUP_ACTION_NONE"] = "Әрекет анықталмаған";
+$MESS['TASKS_GRID_GROUP_ACTION_NAME_BINDCRM'] = 'Міндеттерді CRM элементіне байланыстырамыз. Егер осы терезені жапсаңыз процесс тоқтайды';

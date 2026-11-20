@@ -12,6 +12,7 @@ export type NoteDocumentEmbedState = {
 	canEdit: boolean,
 	isSaving: boolean,
 	isEmpty: boolean,
+	saveBlockedReason: ?string,
 };
 
 // Embeddable, router-agnostic surface for editing a single document inline (used by the
@@ -66,6 +67,13 @@ export const NoteDocumentEmbedComponent = {
 		{
 			return Boolean(this.state.canEdit);
 		},
+		// The right to edit is intact and the body stays editable; what this reports is that the way back
+		// to the server is closed. The surface that owns the Done button is elsewhere (the workspace top
+		// bar), so it has to be told - the block itself is enforced in the controller either way.
+		saveBlockedReason(): ?string
+		{
+			return this.feature?.saveBlockedReason?.() ?? null;
+		},
 		isSaving(): boolean
 		{
 			return Boolean(this.state.isSaving);
@@ -82,7 +90,13 @@ export const NoteDocumentEmbedComponent = {
 		// Emptiness is included so a live/remote content change updates the consumer's empty-state.
 		stateKey(): string
 		{
-			return `${this.isEditMode}|${this.canEditContent}|${this.isSaving}|${this.contentEmpty}`;
+			return [
+				this.isEditMode,
+				this.canEditContent,
+				this.isSaving,
+				this.contentEmpty,
+				this.saveBlockedReason,
+			].join('|');
 		},
 	},
 	watch: {
@@ -194,6 +208,7 @@ export const NoteDocumentEmbedComponent = {
 				canEdit: this.canEditContent,
 				isSaving: this.isSaving,
 				isEmpty: this.contentEmpty,
+				saveBlockedReason: this.saveBlockedReason,
 			};
 
 			this.$emit('state-change', payload);

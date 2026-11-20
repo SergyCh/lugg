@@ -41,4 +41,7 @@ $MESS["NOTE_DOCUMENT_LIST_BULK_SELECTED_ALL"] = "All selected";
 $MESS["NOTE_DOCUMENT_LIST_BULK_SELECT_ALL"] = "Select all";
 $MESS["NOTE_DOCUMENT_LIST_BULK_TOOLBAR_ARIA"] = "Bulk actions for articles";
 $MESS["NOTE_DOCUMENT_LIST_EMPTY"] = "There are no articles.";
+$MESS['NOTE_DOCUMENT_LIST_LOAD_MORE_ERROR'] = 'Could not load more articles. Please try again.';
+$MESS['NOTE_DOCUMENT_LIST_LOAD_MORE_RETRY'] = 'Try again';
+$MESS['NOTE_DOCUMENT_LIST_SECTION_TOGGLE_ARIA'] = 'Collapse or expand article list';
 $MESS["NOTE_DOCUMENT_LIST_SELECT_ITEM_ARIA"] = "Select: #TITLE#";

@@ -581,3 +581,4 @@ if ($arResult['BIZPROC_AVAILABLE']): ?>
 <?php endif;
 
 echo \Bitrix\Crm\Tour\ImOpenLines\AiAgent\OpenLineActivityTour::getInstance()->build();
+echo \Bitrix\Crm\Tour\CallScoringV2Timeline::getInstance()->build();

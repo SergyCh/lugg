@@ -97,6 +97,8 @@ export const FileMessage = {
 
 			if (file.isVideoNote)
 			{
+				// VideoNoteMessage does not accept the before-message slot (it uses BaseMessage's
+				// before-message for its own overlay header), so forwarded slot content is dropped here.
 				return FileMessageType.videoNote;
 			}
 
@@ -180,7 +182,11 @@ export const FileMessage = {
 			:containerHeight="containerHeight"
 			:withContextMenu="isRealMessage"
 			@cancelClick="onCancel"
-		/>
+		>
+			<template v-if="$slots['before-message']" #before-message>
+				<slot name="before-message"/>
+			</template>
+		</component>
 	`,
 };
 

@@ -88,6 +88,12 @@ jn.define('assets/icons/src/main', (require, exports, module) => {
 			content: '',
 		});
 
+		static ADD_TASK = new Icon('ADD_TASK', {
+			name: 'add_task',
+			path: '/bitrix/images/mobile/icons/add_task.svg',
+			content: '',
+		});
+
 		static ADD_TIMELINE = new Icon('ADD_TIMELINE', {
 			name: 'add_timeline',
 			path: '/bitrix/images/mobile/icons/add_timeline.svg',
@@ -7228,6 +7234,12 @@ jn.define('assets/icons/src/main', (require, exports, module) => {
 			content: '',
 		});
 
+		static SOLID_THREADS = new Icon('SOLID_THREADS', {
+			name: 'solid_threads',
+			path: '/bitrix/images/mobile/icons/solid_threads.svg',
+			content: '',
+		});
+
 		static SOLID_THREE_PERSONS = new Icon('SOLID_THREE_PERSONS', {
 			name: 'solid_three_persons',
 			path: '/bitrix/images/mobile/icons/solid_three_persons.svg',
@@ -7336,6 +7348,12 @@ jn.define('assets/icons/src/main', (require, exports, module) => {
 			content: '',
 		});
 
+		static SOLID_UNIVERSAL_ACCESS = new Icon('SOLID_UNIVERSAL_ACCESS', {
+			name: 'solid_universal_access',
+			path: '/bitrix/images/mobile/icons/solid_universal_access.svg',
+			content: '',
+		});
+
 		static SOLID_UNLINK = new Icon('SOLID_UNLINK', {
 			name: 'solid_unlink',
 			path: '/bitrix/images/mobile/icons/solid_unlink.svg',
@@ -7393,6 +7411,18 @@ jn.define('assets/icons/src/main', (require, exports, module) => {
 		static SOLID_VERIFICATION = new Icon('SOLID_VERIFICATION', {
 			name: 'solid_verification',
 			path: '/bitrix/images/mobile/icons/solid_verification.svg',
+			content: '',
+		});
+
+		static SOLID_VIBE_PLUS = new Icon('SOLID_VIBE_PLUS', {
+			name: 'solid_vibe_plus',
+			path: '/bitrix/images/mobile/icons/solid_vibe_plus.svg',
+			content: '',
+		});
+
+		static SOLID_VIBE_PLUS_2 = new Icon('SOLID_VIBE_PLUS_2', {
+			name: 'solid_vibe_plus_2',
+			path: '/bitrix/images/mobile/icons/solid_vibe_plus_2.svg',
 			content: '',
 		});
 
@@ -7882,6 +7912,12 @@ jn.define('assets/icons/src/main', (require, exports, module) => {
 			content: '',
 		});
 
+		static THREADS = new Icon('THREADS', {
+			name: 'threads',
+			path: '/bitrix/images/mobile/icons/threads.svg',
+			content: '',
+		});
+
 		static THREE_PERSONS = new Icon('THREE_PERSONS', {
 			name: 'three_persons',
 			path: '/bitrix/images/mobile/icons/three_persons.svg',
@@ -8113,6 +8149,18 @@ jn.define('assets/icons/src/main', (require, exports, module) => {
 		static VERIFICATION = new Icon('VERIFICATION', {
 			name: 'verification',
 			path: '/bitrix/images/mobile/icons/verification.svg',
+			content: '',
+		});
+
+		static VIBE_PLUS = new Icon('VIBE_PLUS', {
+			name: 'vibe_plus',
+			path: '/bitrix/images/mobile/icons/vibe_plus.svg',
+			content: '',
+		});
+
+		static VIBE_PLUS_2 = new Icon('VIBE_PLUS_2', {
+			name: 'vibe_plus_2',
+			path: '/bitrix/images/mobile/icons/vibe_plus_2.svg',
 			content: '',
 		});
 

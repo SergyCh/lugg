@@ -1,11 +1,13 @@
 import { Loc } from 'main.core';
-import { BIcon, Outline } from 'ui.icon-set.api.vue';
+import 'main.polyfill.intersectionobserver';
+import { BIcon, Solid } from 'ui.icon-set.api.vue';
 import { defineComponent } from 'ui.vue3';
 import { Avatar } from 'ui.vue3.components.avatar';
-import { TextSm, TextXs } from 'ui.system.typography.vue';
+import { Text3Xs, TextSm, TextXs } from 'ui.system.typography.vue';
 
 import { StageType, StorageType } from '../../const/picker';
 import { retrySources } from '../../feature/load-initial-stage/load-initial-stage';
+import { loadNextSourcePage, retrySourcePage } from '../../feature/load-source-page/load-source-page';
 import { switchSource } from '../../feature/switch-source/switch-source';
 import { switchToRecent } from '../../feature/switch-to-recent/switch-to-recent';
 import {
@@ -14,19 +16,27 @@ import {
 	scrollOffsetForEntry,
 	type CompositeNavigationKey,
 } from '../../lib/composite-navigation/composite-navigation';
+import { resolveAvatarInitials, resolveAvatarTint } from '../../lib/source-avatar/source-avatar';
 import { useSessionStore } from '../../model/session/session';
 import { useSourceStore } from '../../model/source/source';
 import { type PickerSource } from '../../model/source/types';
+import { SourceRowSkeleton } from '../source-row-skeleton/source-row-skeleton';
 
 import './source-sidebar.css';
 
-const SOURCE_ROW_HEIGHT = 40;
-const SOURCE_GROUP_HEIGHT = 28;
+// Mirrors the row advance in source-sidebar.css: 8 + 28 avatar + 8, plus the 4 of air below.
+const SOURCE_ROW_HEIGHT = 48;
+// Mirrors the group title in source-sidebar.css: 12 top margin + 28 height.
+const SOURCE_GROUP_HEIGHT = 40;
 const SOURCE_VIEWPORT_HEIGHT = 640;
 const SOURCE_OVERSCAN = 200;
+const SOURCE_PAGINATION_ROOT_MARGIN = '120px 0px';
+const SOURCE_SKELETON_WIDTHS = Object.freeze([126, 110, 122]);
 
 type SourceGroup = {
 	titleKey: string,
+	// The collapsed rail shows the short title: the full one does not fit 56px.
+	shortTitleKey: string,
 	sources: PickerSource[],
 };
 
@@ -40,6 +50,7 @@ type SourceEntry = {
 	key: string,
 	type: 'group' | 'source',
 	titleKey: string,
+	shortTitleKey: string,
 	source: PickerSource | null,
 	top: number,
 	height: number,
@@ -77,12 +88,14 @@ export const SourceSidebar = defineComponent({
 	components: {
 		Avatar,
 		BIcon,
+		Text3Xs,
 		TextSm,
 		TextXs,
+		SourceRowSkeleton,
 	},
 	setup(): Object
 	{
-		return { recentIcon: Outline.RECENT_ITEMS };
+		return { recentIcon: Solid.CLOCK, personalIcon: Solid.STORAGE };
 	},
 	data(): {
 		focusHandled: boolean,
@@ -90,6 +103,7 @@ export const SourceSidebar = defineComponent({
 		scrollTop: number,
 		pendingScrollTop: number,
 		scrollFrame: number | null,
+		sourcePaginationObserver: IntersectionObserver | null,
 		}
 	{
 		return {
@@ -98,10 +112,24 @@ export const SourceSidebar = defineComponent({
 			scrollTop: 0,
 			pendingScrollTop: 0,
 			scrollFrame: null,
+			sourcePaginationObserver: null,
 		};
 	},
 	mounted(): void
 	{
+		this.sourcePaginationObserver = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting))
+				{
+					void loadNextSourcePage();
+				}
+			},
+			{
+				root: this.$refs.sourceScroll as HTMLElement,
+				rootMargin: SOURCE_PAGINATION_ROOT_MARGIN,
+			},
+		);
+		this.observeSourceSentinel();
 		this.maybeFocusFirstStorage();
 	},
 	computed: {
@@ -116,6 +144,22 @@ export const SourceSidebar = defineComponent({
 		loading(): boolean
 		{
 			return useSourceStore().sourcesLoading;
+		},
+		loadingMore(): boolean
+		{
+			return useSourceStore().sourcesLoadingMore;
+		},
+		pageError(): string | null
+		{
+			return useSourceStore().sourcesPageError;
+		},
+		hasMore(): boolean
+		{
+			return useSourceStore().sourcesHasMore;
+		},
+		skeletonWidths(): readonly number[]
+		{
+			return SOURCE_SKELETON_WIDTHS;
 		},
 		sourceCount(): number
 		{
@@ -136,16 +180,19 @@ export const SourceSidebar = defineComponent({
 			return [
 				{
 					titleKey: 'DISK_PICKER_SOURCE_GROUP_COMPANY',
+					shortTitleKey: 'DISK_PICKER_SOURCE_GROUP_COMPANY_SHORT',
 					sources: sources.filter((source) => source.storageType === StorageType.Common),
 				},
 				{
 					titleKey: 'DISK_PICKER_SOURCE_GROUP_GROUPS',
+					shortTitleKey: 'DISK_PICKER_SOURCE_GROUP_GROUPS_SHORT',
 					sources: sources.filter(
 						(source) => source.storageType === StorageType.Group || source.storageType === StorageType.Project,
 					),
 				},
 				{
 					titleKey: 'DISK_PICKER_SOURCE_GROUP_COLLABS',
+					shortTitleKey: 'DISK_PICKER_SOURCE_GROUP_COLLABS_SHORT',
 					sources: sources.filter((source) => source.storageType === StorageType.Collab),
 				},
 			].filter((group) => group.sources.length > 0);
@@ -159,6 +206,7 @@ export const SourceSidebar = defineComponent({
 					key: `source-${source.storageId}`,
 					type: 'source',
 					titleKey: '',
+					shortTitleKey: '',
 					source,
 					top,
 					height: SOURCE_ROW_HEIGHT,
@@ -171,6 +219,7 @@ export const SourceSidebar = defineComponent({
 					key: `group-${group.titleKey}`,
 					type: 'group',
 					titleKey: group.titleKey,
+					shortTitleKey: group.shortTitleKey,
 					source: null,
 					top,
 					height: SOURCE_GROUP_HEIGHT,
@@ -208,6 +257,19 @@ export const SourceSidebar = defineComponent({
 		{
 			this.maybeFocusFirstStorage();
 			this.$nextTick(() => this.revealActiveSource());
+			this.$nextTick(() => this.observeSourceSentinel());
+		},
+		hasMore(): void
+		{
+			this.$nextTick(() => this.observeSourceSentinel());
+		},
+		loadingMore(): void
+		{
+			this.$nextTick(() => this.observeSourceSentinel());
+		},
+		pageError(): void
+		{
+			this.$nextTick(() => this.observeSourceSentinel());
 		},
 		activeStorageId(): void
 		{
@@ -265,12 +327,28 @@ export const SourceSidebar = defineComponent({
 			return {
 				title: source.title,
 				picPath: source.avatarUrl ?? undefined,
-				size: 24,
+				// Mirrors --ui-size-2xl used by the avatar box in source-sidebar.css:
+				// the component takes a number, so both places move together.
+				size: 28,
 			};
 		},
 		isPersonalSource(source: PickerSource): boolean
 		{
 			return source.storageType === StorageType.User;
+		},
+		// A collab keeps the design-system avatar: its green hexagon carries the meaning
+		// of the storage type, and a storage with a picture of its own shows the picture.
+		hasLetterAvatar(source: PickerSource): boolean
+		{
+			return source.avatarUrl === null && source.storageType !== StorageType.Collab;
+		},
+		letterAvatarClass(source: PickerSource): string
+		{
+			return `--tint-${resolveAvatarTint(source.storageId)}`;
+		},
+		sourceInitials(source: PickerSource): string
+		{
+			return resolveAvatarInitials(source.title);
 		},
 		isActive(source: PickerSource): boolean
 		{
@@ -349,6 +427,19 @@ export const SourceSidebar = defineComponent({
 		{
 			void retrySources();
 		},
+		handleRetrySourcePage(): void
+		{
+			void retrySourcePage();
+		},
+		observeSourceSentinel(): void
+		{
+			const sentinel = this.$refs.sourceSentinel as HTMLElement | undefined;
+			this.sourcePaginationObserver?.disconnect();
+			if (sentinel)
+			{
+				this.sourcePaginationObserver?.observe(sentinel);
+			}
+		},
 		revealActiveSource(): void
 		{
 			const storageId = useSessionStore().storageId;
@@ -375,6 +466,8 @@ export const SourceSidebar = defineComponent({
 	},
 	beforeUnmount(): void
 	{
+		this.sourcePaginationObserver?.disconnect();
+		this.sourcePaginationObserver = null;
 		if (this.scrollFrame !== null)
 		{
 			cancelAnimationFrame(this.scrollFrame);
@@ -394,16 +487,33 @@ export const SourceSidebar = defineComponent({
 					type="button"
 					class="disk-picker-source-sidebar__item --recent"
 					:class="{ '--active': isRecentActive }"
+					:title="loc('DISK_PICKER_SOURCE_RECENT')"
 					:aria-current="isRecentActive ? 'page' : null"
 					:tabindex="sourceFocusKey === 'recent' ? 0 : -1"
 					data-composite-id="recent"
 					data-testid="universal-disk-picker-source-recent"
 					@click="handleSelectRecent"
 				>
-					<BIcon :name="recentIcon" :size="24"/>
+					<span
+						class="disk-picker-source-sidebar__icon-avatar --recent --ui-context-content-light"
+						aria-hidden="true"
+					>
+						<BIcon :name="recentIcon" :size="20"/>
+					</span>
 					<TextSm class="disk-picker-source-sidebar__name">{{ loc('DISK_PICKER_SOURCE_RECENT') }}</TextSm>
 				</button>
-				<div v-if="error" class="disk-picker-source-sidebar__error">
+				<div
+					v-if="loading && sourceCount === 0"
+					class="disk-picker-source-sidebar__skeleton"
+					data-testid="universal-disk-picker-source-skeleton"
+				>
+					<SourceRowSkeleton
+						v-for="(width, index) in skeletonWidths"
+						:key="index"
+						:width="width"
+					/>
+				</div>
+				<div v-else-if="error" class="disk-picker-source-sidebar__error">
 					<TextXs>{{ loc('DISK_PICKER_SOURCE_LOAD_FAILED') }}</TextXs>
 					<button
 						type="button"
@@ -425,12 +535,15 @@ export const SourceSidebar = defineComponent({
 						<TextXs
 							v-if="entry.type === 'group'"
 							class="disk-picker-source-sidebar__group-title"
-						>{{ loc(entry.titleKey) }}</TextXs>
+						><span class="disk-picker-source-sidebar__group-title-full">{{ loc(entry.titleKey) }}</span><span
+							class="disk-picker-source-sidebar__group-title-short"
+						>{{ loc(entry.shortTitleKey) }}</span></TextXs>
 						<button
 							v-else
 							type="button"
 							class="disk-picker-source-sidebar__item"
 							:class="{ '--active': isActive(entry.source) }"
+							:title="entry.source.title"
 							:aria-current="isActive(entry.source) ? 'page' : null"
 							:tabindex="sourceFocusKey === entry.key ? 0 : -1"
 							:data-composite-id="entry.key"
@@ -438,14 +551,26 @@ export const SourceSidebar = defineComponent({
 							@click="handleSelect(entry.source)"
 						>
 							<span
-								class="disk-picker-source-sidebar__avatar"
+								class="disk-picker-source-sidebar__avatar --ui-context-content-light"
 								:data-testid="'universal-disk-picker-source-' + entry.source.storageId + '-avatar'"
 								aria-hidden="true"
 							>
 								<span
 									v-if="isPersonalSource(entry.source)"
-									class="disk-picker-source-sidebar__personal-avatar"
-								></span>
+									class="disk-picker-source-sidebar__icon-avatar --personal"
+								>
+									<BIcon :name="personalIcon" :size="20"/>
+								</span>
+								<span
+									v-else-if="hasLetterAvatar(entry.source)"
+									class="disk-picker-source-sidebar__icon-avatar"
+									:class="letterAvatarClass(entry.source)"
+								>
+									<Text3Xs
+										accent
+										class="disk-picker-source-sidebar__initials"
+									>{{ sourceInitials(entry.source) }}</Text3Xs>
+								</span>
 								<Avatar
 									v-else
 									:key="avatarKey(entry.source)"
@@ -459,6 +584,34 @@ export const SourceSidebar = defineComponent({
 					<div
 						class="disk-picker-source-sidebar__spacer"
 						:style="{ height: visibleSourceEntries.bottom + 'px' }"
+						aria-hidden="true"
+					></div>
+					<div
+						v-if="loadingMore"
+						class="disk-picker-source-sidebar__skeleton"
+						data-testid="universal-disk-picker-source-more-skeleton"
+					>
+						<SourceRowSkeleton
+							v-for="(width, index) in skeletonWidths"
+							:key="index"
+							:width="width"
+						/>
+					</div>
+					<div v-else-if="pageError" class="disk-picker-source-sidebar__error --page">
+						<button
+							type="button"
+							class="disk-picker-source-sidebar__retry"
+							data-testid="universal-disk-picker-source-page-retry"
+							@click="handleRetrySourcePage"
+						>
+							<TextXs>{{ loc('DISK_PICKER_RETRY') }}</TextXs>
+						</button>
+					</div>
+					<div
+						v-if="hasMore && !pageError"
+						ref="sourceSentinel"
+						class="disk-picker-source-sidebar__sentinel"
+						data-testid="universal-disk-picker-source-sentinel"
 						aria-hidden="true"
 					></div>
 				</template>

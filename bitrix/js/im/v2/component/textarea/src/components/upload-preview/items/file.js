@@ -5,6 +5,7 @@ import 'ui.icons';
 // @vue/component
 export const FilePreviewItem = {
 	name: 'FilePreviewItem',
+	inheritAttrs: false,
 	props: {
 		file: {
 			type: Object,
@@ -38,16 +39,25 @@ export const FilePreviewItem = {
 				backgroundImage: `url(${this.file.urlPreview})`,
 			};
 		},
+		validationErrorText(): string
+		{
+			return this.file.validationError ?? '';
+		},
 	},
 	template: `
-		<div class="bx-im-upload-preview-file-item__file-container">
-			<div class="bx-im-upload-preview-file-item__icon">
-				<div v-if="hasPreview" :style="imageStyles" class="bx-im-upload-preview-file-item__preview"></div>
-				<div v-else :class="fileIconClass"><i></i></div>
+		<div class="bx-im-upload-preview-file-item__content">
+			<div class="bx-im-upload-preview-file-item__file-container" v-bind="$attrs">
+				<div class="bx-im-upload-preview-file-item__icon">
+					<div v-if="hasPreview" :style="imageStyles" class="bx-im-upload-preview-file-item__preview"></div>
+					<div v-else :class="fileIconClass"><i></i></div>
+				</div>
+				<div class="bx-im-upload-preview-file-item__info">
+					<div class="bx-im-upload-preview-file-item__name">{{ fileShortName }}</div>
+					<div class="bx-im-upload-preview-file-item__size">{{ fileSize }}</div>
+				</div>
 			</div>
-			<div class="bx-im-upload-preview-file-item__info">
-				<div class="bx-im-upload-preview-file-item__name">{{ fileShortName }}</div>
-				<div class="bx-im-upload-preview-file-item__size">{{ fileSize }}</div>
+			<div v-if="validationErrorText" class="bx-im-upload-preview-file-item__validation-error">
+				{{ validationErrorText }}
 			</div>
 		</div>
 	`,

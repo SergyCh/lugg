@@ -119,7 +119,7 @@ final class ItemFactory
 	{
 		$filter = [
 			'=CALL_TYPE' => [CallType::ALL->value, $callType->value],
-			'=CLIENT_TYPES.CLIENT_TYPE_ID' => [$assessmentClientType->value],
+			'=CLIENT_TYPES.CLIENT_TYPE_ID' => [$assessmentClientType->value, ClientType::ANY->value],
 			'=IS_ENABLED' => true,
 		];
 
@@ -129,10 +129,15 @@ final class ItemFactory
 			$filter[] = $additionalFilter;
 		}
 
+		// A script bound to the exact client type must win over the ANY fallback even if ANY was updated later:
+		// ClientType::ANY has the highest value, so specific types sort first, then the freshest within each group.
 		$assessment = CopilotCallAssessmentController::getInstance()->getList([
 			'filter' => $filter,
 			'limit' => 1,
-			'order' => ['UPDATED_AT' => 'DESC'],
+			'order' => [
+				'CLIENT_TYPES.CLIENT_TYPE_ID' => 'ASC',
+				'UPDATED_AT' => 'DESC',
+			],
 		])->current();
 
 		return $assessment

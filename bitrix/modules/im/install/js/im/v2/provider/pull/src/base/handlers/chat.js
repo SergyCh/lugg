@@ -118,6 +118,17 @@ export class ChatPullHandler
 			return;
 		}
 
+		// open channel and its comments stay readable after unsubscribe: keep them open and show the join CTA again
+		if (this.#staysReadableAfterLeave(dialogId))
+		{
+			void this.#store.dispatch('chats/update', {
+				dialogId,
+				fields: { role: UserRole.guest },
+			});
+
+			return;
+		}
+
 		void this.#store.dispatch('chats/update', {
 			dialogId,
 			fields: { inited: false },
@@ -300,6 +311,24 @@ export class ChatPullHandler
 	#isChatOpen(dialogId: string): boolean
 	{
 		return this.#store.getters['application/isChatOpen'](dialogId);
+	}
+
+	#staysReadableAfterLeave(dialogId: string): boolean
+	{
+		const { type }: ImModelChat = this.#store.getters['chats/get'](dialogId, true);
+		if (type === ChatType.openChannel)
+		{
+			return true;
+		}
+
+		if (type === ChatType.comment)
+		{
+			const parentChat: ?ImModelChat = this.#store.getters['chats/getParent'](dialogId);
+
+			return parentChat?.type === ChatType.openChannel;
+		}
+
+		return false;
 	}
 
 	#onChatAccessLost(dialogId: string)

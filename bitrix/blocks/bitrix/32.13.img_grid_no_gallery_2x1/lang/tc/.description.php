@@ -1,7 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_32_13-IMG"] = "圖像";
-$MESS["LANDING_BLOCK_32_13-IMG1"] = "圖像 (大)";
-$MESS["LANDING_BLOCK_32_13-IMG2"] = "圖像 (小)";
-$MESS["LANDING_BLOCK_32_13-NAME"] = "右側為大圖像，左側為兩個小圖像";
-$MESS["LANDING_BLOCK_32_13-TXT"] = "名稱";
-?>

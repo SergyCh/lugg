@@ -8,6 +8,8 @@ import { DocumentChildrenComponent } from './document-children';
 import { VersionTimelineComponent, createHistoryMessages, HistoryApi, isRestoreDirtyWindowError } from 'note.ui.document-history';
 import { HotkeysPanelComponent } from 'note.ui.hotkeys';
 import { Browser, Loc, Type } from 'main.core';
+import { BaseEvent, EventEmitter } from 'main.core.events';
+import { NoteEvent, NoteRailOwner } from 'note.sidebar';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
 import 'ui.notification';
@@ -86,6 +88,10 @@ export const NoteDocumentPageComponent = {
 			// Hotkeys help panel open/closed. Mutually exclusive with the history sidebar — both are
 			// the single right-hand rail (see openHotkeys / openHistory). Purely local UI state.
 			hotkeysOpen: false,
+			// [EVENT-02] Last seen occupant of the right rail, including our own announcements. Two
+			// jobs: deciding whether an `owner: null` of ours would clobber someone else's claim, and
+			// driving the shift of the floating hotkeys button.
+			railOwner: null,
 			// [#11 rework] Which version (if any) the main editor currently shows a read-only
 			// preview of — 0 means "no preview". Drives VersionTimelineComponent's active-tile
 			// highlight, DocumentHeaderComponent's Edit→Restore morph, and the actual preview
@@ -107,6 +113,7 @@ export const NoteDocumentPageComponent = {
 		// Plain instance field on purpose: a DOM node in data() would be wrapped in a reactive proxy,
 		// and the proxy no longer compares equal to activeElement.
 		this.hotkeysFocusOrigin = null;
+		this.onRailOccupancyChanged = null;
 		this.feature = createDocumentFeature({
 			state: this.state,
 			getDocumentId: () => this.documentId,
@@ -163,6 +170,12 @@ export const NoteDocumentPageComponent = {
 		canEdit(): boolean
 		{
 			return this.feature?.canEdit?.() ?? false;
+		},
+		// Why finishing the edit session is unavailable while the right to edit is still there - null when
+		// it is available. Editing stays open in that state; saving does not.
+		saveBlockedReason(): ?string
+		{
+			return this.feature?.saveBlockedReason?.() ?? null;
 		},
 		isMobile(): boolean
 		{
@@ -326,10 +339,22 @@ export const NoteDocumentPageComponent = {
 		{
 			document.addEventListener('keydown', this.handleHelpKeydown, true);
 		}
+
+		// [EVENT-02] The event only carries CHANGES, and the chat can already be open before this page
+		// exists: opened on the workspace root, then a document is opened from the tree. Without this
+		// initial read the floating button would come up unshifted, right on top of the open panel.
+		this.railOwner = this.sidebarState?.aiChatOpen === true ? NoteRailOwner.AI_CHAT : null;
+		this.onRailOccupancyChanged = (event) => this.handleRailOccupancyChanged(event);
+		EventEmitter.subscribe(NoteEvent.RAIL_OCCUPANCY_CHANGED, this.onRailOccupancyChanged);
 	},
 	beforeUnmount()
 	{
 		document.removeEventListener('keydown', this.handleHelpKeydown, true);
+		if (this.onRailOccupancyChanged)
+		{
+			EventEmitter.unsubscribe(NoteEvent.RAIL_OCCUPANCY_CHANGED, this.onRailOccupancyChanged);
+			this.onRailOccupancyChanged = null;
+		}
 		this.actionMenuService?.destroy?.();
 		this.actionMenuService = null;
 		this.feature?.destroy?.();
@@ -353,6 +378,47 @@ export const NoteDocumentPageComponent = {
 		{
 			this.feature?.scrollToParticipant?.(userId);
 		},
+		// [EVENT-02] Claim the rail for one of our two panels.
+		announceRail(owner: string): void
+		{
+			EventEmitter.emit(NoteEvent.RAIL_OCCUPANCY_CHANGED, new BaseEvent({ data: { owner } }));
+		},
+		/**
+		 * Announce the rail as free — but only if we are still its owner. A panel that closed because
+		 * someone else walked in must stay silent: its `null` would erase the claim just made, and the
+		 * new occupant would be left with the shift of the floating button reset under it.
+		 */
+		releaseRail(owner: string): void
+		{
+			if (this.railOwner !== owner)
+			{
+				return;
+			}
+
+			this.announceRail(null);
+		},
+		handleRailOccupancyChanged(event: Object): void
+		{
+			const owner = event?.getData()?.owner ?? null;
+			this.railOwner = owner;
+
+			if (owner !== NoteRailOwner.AI_CHAT)
+			{
+				return;
+			}
+
+			// Yield the rail without announcing anything: the chat has already claimed it. Closing
+			// happens through the fields directly rather than through closeHistory/closeHotkeys — those
+			// two also move focus, which belongs to an explicit close by the user, not to being
+			// displaced.
+			if (this.historyOpen)
+			{
+				this.historyOpen = false;
+				this.exitPreview();
+			}
+			this.hotkeysOpen = false;
+			this.hotkeysFocusOrigin = null;
+		},
 		openHistory(): void
 		{
 			// [P8.T2] history_enabled off — the timeline entry point is closed; keep it a no-op.
@@ -365,6 +431,8 @@ export const NoteDocumentPageComponent = {
 			// one closes the other.
 			this.hotkeysOpen = false;
 			this.historyOpen = true;
+			// [EVENT-02] Claim the rail: the chat, the third resident, collapses on this.
+			this.announceRail(NoteRailOwner.HISTORY);
 		},
 		// Reuses the mention-chip navigation contract (open-link.js): native user card in the
 		// mobile app, a new tab on desktop. Handed down to the history sidebar's avatar stacks.
@@ -383,6 +451,7 @@ export const NoteDocumentPageComponent = {
 			this.historyOpen = false;
 			// [#11 rework, mockup closeHist→setPreview(false)] Closing the sidebar exits preview too.
 			this.exitPreview();
+			this.releaseRail(NoteRailOwner.HISTORY);
 		},
 		// [#3] The chip's own toggle: open when closed, close (same as the X button) when already open.
 		toggleHistory(): void
@@ -408,6 +477,9 @@ export const NoteDocumentPageComponent = {
 			this.historyOpen = false;
 			this.exitPreview();
 			this.hotkeysOpen = true;
+			// [EVENT-02] The hotkeys panel is a rail resident too — without this claim it and the chat
+			// could be expanded at the same time, squeezing the document with two columns.
+			this.announceRail(NoteRailOwner.HOTKEYS);
 			// Remember where focus came from: the global shortcut can fire from anywhere on the page, and
 			// the FAB is not always the right place to come back to (it is absent on mobile entirely).
 			const active = this.$el?.ownerDocument?.activeElement;
@@ -423,6 +495,7 @@ export const NoteDocumentPageComponent = {
 		closeHotkeys(): void
 		{
 			this.hotkeysOpen = false;
+			this.releaseRail(NoteRailOwner.HOTKEYS);
 			// Give focus back so a keyboard user isn't dropped on body while the close button they were
 			// standing on turns inert: the element that opened the panel first, the FAB as a fallback.
 			// Only reached on an explicit close (Escape, the close button, or toggling the FAB), never
@@ -615,7 +688,10 @@ export const NoteDocumentPageComponent = {
 		// extension's history — this used to live in the sidebar's own restore button). Always
 		// compact the pending patch window before restoring; a 409 NOTE_RESTORE_DIRTY_WINDOW means
 		// a patch landed in the gap, so compact once more and retry exactly once.
-		async attemptRestore(versionId: number): Promise<void>
+		// `operationId` is the claim this tab made before asking (restorePreviewedVersion): the same value
+		// on the retry, because both attempts are the same operation as far as the tab is concerned - the
+		// first one wrote nothing.
+		async attemptRestore(versionId: number, operationId: ?string = null): Promise<void>
 		{
 			const compactBeforeRestore = this.feature?.compactBeforeRestore;
 			if (typeof compactBeforeRestore === 'function')
@@ -625,7 +701,7 @@ export const NoteDocumentPageComponent = {
 
 			try
 			{
-				await HistoryApi.restoreVersion({ documentId: this.documentId, versionId });
+				await HistoryApi.restoreVersion({ documentId: this.documentId, versionId, operationId });
 			}
 			catch (error)
 			{
@@ -638,7 +714,7 @@ export const NoteDocumentPageComponent = {
 				{
 					await compactBeforeRestore();
 				}
-				await HistoryApi.restoreVersion({ documentId: this.documentId, versionId });
+				await HistoryApi.restoreVersion({ documentId: this.documentId, versionId, operationId });
 			}
 		},
 		async restorePreviewedVersion(): Promise<void>
@@ -651,15 +727,24 @@ export const NoteDocumentPageComponent = {
 			const versionId = this.previewVersionId;
 			this.previewRestoring = true;
 
+			// The restore comes back as a documentContentOverwritten push, which an open edit session
+			// otherwise treats as a rewrite from outside and refuses to apply over the local text. Here
+			// the replacement is exactly what the user asked for, so the tab says so in advance - and
+			// names the operation, so only the push reporting THIS restore is taken for the answer.
+			const operationId = this.feature?.expectContentOverwrite?.() ?? null;
+
 			try
 			{
-				await this.attemptRestore(versionId);
+				await this.attemptRestore(versionId, operationId);
 				// The restore push (documentContentOverwritten) refreshes the live editor content —
 				// NEW-B suppresses the "changed by another user" toast for this, our own, restore.
 				this.exitPreview();
 			}
 			catch (error)
 			{
+				// No push is coming, so the claim has to go - left behind it would let the next rewrite
+				// from outside overwrite an open edit session's text.
+				this.feature?.cancelExpectedContentOverwrite?.();
 				showErrorToast(extractErrorMessage(error, this.historyMessages.historyRestoreError));
 			}
 			finally
@@ -865,6 +950,19 @@ export const NoteDocumentPageComponent = {
 		},
 		async importDocumentMarkdown(): Promise<void>
 		{
+			// Said before the file picker, and with the reason rather than the generic import error: an
+			// import replaces the whole body at once, so on a document that no longer saves it would
+			// destroy the very text the open session exists to let the user copy out.
+			if (this.saveBlockedReason)
+			{
+				BX.UI.Notification.Center.notify({
+					content: this.saveBlockedReason,
+					position: 'top-right',
+				});
+
+				return;
+			}
+
 			const file = await FileUploadService.pickFile({ accept: '.md' });
 			if (!file)
 			{
@@ -963,6 +1061,7 @@ export const NoteDocumentPageComponent = {
 						:is-previewing="isPreviewing"
 						:is-restoring-version="previewRestoring"
 						:can-edit="canEdit"
+						:save-blocked-reason="saveBlockedReason"
 						:is-saving="state.isSaving"
 						:is-mobile="isMobile"
 						:shared-access="sharedAccess"
@@ -1013,7 +1112,7 @@ export const NoteDocumentPageComponent = {
 				ref="hotkeysFab"
 				type="button"
 				class="note-hotkeys-fab"
-				:class="{ 'is-hidden': hotkeysOpen, 'is-shifted': historyOpen }"
+				:class="{ 'is-hidden': hotkeysOpen, 'is-shifted': railOwner !== null }"
 				:title="hotkeysButtonLabel"
 				:aria-label="hotkeysButtonLabel"
 				:aria-pressed="hotkeysOpen.toString()"

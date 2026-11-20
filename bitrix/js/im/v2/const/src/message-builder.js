@@ -78,7 +78,15 @@ export type LinkButtonBlockType = BaseButton & {
 	url: string,
 };
 
-export type AnyButtonBlock = EventButtonBlockType | LinkButtonBlockType;
+export type RequestButtonBlockType = BaseButton & {
+	id: string | number,
+	type: 'requestButton',
+	actionId: string,
+	actionParams?: { [string]: any },
+	disabled: boolean,
+};
+
+export type AnyButtonBlock = EventButtonBlockType | LinkButtonBlockType | RequestButtonBlockType;
 
 export type CardBlockType = BaseBlock & {
 	imageUrl?: string,
@@ -97,6 +105,25 @@ export type GalleryBlockType = BaseBlock & {
 	fileIds: number[],
 };
 
+export type FormFieldOption = {
+	id: string,
+	label: string,
+};
+
+export type FormFieldBlockType = {
+	id: string,
+	type: $Values<typeof FormFieldType>,
+	label?: string,
+	placeholder?: string,
+	options?: FormFieldOption[],
+	disabled: boolean,
+};
+
+export type FormBlockType = BaseBlock & {
+	elements: FormFieldBlockType[],
+	buttons: RequestButtonBlockType[][],
+};
+
 export type AnyBlockType =
 	TitleBlockType
 	| TextBlockType
@@ -108,6 +135,7 @@ export type AnyBlockType =
 	| TableBlockType
 	| CardBlockType
 	| GalleryBlockType
+	| FormBlockType
 	| AiAssistantSearchBlockType;
 
 export const MessageBuilderPlainColorToken = {
@@ -124,3 +152,11 @@ export const MessageBuilderGradientColorToken = {
 };
 
 export const MessageBuilderBackgroundPlainToken = 'plain';
+
+export const FormFieldType = Object.freeze({
+	singleLineText: 'singleLineText',
+	multilineText: 'multilineText',
+	select: 'select',
+	radio: 'radio',
+	checkbox: 'checkbox',
+});

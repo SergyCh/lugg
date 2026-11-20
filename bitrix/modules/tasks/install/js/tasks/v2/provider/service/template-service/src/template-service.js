@@ -291,7 +291,11 @@ export const templateService = new class
 		{
 			console.error(Endpoint.TaskFromTemplateAdd, error);
 
-			return [0, new Error(error.errors?.[0]?.message)];
+			const [firstError] = error.errors ?? [];
+			const resultError = new Error(firstError?.message);
+			resultError.code = firstError?.code;
+
+			return [0, resultError];
 		}
 	}
 

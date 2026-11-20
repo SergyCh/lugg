@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Crm = this.BX.Crm || {};
-(function (exports, main_core, main_core_events, ui_vue3, crm_ai_nameService, crm_ai_slider, crm_ai_textbox, crm_audioPlayer, ui_notification, ui_designTokens, crm_timeline_tools, pull_client, pull_queuemanager, ui_lottie, crm_copilot_callAssessmentSelector, crm_router, ui_bbcode_formatter_htmlFormatter) {
+(function (exports, main_core, ui_vue3, crm_ai_nameService, crm_ai_slider, crm_ai_textbox, crm_audioPlayer, ui_notification, ui_designTokens, crm_timeline_tools, main_core_events, pull_client, pull_queuemanager, ui_lottie, crm_copilot_callAssessmentSelector, crm_router, ui_bbcode_formatter_htmlFormatter) {
 	'use strict';
 
 	const ActivityProvider = Object.freeze({
@@ -746,9 +746,8 @@ this.BX.Crm = this.BX.Crm || {};
 					this.showDisabledButtonHint(target);
 					return;
 				}
-				crm_router.Router.openSlider(`/crm/copilot-call-assessment/details/${this.assessmentSettingsId}/`, {
-					width: 700,
-					cacheable: false
+				crm_router.Router.Instance.openCallAssessmentSlider(this.assessmentSettingsId, {
+					legacyWidth: 700
 				});
 			},
 			onShowActualPrompt() {
@@ -1371,7 +1370,8 @@ this.BX.Crm = this.BX.Crm || {};
 		initDefaultOptions() {
 			this.id = 'crm-copilot-call-quality';
 			this.sliderTitle = main_core.Loc.getMessage('CRM_COPILOT_CALL_QUALITY_SLIDER_TITLE');
-			const width = Math.round(BX.SidePanel.Instance.getTopSlider().getWidth() * 0.75);
+			const topSlider = BX.SidePanel.Instance.getTopSlider();
+			const width = topSlider ? Math.round(topSlider.getWidth() * 0.75) : 0;
 			this.sliderWidth = width > 0 ? width : Math.round(window.screen.width * 0.75);
 			this.textboxTitle = main_core.Loc.getMessage('CRM_COPILOT_CALL_TRANSCRIPT_TITLE');
 			this.aiDataAction = 'crm.timeline.ai.getCopilotCallQuality';
@@ -1431,10 +1431,6 @@ this.BX.Crm = this.BX.Crm || {};
 					});
 					const container = main_core.Tag.render`<div class="call-quality__container"></div>`;
 					this.#layoutComponent = this.#app.mount(container);
-					main_core_events.EventEmitter.subscribe('crm.ai.callQuality:doAssessment', () => {
-						// @todo will the slider close?
-						//this.wrapperSlider?.close();
-					});
 					resolve(container);
 				}).catch(response => {
 					this.showError(response);
@@ -1532,5 +1528,5 @@ this.BX.Crm = this.BX.Crm || {};
 	exports.ActivityProvider = ActivityProvider;
 	exports.Call = Call;
 
-})(this.BX.Crm.AI = this.BX.Crm.AI || {}, BX, BX.Event, BX.Vue3, BX.Crm.AI, BX.Crm.AI, BX.Crm.AI, BX.Crm, BX, BX, BX.Crm.Timeline, BX, BX.Pull, BX.UI, BX.Crm.Copilot, BX.Crm, BX.UI.BBCode.Formatter);
+})(this.BX.Crm.AI = this.BX.Crm.AI || {}, BX, BX.Vue3, BX.Crm.AI, BX.Crm.AI, BX.Crm.AI, BX.Crm, BX.UI.Notification, window, BX.Crm.Timeline, BX.Event, BX, BX.Pull, BX.UI, BX.Crm.Copilot, BX.Crm, BX.UI.BBCode.Formatter);
 //# sourceMappingURL=call.bundle.js.map

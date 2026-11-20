@@ -4,7 +4,8 @@
 jn.define('im/messenger/application/messenger', (require, exports, module) => {
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 
-	const { RestMethod, UserType } = require('im/messenger/const');
+	const { EventType, NavigationTabId, RestMethod, UserType } = require('im/messenger/const');
+	const { triggerNewProjectsPromo } = require('new-projects-promo/trigger');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { MessengerInitService } = require('im/messenger/provider/services/messenger-init');
 	const { ChatAssets } = require('im/messenger/controller/dialog/lib/assets');
@@ -48,7 +49,7 @@ jn.define('im/messenger/application/messenger', (require, exports, module) => {
 	const { showUpdateAppScreenIfNeeded } = require('im/messenger/application/lib/update-notifier');
 	const { PerfPoint } = require('debug/prism');
 
-	const mobileRevision = 26; // sync with im/lib/revision.php. TODO: move value to some config?
+	const mobileRevision = 27; // sync with im/lib/revision.php. TODO: move value to some config?
 
 	/**
 	 * @class Messenger
@@ -65,11 +66,14 @@ jn.define('im/messenger/application/messenger', (require, exports, module) => {
 			this.subscriptionManager = serviceLocator.get('subscription-manager');
 			/** @type {boolean} */
 			this.isGuestMode = false;
+
+			this.onNavigationTabChanged = this.onNavigationTabChanged.bind(this);
 		}
 
 		destructor()
 		{
 			this.logger.log('destructor');
+			BX.removeCustomEvent(EventType.navigation.tabChanged, this.onNavigationTabChanged);
 
 			try
 			{
@@ -347,6 +351,26 @@ jn.define('im/messenger/application/messenger', (require, exports, module) => {
 			this.headerManager.redrawRightButtonsIfNeeded(currentTabId);
 			this.headerManager.redrawLeftButtonsIfNeeded(currentTabId);
 			this.tabCounters.update();
+
+			if (currentTabId === NavigationTabId.collab)
+			{
+				triggerNewProjectsPromo();
+			}
+
+			BX.removeCustomEvent(EventType.navigation.tabChanged, this.onNavigationTabChanged);
+			BX.addCustomEvent(EventType.navigation.tabChanged, this.onNavigationTabChanged);
+		}
+
+		/**
+		 * @param {{ currentTabId: string }} event
+		 * @return {void}
+		 */
+		onNavigationTabChanged({ currentTabId })
+		{
+			if (currentTabId === NavigationTabId.collab)
+			{
+				triggerNewProjectsPromo();
+			}
 		}
 
 		initPullHandlers()

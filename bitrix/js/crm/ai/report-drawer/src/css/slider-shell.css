@@ -1,5 +1,5 @@
 .crm-ai-report-drawer-slider {
-	background-image: url("icons/bg/bg.webp"), linear-gradient(135deg, #3248D7 0%, #154183 100%);
+	background-image: url("icons/bg/bg.png"), linear-gradient(135deg, #3248D7 0%, #154183 100%);
 	background-repeat: no-repeat;
 	background-size: cover;
 	background-clip: border-box;
@@ -32,7 +32,7 @@ body.ui-page-slider-wrapper.crm-ai-report-drawer-frame {
 	min-height: 100% !important;
 	overflow: hidden !important;
 	background-color: transparent !important;
-	background-image: url("icons/bg/bg.webp"), linear-gradient(135deg, #3248D7 0%, #154183 100%) !important;
+	background-image: url("icons/bg/bg.png"), linear-gradient(135deg, #3248D7 0%, #154183 100%) !important;
 	background-repeat: no-repeat !important;
 	background-size: cover !important;
 	background-clip: border-box;

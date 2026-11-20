@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
 
-import { BaseRecentList } from 'im.v2.component.list.items.base';
+import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
 import { RecentType } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
 import { type ImModelRecentItem } from 'im.v2.model';
@@ -14,6 +14,7 @@ import { EmptyState } from './components/empty-state.js';
 export const CopilotList = {
 	name: 'CopilotList',
 	components: { BaseRecentList, EmptyState },
+	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -109,6 +110,7 @@ export const CopilotList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>

@@ -7,6 +7,7 @@ use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Crm\Integration\AI\BaasManager;
 use Bitrix\Crm\Integration\AI\Enum\GlobalSetting;
 use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
 use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
 use CCrmActivityDirection;
 
@@ -15,6 +16,7 @@ final class ScoreCallSettings implements AutoStartInterface
 	private const AUTOSTART_OPERATION_TYPES = [
 		TranscribeCallRecording::TYPE_ID,
 		ScoreCall::TYPE_ID,
+		ScoreCallV2::TYPE_ID,
 	];
 
 	public function __construct(private readonly int $autoCheckType)

@@ -23,12 +23,15 @@ use Bitrix\Note\Internal\Exceptions\MoveAccessEscalationException;
 use Bitrix\Note\Internal\Repository\CollectionRepository;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
 use Bitrix\Note\Internal\Repository\DocumentUpdateRepository;
+use Bitrix\Note\Internal\Repository\FavoriteRepository;
 use Bitrix\Note\Internal\Repository\RecycleBinRepository;
 use Bitrix\Note\Internal\Model\Collection;
 use Bitrix\Note\Internal\Model\Document;
 use Bitrix\Note\Internal\Entity\RecycleBin\RecycleBinRecord;
 use Bitrix\Note\Internal\Model\CollectionTable;
 use Bitrix\Note\Internal\Model\DocumentTable;
+use Bitrix\Note\Internal\Model\FavoriteTable;
+use Bitrix\Note\Internal\Service\Document\DocumentBacklinksSnapshotResolver;
 use Bitrix\Note\Internal\Service\Document\DocumentLastChangeResolver;
 use Bitrix\Note\Internal\Service\Document\DocumentSubscriptionStateResolver;
 use Bitrix\Note\Internal\Service\Document\DocumentViewsSnapshotResolver;
@@ -53,6 +56,7 @@ use Bitrix\Note\Public\Command\RestoreAllArchivedDocumentsCommand;
 use Bitrix\Note\Public\Command\RestoreDocumentCommand;
 use Bitrix\Note\Public\Command\RestoreDocumentVersionCommand;
 use Bitrix\Note\Public\Command\UpdateDocumentCommand;
+use Bitrix\Note\Public\Provider\BacklinkProvider;
 use Bitrix\Note\Public\Provider\CollaborationProvider;
 use Bitrix\Note\Public\Provider\CollectionProvider;
 use Bitrix\Note\Public\Provider\DocumentProvider;
@@ -1057,8 +1061,15 @@ class DocumentController extends Controller
 	 * LEVEL_EDIT (server-checked, not just a disabled button). If the patch window is
 	 * non-empty, rejects with 409 NOTE_RESTORE_DIRTY_WINDOW instead of silently discarding
 	 * unsaved patches — the client is expected to compact() then retry (see SDD P1.T2).
+	 *
+	 * `operationId` is the client's name for this restore, echoed back in the overwrite push so the tab
+	 * that asked for it can tell its own operation from a foreign write that landed first. It is not stored
+	 * anywhere and it goes straight out into a notification channel, so only the agreed shape - 32 hex
+	 * characters - travels on; anything else is treated as if the client had named nothing. Untyped for the
+	 * same reason as the sync flags: the value comes off a request, where `operationId[]=x` arrives as an
+	 * array, and a malformed name must cost the restore nothing.
 	 */
-	public function restoreVersionAction(int $documentId, int $versionId): ?array
+	public function restoreVersionAction(int $documentId, int $versionId, $operationId = null): ?array
 	{
 		$document = (new DocumentProvider())->getMetaById($documentId);
 		if ($document === null)
@@ -1086,7 +1097,12 @@ class DocumentController extends Controller
 		$userId = (int)$this->getCurrentUser()->getId();
 		try
 		{
-			(new RestoreDocumentVersionCommand($documentId, $versionId, $userId))->run();
+			(new RestoreDocumentVersionCommand(
+				$documentId,
+				$versionId,
+				$userId,
+				$this->normalizeOperationId($operationId),
+			))->run();
 		}
 		catch (CommandException $e)
 		{
@@ -1155,6 +1171,78 @@ class DocumentController extends Controller
 
 			return null;
 		}
+	}
+
+	/**
+	 * [P3.T3 / API-01] Documents linking to this one, keyset page. A missing document and a
+	 * forbidden one answer alike — the list itself would otherwise tell the caller that some
+	 * document exists behind the id.
+	 *
+	 * @param int|null $afterSourceId raw SOURCE_ID keyset cursor, echoed back as received
+	 */
+	public function getBacklinksAction(int $documentId, int $limit = 20, ?int $afterSourceId = null): ?array
+	{
+		if (!Configuration::isBacklinksUiEnabled())
+		{
+			return $this->denyBacklinks();
+		}
+
+		try
+		{
+			return (new BacklinkProvider())->getSources($documentId, $limit, $afterSourceId);
+		}
+		catch (DocumentNotFoundException|AccessDeniedException)
+		{
+			return $this->denyBacklinks();
+		}
+	}
+
+	/**
+	 * [P3.T3 / API-02] Backlinks counter for the widget badge, capped at BacklinkProvider::COUNT_CAP.
+	 */
+	public function getBacklinksCountAction(int $documentId): ?array
+	{
+		if (!Configuration::isBacklinksUiEnabled())
+		{
+			return $this->denyBacklinks();
+		}
+
+		try
+		{
+			return (new BacklinkProvider())->getCount($documentId);
+		}
+		catch (DocumentNotFoundException|AccessDeniedException)
+		{
+			return $this->denyBacklinks();
+		}
+	}
+
+	/**
+	 * The single refusal of both backlink actions: no document, no right and a switched-off
+	 * feature are answered the same way, so the endpoints are as silent as the widget is invisible.
+	 */
+	private function denyBacklinks(): ?array
+	{
+		Context::getCurrent()->getResponse()->setStatus(403);
+		$this->denyAccess();
+
+		return null;
+	}
+
+	/**
+	 * The client's identifier for a restore, on its way to a push channel every editor of the document
+	 * listens on. It is echoed verbatim and never stored, so it is admitted only in the agreed shape - 32
+	 * hex characters - and anything else becomes "no identifier": an unnamed restore is still carried out,
+	 * it just cannot be recognised by the tab that asked for it.
+	 */
+	private function normalizeOperationId(mixed $operationId): ?string
+	{
+		if (!is_string($operationId))
+		{
+			return null;
+		}
+
+		return preg_match('/^[0-9a-f]{32}$/i', $operationId) === 1 ? $operationId : null;
 	}
 
 	private function unwrapCommandException(\Throwable $e): \Throwable
@@ -1339,6 +1427,11 @@ class DocumentController extends Controller
 	 * absent, not null, and the client tells the two apart: `collectionId` present means the crumb
 	 * opens the workspace, `yjsState` vs `markdown` selects the content path.
 	 *
+	 * `collaboration.canEnableCollaboration` false means the document was overwritten and can never go
+	 * back to the collaborative format, so the client must not ask for a promotion. Read through the ORM
+	 * cache here, hence a hint (see CollaborationEligibility); the uncached verdict rides on
+	 * CollaborationSyncController::loadForCollaboration.
+	 *
 	 * @param array{canEdit: bool, sharedAccess: bool, canEditCollection: bool, canManagePermissions: bool} $snapshot
 	 * @return array{
 	 *   id: int, canEdit: bool, canEditCollection: bool, canManagePermissions: bool, sharedAccess: bool,
@@ -1372,6 +1465,8 @@ class DocumentController extends Controller
 			$collectionId,
 			$userId,
 			$canEdit,
+			$document->getContentFormat(),
+			$document->getMaterializedUptoId(),
 		);
 
 		$archivedAt = $document->getArchivedAt();
@@ -1405,6 +1500,11 @@ class DocumentController extends Controller
 			'lastChange' => (new DocumentLastChangeResolver())->resolve($documentId),
 			// Bell state — bundled so the bell skips its own getState request on mount.
 			'subscription' => (new DocumentSubscriptionStateResolver())->resolve($documentId, $userId),
+			// [TPL-01] Star state, bundled next to the bell for the same reason: the header adopts it
+			// instead of asking for it on mount.
+			'isFavorite' => $this->isFavorite($documentId, $userId),
+			// [DTO-01] Backlinks counter — same bundling; neutral while the feature flag is off.
+			'backlinks' => (new DocumentBacklinksSnapshotResolver())->resolve($documentId),
 		];
 
 		$collectionTitle = '';
@@ -1512,6 +1612,8 @@ class DocumentController extends Controller
 			'views' => (new DocumentViewsSnapshotResolver())->resolve((int)$document->getId()),
 			'lastChange' => (new DocumentLastChangeResolver())->resolve((int)$document->getId()),
 			'subscription' => (new DocumentSubscriptionStateResolver())->resolve((int)$document->getId(), (int)$this->getCurrentUser()->getId()),
+			'backlinks' => (new DocumentBacklinksSnapshotResolver())->resolve((int)$document->getId()),
+			'isFavorite' => $this->isFavorite((int)$document->getId(), (int)$this->getCurrentUser()->getId()),
 		];
 
 		$yjsState = $document->getYjsState();
@@ -1541,6 +1643,19 @@ class DocumentController extends Controller
 		$this->denyAccess();
 
 		return false;
+	}
+
+	/**
+	 * [TPL-01] Star state of one document for the bootstrap payload. Unknown means not starred, the
+	 * same safe default the bundled bell state degrades to.
+	 */
+	private function isFavorite(int $documentId, int $userId): bool
+	{
+		return (new FavoriteRepository())->findRow(
+			$userId,
+			FavoriteTable::ENTITY_TYPE_DOCUMENT,
+			$documentId,
+		) !== null;
 	}
 
 	private function assertCollectionManageAccess(int $collectionId): bool

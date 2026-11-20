@@ -1161,6 +1161,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			clearOnExit: {
 				type: Boolean,
 				default: false
+			},
+			directForward: {
+				type: Boolean,
+				default: false
 			}
 		},
 		data() {
@@ -1192,6 +1196,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			isChatOpenedInWidget() {
 				return this.$store.getters['copilot/isChatOpenedInWidget'](this.dialogId);
+			},
+			shouldForwardDirectly() {
+				return this.directForward || this.isChatOpenedInWidget;
 			},
 			dialogInited() {
 				return this.dialog.inited;
@@ -1903,7 +1910,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				v-if="forwardPopup.show"
 				:messagesIds="forwardPopup.messagesIds"
 				:dialogId="dialogId"
-				:directForward="isChatOpenedInWidget"
+				:directForward="shouldForwardDirectly"
 				@close="onCloseForwardPopup"
 			/>
 			<GuestNamePopup 

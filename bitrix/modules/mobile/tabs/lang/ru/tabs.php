@@ -56,3 +56,6 @@ $MESS['TAB_NAME_CALL_LIST'] = 'Звонки';
 $MESS['TAB_NAME_SYNC'] = 'Синк';
 $MESS["TAB_NAME_TERMINAL_MENU_TITLE"] = "Платёжный терминал";
 
+
+$MESS['TAB_NAME_MARKETPLACE'] = "Маркетплейс";
+$MESS['TAB_NAME_APPS'] = "Приложения";

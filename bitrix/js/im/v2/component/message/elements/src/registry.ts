@@ -2,7 +2,6 @@ export { TextContent } from './text-content/text-content';
 export { MessageStatus } from './message-status/message-status';
 export { MessageAttach } from './attach/attach';
 export { MessageKeyboard } from './keyboard/keyboard';
-export { ChangeStatus, MessageDefaultReactionManager } from './reaction/classes/message-default-reaction-manager';
 export { ReactionList } from './reaction/list';
 export { ReactionSelector } from './reaction/selector';
 export { Reply } from './reply/reply';

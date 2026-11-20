@@ -27,11 +27,12 @@ if ($presetId = \CUserOptions::GetOption("intranet", "left_menu_preset"))
 }
 //endregion
 
+$userId = \Bitrix\Intranet\CurrentUser::get()->getId();
 $defaultItems = $arResult;
 $menuUser = new LeftMenu\User();
-$menu = new LeftMenu\Menu($defaultItems, $menuUser);
+$menu = new LeftMenu\Menu($defaultItems, $menuUser, $userId);
 $isCollaber = Loader::includeModule('extranet')
-	&& \Bitrix\Extranet\Service\ServiceContainer::getInstance()->getCollaberService()->isCollaberById(\Bitrix\Intranet\CurrentUser::get()->getId());
+	&& \Bitrix\Extranet\Service\ServiceContainer::getInstance()->getCollaberService()->isCollaberById($userId);
 $activePreset = LeftMenu\Preset\Manager::getPreset($isCollaber ? 'collab' : null);
 $menu->applyPreset($activePreset);
 $visibleItems = $menu->getVisibleItems();

@@ -4,6 +4,7 @@ import { EventType, SidebarDetailBlock } from 'im.v2.const';
 import { LineLoader } from 'im.v2.component.elements.loader';
 import { ChatTitle } from 'im.v2.component.elements.chat-title';
 import { FadeAnimation } from 'im.v2.component.animation';
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
 
 import '../css/collab-title.css';
 
@@ -24,6 +25,10 @@ export const CollabTitle = {
 	},
 	computed:
 	{
+		isAirDesignEnabled(): boolean
+		{
+			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
+		},
 		dialog(): ImModelChat
 		{
 			return this.$store.getters['chats/get'](this.dialogId, true);
@@ -75,7 +80,7 @@ export const CollabTitle = {
 		},
 	},
 	template: `
-		<div class="bx-im-collab-header-title__container">
+		<div class="bx-im-collab-header-title__container" :class="{'--air': isAirDesignEnabled}">
 			<div class="bx-im-collab-header-title__title-container --ellipsis">
 				<ChatTitle :dialogId="dialogId" :withAutoDelete="true" />
 			</div>

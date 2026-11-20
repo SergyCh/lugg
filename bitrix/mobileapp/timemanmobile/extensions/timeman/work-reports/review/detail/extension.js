@@ -19,7 +19,7 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 	const { ApproveButton } = require('timeman/work-reports/ui/approve-button');
 	const { AvatarPair } = require('timeman/work-reports/ui/avatar-pair');
 	const { GptReportCard } = require('timeman/work-reports/ui/gpt-report-card');
-	const { ApproveStatusEnum } = require('timeman/work-reports/enum');
+	const { MarkEnum } = require('timeman/work-reports/enum');
 
 	const api = new WorkReportsApi();
 
@@ -63,7 +63,7 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 			super(props);
 
 			this.state = {
-				isApproved: ApproveStatusEnum.isApproved(props.item?.approve),
+				isApproved: MarkEnum.isLiked(props.item?.mark),
 			};
 
 			this.getTestId = createTestIdGenerator({ prefix: 'work-report-detail', context: this });
@@ -266,21 +266,9 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 		#handleDiscussClick = async () => {
 			this.discussButtonRef?.setLoading(true);
 
-			const { report, fromUser, id, dateFrom, dateTo } = this.reportItem;
-			const toUser = this.#getToUser();
-			const title = Loc.getMessage(
-				'M_TIMEMAN_WORK_REPORTS_DETAIL_TITLE',
-				{ '#PERIOD#': formatPeriod(dateFrom, dateTo) },
-			);
-
 			try
 			{
-				await openDiscussChat({
-					title,
-					message: report,
-					userIds: [fromUser.id, toUser.id],
-					entityId: id,
-				});
+				await openDiscussChat({ reportId: this.reportItem.id });
 			}
 			catch (error)
 			{

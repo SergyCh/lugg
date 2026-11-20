@@ -26,7 +26,6 @@ export const Stage = {
 	inject: {
 		task: {},
 		taskId: {},
-		isEdit: {},
 	},
 	setup(): { task: TaskModel }
 	{
@@ -38,6 +37,7 @@ export const Stage = {
 	{
 		return {
 			isMenuShown: false,
+			isStageLoading: false,
 		};
 	},
 	computed: {
@@ -98,12 +98,12 @@ export const Stage = {
 	watch: {
 		groupId(): void
 		{
-			void this.loadStagesForCreation();
+			void this.ensureStage();
 		},
 	},
 	created(): void
 	{
-		void this.loadStagesForCreation();
+		void this.ensureStage();
 	},
 	methods: {
 		getStageSvg(color: string): SVGElement
@@ -154,14 +154,46 @@ export const Stage = {
 				void scrumManager?.handleParentState();
 			}
 		},
-		async loadStagesForCreation(): Promise<void>
+		async ensureStage(): Promise<void>
 		{
-			if (this.isEdit || this.group.stagesIds)
+			if (!this.groupId || this.stage?.id || this.isStageLoading)
 			{
 				return;
 			}
 
-			await groupService.getStages(this.groupId);
+			if (!this.group?.stagesIds || this.group.stagesIds.length === 0)
+			{
+				this.isStageLoading = true;
+				try
+				{
+					await groupService.getStages(this.groupId);
+				}
+				finally
+				{
+					this.isStageLoading = false;
+				}
+			}
+
+			this.applyDefaultStage();
+		},
+		applyDefaultStage(): void
+		{
+			// A freshly created project has no assigned stage yet, so the server returns
+			// no stage on update; pick the system start stage (NEW), falling back to the
+			// first kanban stage by sort.
+			if (this.stage?.id)
+			{
+				return;
+			}
+
+			const stages = this.$store.getters[`${Model.Stages}/getByIds`](this.group?.stagesIds ?? []);
+			const defaultStage = stages.find((stage: StageModel) => stage.systemType === 'NEW')
+				?? [...stages].sort(({ sort: a }, { sort: b }) => a - b)[0];
+
+			if (defaultStage?.id)
+			{
+				taskService.updateStoreTask(this.taskId, { stageId: defaultStage.id });
+			}
 		},
 	},
 	template: `
@@ -187,7 +219,7 @@ export const Stage = {
 			<div class="tasks-field-group-stage-arrow print-ignore"/>
 			<BIcon v-if="!readonly" :name="Outline.CHEVRON_DOWN_S" class="print-ignore"/>
 		</div>
-		<div v-else class="tasks-field-group-stage-loader">
+		<div v-else-if="isStageLoading" class="tasks-field-group-stage-loader">
 			<BLine :width="80" :height="10"/>
 		</div>
 		<BMenu v-if="isMenuShown" :options="menuOptions()" @close="isMenuShown = false"/>

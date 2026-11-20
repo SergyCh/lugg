@@ -74,11 +74,19 @@ abstract class SystemFolder extends BaseFolder
 	}
 
 	/**
+	 * Placeholders substituted into the title phrase, e.g. ['#COPILOT_NAME#' => 'BitrixGPT'].
+	 */
+	public function getTitleReplacements(): array
+	{
+		return [];
+	}
+
+	/**
 	 * For system folders title is resolved via Loc — DB column TITLE is always NULL.
 	 */
 	public function getTitle(): string
 	{
-		$message = Loc::getMessage($this->getTitleLangKey());
+		$message = Loc::getMessage($this->getTitleLangKey(), $this->getTitleReplacements());
 
 		return is_string($message) && $message !== '' ? $message : '';
 	}

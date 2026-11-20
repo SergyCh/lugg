@@ -2,7 +2,7 @@ import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
 import { RecentType } from 'im.v2.const';
-import { BaseRecentList } from 'im.v2.component.list.items.base';
+import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
 import { CreateChatStatus } from 'im.v2.component.list.items.elements.create-chat-status';
 import { DraftManager } from 'im.v2.lib.draft';
 import { type ImModelRecentItem } from 'im.v2.model';
@@ -27,6 +27,7 @@ export const ServiceByRecentType = {
 export const BaseCollabNestedList = {
 	name: 'BaseCollabNestedList',
 	components: { CollabNestedEmptyState, BaseRecentList, CreateChatStatus },
+	mixins: [ItemContextMenuMixin],
 	props: {
 		parentChatId: {
 			type: Number,
@@ -183,6 +184,7 @@ export const BaseCollabNestedList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>

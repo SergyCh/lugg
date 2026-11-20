@@ -19,7 +19,6 @@ import { Pull } from './pull';
 import {
 	type AppParams,
 	type AssessmentSettingData,
-	type BlockData,
 	type ViewData,
 	type ResponseData, ResponseError,
 	type CallScoringPullData, DrawerRequest,
@@ -41,10 +40,6 @@ const SCENARIO = {
 	SUMMARY_HISTORY: {
 		ajaxAction: 'crm.timeline.aireportdrawer.loadSummaryHistoryDrawer',
 		code: 'summary-history',
-	},
-	TRANSCRIPT: {
-		ajaxAction: 'crm.timeline.aireportdrawer.loadTranscriptDrawer',
-		code: 'transcript',
 	},
 };
 
@@ -182,9 +177,6 @@ export class ReportDrawer
 
 			case SCENARIO.SUMMARY_HISTORY.ajaxAction:
 				return SCENARIO.SUMMARY_HISTORY.code;
-
-			case SCENARIO.TRANSCRIPT.ajaxAction:
-				return SCENARIO.TRANSCRIPT.code;
 
 			default:
 				return null;
@@ -745,7 +737,6 @@ export class ReportDrawer
 	private parseData(response: ResponseData): ViewData
 	{
 		const data = response.data;
-		const isEmailReport = data.subtitle?.type === 'email' || data.infoPopup?.type === 'email';
 
 		return {
 			title: data.title ?? '',
@@ -755,30 +746,9 @@ export class ReportDrawer
 			infoPopup: data.infoPopup ?? null,
 			anchors: data.anchors ?? [],
 			assessmentBlocks: data.assessmentBlocks ?? [],
-			blocks: this.parseBlocks(data, isEmailReport),
+			blocks: data.blocks ?? [],
 			aiDisclaimer: data.aiDisclaimer ?? '',
 			assessmentSetting: data.assessmentSetting ?? null,
 		};
-	}
-
-	private parseBlocks(data: any, isEmailReport: boolean): BlockData[]
-	{
-		const blocks: BlockData[] = Type.isArray(data.blocks) ? data.blocks : [];
-		if (!isEmailReport)
-		{
-			return blocks;
-		}
-
-		return blocks.map((block: BlockData): BlockData => {
-			if (!Type.isPlainObject(block) || block.blockType !== 'summary')
-			{
-				return block;
-			}
-
-			return {
-				...block,
-				preserveWhitespace: true,
-			};
-		});
 	}
 }

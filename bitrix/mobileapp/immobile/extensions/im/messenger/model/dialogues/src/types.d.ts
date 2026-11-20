@@ -88,6 +88,12 @@ export type DialoguesModelState = {
 	} | null,
 	containsCollaber: boolean,
 	guestCount: number,
+	copilotGenerationState: CopilotGenerationState | null,
+};
+
+export type CopilotGenerationState = {
+	status: string,
+	initiatorId: number,
 };
 
 export type LastMessageViews = {
@@ -152,6 +158,8 @@ export type DialoguesModelActions =
 	| 'dialoguesModel/deleteFromModel'
 	| 'dialoguesModel/setInputAction'
 	| 'dialoguesModel/removeInputAction'
+	| 'dialoguesModel/setCopilotGenerationState'
+	| 'dialoguesModel/clearCopilotGenerationState'
 	| 'dialoguesModel/decreaseCounter'
 	| 'dialoguesModel/updateUserCounter'
 	| 'dialoguesModel/updateManagerList'
@@ -199,6 +207,7 @@ export type DialoguesUpdateActions =
 	| 'updateType'
 	| 'updateTariffRestrictions'
 	| 'updateInputAction'
+	| 'setCopilotGenerationState'
 	| 'decreaseCounter'
 	| 'updateUserCounter'
 	| 'mute'

@@ -1,4 +1,0 @@
-<?php
-$MESS["LANDING_STORE_V3_LINK_BACK_CONTAINER"] = "รายการ";
-$MESS["LANDING_STORE_V3_LINK_BACK_NAME_2"] = "ลิงก์หน้าก่อนหน้า";
-$MESS["LANDING_STORE_V3_LINK_BACK_TITLE"] = "ลิงก์";

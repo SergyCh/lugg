@@ -2,6 +2,9 @@
 
 namespace Bitrix\Crm\Controller\Timeline;
 
+use Bitrix\Bizproc\Starter\Dto\ContextDto;
+use Bitrix\Bizproc\Starter\Enum\Scenario as BizprocScenario;
+use Bitrix\Bizproc\Starter\Starter;
 use Bitrix\Crm\Activity\Provider\OpenLine;
 use Bitrix\Crm\Badge\Badge;
 use Bitrix\Crm\Category\EditorHelper;
@@ -20,13 +23,16 @@ use Bitrix\Crm\Entity\FieldDataProvider;
 use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Crm\Integration\AI\Dto\FillItemFieldsFromCallTranscriptionPayload;
 use Bitrix\Crm\Integration\AI\Dto\MultipleFieldFillPayload;
-use Bitrix\Crm\Integration\AI\Dto\Scoring\ScoreCallPayload;
+use Bitrix\Crm\Integration\AI\Dto\Scoring\ScoreCallV2Payload;
 use Bitrix\Crm\Integration\AI\Dto\SingleFieldFillPayload;
 use Bitrix\Crm\Integration\AI\ErrorCode as AIErrorCode;
 use Bitrix\Crm\Integration\AI\Feedback;
 use Bitrix\Crm\Integration\AI\JobRepository;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\Scenario;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
+use Bitrix\Crm\Integration\AI\Operation\SelectCallScoreScript;
+use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
 use Bitrix\Crm\Integration\AI\Result;
 use Bitrix\Crm\Integration\StorageManager;
 use Bitrix\Crm\ItemIdentifier;
@@ -42,8 +48,10 @@ use Bitrix\Main\Engine\ActionFilter;
 use Bitrix\Main\Error;
 use Bitrix\Main\Event;
 use Bitrix\Main\EventResult;
+use Bitrix\Main\Loader;
 use Bitrix\Main\NotSupportedException;
 use Bitrix\Main\UserField\Dispatcher;
+use Bitrix\Main\Web\Json;
 use CCrmActivity;
 use CCrmActivityDirection;
 use CCrmOwnerType;
@@ -55,8 +63,8 @@ class AI extends Activity
 
 	private const OPTION_NAME_NUMBER_OF_MANUAL_STARTS = 'timeline-copilot-button-in-call-manual-starts-v2';
 
+	protected JobRepository $jobRepository;
 	private UserPermissions $permissions;
-	private JobRepository $jobRepository;
 	private Dispatcher $dispatcher;
 
 	protected function init(): void
@@ -185,7 +193,7 @@ class AI extends Activity
 				return null;
 			}
 
-			if ($scenario === Scenario::CALL_SCORING_SCENARIO)
+			if (Scenario::isCallScoringScenario($scenario))
 			{
 				$checkerResult = CallAssessmentItemChecker::getInstance()
 					->setItem(ItemFactory::getByActivityId($activityId))
@@ -196,6 +204,40 @@ class AI extends Activity
 					$this->addError($checkerResult->getError());
 
 					return null;
+				}
+
+				if (AIManager::isCallScoringV2Enabled())
+				{
+					// Idempotent manual launch: if a scoring pipeline is already running for this
+					// activity, a repeated click must not relaunch steps or start a second workflow.
+					// Return a soft success so the client keeps showing the in-progress state.
+					if ($this->isCallScoringV2PipelineInProgress($activityId))
+					{
+						return [
+							'numberOfManualStarts' => $this->processNumberOfManualStarts(),
+						];
+					}
+
+					$preflightErrors = $this->preflightCallScoringV2Limits($activityId);
+					if ($preflightErrors !== null)
+					{
+						$this->addErrors($preflightErrors);
+
+						return null;
+					}
+
+					$triggerResult = $this->fireCallAssessmentTrigger($activityId);
+					if ($triggerResult === null || !$triggerResult->isSuccess())
+					{
+						$this->addErrors($triggerResult?->getErrors() ?? []);
+						$this->addError(AIErrorCode::getAIEngineNotFoundError());
+
+						return null;
+					}
+
+					return [
+						'numberOfManualStarts' => $this->processNumberOfManualStarts(),
+					];
 				}
 			}
 
@@ -736,7 +778,104 @@ class AI extends Activity
 		return $newNumberOfManualStarts;
 	}
 
-	private function removeEntityBadgeByOwner(ItemIdentifier $identifier): void
+	/**
+	 * Detects whether a call scoring V2 pipeline is already in flight for the activity:
+	 * any pending transcription, script selection or scoring job means a run is in progress
+	 * (started by an earlier click / workflow), so a new manual launch must be a no-op.
+	 */
+	private function isCallScoringV2PipelineInProgress(int $activityId): bool
+	{
+		$pipelineTypeIds = [
+			TranscribeCallRecording::TYPE_ID,
+			SelectCallScoreScript::TYPE_ID,
+			ScoreCallV2::TYPE_ID,
+		];
+
+		foreach ($pipelineTypeIds as $typeId)
+		{
+			if ($this->jobRepository->getPendingJobByActivity($activityId, $typeId) !== null)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Synchronously launches the SelectCallScoreScript step so that AI request-limit errors
+	 * (which carry sliderCode in customData) reach the client and trigger the limit slider —
+	 * the same UX as FILL_FIELDS_SCENARIO has via PipelineExecutor. The bizproc activity
+	 * CBPCrmGetCallAssessmentActivity reuses the pending job we create here.
+	 *
+	 * Returns the errors to surface, or null if no pre-flight action was needed / it succeeded.
+	 */
+	private function preflightCallScoringV2Limits(int $activityId): ?array
+	{
+		$transcriptionResult = $this->jobRepository->getTranscribeCallRecordingResultByActivity($activityId);
+
+		if ($transcriptionResult === null)
+		{
+			$userId = Container::getInstance()->getContext()->getUserId();
+			$launchResult = AIManager::launchCallRecordingTranscription(
+				$activityId,
+				Scenario::resolveCallScoringScenarioName(),
+				$userId,
+				isManualLaunch: true,
+			);
+
+			return $launchResult->isSuccess() ? null : $launchResult->getErrors();
+		}
+
+		if (!$transcriptionResult->isSuccess())
+		{
+			return null;
+		}
+
+		if ($this->jobRepository->getPendingJobByActivity($activityId, SelectCallScoreScript::TYPE_ID) !== null)
+		{
+			return null;
+		}
+
+		$transcription = (string)($transcriptionResult->getPayload()?->transcription ?? '');
+		if ($transcription === '')
+		{
+			return null;
+		}
+
+		$launchResult = AIManager::launchSelectCallScoringScript(
+			$activityId,
+			$transcription,
+			Container::getInstance()->getContext()->getUserId(),
+			isManualLaunch: true,
+		);
+
+		return $launchResult->isSuccess() ? null : $launchResult->getErrors();
+	}
+
+	/**
+	 * Manual scenario launch from the timeline does not pick a specific assessment script —
+	 * we pass AssessmentSettingsId=0 and let the bizproc activity (SelectCallScoreScript) auto-select.
+	 */
+	private function fireCallAssessmentTrigger(int $activityId): ?\Bitrix\Main\Result
+	{
+		if (!Loader::includeModule('bizproc'))
+		{
+			return null;
+		}
+
+		return Starter::getByScenario(BizprocScenario::onEvent)
+			->setContext(new ContextDto('crm'))
+			->addEvent('CrmCallAssessmentTrigger', [], [
+				'ActivityId' => $activityId,
+				'AssessmentSettingsId' => 0,
+				'UserId' => Container::getInstance()->getContext()->getUserId(),
+			])
+			->start()
+		;
+	}
+
+	protected function removeEntityBadgeByOwner(ItemIdentifier $identifier): void
 	{
 		$currentUserId = (int)$this->getCurrentUser()?->getId();
 		$assignedById = Container::getInstance()
@@ -771,7 +910,7 @@ class AI extends Activity
 			return null;
 		}
 
-		$elementIds = unserialize($activity['STORAGE_ELEMENT_IDS'], ['allowed_classes' => false]);
+		$elementIds = unserialize((string)($activity['STORAGE_ELEMENT_IDS'] ?? ''), ['allowed_classes' => false]);
 		if (
 			!is_array($elementIds)
 			|| empty($elementIds)
@@ -865,10 +1004,21 @@ class AI extends Activity
 			return;
 		}
 
-		/** @var ScoreCallPayload $payload */
+		/** @var ScoreCallV2Payload $payload */
 		$payload = $callScoringResult->getPayload();
 		$data['callQuality']['RECOMMENDATIONS'] = $payload?->recommendations;
-		$data['callQuality']['SUMMARY'] = $payload?->overallSummary;
+
+		if (AIManager::isCallScoringV2Enabled())
+		{
+			$data['callQuality']['SUMMARY'] = empty($payload?->criteriaScores) ? null : $payload->criteriaScores;
+		}
+		else
+		{
+			$data['callQuality']['SUMMARY'] = !empty($payload?->criteriaScores)
+				? Json::encode($payload->criteriaScores)
+				: null
+			;
+		}
 
 		if (empty($data['callQuality']['RECOMMENDATIONS']))
 		{

@@ -37,6 +37,9 @@ $MESS['M_TIMEMAN_WORK_REPORTS_MORE_MENU_HELP'] = 'Как это работает
 // Actions
 $MESS['M_TIMEMAN_WORK_REPORTS_USER_SELECTOR_TITLE'] = 'Выберите сотрудника';
 
+// Approve
+$MESS['M_TIMEMAN_WORK_REPORTS_APPROVE_SELF_TOAST'] = 'Оценить отчёт может только руководитель';
+
 // GPT report card
 $MESS['M_TIMEMAN_GPT_REPORT_CARD_TITLE_DAY'] = 'Отчёт за день от #COPILOT_NAME#';
 $MESS['M_TIMEMAN_GPT_REPORT_CARD_TITLE_WEEK'] = 'Отчёт за неделю от #COPILOT_NAME#';

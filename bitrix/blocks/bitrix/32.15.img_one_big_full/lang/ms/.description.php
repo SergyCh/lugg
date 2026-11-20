@@ -1,8 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_32_15_BLOCK"] = "Blok";
-$MESS["LANDING_BLOCK_32_15_ELEMENTS"] = "Koleksi item";
-$MESS["LANDING_BLOCK_32_15_IMG"] = "Imej";
-$MESS["LANDING_BLOCK_32_15_LINK"] = "Pautan";
-$MESS["LANDING_BLOCK_32_15_NAME"] = "Teks dengan pautan imej";
-$MESS["LANDING_BLOCK_32_15_TITLE"] = "Tajuk";
-?>

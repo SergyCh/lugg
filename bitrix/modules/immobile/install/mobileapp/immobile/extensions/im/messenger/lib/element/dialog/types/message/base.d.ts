@@ -8,6 +8,7 @@ import {MessageFile} from "./element/file";
 import {MessageAudio} from "./element/audio";
 import {
 	CopilotMessageCopilotData,
+	CopilotAiGlowData,
 	InitialPromptMessageData
 } from "./copilot";
 import {VoteMessageData} from "../../../src/dialog/message/vote/types/vote";
@@ -186,6 +187,7 @@ export type AudioDialogWidgetItem = BaseDialogWidgetItem & {
 
 export type CopilotDialogWidgetItem = BaseDialogWidgetItem & {
 	copilot: CopilotMessageCopilotData,
+	aiAnimation?: CopilotAiGlowData,
 }
 export type CopilotErrorDialogWidgetItem = BaseDialogWidgetItem & {
 	copilot: CopilotMessageCopilotData,

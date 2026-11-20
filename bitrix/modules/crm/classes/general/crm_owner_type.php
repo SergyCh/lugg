@@ -1307,11 +1307,6 @@ class CCrmOwnerType
 			return false;
 		}
 
-		if ($typeID === static::Quote)
-		{
-			return \Bitrix\Crm\Settings\QuoteSettings::getCurrent()->isFactoryEnabled();
-		}
-
 		return $typeID === CCrmOwnerType::Lead
 			|| $typeID === CCrmOwnerType::Deal
 			|| $typeID === CCrmOwnerType::Quote

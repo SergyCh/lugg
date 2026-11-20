@@ -4,6 +4,13 @@
 	--disk-document-header-height: 58px;
 }
 
+/* The place the header is mounted into: the styles of the extension reach the page before the
+   header does, so the place is held from the first paint. Only the height belongs here - the
+   background and the shadow come with the header, or an empty strip would show up before it. */
+.disk-document-header-container {
+	height: var(--disk-document-header-height);
+}
+
 .disk-document-header {
 	box-sizing: border-box;
 	display: flex;

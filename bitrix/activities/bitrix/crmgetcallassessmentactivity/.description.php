@@ -10,7 +10,6 @@ use Bitrix\Bizproc\Activity\Enum\ActivityColorIndex;
 use Bitrix\Bizproc\Activity\Enum\ActivityGroup;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
 use Bitrix\Bizproc\FieldType;
-use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Ui\Public\Enum\IconSet\Outline;
@@ -45,6 +44,6 @@ $arActivityDescription = $instance
 			'TYPE' => FieldType::INT,
 		],
 	])
-	->setExcluded(!AIManager::isCallScoringV2Enabled())
+	->setExcluded(!\Bitrix\Main\Loader::includeModule('crm'))
 	->toArray()
 ;

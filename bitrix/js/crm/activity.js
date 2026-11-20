@@ -1235,9 +1235,17 @@ if(typeof(BX.CrmActivityEditor) == 'undefined')
 				settings['ownerID'] = this.getSetting('ownerID', '');
 			}
 
+			if(typeof(settings['ownerTitle']) === 'undefined')
+			{
+				settings['ownerTitle'] = this.getSetting('ownerTitle', '');
+			}
+
+			const ownerTitle = BX.type.isNotEmptyString(settings['ownerTitle']) ? settings['ownerTitle'] : '';
+			const taskTitle = ownerTitle === '' ? 'CRM: ' : 'CRM: ' + ownerTitle;
+
 			const taskData = {
 				UF_CRM_TASK: [BX.CrmOwnerTypeAbbr.resolve(settings['ownerType']) + '_' + settings['ownerID']],
-				TITLE: "CRM: ",
+				TITLE: encodeURIComponent(taskTitle),
 				TAGS: "crm",
 				SCENARIO: "crm",
 				ta_sec: 'crm',

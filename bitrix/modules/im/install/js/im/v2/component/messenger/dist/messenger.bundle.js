@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, planner, ui_designTokens, ui_fontawesome4, ui_fonts_opensans, im_integration_viewer, im_v2_component_list_navigator, im_v2_component_content_openlines, im_v2_const, im_v2_css_classes, im_v2_css_icons, im_v2_css_tokens, im_v2_lib_bulkActions, im_v2_lib_counter, im_v2_lib_desktop, im_v2_lib_escManager, im_v2_lib_feature, im_v2_lib_init, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_pageContext, im_v2_lib_theme, im_v2_component_desktop_modeSelectionBanner, im_v2_lib_analytics, im_v2_lib_desktopApi, im_v2_lib_promo, main_core_events, im_public, im_v2_lib_folder, main_core, main_sidepanel, ui_sidepanel_layout, ui_vue3_components_button, im_v2_provider_service_folder, ui_system_menu, im_v2_lib_menu, ui_iconSet_api_vue, im_v2_application_core, im_v2_component_content_chat, im_v2_component_content_chatForms_forms, im_v2_component_content_folderForms, im_v2_component_content_market, im_v2_component_content_notification, im_v2_component_content_openlinesV2, im_v2_component_content_settings, im_v2_component_list_container_channel, im_v2_component_list_container_collab, im_v2_component_list_container_aiAssistant, im_v2_component_list_container_openline, im_v2_component_list_container_recent, im_v2_component_list_container_task, im_v2_component_list_container_folder) {
+(function (exports, main_core_events, planner, ui_designTokens, ui_fontawesome4, ui_fonts_opensans, im_integration_viewer, im_v2_component_list_navigator, im_v2_component_content_openlines, im_v2_const, im_v2_css_classes, im_v2_css_icons, im_v2_css_tokens, im_v2_lib_bulkActions, im_v2_lib_counter, im_v2_lib_desktop, im_v2_lib_escManager, im_v2_lib_feature, im_v2_lib_init, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_pageContext, im_v2_lib_theme, im_v2_component_desktop_modeSelectionBanner, im_v2_lib_analytics, im_v2_lib_desktopApi, im_v2_lib_promo, im_public, im_v2_lib_folder, main_core, main_sidepanel, ui_sidepanel_layout, ui_vue3_components_button, im_v2_provider_service_folder, ui_system_menu, im_v2_lib_menu, ui_iconSet_api_vue, im_v2_application_core, im_v2_component_content_chat, im_v2_component_content_chatForms_forms, im_v2_component_content_folderForms, im_v2_component_content_market, im_v2_component_content_notification, im_v2_component_content_openlinesV2, im_v2_component_content_settings, im_v2_component_list_container_channel, im_v2_component_list_container_collab, im_v2_component_list_container_aiAssistant, im_v2_component_list_container_openline, im_v2_component_list_container_recent, im_v2_component_list_container_task, im_v2_component_list_container_folder) {
 	'use strict';
 
 	// @vue/component
@@ -756,7 +756,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return {
 					'--dark-theme': im_v2_lib_theme.ThemeManager.isDarkTheme(),
 					'--light-theme': im_v2_lib_theme.ThemeManager.isLightTheme(),
-					'--desktop': im_v2_lib_desktop.DesktopManager.isDesktop()
+					'--desktop': im_v2_lib_desktop.DesktopManager.isDesktop(),
+					'--air-design': im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled)
 				};
 			}
 		},
@@ -792,10 +793,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					emitter: this.getEmitter()
 				}
 			});
+			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.slider.onClose, this.handleSliderClose);
+			main_core_events.EventEmitter.emit(im_v2_const.EventType.messenger.onReady);
 		},
 		beforeUnmount() {
 			this.getLayoutManager().destroy();
 			im_v2_lib_escManager.EscManager.getInstance().unregister();
+			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.slider.onClose, this.handleSliderClose);
+			main_core_events.EventEmitter.emit(im_v2_const.EventType.messenger.onClose);
 		},
 		methods: {
 			onSelectChat({
@@ -812,6 +817,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
+			},
+			handleSliderClose() {
+				main_core_events.EventEmitter.emit(im_v2_const.EventType.messenger.onClose);
 			}
 		},
 		template: `
@@ -837,5 +845,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.Messenger = Messenger;
 
-})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX, window, BX, BX, BX.Messenger.Integration.Viewer, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Const, BX.Messenger.v2.Css, BX.Messenger.v2.Css, BX.Messenger.v2.Css, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Desktop, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Event, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.SidePanel, BX.UI.SidePanel, BX.Vue3.Components, BX.Messenger.v2.Service, BX.UI.System, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Application, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List);
+})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX.Event, BX, window, BX, BX, BX.Messenger.Integration.Viewer, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Const, BX.Messenger.v2.Css, BX.Messenger.v2.Css, BX.Messenger.v2.Css, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Desktop, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.SidePanel, BX.UI.SidePanel, BX.Vue3.Components, BX.Messenger.v2.Service, BX.UI.System, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Application, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List);
 //# sourceMappingURL=messenger.bundle.js.map

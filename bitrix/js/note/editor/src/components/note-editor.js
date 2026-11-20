@@ -154,10 +154,24 @@ export const DocumentEditorComponent = {
 			type: Object,
 			default: null,
 		},
+		// [DTO-01] Backlinks counter bundled with the document bootstrap payload — passed through to
+		// ActivityLineComponent/BacklinksWidgetComponent, which adopts it instead of reading the count
+		// itself (see note.editor's type.js). `null` = nothing reported, the widget asks on its own.
+		initialBacklinks: {
+			type: Object,
+			default: null,
+		},
 		// Bell state bundled with the document bootstrap — passed through to ActivityLineComponent/
 		// SubscriptionBellComponent so the bell skips its own getState call on mount.
 		initialSubscription: {
 			type: Object,
+			default: null,
+		},
+		// [TPL-01] "In favorites" flag bundled with the document bootstrap - passed through to
+		// ActivityLineComponent/FavoriteStarComponent so the star is right on the first frame of a
+		// document opened by a direct link. `null` = nothing reported, the star reads the sidebar only.
+		initialFavorite: {
+			type: Boolean,
 			default: null,
 		},
 	},
@@ -861,10 +875,14 @@ export const DocumentEditorComponent = {
 				:notifications-enabled="notificationsEnabled"
 				:preview-info="isPreviewMode ? previewMeta : null"
 				:initial-views="initialViews"
+				:initial-backlinks="initialBacklinks"
 				:initial-subscription="initialSubscription"
+				:initial-favorite="initialFavorite"
+				:document-title="displayTitle"
 				:current-user="normalizedCurrentUser"
 				:open-user-profile="openUserProfile"
 				@open-history="handleOpenHistory"
+				@open-internal-link="$emit('open-internal-link', $event)"
 			/>
 			<div v-if="isPreviewMode" class="note-editor-content-wrapper note-editor-content-wrapper--preview" :class="{ 'note-editor-content-wrapper--diff': previewDiffHighlight }" role="region" :aria-label="historyMessages.historyPreviewLabel">
 				<div v-if="previewLoading" class="note-editor-document-loading" role="status" :aria-label="historyMessages.historyPreviewLabel">

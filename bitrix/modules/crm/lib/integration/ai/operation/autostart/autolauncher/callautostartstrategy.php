@@ -15,7 +15,7 @@ use Bitrix\Crm\Integration\AI\Operation\Autostart\FillFieldsSettings;
 use Bitrix\Crm\Integration\AI\Operation\Autostart\ScoreCallSettings;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\Scenario;
-use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
 use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
 use Bitrix\Crm\Integration\AI\SuitableAudiosChecker;
 use Bitrix\Crm\ItemIdentifier;
@@ -173,7 +173,7 @@ final class CallAutoStartStrategy extends BaseChannelAutoStartStrategy
 
 			if ($shouldStartScoreCallChain)
 			{
-				$shouldScoreCallStart = $scoreCallSettings->shouldAutostart(ScoreCall::TYPE_ID, $direction);
+				$shouldScoreCallStart = $scoreCallSettings->shouldAutostart(ScoreCallV2::TYPE_ID, $direction);
 			}
 		}
 
@@ -257,7 +257,7 @@ final class CallAutoStartStrategy extends BaseChannelAutoStartStrategy
 
 		if ($shouldScoreCallStart)
 		{
-			return Scenario::CALL_SCORING_SCENARIO;
+			return Scenario::resolveCallScoringScenarioName();
 		}
 
 		if ($shouldSummarizeStart)

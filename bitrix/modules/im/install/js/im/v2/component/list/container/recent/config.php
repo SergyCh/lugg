@@ -31,6 +31,7 @@ return [
 		'main.core',
 		'main.core.events',
 		'ui.icon-set.api.vue',
+		'ui.icon-set.outline',
 		'ui.info-helper',
 		'ui.vue3',
 	],

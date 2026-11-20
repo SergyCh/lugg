@@ -1,6 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_3_NAME"] = "หีบเพลงพร้อมไอคอน";
-$MESS["LANDING_BLOCK_FAQ_3_NAME_CARD"] = "บล็อก";
-$MESS["LANDING_BLOCK_FAQ_3_NAME_ELEMENTS"] = "คอลเลกชันรายการ";
-$MESS["LANDING_BLOCK_FAQ_3_NAME_TEXT"] = "ข้อความ";
-$MESS["LANDING_BLOCK_FAQ_3_NAME_TITLE"] = "ชื่อ";

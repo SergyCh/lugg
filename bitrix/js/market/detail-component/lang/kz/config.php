@@ -1,12 +1,15 @@
 <?php
 $MESS["MARKET_DETAIL_ACTION_JS_ACCESS_DENIED"] = "Қосымшаны орнату үшін Битрикс24 әкімшісіне хабарласыңыз";
 $MESS["MARKET_DETAIL_ACTION_JS_ADD_FAVORITE"] = "Таңдаулыға қосу";
+$MESS["MARKET_DETAIL_ACTION_JS_ADMIN_REQUIRED"] = "Әкімшінің рұқсаты қажет";
 $MESS["MARKET_DETAIL_ACTION_JS_CONFIG"] = "Баптау";
 $MESS["MARKET_DETAIL_ACTION_JS_DELETE"] = "Жою";
 $MESS["MARKET_DETAIL_ACTION_JS_INSTALL"] = "Орнату";
 $MESS["MARKET_DETAIL_ACTION_JS_OPEN_APP"] = "Ашу";
 $MESS["MARKET_DETAIL_ACTION_JS_REFRESH"] = "Жаңарту";
 $MESS["MARKET_DETAIL_ACTION_JS_REIMPORT"] = "Қайта орнату";
+$MESS["MARKET_DETAIL_ACTION_JS_REQUEST_ALREADY_SENT"] = "Сіз орнату туралы сұраныс жібердіңіз бе";
+$MESS["MARKET_DETAIL_ACTION_JS_REQUEST_ERROR"] = "Сұрау жіберу мүмкін болмады. Кейінірек көріңіз.";
 $MESS["MARKET_DETAIL_ACTION_JS_RM_FAVORITE"] = "Таңдаулыдан алып тастау";
 $MESS["MARKET_DETAIL_ACTION_JS_VIEW_DEMO"] = "Демо нұсқаны қарау";
 $MESS["MARKET_DETAIL_ITEM_JS_ALL"] = "Барлығы";

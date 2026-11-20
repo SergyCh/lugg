@@ -235,7 +235,7 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 				'layout',
 				{
 					titleParams: {
-						text: Loc.getMessage('IMMOBILE_CHAT_COMPOSER_MANAGERS_TITLE'),
+						text: Loc.getMessage('IMMOBILE_CHAT_COMPOSER_MANAGERS_TITLE_MSGVER_1'),
 						type: titleType,
 					},
 				},

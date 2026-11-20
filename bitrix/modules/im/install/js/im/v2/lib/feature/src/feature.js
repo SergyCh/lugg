@@ -36,6 +36,7 @@ export const Feature = {
 	isCopilotFileUploadAvailable: 'isCopilotFileUploadAvailable',
 	isTaskCardAvailable: 'isMountedTasksCardAvailable',
 	isBitrixGptV2Available: 'isBitrixGptV2Available',
+	isBitrixGptStopGenerationAvailable: 'isBitrixGptStopGenerationAvailable',
 	isCopilotDraftChatAvailable: 'isCopilotDraftChatAvailable',
 	isCollabV2Available: 'isNestedChatAvailable',
 	isCollabPreviewSourceEnabled: 'collabPreviewSourceEnabled',
@@ -48,8 +49,12 @@ export const Feature = {
 	isAiAssistantAgentModeAvailable: 'isAiAssistantAgentModeAvailable',
 	isChatFoldersWebAvailable: 'isChatFoldersWebAvailable',
 	isAttachToCollabV2Available: 'isAttachChatToProjectAvailable',
+	isAiTaskFromMessageAvailable: 'isAiTaskCreationFromMessagesAvailable',
+	isAirDesignEnabled: 'isAirDesignEnabled',
 	isReplyWithMediaAvailable: 'isReplyWithMediaAvailable',
 	isMarkdownAvailable: 'isMarkdownAvailable',
+	isTaskResultButtonAvailable: 'isTaskResultButtonAvailable',
+	isMessageFormBlockAvailable: 'isMessageFormBlockAvailable',
 };
 
 export const FeatureManager = {

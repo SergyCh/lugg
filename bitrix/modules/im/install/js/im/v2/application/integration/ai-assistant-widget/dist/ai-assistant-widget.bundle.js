@@ -368,6 +368,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		emits: ['toggleList', 'createChat', 'selectSuggestion'],
 		computed: {
 			SpecialBackground: () => im_v2_lib_theme.SpecialBackground,
+			heightConfig: () => ({
+				storageKey: im_v2_const.LocalStorageKey.textareaHeightAiAssistantWidget
+			}),
 			isChatEmpty() {
 				if (!this.dialogId) {
 					return false;
@@ -385,6 +388,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			:dialogId="dialogId"
 			:withSidebar="withSidebar"
 			:backgroundId="SpecialBackground.transparent"
+			:heightConfig="heightConfig"
 		>
 			<template #header>
 				<AiAssistantWidgetChatHeader

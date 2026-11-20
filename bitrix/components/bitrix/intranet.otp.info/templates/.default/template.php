@@ -7,6 +7,8 @@ if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true)
 	die;
 }
 
+$dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthFormat();
+
 if ($arResult['OLD_OTP_POPUP'] ?? true):
 CJSCore::Init(["popup", "ui.fonts.opensans"]);
 ?>
@@ -142,13 +144,16 @@ CJSCore::Init(["popup", "ui.fonts.opensans"]);
 				BannerDispatcher.critical.toQueue((onDone) => {
 					const popup = new BannerFactory().create(<?= $arResult['pushOtpConfig']['type'] ?? '' ?>, {
 						endDate: <?= $arResult['pushOtpConfig']['gracePeriod'] ?? 'null' ?>,
-						formatEndDate: '<?= \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthFormat() ?>',
+						formatEndDate: '<?= CUtil::JSEscape($dayMonthFormat) ?>',
 						settingsUrl: '<?= $arResult['pushOtpConfig']['settingsUrl'] ?? '' ?>',
 						promoteMode: '<?= $arResult['pushOtpConfig']['promoteMode'] ?? '' ?>',
 						pushOtpPopupProvider: pushOtpPopupProvider,
 					});
 					popup.subscribe('onClose', onDone);
 					popup.show();
+				}, {
+					// the banner must not overlap opened sliders
+					forceShowOnTop: false,
 				});
 			});
 	});

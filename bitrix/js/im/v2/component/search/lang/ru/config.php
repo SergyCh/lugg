@@ -14,6 +14,8 @@ $MESS['IM_SEARCH_RESULT_NOT_FOUND'] = "Ничего не найдено";
 $MESS['IM_SEARCH_RESULT_NO_RECENT'] = "Здесь будет ваша история поиска";
 $MESS['IM_SEARCH_RESULT_NOT_FOUND_DESCRIPTION'] = "Попробуйте изменить запрос";
 $MESS['IM_SEARCH_ITEM_FOUND_BY_USER'] = "Найдено по участникам чата";
+// the self-chat subtitle is rendered by the search item itself, so the phrase must live in this extension too
+$MESS['IM_LIST_RECENT_CHAT_SELF_SUBTITLE'] = "Видны только вам";
 $MESS['IM_SEARCH_MY_NOTES'] = "Заметки";
 $MESS['IM_SEARCH_INPUT_PLACEHOLDER_V2'] = "Найти сотрудника или чат";
 $MESS['IM_SEARCH_ITEM_JOIN_TO_CHAT'] = "Вступить";

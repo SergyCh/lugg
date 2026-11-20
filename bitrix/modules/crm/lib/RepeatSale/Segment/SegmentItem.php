@@ -5,6 +5,7 @@ namespace Bitrix\Crm\RepeatSale\Segment;
 use Bitrix\Crm\Format\PlaceholderFormatter;
 use Bitrix\Crm\RepeatSale\Segment\Entity\RepeatSaleSegment;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\UserTable;
 use CCrmOwnerType;
 
 final class SegmentItem
@@ -50,12 +51,41 @@ final class SegmentItem
 		$instance->clientCoverage = $segmentItem->getClientCoverage();
 		$instance->minimumDaysAfterLastClosedEntity = $segmentItem->getMinimumDaysAfterLastClosedEntity();
 
+		$userIds = [];
 		foreach ($segmentItem->getAssignmentUsers() as $assignmentUser)
 		{
-			$instance->assignmentUserIds[] = $assignmentUser->getUserId();
+			$userIds[] = $assignmentUser->getUserId();
 		}
 
+		$instance->assignmentUserIds = self::filterActiveUserIds($userIds);
+
 		return $instance;
+	}
+
+	private static function filterActiveUserIds(array $userIds): array
+	{
+		if (empty($userIds))
+		{
+			return [];
+		}
+
+		$activeIds = [];
+		$rows = UserTable::getList([
+			'select' => ['ID'],
+			'filter' => [
+				'@ID' => $userIds,
+				'=ACTIVE' => 'Y',
+			],
+		]);
+		foreach ($rows as $row)
+		{
+			$activeIds[(int)$row['ID']] = true;
+		}
+
+		return array_values(array_filter(
+			$userIds,
+			static fn($userId) => isset($activeIds[(int)$userId]),
+		));
 	}
 
 	public static function createFromArray(array $data): self

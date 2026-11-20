@@ -23,6 +23,8 @@ return [
 		'im.v2.component.list.items.collab',
 		'im.v2.component.search',
 		'im.v2.const',
+		'im.v2.css.classes',
+		'im.v2.lib.a11y',
 		'im.v2.lib.analytics',
 		'im.v2.lib.chat',
 		'im.v2.lib.collab',

@@ -37,9 +37,11 @@ export class EditorMount
 		readOnly = false,
 		title = '',
 		initialViews = null,
+		initialBacklinks = null,
 		lastChange = null,
 		createdAt = null,
 		initialSubscription = null,
+		initialFavorite = null,
 		historyEnabled = false,
 		notificationsEnabled = false,
 		showActivityLine = true,
@@ -53,9 +55,11 @@ export class EditorMount
 		readOnly?: boolean,
 		title?: string,
 		initialViews?: Object | null,
+		initialBacklinks?: Object | null,
 		lastChange?: Object | null,
 		createdAt?: string | null,
 		initialSubscription?: Object | null,
+		initialFavorite?: boolean | null,
 		historyEnabled?: boolean,
 		notificationsEnabled?: boolean,
 		showActivityLine?: boolean,
@@ -87,6 +91,9 @@ export class EditorMount
 				// [#6] Base snapshot for the views widget — see create-document-feature.js's
 				// applyLoadedDocument(); null falls back to the widget's own getViews call.
 				initialViews,
+				// [DTO-01] Backlinks counter from the same bootstrap — see create-document-feature.js's
+				// applyLoadedDocument(); null makes the chip read its own count.
+				initialBacklinks,
 				// [#2] `{ authors, time } | null` for the activity-line chip's default (non-preview)
 				// state — see create-document-feature.js's applyLoadedDocument()/state.lastChange.
 				lastChange,
@@ -94,6 +101,9 @@ export class EditorMount
 				createdAt,
 				// Bell state bundled with the bootstrap — the bell adopts it instead of its own getState.
 				initialSubscription,
+				// [TPL-01] Star state from the same bootstrap - the star prefers it over the sidebar
+				// store until the store reports a change of its own.
+				initialFavorite,
 				// [P8.T2/T3] UI feature flags — gate the chip's history-open affordance and the bell.
 				historyEnabled,
 				notificationsEnabled,

@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, main_core_events, im_v2_application_core, im_v2_const, im_v2_lib_access, im_v2_lib_analytics, im_v2_lib_bulkActions, im_v2_lib_channel, im_v2_lib_feature, im_v2_lib_folder, im_v2_lib_localStorage, im_v2_lib_logger) {
+(function (exports, main_core, main_core_events, im_v2_application_core, im_v2_const, im_v2_lib_access, im_v2_lib_analytics, im_v2_lib_bulkActions, im_v2_lib_channel, im_v2_lib_feature, im_v2_lib_folder, im_v2_lib_localStorage, im_v2_lib_logger, im_v2_provider_service_chat) {
 	'use strict';
 
 	const TypesWithoutContext = new Set([im_v2_const.ChatType.comment]);
@@ -156,14 +156,34 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (this.getLayout().entityId === dialogId) {
 				return;
 			}
+			const sourceChat = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
+			if (sourceChat) {
+				this.#openMessageContext(dialogId, messageId, sourceChat.type);
+				return;
+			}
+			void this.#loadChatAndOpenMessageContext(dialogId, messageId);
+		}
+		async #loadChatAndOpenMessageContext(dialogId, messageId) {
+			try {
+				await new im_v2_provider_service_chat.ChatService().loadChat(dialogId);
+			} catch (error) {
+				im_v2_lib_logger.Logger.error('LayoutManager: source chat load for message context failed', dialogId, error);
+			}
 			const {
 				type
 			} = this.#getChat(dialogId);
-			if (TypesWithoutContext.has(type)) {
+			this.#openMessageContext(dialogId, messageId, type);
+		}
+		#openMessageContext(dialogId, messageId, chatType) {
+			if (TypesWithoutContext.has(chatType)) {
 				return;
 			}
+			const ContextLayoutByChatType = {
+				[im_v2_const.ChatType.taskComments]: im_v2_const.Layout.taskComments,
+				[im_v2_const.ChatType.lines]: im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.openLinesV2) ? im_v2_const.Layout.openlinesV2 : im_v2_const.Layout.openlines
+			};
 			void this.setLayout({
-				name: im_v2_const.Layout.chat,
+				name: ContextLayoutByChatType[chatType] ?? im_v2_const.Layout.chat,
 				entityId: dialogId,
 				contextId: messageId
 			});
@@ -288,5 +308,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.LayoutManager = LayoutManager;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Event, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Event, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service);
 //# sourceMappingURL=layout.bundle.js.map

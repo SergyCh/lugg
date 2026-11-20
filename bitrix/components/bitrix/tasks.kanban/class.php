@@ -41,9 +41,7 @@ use \Bitrix\Tasks\Integration\SocialNetwork;
 use Bitrix\Tasks\Onboarding\DI\OnboardingContainer;
 use Bitrix\Tasks\Promotion\TasksNewCard;
 use Bitrix\Tasks\Promotion\TasksNewChatButton;
-use Bitrix\Tasks\Scrum\Form\EpicForm;
 use Bitrix\Tasks\Scrum\Form\ItemForm;
-use Bitrix\Tasks\Scrum\Service\EpicService;
 use Bitrix\Tasks\Scrum\Service\ItemService;
 use Bitrix\Tasks\Scrum\Service\PushService;
 use Bitrix\Tasks\Scrum\Service\SprintService;
@@ -1460,14 +1458,8 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 				// get other data
 				$task = $this->getUsers($task);
 				$task = $this->getNewLog($task);
-				$task = $this->getFiles($task);
-				$task = $this->getCheckList($task);
-				$task = $this->getTags($task);
 				$task = $this->getCounters($task);
-				if ($this->arParams['SPRINT_ID'] > 0)
-				{
-					$task = $this->getScrumData($task);
-				}
+				$task = $this->displayService->fillBatch($task);
 
 				$task = $this->sendEvent('TimelineComponentGetItems', $task);
 
@@ -1755,56 +1747,6 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 	protected function getCounters(array $items): array
 	{
 		return $this->countersService->getCounters($items);
-	}
-
-	private function getScrumData(array $items): array
-	{
-		$itemService = new ItemService();
-		$epicService = new EpicService(\Bitrix\Tasks\Util\User::getId());
-
-		$scrumItems = $itemService->getItemsBySourceIds(array_keys($items));
-
-		$epicIds = [];
-		foreach ($scrumItems as $item)
-		{
-			$items[$item->getSourceId()]['data']['storyPoints'] = $item->getStoryPoints();
-			$items[$item->getSourceId()]['isVisibilitySubtasks'] = $item->getInfo()->isVisibilitySubtasks() ? 'Y' : 'N';
-
-			$epicIds[] = $item->getEpicId();
-		}
-
-		$epicIds = array_filter(array_unique($epicIds));
-
-		$epicsList = [];
-		if ($epicIds)
-		{
-			$queryResult = $epicService->getList(
-				[],
-				['ID' => $epicIds],
-				['ID' => 'ASC'],
-			);
-			if ($queryResult)
-			{
-				while ($data = $queryResult->fetch())
-				{
-					$epic = new EpicForm();
-
-					$epic->fillFromDatabase($data);
-
-					$epicsList[$epic->getId()] = $epic->toArray();
-				}
-			}
-		}
-
-		foreach ($scrumItems as $item)
-		{
-			$items[$item->getSourceId()]['data']['epic'] = array_key_exists($item->getEpicId(), $epicsList)
-				? $epicsList[$item->getEpicId()]
-				: []
-			;
-		}
-
-		return $items;
 	}
 
 	/**
@@ -3683,7 +3625,10 @@ class TasksKanbanComponent extends \CBitrixComponent implements Controllerable, 
 				}
 				else if ($subAction === 'addAuditor')
 				{
-					\CTasks::addAuditors($taskId, [$userId]);
+					if ($task->isActionAllowed(CTaskItem::ACTION_EDIT))
+					{
+						\CTasks::addAuditors($taskId, [$userId]);
+					}
 				}
 			}
 		}

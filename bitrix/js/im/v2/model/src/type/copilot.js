@@ -32,6 +32,11 @@ export type CopilotMcpAuth = {
 	icon: ?string,
 };
 
+export type CopilotGenerationState = {
+	status: 'generating' | 'stopped' | 'completed' | 'error',
+	initiatorId: number,
+};
+
 export type CopilotRoleCode = string;
 export type CopilotAIModelCode = string;
 

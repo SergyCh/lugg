@@ -59,6 +59,22 @@ html.note-mobile:has(> body .popup-window-overlay) body {
 	height: 100dvh !important;
 }
 
+/* The page under the open drawer stands still - see applyScrollLock in note-layout, which is what puts
+   this class on and reads the offset the body is pinned at. Fixed rather than merely unscrollable: a
+   document scroller told to stop scrolling loses the offset it stood at, and the reader came back to the
+   top of the article on closing the panel. */
+html.note-mobile.note-mobile-scroll-locked,
+html.note-mobile.note-mobile-scroll-locked body {
+	overflow: hidden;
+}
+
+html.note-mobile.note-mobile-scroll-locked body {
+	position: fixed;
+	left: 0;
+	right: 0;
+	width: 100%;
+}
+
 html.note-mobile .note-page {
 	height: auto;
 	min-height: 100dvh;
@@ -118,8 +134,12 @@ html.note-mobile .note-page-header.is-compact {
 	overflow: hidden;
 }
 
-html.note-mobile .note-page-brand,
-html.note-mobile .note-page-header-divider {
+/* The header carries no left block on mobile: the burger stands where the brand does on a desktop, and
+   the app names the knowledge base in its own bar above the page. Left in place the block held the width
+   of the panel - a width nothing shrinks - and the action icons of the document, pinned to the right,
+   were laid over its subtitle. It also has no boundary to draw here: the panel is an overlay, so there
+   is no edge for the header to continue. */
+html.note-mobile .note-page-brand {
 	display: none;
 }
 

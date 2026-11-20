@@ -2077,7 +2077,7 @@ window._main_polyfill_core = true;
 			this.registry.delete(target);
 		}
 	}
-	var registry = new Registry();
+	const registry = new Registry();
 
 	function isOptionSupported(name) {
 		let isSupported = false;
@@ -2194,416 +2194,7 @@ window._main_polyfill_core = true;
 		}
 	}
 
-	var debugNs = Object.freeze({
-		__proto__: null,
-		get debugState () { return debugState; },
-		default: debug$1,
-		disableDebug: disableDebug,
-		enableDebug: enableDebug,
-		isDebugEnabled: isDebugEnabled
-	});
-
 	const extensionsStorage = new Map();
-
-	const ajaxController = 'main.bitrix.main.controller.loadext.getextensions';
-	function loadAssets(options) {
-		return new Promise((resolve, reject) => {
-			const getParameters = {
-				e: (options?.extension || []).join(',')
-			};
-			BX.ajax.runAction(ajaxController, {
-				data: options,
-				getParameters
-			}).then(result => {
-				resolve(result?.data);
-			}).catch(err => {
-				reject(err);
-			});
-		});
-	}
-
-	function fetchInlineScripts(acc, item) {
-		if (item.isInternal) {
-			acc.push(item.JS);
-		}
-		return acc;
-	}
-	function fetchExternalScripts(acc, item) {
-		if (!item.isInternal) {
-			acc.push(item.JS);
-		}
-		return acc;
-	}
-	function fetchExternalStyles(acc, item) {
-		if (Type.isString(item) && item !== '') {
-			acc.push(item);
-		}
-		return acc;
-	}
-	function fetchExtensionSettings(html) {
-		if (Type.isStringFilled(html)) {
-			const scripts = html.match(/<script type="extension\/settings" \b[^>]*>([\S\s]*?)<\/script>/g);
-			if (Type.isArrayFilled(scripts)) {
-				return scripts.map(script => {
-					const [, extension] = script.match(/data-extension="(.[\d._a-z-]+)"/);
-					return {
-						extension,
-						script
-					};
-				});
-			}
-		}
-		return [];
-	}
-	function loadAll(items) {
-		const itemsList = Type.isArray(items) ? items : [items];
-		if (itemsList.length === 0) {
-			return Promise.resolve();
-		}
-		return new Promise((resolve, reject) => {
-			BX.load(itemsList, resolve, document, reject);
-		});
-	}
-
-	function parseExtensionHtml(html) {
-		const result = window.BX.processHTML(html);
-		const inlinePreScripts = [];
-		const inlineAfterScripts = [];
-		result.SCRIPT.reduce((accumulator, element) => {
-			return fetchInlineScripts(accumulator, element);
-		}, []).forEach(script => {
-			if (script.startsWith('BX.Runtime.registerExtension')) {
-				inlineAfterScripts.push(script);
-			} else {
-				inlinePreScripts.push(script);
-			}
-		});
-		return {
-			inlinePreScripts,
-			inlineAfterScripts,
-			externalScripts: result.SCRIPT.reduce((accumulator, element) => {
-				return fetchExternalScripts(accumulator, element);
-			}, []),
-			externalStyles: result.STYLE.reduce((accumulator, element) => {
-				return fetchExternalStyles(accumulator, element);
-			}, []),
-			settingsScripts: fetchExtensionSettings(result.HTML)
-		};
-	}
-
-	function waitOnline() {
-		return new Promise(resolve => {
-			Event.bindOnce(window, 'online', () => resolve());
-		});
-	}
-
-	const TIMEOUTS = [1000, 3000, 5000];
-	async function tryLoad(extensions, callback) {
-		for (let i = 0; i <= TIMEOUTS.length; i++) {
-			try {
-				return await callback();
-			} catch {
-				if (navigator.onLine === false) {
-					console.warn(`Wait online for load ${extensions.join(', ')}`);
-					await waitOnline();
-					i--;
-					continue;
-				}
-				if (i === TIMEOUTS.length) {
-					throw new Error(`${extensions.join(', ')} loading failed...`);
-				}
-				const delay = TIMEOUTS[i];
-				const displayRetryCount = i + 1;
-				console.warn(`Retry load #${displayRetryCount}: ${extensions.join(', ')}`);
-				await new Promise(resolve => {
-					setTimeout(resolve, delay);
-				});
-			}
-		}
-		throw new Error('Unexpected end of retry loop');
-	}
-
-	async function processExtensions(map) {
-		const loadableExtensions = [...map.keys()];
-		const rawAssets = (await tryLoad(loadableExtensions, () => loadAssets({
-			extension: loadableExtensions
-		}))) ?? [];
-		rawAssets.forEach(rawAsset => {
-			const preparedHtml = rawAsset.html ?? '';
-			const extensionAssets = parseExtensionHtml(preparedHtml);
-			extensionAssets.settingsScripts.forEach(({
-				script
-			}) => {
-				document.body.insertAdjacentHTML('beforeend', script);
-			});
-			extensionAssets.inlinePreScripts.forEach(script => {
-				window.BX.evalGlobal(script);
-			});
-			const loadableExtensionEntry = map.get(rawAsset.extension);
-			void Promise.all([tryLoad(loadableExtensions, () => loadAll(extensionAssets.externalScripts)), tryLoad(loadableExtensions, () => loadAll(extensionAssets.externalStyles))]).then(() => {
-				extensionAssets.inlineAfterScripts.forEach(script => {
-					window.BX.evalGlobal(script);
-				});
-				const namespace = rawAsset?.config?.namespace ?? 'window';
-				loadableExtensionEntry.resolve(namespace);
-			}).catch(error => {
-				loadableExtensionEntry.reject(error);
-			});
-		});
-	}
-
-	const queue = new Map();
-	let timerId = null;
-	async function loadExtension(...name) {
-		if (Type.isNumber(timerId)) {
-			clearTimeout(timerId);
-		}
-		const requestedNames = name.flat();
-		const extensionsToLoad = requestedNames.filter(extensionName => {
-			return !extensionsStorage.has(extensionName);
-		});
-		extensionsToLoad.forEach(extensionName => {
-			let resolve = null;
-			let reject = null;
-			const loadableExtensionEntry = {
-				promise: new Promise((sourceResolve, sourceReject) => {
-					resolve = sourceResolve;
-					reject = sourceReject;
-				}),
-				resolve,
-				reject
-			};
-			extensionsStorage.set(extensionName, loadableExtensionEntry.promise);
-			queue.set(extensionName, loadableExtensionEntry);
-		});
-		timerId = setTimeout(() => {
-			if (queue.size > 0) {
-				void processExtensions(new Map(queue.entries()));
-				queue.clear();
-			}
-		});
-		const namespaces = await Promise.all(requestedNames.map(extensionName => {
-			return extensionsStorage.get(extensionName);
-		}));
-		return namespaces.reduce((acc, namespace) => {
-			return {
-				...acc,
-				...Reflection.getClass(namespace)
-			};
-		}, {});
-	}
-
-	const cloneableTags = new Set(['[object Object]', '[object Array]', '[object RegExp]', '[object Arguments]', '[object Date]', '[object Error]', '[object Map]', '[object Set]', '[object ArrayBuffer]', '[object DataView]', '[object Float32Array]', '[object Float64Array]', '[object Int8Array]', '[object Int16Array]', '[object Int32Array]', '[object Uint8Array]', '[object Uint16Array]', '[object Uint32Array]', '[object Uint8ClampedArray]']);
-	function isCloneable(value) {
-		const isCloneableValue = Type.isObjectLike(value) && cloneableTags.has(getTag(value));
-		return isCloneableValue || Type.isDomNode(value);
-	}
-	function internalClone(value, map) {
-		if (map.has(value)) {
-			return map.get(value);
-		}
-		if (isCloneable(value)) {
-			if (Type.isArray(value)) {
-				const cloned = [...value];
-				map.set(value, cloned);
-				value.forEach((item, index) => {
-					cloned[index] = internalClone(item, map);
-				});
-				return map.get(value);
-			}
-			if (Type.isDomNode(value)) {
-				return value.cloneNode(true);
-			}
-			if (Type.isMap(value)) {
-				const result = new Map();
-				map.set(value, result);
-				value.forEach((item, key) => {
-					result.set(internalClone(key, map), internalClone(item, map));
-				});
-				return result;
-			}
-			if (Type.isSet(value)) {
-				const result = new Set();
-				map.set(value, result);
-				value.forEach(item => {
-					result.add(internalClone(item, map));
-				});
-				return result;
-			}
-			if (Type.isDate(value)) {
-				return new Date(value);
-			}
-			if (Type.isRegExp(value)) {
-				const regExpFlags = /\w*$/;
-				const flags = regExpFlags.exec(value);
-				let result = new RegExp(value.source);
-				if (flags && Type.isArray(flags)) {
-					result = new RegExp(value.source, flags[0]);
-				}
-				result.lastIndex = value.lastIndex;
-				return result;
-			}
-			const proto = Object.getPrototypeOf(value);
-			const result = Object.assign(Object.create(proto), value);
-			map.set(value, result);
-			Object.keys(value).forEach(key => {
-				result[key] = internalClone(value[key], map);
-			});
-			return result;
-		}
-		return value;
-	}
-	function clone$1(value) {
-		return internalClone(value, new WeakMap());
-	}
-
-	function merge(current, target) {
-		return Object.entries(target).reduce((acc, [key, value]) => {
-			if (!Type.isDomNode(acc[key]) && Type.isObjectLike(acc[key]) && Type.isObjectLike(value)) {
-				acc[key] = merge(acc[key], value);
-				return acc;
-			}
-			acc[key] = value;
-			return acc;
-		}, current);
-	}
-
-	function createComparator(fields, orders = []) {
-		return (a, b) => {
-			const field = fields[0];
-			const order = orders[0] || 'asc';
-			if (Type.isUndefined(field)) {
-				return 0;
-			}
-			let valueA = a[field];
-			let valueB = b[field];
-			if (Type.isString(valueA) && Type.isString(valueB)) {
-				valueA = valueA.toLowerCase();
-				valueB = valueB.toLowerCase();
-			}
-			if (valueA < valueB) {
-				return order === 'asc' ? -1 : 1;
-			}
-			if (valueA > valueB) {
-				return order === 'asc' ? 1 : -1;
-			}
-			return createComparator(fields.slice(1), orders.slice(1))(a, b);
-		};
-	}
-
-	function registerExtension(options) {
-		if (!extensionsStorage.has(options.name)) {
-			const namespace = options?.namespace ?? 'window';
-			extensionsStorage.set(options.name, Promise.resolve(namespace));
-		}
-	}
-
-	class Runtime {
-		static debug = debug$1;
-		static loadExtension = loadExtension;
-		static registerExtension = registerExtension;
-		static clone = clone$1;
-		static debounce(func, wait = 0, context = null) {
-			let timeoutId = null;
-			return function debounced(...args) {
-				if (Type.isNumber(timeoutId)) {
-					clearTimeout(timeoutId);
-				}
-				timeoutId = setTimeout(() => {
-					func.apply(context || this, args);
-				}, wait);
-			};
-		}
-		static throttle(func, wait = 0, context = null) {
-			let timer = null;
-			let invoke = false;
-			return function wrapper(...args) {
-				invoke = true;
-				if (!timer) {
-					const q = function q() {
-						if (invoke) {
-							func.apply(context || this, args);
-							invoke = false;
-							timer = setTimeout(q, wait);
-						} else {
-							timer = null;
-						}
-					};
-					q();
-				}
-			};
-		}
-		static html(node, html, params = {}) {
-			if (Type.isNil(html) && Type.isDomNode(node)) {
-				return node.innerHTML;
-			}
-			const parsedHtml = BX.processHTML(html);
-			const externalCss = parsedHtml.STYLE.reduce((acc, item) => fetchExternalStyles(acc, item), []);
-			const externalJs = parsedHtml.SCRIPT.reduce((acc, item) => fetchExternalScripts(acc, item), []);
-			const inlineJs = parsedHtml.SCRIPT.reduce((acc, item) => fetchInlineScripts(acc, item), []);
-			if (Type.isDomNode(node) && (params.htmlFirst || externalJs.length === 0 && externalCss.length === 0)) {
-				if (params.useAdjacentHTML) {
-					node.insertAdjacentHTML('beforeend', parsedHtml.HTML);
-				} else {
-					node.innerHTML = parsedHtml.HTML;
-				}
-			}
-			return Promise.all([loadAll(externalJs), loadAll(externalCss)]).then(() => {
-				if (Type.isDomNode(node) && (externalJs.length > 0 || externalCss.length > 0)) {
-					if (params.useAdjacentHTML) {
-						node.insertAdjacentHTML('beforeend', parsedHtml.HTML);
-					} else {
-						node.innerHTML = parsedHtml.HTML;
-					}
-				}
-				inlineJs.forEach(script => BX.evalGlobal(script));
-				if (Type.isFunction(params.callback)) {
-					params.callback();
-				}
-			});
-		}
-		static merge(...targets) {
-			if (Type.isArray(targets[0])) {
-				targets.unshift([]);
-			} else if (Type.isObject(targets[0])) {
-				targets.unshift({});
-			}
-			return targets.reduce((acc, item) => {
-				return merge(acc, item);
-			}, targets[0]);
-		}
-		static orderBy(collection, fields = [], orders = []) {
-			const comparator = createComparator(fields, orders);
-			return Object.values(collection).sort(comparator);
-		}
-		static destroy(target, errorMessage = 'Object is destroyed') {
-			if (Type.isObject(target)) {
-				const onPropertyAccess = () => {
-					throw new Error(errorMessage);
-				};
-				const ownProperties = Object.keys(target);
-				const prototypeProperties = (() => {
-					const targetPrototype = Object.getPrototypeOf(target);
-					if (Type.isObject(targetPrototype)) {
-						return Object.getOwnPropertyNames(targetPrototype);
-					}
-					return [];
-				})();
-				const uniquePropertiesList = [...new Set([...ownProperties, ...prototypeProperties])];
-				uniquePropertiesList.filter(name => {
-					const descriptor = Object.getOwnPropertyDescriptor(target, name);
-					return !/__(.+)__/.test(name) && (!Type.isObject(descriptor) || descriptor.configurable === true);
-				}).forEach(name => {
-					Object.defineProperty(target, name, {
-						get: onPropertyAccess,
-						set: onPropertyAccess,
-						configurable: false
-					});
-				});
-				Object.setPrototypeOf(target, null);
-			}
-		}
-	}
 
 	const isError = Symbol.for('BX.BaseError.isError');
 	class BaseError {
@@ -2771,6 +2362,572 @@ window._main_polyfill_core = true;
 			}
 		}]);
 	}();
+
+	const message$1 = function (value) {
+		if (Type.isString(value)) {
+			if (Type.isNil(message$1[value])) {
+				EventEmitter.emit('onBXMessageNotFound', new BaseEvent({
+					compatData: [value]
+				}));
+				if (Type.isNil(message$1[value])) {
+					Runtime.debug(`message undefined: ${value}`);
+					message$1[value] = '';
+				}
+			}
+			return message$1[value];
+		}
+		if (Type.isPlainObject(value)) {
+			Object.keys(value).forEach(key => {
+				message$1[key] = value[key];
+			});
+		}
+		return undefined;
+	};
+	if (!Type.isNil(window.BX) && Type.isFunction(window.BX.message)) {
+		Object.keys(window.BX.message).forEach(key => {
+			message$1({
+				[key]: window.BX.message[key]
+			});
+		});
+	}
+
+	class Loc {
+		static getMessage(messageId, replacements = null) {
+			let mess = message$1(messageId);
+			if (Type.isString(mess) && Type.isPlainObject(replacements)) {
+				const escape = str => String(str).replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&');
+				Object.keys(replacements).forEach(replacement => {
+					const globalRegexp = new RegExp(escape(replacement), 'gi');
+					mess = mess.replaceAll(globalRegexp, () => {
+						return Type.isNil(replacements[replacement]) ? '' : String(replacements[replacement]);
+					});
+				});
+			}
+			return mess;
+		}
+		static hasMessage(messageId) {
+			return Type.isString(messageId) && !Type.isNil(message$1[messageId]);
+		}
+		static setMessage(id, value) {
+			if (Type.isString(id) && Type.isString(value)) {
+				message$1({
+					[id]: value
+				});
+			}
+			if (Type.isObject(id)) {
+				message$1(id);
+			}
+		}
+		static getMessagePlural(messageId, value, replacements = null) {
+			let result = '';
+			if (Type.isNumber(value)) {
+				if (this.hasMessage(`${messageId}_PLURAL_${this.getPluralForm(value)}`)) {
+					result = this.getMessage(`${messageId}_PLURAL_${this.getPluralForm(value)}`, replacements);
+				} else {
+					result = this.getMessage(`${messageId}_PLURAL_1`, replacements);
+				}
+			} else {
+				result = this.getMessage(messageId, replacements);
+			}
+			return result;
+		}
+		static getPluralForm(value, languageId) {
+			let pluralForm = 1;
+			let lang = languageId;
+			if (!Type.isStringFilled(lang)) {
+				lang = message$1('LANGUAGE_ID');
+			}
+			const absValue = Math.abs(value);
+			switch (lang) {
+				case 'ar':
+					pluralForm = absValue === 1 ? 0 : 1;
+					break;
+				case 'br':
+				case 'fr':
+				case 'tr':
+					pluralForm = absValue > 1 ? 1 : 0;
+					break;
+				case 'de':
+				case 'en':
+				case 'hi':
+				case 'it':
+				case 'la':
+					pluralForm = absValue === 1 ? 0 : 1;
+					break;
+				case 'ru':
+				case 'ua':
+					if (absValue % 10 === 1 && absValue % 100 !== 11) {
+						pluralForm = 0;
+					} else if (absValue % 10 >= 2 && absValue % 10 <= 4 && (absValue % 100 < 10 || absValue % 100 >= 20)) {
+						pluralForm = 1;
+					} else {
+						pluralForm = 2;
+					}
+					break;
+				case 'pl':
+					if (absValue === 1) {
+						pluralForm = 0;
+					} else if (absValue % 10 >= 2 && absValue % 10 <= 4 && (absValue % 100 < 10 || absValue % 100 >= 20)) {
+						pluralForm = 1;
+					} else {
+						pluralForm = 2;
+					}
+					break;
+				case 'id':
+				case 'ja':
+				case 'ms':
+				case 'sc':
+				case 'tc':
+				case 'th':
+				case 'vn':
+					pluralForm = 0;
+					break;
+				default:
+					pluralForm = 1;
+					break;
+			}
+			return pluralForm;
+		}
+	}
+
+	const ajaxController = 'main.bitrix.main.controller.loadext.resolveextensions';
+	function loadAssets(options) {
+		return new Promise((resolve, reject) => {
+			const extension = options?.extension || [];
+			const data = {
+				extension,
+				coreLoaded: options?.coreLoaded === true ? 'Y' : 'N',
+				loadedExtension: options?.loadedExtension || []
+			};
+			const getParameters = {
+				e: extension.join(',')
+			};
+			BX.ajax.runAction(ajaxController, {
+				data,
+				getParameters
+			}).then(result => {
+				resolve(result?.data);
+			}).catch(err => {
+				reject(err);
+			});
+		});
+	}
+
+	const coreExtensionName = 'main.core';
+	const registeredNames = new Set();
+	function isCoreRegistered() {
+		return registeredNames.has(coreExtensionName);
+	}
+	function getRegisteredNames() {
+		return [...registeredNames];
+	}
+	function markRegistered(name) {
+		if (typeof name === 'string' && name !== '') {
+			registeredNames.add(name);
+		}
+	}
+	function registerExtension(options) {
+		markRegistered(options?.name);
+		if (!extensionsStorage.has(options.name)) {
+			const namespace = options?.namespace ?? 'window';
+			extensionsStorage.set(options.name, Promise.resolve(namespace));
+		}
+	}
+
+	function waitOnline() {
+		return new Promise(resolve => {
+			Event.bindOnce(window, 'online', () => resolve());
+		});
+	}
+
+	const TIMEOUTS = [1000, 3000, 5000];
+	async function tryLoad(extensions, callback) {
+		for (let i = 0; i <= TIMEOUTS.length; i++) {
+			try {
+				return await callback();
+			} catch {
+				if (navigator.onLine === false) {
+					console.warn(`Wait online for load ${extensions.join(', ')}`);
+					await waitOnline();
+					i--;
+					continue;
+				}
+				if (i === TIMEOUTS.length) {
+					throw new Error(`${extensions.join(', ')} loading failed...`);
+				}
+				const delay = TIMEOUTS[i];
+				const displayRetryCount = i + 1;
+				console.warn(`Retry load #${displayRetryCount}: ${extensions.join(', ')}`);
+				await new Promise(resolve => {
+					setTimeout(resolve, delay);
+				});
+			}
+		}
+		throw new Error('Unexpected end of retry loop');
+	}
+
+	function fetchInlineScripts(acc, item) {
+		if (item.isInternal) {
+			acc.push(item.JS);
+		}
+		return acc;
+	}
+	function fetchExternalScripts(acc, item) {
+		if (!item.isInternal) {
+			acc.push(item.JS);
+		}
+		return acc;
+	}
+	function fetchExternalStyles(acc, item) {
+		if (Type.isString(item) && item !== '') {
+			acc.push(item);
+		}
+		return acc;
+	}
+	function registerAssetsAsLoaded(js, css) {
+		if (Type.isArrayFilled(js) && Type.isFunction(BX.setJSList)) {
+			BX.setJSList(js);
+		}
+		if (Type.isArrayFilled(css) && Type.isFunction(BX.setCSSList)) {
+			BX.setCSSList(css);
+		}
+	}
+	function loadAll(items) {
+		const itemsList = Type.isArray(items) ? items : [items];
+		if (itemsList.length === 0) {
+			return Promise.resolve();
+		}
+		return new Promise((resolve, reject) => {
+			BX.load(itemsList, resolve, document, reject);
+		});
+	}
+
+	function isNotEmptyObject(value) {
+		return Type.isPlainObject(value) && Object.keys(value).length > 0;
+	}
+	function hasSettings(settings) {
+		return Type.isArrayFilled(settings) || isNotEmptyObject(settings);
+	}
+	function appendSettingsTag(entry) {
+		const script = document.createElement('script');
+		script.type = 'extension/settings';
+		script.dataset.extension = entry.extension;
+		script.textContent = JSON.stringify(entry.settings).replaceAll('<', '\\u003C');
+		document.body.append(script);
+	}
+	function collect(entries, field) {
+		return entries.flatMap(entry => entry[field] ?? []);
+	}
+	function collectCoreIncludes(entries, field) {
+		return entries.flatMap(entry => entry.coreIncludes?.[field] ?? []);
+	}
+	function findNamespace(entries, name) {
+		const entry = entries.find(item => item.extension === name);
+		return entry ? entry.namespace : null;
+	}
+	function registerInActiveRuntime(options) {
+		const runtime = BX?.Runtime;
+		if (typeof runtime?.registerExtension === 'function') {
+			runtime.registerExtension(options);
+			return;
+		}
+		registerExtension(options);
+	}
+	async function applyExtensions(entries, queue, loader = loadAll, retry = tryLoad) {
+		entries.forEach(entry => {
+			if (isNotEmptyObject(entry.messages)) {
+				Loc.setMessage(entry.messages);
+			}
+			if (hasSettings(entry.settings)) {
+				appendSettingsTag(entry);
+			}
+		});
+		const js = collect(entries, 'js');
+		const css = collect(entries, 'css');
+		const coreIncludesJs = collectCoreIncludes(entries, 'js');
+		const coreIncludesCss = collectCoreIncludes(entries, 'css');
+		const loadableExtensions = [...queue.keys()];
+		try {
+			await Promise.all([retry(loadableExtensions, () => loader(js)), retry(loadableExtensions, () => loader(css))]);
+		} catch (error) {
+			queue.forEach(item => item.reject(error));
+			return;
+		}
+		registerAssetsAsLoaded(coreIncludesJs, coreIncludesCss);
+		entries.forEach(entry => {
+			registerInActiveRuntime({
+				name: entry.extension,
+				namespace: entry.namespace ?? 'window'
+			});
+			markRegistered(entry.extension);
+		});
+		queue.forEach((item, name) => {
+			item.resolve(findNamespace(entries, name) ?? 'window');
+		});
+	}
+	async function processExtensions(queue, transport = loadAssets, retry = tryLoad) {
+		const loadableExtensions = [...queue.keys()];
+		const coreLoaded = isCoreRegistered();
+		const loadedExtension = getRegisteredNames();
+		let entries = [];
+		try {
+			entries = (await retry(loadableExtensions, () => transport({
+				extension: loadableExtensions,
+				coreLoaded,
+				loadedExtension
+			}))) ?? [];
+		} catch (error) {
+			queue.forEach(item => item.reject(error));
+			return;
+		}
+		await applyExtensions(entries, queue, loadAll, retry);
+	}
+
+	const queue = new Map();
+	let timerId = null;
+	async function loadExtension(...name) {
+		if (Type.isNumber(timerId)) {
+			clearTimeout(timerId);
+		}
+		const requestedNames = name.flat();
+		const extensionsToLoad = requestedNames.filter(extensionName => {
+			return !extensionsStorage.has(extensionName);
+		});
+		extensionsToLoad.forEach(extensionName => {
+			let resolve = null;
+			let reject = null;
+			const loadableExtensionEntry = {
+				promise: new Promise((sourceResolve, sourceReject) => {
+					resolve = sourceResolve;
+					reject = sourceReject;
+				}),
+				resolve,
+				reject
+			};
+			extensionsStorage.set(extensionName, loadableExtensionEntry.promise);
+			queue.set(extensionName, loadableExtensionEntry);
+		});
+		timerId = setTimeout(() => {
+			if (queue.size > 0) {
+				void processExtensions(new Map(queue.entries()));
+				queue.clear();
+			}
+		});
+		const namespaces = await Promise.all(requestedNames.map(extensionName => {
+			return extensionsStorage.get(extensionName);
+		}));
+		return namespaces.reduce((acc, namespace) => {
+			return {
+				...acc,
+				...Reflection.getClass(namespace)
+			};
+		}, {});
+	}
+
+	const cloneableTags = new Set(['[object Object]', '[object Array]', '[object RegExp]', '[object Arguments]', '[object Date]', '[object Error]', '[object Map]', '[object Set]', '[object ArrayBuffer]', '[object DataView]', '[object Float32Array]', '[object Float64Array]', '[object Int8Array]', '[object Int16Array]', '[object Int32Array]', '[object Uint8Array]', '[object Uint16Array]', '[object Uint32Array]', '[object Uint8ClampedArray]']);
+	function isCloneable(value) {
+		const isCloneableValue = Type.isObjectLike(value) && cloneableTags.has(getTag(value));
+		return isCloneableValue || Type.isDomNode(value);
+	}
+	function internalClone(value, map) {
+		if (map.has(value)) {
+			return map.get(value);
+		}
+		if (isCloneable(value)) {
+			if (Type.isArray(value)) {
+				const cloned = [...value];
+				map.set(value, cloned);
+				value.forEach((item, index) => {
+					cloned[index] = internalClone(item, map);
+				});
+				return map.get(value);
+			}
+			if (Type.isDomNode(value)) {
+				return value.cloneNode(true);
+			}
+			if (Type.isMap(value)) {
+				const result = new Map();
+				map.set(value, result);
+				value.forEach((item, key) => {
+					result.set(internalClone(key, map), internalClone(item, map));
+				});
+				return result;
+			}
+			if (Type.isSet(value)) {
+				const result = new Set();
+				map.set(value, result);
+				value.forEach(item => {
+					result.add(internalClone(item, map));
+				});
+				return result;
+			}
+			if (Type.isDate(value)) {
+				return new Date(value);
+			}
+			if (Type.isRegExp(value)) {
+				const regExpFlags = /\w*$/;
+				const flags = regExpFlags.exec(value);
+				let result = new RegExp(value.source);
+				if (flags && Type.isArray(flags)) {
+					result = new RegExp(value.source, flags[0]);
+				}
+				result.lastIndex = value.lastIndex;
+				return result;
+			}
+			const proto = Object.getPrototypeOf(value);
+			const result = Object.assign(Object.create(proto), value);
+			map.set(value, result);
+			Object.keys(value).forEach(key => {
+				result[key] = internalClone(value[key], map);
+			});
+			return result;
+		}
+		return value;
+	}
+	function clone$1(value) {
+		return internalClone(value, new WeakMap());
+	}
+
+	function merge(current, target) {
+		return Object.entries(target).reduce((acc, [key, value]) => {
+			if (!Type.isDomNode(acc[key]) && Type.isObjectLike(acc[key]) && Type.isObjectLike(value)) {
+				acc[key] = merge(acc[key], value);
+				return acc;
+			}
+			acc[key] = value;
+			return acc;
+		}, current);
+	}
+
+	function createComparator(fields, orders = []) {
+		return (a, b) => {
+			const field = fields[0];
+			const order = orders[0] || 'asc';
+			if (Type.isUndefined(field)) {
+				return 0;
+			}
+			let valueA = a[field];
+			let valueB = b[field];
+			if (Type.isString(valueA) && Type.isString(valueB)) {
+				valueA = valueA.toLowerCase();
+				valueB = valueB.toLowerCase();
+			}
+			if (valueA < valueB) {
+				return order === 'asc' ? -1 : 1;
+			}
+			if (valueA > valueB) {
+				return order === 'asc' ? 1 : -1;
+			}
+			return createComparator(fields.slice(1), orders.slice(1))(a, b);
+		};
+	}
+
+	class Runtime {
+		static debug = debug$1;
+		static loadExtension = loadExtension;
+		static registerExtension = registerExtension;
+		static clone = clone$1;
+		static debounce(func, wait = 0, context = null) {
+			let timeoutId = null;
+			return function debounced(...args) {
+				if (Type.isNumber(timeoutId)) {
+					clearTimeout(timeoutId);
+				}
+				timeoutId = setTimeout(() => {
+					func.apply(context || this, args);
+				}, wait);
+			};
+		}
+		static throttle(func, wait = 0, context = null) {
+			let timer = null;
+			let invoke = false;
+			return function wrapper(...args) {
+				invoke = true;
+				if (!timer) {
+					const q = function q() {
+						if (invoke) {
+							func.apply(context || this, args);
+							invoke = false;
+							timer = setTimeout(q, wait);
+						} else {
+							timer = null;
+						}
+					};
+					q();
+				}
+			};
+		}
+		static html(node, html, params = {}) {
+			if (Type.isNil(html) && Type.isDomNode(node)) {
+				return node.innerHTML;
+			}
+			const parsedHtml = BX.processHTML(html);
+			const externalCss = parsedHtml.STYLE.reduce((acc, item) => fetchExternalStyles(acc, item), []);
+			const externalJs = parsedHtml.SCRIPT.reduce((acc, item) => fetchExternalScripts(acc, item), []);
+			const inlineJs = parsedHtml.SCRIPT.reduce((acc, item) => fetchInlineScripts(acc, item), []);
+			if (Type.isDomNode(node) && (params.htmlFirst || externalJs.length === 0 && externalCss.length === 0)) {
+				if (params.useAdjacentHTML) {
+					node.insertAdjacentHTML('beforeend', parsedHtml.HTML);
+				} else {
+					node.innerHTML = parsedHtml.HTML;
+				}
+			}
+			return Promise.all([loadAll(externalJs), loadAll(externalCss)]).then(() => {
+				if (Type.isDomNode(node) && (externalJs.length > 0 || externalCss.length > 0)) {
+					if (params.useAdjacentHTML) {
+						node.insertAdjacentHTML('beforeend', parsedHtml.HTML);
+					} else {
+						node.innerHTML = parsedHtml.HTML;
+					}
+				}
+				inlineJs.forEach(script => BX.evalGlobal(script));
+				if (Type.isFunction(params.callback)) {
+					params.callback();
+				}
+			});
+		}
+		static merge(...targets) {
+			if (Type.isArray(targets[0])) {
+				targets.unshift([]);
+			} else if (Type.isObject(targets[0])) {
+				targets.unshift({});
+			}
+			return targets.reduce((acc, item) => {
+				return merge(acc, item);
+			}, targets[0]);
+		}
+		static orderBy(collection, fields = [], orders = []) {
+			const comparator = createComparator(fields, orders);
+			return Object.values(collection).sort(comparator);
+		}
+		static destroy(target, errorMessage = 'Object is destroyed') {
+			if (Type.isObject(target)) {
+				const onPropertyAccess = () => {
+					throw new Error(errorMessage);
+				};
+				const ownProperties = Object.keys(target);
+				const prototypeProperties = (() => {
+					const targetPrototype = Object.getPrototypeOf(target);
+					if (Type.isObject(targetPrototype)) {
+						return Object.getOwnPropertyNames(targetPrototype);
+					}
+					return [];
+				})();
+				const uniquePropertiesList = [...new Set([...ownProperties, ...prototypeProperties])];
+				uniquePropertiesList.filter(name => {
+					const descriptor = Object.getOwnPropertyDescriptor(target, name);
+					return !/__(.+)__/.test(name) && (!Type.isObject(descriptor) || descriptor.configurable === true);
+				}).forEach(name => {
+					Object.defineProperty(target, name, {
+						get: onPropertyAccess,
+						set: onPropertyAccess,
+						configurable: false
+					});
+				});
+				Object.setPrototypeOf(target, null);
+			}
+		}
+	}
 
 	class EventStore {
 		defaultMaxListeners;
@@ -4158,133 +4315,6 @@ window._main_polyfill_core = true;
 		static Data = Data;
 	}
 
-	const message$1 = function (value) {
-		if (Type.isString(value)) {
-			if (Type.isNil(message$1[value])) {
-				EventEmitter.emit('onBXMessageNotFound', new BaseEvent({
-					compatData: [value]
-				}));
-				if (Type.isNil(message$1[value])) {
-					Runtime.debug(`message undefined: ${value}`);
-					message$1[value] = '';
-				}
-			}
-			return message$1[value];
-		}
-		if (Type.isPlainObject(value)) {
-			Object.keys(value).forEach(key => {
-				message$1[key] = value[key];
-			});
-		}
-		return undefined;
-	};
-	if (!Type.isNil(window.BX) && Type.isFunction(window.BX.message)) {
-		Object.keys(window.BX.message).forEach(key => {
-			message$1({
-				[key]: window.BX.message[key]
-			});
-		});
-	}
-
-	class Loc {
-		static getMessage(messageId, replacements = null) {
-			let mess = message$1(messageId);
-			if (Type.isString(mess) && Type.isPlainObject(replacements)) {
-				const escape = str => String(str).replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&');
-				Object.keys(replacements).forEach(replacement => {
-					const globalRegexp = new RegExp(escape(replacement), 'gi');
-					mess = mess.replaceAll(globalRegexp, () => {
-						return Type.isNil(replacements[replacement]) ? '' : String(replacements[replacement]);
-					});
-				});
-			}
-			return mess;
-		}
-		static hasMessage(messageId) {
-			return Type.isString(messageId) && !Type.isNil(message$1[messageId]);
-		}
-		static setMessage(id, value) {
-			if (Type.isString(id) && Type.isString(value)) {
-				message$1({
-					[id]: value
-				});
-			}
-			if (Type.isObject(id)) {
-				message$1(id);
-			}
-		}
-		static getMessagePlural(messageId, value, replacements = null) {
-			let result = '';
-			if (Type.isNumber(value)) {
-				if (this.hasMessage(`${messageId}_PLURAL_${this.getPluralForm(value)}`)) {
-					result = this.getMessage(`${messageId}_PLURAL_${this.getPluralForm(value)}`, replacements);
-				} else {
-					result = this.getMessage(`${messageId}_PLURAL_1`, replacements);
-				}
-			} else {
-				result = this.getMessage(messageId, replacements);
-			}
-			return result;
-		}
-		static getPluralForm(value, languageId) {
-			let pluralForm = 1;
-			let lang = languageId;
-			if (!Type.isStringFilled(lang)) {
-				lang = message$1('LANGUAGE_ID');
-			}
-			const absValue = Math.abs(value);
-			switch (lang) {
-				case 'ar':
-					pluralForm = absValue === 1 ? 0 : 1;
-					break;
-				case 'br':
-				case 'fr':
-				case 'tr':
-					pluralForm = absValue > 1 ? 1 : 0;
-					break;
-				case 'de':
-				case 'en':
-				case 'hi':
-				case 'it':
-				case 'la':
-					pluralForm = absValue === 1 ? 0 : 1;
-					break;
-				case 'ru':
-				case 'ua':
-					if (absValue % 10 === 1 && absValue % 100 !== 11) {
-						pluralForm = 0;
-					} else if (absValue % 10 >= 2 && absValue % 10 <= 4 && (absValue % 100 < 10 || absValue % 100 >= 20)) {
-						pluralForm = 1;
-					} else {
-						pluralForm = 2;
-					}
-					break;
-				case 'pl':
-					if (absValue === 1) {
-						pluralForm = 0;
-					} else if (absValue % 10 >= 2 && absValue % 10 <= 4 && (absValue % 100 < 10 || absValue % 100 >= 20)) {
-						pluralForm = 1;
-					} else {
-						pluralForm = 2;
-					}
-					break;
-				case 'id':
-				case 'ja':
-				case 'ms':
-				case 'sc':
-				case 'tc':
-				case 'th':
-				case 'vn':
-					pluralForm = 0;
-					break;
-				default:
-					pluralForm = 1;
-					break;
-			}
-			return pluralForm;
-		}
-	}
-
 	const voidElements = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 	function isVoidElement(element) {
 		return voidElements.has(element);
@@ -5650,11 +5680,52 @@ window._main_polyfill_core = true;
 		}
 	}
 
-	var collections = {
+	const collections = {
 		OrderedArray,
 		SettingsCollection,
 		WeakRefMap
 	};
+
+	function isCssAnimation(animation) {
+		return 'animationName' in animation;
+	}
+	function isCssTransition(animation) {
+		return 'transitionProperty' in animation;
+	}
+	function isScriptAnimation(animation) {
+		return !isCssAnimation(animation) && !isCssTransition(animation);
+	}
+	class Animation {
+		static waitTransitionEnd(element, propertyName = null) {
+			return this.#waitForEnd(element, propertyName, isCssTransition, animation => isCssTransition(animation) ? animation.transitionProperty : null);
+		}
+		static waitAnimationEnd(element, animationName = null) {
+			return this.#waitForEnd(element, animationName, animation => isCssAnimation(animation) || isScriptAnimation(animation), animation => isCssAnimation(animation) ? animation.animationName : null);
+		}
+		static async #waitForEnd(element, names, isKind, readName) {
+			if (!Type.isElementNode(element)) {
+				return;
+			}
+			const targets = element.getAnimations().filter(animation => isKind(animation)).filter(animation => this.#matchesName(readName(animation), names)).filter(animation => this.#hasFiniteEnd(animation));
+			await Promise.allSettled(targets.map(animation => animation.finished));
+		}
+		static #matchesName(name, names) {
+			if (Type.isNil(names)) {
+				return true;
+			}
+			if (Type.isNil(name)) {
+				return false;
+			}
+			if (Type.isArray(names)) {
+				return names.includes(name);
+			}
+			return name === names;
+		}
+		static #hasFiniteEnd(animation) {
+			const endTime = animation.effect?.getComputedTiming().endTime;
+			return Type.isNumber(endTime) && Number.isFinite(endTime);
+		}
+	}
 
 	class Transition {
 		static linear(progress) {
@@ -6059,6 +6130,1727 @@ window._main_polyfill_core = true;
 		}
 	}
 
+	const sensitiveParams = ['sessid', 'sessionid', 'access_token', 'refresh_token', 'token', 'tokens', 'auth', 'authtoken', 'bearer', 'jwt', 'sid', 'password', 'pwd', 'secret', 'signature', 'api_key', 'apikey', 'csrf'];
+	const nameSeparator = '(?:[_.\\-[\\]]|%5B|%5D)';
+	const queryPairPattern = /([?&])([^=&#]*)=([^&#]*)/g;
+	const sensitiveNamePattern = new RegExp(`(?:^|${nameSeparator})(?:${sensitiveParams.join('|')})(?:$|${nameSeparator})`, 'i');
+	function maskUrl(url) {
+		let masked = url;
+		try {
+			const parsed = new URL(url);
+			if (parsed.username !== '' || parsed.password !== '') {
+				parsed.username = '***';
+				parsed.password = '***';
+				masked = parsed.toString();
+			}
+		} catch {
+		}
+		return masked.replace(queryPairPattern, (pair, delimiter, name) => {
+			return sensitiveNamePattern.test(name) ? `${delimiter}${name}=***` : pair;
+		});
+	}
+	function withUrl(message, url) {
+		return url === '' ? message : `${message}: ${url}`;
+	}
+	class HttpClientError extends Error {
+		cause;
+		retryCount = 0;
+		constructor(message, options = {}) {
+			super(message);
+			this.name = 'HttpClientError';
+			if (!Type.isUndefined(options.cause)) {
+				this.cause = options.cause;
+			}
+		}
+	}
+	class HttpError extends HttpClientError {
+		status;
+		response;
+		constructor(status, response = null, options = {}) {
+			super(withUrl(`Request failed with status ${status}`, maskUrl(response?.raw?.url ?? '')), options);
+			this.name = 'HttpError';
+			this.status = status;
+			this.response = response;
+		}
+	}
+	class NetworkError extends HttpClientError {
+		url;
+		constructor(options = {}) {
+			const url = maskUrl(options.url ?? '');
+			super(withUrl('Network request failed', url), options);
+			this.name = 'NetworkError';
+			this.url = url;
+		}
+	}
+	class TimeoutError extends HttpClientError {
+		url;
+		timeout;
+		constructor(options = {}) {
+			const url = maskUrl(options.url ?? '');
+			const timeout = options.timeout ?? 0;
+			super(withUrl(`Request timed out after ${timeout}ms`, url), options);
+			this.name = 'TimeoutError';
+			this.url = url;
+			this.timeout = timeout;
+		}
+	}
+	class ParseError extends HttpClientError {
+		url;
+		responseType;
+		constructor(options = {}) {
+			const url = maskUrl(options.url ?? '');
+			const responseType = options.responseType ?? 'json';
+			super(withUrl(`Failed to parse response as "${responseType}"`, url), options);
+			this.name = 'ParseError';
+			this.url = url;
+			this.responseType = responseType;
+		}
+	}
+	class AssetLoadError extends HttpClientError {
+		url;
+		assetType;
+		constructor(options) {
+			const url = maskUrl(options.url ?? '');
+			super(withUrl('Failed to load asset', url), options);
+			this.name = 'AssetLoadError';
+			this.url = url;
+			this.assetType = options.assetType;
+		}
+	}
+	function hasCsrfCustomData(error) {
+		return Type.isPlainObject(error?.customData) && 'csrf' in error.customData;
+	}
+	function withoutCsrfCustomData(errors) {
+		if (!errors.some(error => hasCsrfCustomData(error))) {
+			return errors;
+		}
+		return errors.map(error => {
+			if (!hasCsrfCustomData(error)) {
+				return error;
+			}
+			const {
+				csrf,
+				...customData
+			} = error.customData;
+			return {
+				...error,
+				customData
+			};
+		});
+	}
+	class ControllerError extends HttpClientError {
+		errors;
+		envelope;
+		httpStatus;
+		constructor(options = {}) {
+			const envelope = options.envelope ?? null;
+			const errors = withoutCsrfCustomData(options.errors ?? envelope?.errors ?? []);
+			super(errors[0]?.message ?? 'Controller action failed', options);
+			this.name = 'ControllerError';
+			this.errors = errors;
+			this.envelope = ControllerError.#sanitizeEnvelope(envelope);
+			this.httpStatus = options.httpStatus ?? 200;
+		}
+		static #sanitizeEnvelope(envelope) {
+			if (envelope === null) {
+				return null;
+			}
+			const errors = withoutCsrfCustomData(envelope.errors ?? []);
+			return errors === envelope.errors ? envelope : {
+				...envelope,
+				errors
+			};
+		}
+	}
+
+	const retryableStatuses = new Set([408, 425, 429, 500, 502, 503, 504]);
+	const defaultPolicy = {
+		retries: 0,
+		idempotent: false,
+		delay: 300,
+		maxDelay: 10000,
+		respectRetryAfter: true,
+		totalTimeout: 0
+	};
+	const maxRetries = 100;
+	function pickNumber(value, fallback, upperBound = Number.MAX_SAFE_INTEGER) {
+		if (!Type.isNumber(value) || !Number.isFinite(value)) {
+			return fallback;
+		}
+		return Math.min(Math.max(0, value), upperBound);
+	}
+	function pickPositiveNumber(value, fallback) {
+		if (!Type.isNumber(value) || !Number.isFinite(value) || value <= 0) {
+			return fallback;
+		}
+		return value;
+	}
+	function pickBoolean(value, fallback) {
+		return Type.isBoolean(value) ? value : fallback;
+	}
+	function normalizeRetryPolicy(config) {
+		if (!Type.isPlainObject(config)) {
+			return {
+				...defaultPolicy
+			};
+		}
+		return {
+			retries: pickNumber(config.retries, defaultPolicy.retries, maxRetries),
+			idempotent: pickBoolean(config.idempotent, defaultPolicy.idempotent),
+			delay: pickNumber(config.delay, defaultPolicy.delay),
+			maxDelay: pickPositiveNumber(config.maxDelay, defaultPolicy.maxDelay),
+			respectRetryAfter: pickBoolean(config.respectRetryAfter, defaultPolicy.respectRetryAfter),
+			totalTimeout: pickNumber(config.totalTimeout, defaultPolicy.totalTimeout)
+		};
+	}
+	function isRetryableError(context) {
+		const {
+			error
+		} = context;
+		if (error instanceof NetworkError) {
+			return true;
+		}
+		if (error instanceof TimeoutError) {
+			return true;
+		}
+		if (error instanceof HttpError) {
+			return retryableStatuses.has(error.status);
+		}
+		return false;
+	}
+
+	const secondsPattern = /^\d+$/;
+	function parseRetryAfter(value, now) {
+		const header = value.trim();
+		if (header === '') {
+			return null;
+		}
+		if (secondsPattern.test(header)) {
+			return Number(header) * 1000;
+		}
+		const date = Date.parse(header);
+		if (Number.isNaN(date)) {
+			return null;
+		}
+		return Math.max(0, date - now);
+	}
+	function getRetryAfter(error) {
+		if (!(error instanceof HttpError)) {
+			return null;
+		}
+		const header = error.response?.headers?.get('Retry-After') ?? null;
+		return Type.isString(header) ? parseRetryAfter(header, Date.now()) : null;
+	}
+	function calculateDelay(context) {
+		const {
+			error,
+			policy,
+			retryCount
+		} = context;
+		if (policy.respectRetryAfter) {
+			const retryAfter = getRetryAfter(error);
+			if (!Type.isNull(retryAfter)) {
+				return Math.min(retryAfter, policy.maxDelay);
+			}
+		}
+		const exponential = policy.delay * 2 ** retryCount;
+		return Math.round(Math.random() * Math.min(exponential, policy.maxDelay));
+	}
+
+	function getAbortReason(signal) {
+		return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
+	}
+	function sleep(delay, signal = null) {
+		if (!Type.isNil(signal) && signal.aborted) {
+			return Promise.reject(getAbortReason(signal));
+		}
+		return new Promise((resolve, reject) => {
+			let timer = 0;
+			const onAbort = () => {
+				window.clearTimeout(timer);
+				reject(getAbortReason(signal));
+			};
+			timer = window.setTimeout(() => {
+				signal?.removeEventListener('abort', onAbort);
+				resolve();
+			}, delay);
+			signal?.addEventListener('abort', onAbort, {
+				once: true
+			});
+		});
+	}
+
+	const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
+	function isRetryableMethod(method, policy) {
+		return policy.idempotent || safeMethods.has(method);
+	}
+	function isNonReusableBody(body) {
+		return !Type.isUndefined(globalThis.ReadableStream) && body instanceof ReadableStream;
+	}
+	function isAbortError(error) {
+		return error instanceof DOMException && error.name === 'AbortError';
+	}
+	function withRetryCount(error, retryCount) {
+		if (error instanceof HttpClientError) {
+			error.retryCount = retryCount;
+		}
+		return error;
+	}
+	function publishRetryCount(options, result, retryCount) {
+		options.publishRetryCount?.(result, retryCount);
+		return result;
+	}
+	function notifyRetry(strategies, context) {
+		try {
+			strategies.onRetry?.(context);
+		} catch (error) {
+			console.error('main.core HttpClient: the {retry.onRetry} callback has thrown, the retry goes on.', error);
+		}
+	}
+	function spentBefore(options) {
+		return Type.isNumber(options.spentRetries) ? options.spentRetries : 0;
+	}
+	function isRetryAllowed(context, options) {
+		const {
+			policy,
+			strategies,
+			method,
+			config,
+			userSignal
+		} = options;
+		if (userSignal?.aborted) {
+			return false;
+		}
+		if (isAbortError(context.error)) {
+			return false;
+		}
+		if (context.attempt > policy.retries) {
+			return false;
+		}
+		if (!isRetryableMethod(method, policy)) {
+			return false;
+		}
+		if (isNonReusableBody(config.body)) {
+			return false;
+		}
+		const shouldRetry = Type.isFunction(strategies.shouldRetry) ? strategies.shouldRetry : isRetryableError;
+		return shouldRetry(context);
+	}
+	async function runAttempts(options, attemptFn) {
+		const {
+			policy,
+			strategies,
+			method,
+			config,
+			userSignal
+		} = options;
+		const startedAt = Type.isNumber(options.startedAt) ? options.startedAt : Date.now();
+		let attempt = spentBefore(options);
+		for (;;) {
+			attempt += 1;
+			try {
+				return publishRetryCount(options, await attemptFn(), attempt - 1);
+			} catch (error) {
+				const context = {
+					error,
+					attempt,
+					retryCount: attempt - 1,
+					method,
+					config,
+					policy
+				};
+				if (!isRetryAllowed(context, options)) {
+					throw withRetryCount(error, context.retryCount);
+				}
+				const calculateDelay$1 = Type.isFunction(strategies.calculateDelay) ? strategies.calculateDelay : calculateDelay;
+				const delay = calculateDelay$1(context);
+				if (policy.totalTimeout > 0 && Date.now() - startedAt + delay >= policy.totalTimeout) {
+					throw withRetryCount(error, context.retryCount);
+				}
+				notifyRetry(strategies, {
+					...context,
+					delay
+				});
+				await sleep(delay, userSignal);
+			}
+		}
+	}
+	function runWithRetry(options, attemptFn) {
+		const spent = spentBefore(options);
+		if (options.policy.retries <= 0) {
+			if (spent === 0) {
+				return attemptFn();
+			}
+			return attemptFn().then(result => publishRetryCount(options, result, spent), error => {
+				throw withRetryCount(error, spent);
+			});
+		}
+		return runAttempts(options, attemptFn);
+	}
+
+	function isSameOrigin(url, baseUrl) {
+		if (typeof url !== 'string' || url.trim() === '') {
+			return false;
+		}
+		try {
+			const base = new URL(baseUrl ?? '', window.location.href);
+			const target = new URL(url, base);
+			return target.origin === window.location.origin;
+		} catch {
+			return false;
+		}
+	}
+
+	const settingsScriptType = 'extension/settings';
+	const inFlightAssets = new Map();
+	const loadedAssets = new Set();
+	function loadOnce(url, load) {
+		const pending = inFlightAssets.get(url);
+		if (!Type.isUndefined(pending)) {
+			return pending;
+		}
+		const promise = load(url).finally(() => inFlightAssets.delete(url));
+		inFlightAssets.set(url, promise);
+		return promise;
+	}
+	function resolveAssetUrl(url) {
+		if (!Type.isStringFilled(url)) {
+			return null;
+		}
+		if (!isSameOrigin(url)) {
+			console.error(`main.core HttpClient: a cross-origin asset is skipped: ${maskUrl(url)}`);
+			return null;
+		}
+		return new URL(url, window.location.href).toString();
+	}
+	function collectAssetUrls(urls) {
+		if (!Type.isArray(urls)) {
+			return [];
+		}
+		const result = new Set();
+		urls.forEach(url => {
+			const resolved = resolveAssetUrl(url);
+			if (!Type.isNull(resolved)) {
+				result.add(resolved);
+			}
+		});
+		return [...result];
+	}
+	function findAssetElement(selector, urlProperty, url) {
+		const found = [...document.querySelectorAll(selector)].find(element => {
+			return element[urlProperty] === url;
+		});
+		return found ?? null;
+	}
+	function toLegacyRegistryUrl(url) {
+		return url.replace(/^(?:https?:)?\/\/[^/]+/i, '').replace(/\?\d*$/, '');
+	}
+	function dropMinMarker(url) {
+		const minPosition = url.indexOf('.min');
+		return minPosition >= 0 ? url.slice(0, minPosition) + url.slice(minPosition + 4) : url;
+	}
+	const legacyRegistryGetters = {
+		css: 'getCSSList',
+		js: 'getJSList'
+	};
+	const legacyRegistrySetters = {
+		css: 'setCSSList',
+		js: 'setJSList'
+	};
+	function isInLegacyRegistry(url, assetType) {
+		const bx = window.BX;
+		const getList = bx?.[legacyRegistryGetters[assetType]];
+		if (!Type.isFunction(getList)) {
+			return false;
+		}
+		const list = getList.call(bx);
+		if (!Type.isArray(list)) {
+			return false;
+		}
+		const normalized = toLegacyRegistryUrl(url);
+		const normalizedMin = dropMinMarker(normalized);
+		return list.includes(normalized) || normalized !== normalizedMin && list.includes(normalizedMin);
+	}
+	function registerLoadedAsset(url, assetType) {
+		loadedAssets.add(url);
+		const bx = window.BX;
+		const setList = bx?.[legacyRegistrySetters[assetType]];
+		if (Type.isFunction(setList)) {
+			setList.call(bx, [dropMinMarker(toLegacyRegistryUrl(url))]);
+		}
+	}
+	function assetLoadingFailure(url, assetType) {
+		return new AssetLoadError({
+			url,
+			assetType
+		});
+	}
+	const assetLoadTimeout = 7000;
+	function watchAssetElement(element, url, assetType, removeOnFailure) {
+		return new Promise((resolve, reject) => {
+			let cleanup = () => {};
+			const succeed = () => {
+				cleanup();
+				registerLoadedAsset(url, assetType);
+				resolve();
+			};
+			const fail = () => {
+				cleanup();
+				if (removeOnFailure) {
+					element.remove();
+				}
+				reject(assetLoadingFailure(url, assetType));
+			};
+			const timer = window.setTimeout(fail, assetLoadTimeout);
+			cleanup = () => {
+				window.clearTimeout(timer);
+				element.removeEventListener('load', succeed);
+				element.removeEventListener('error', fail);
+			};
+			element.addEventListener('load', succeed);
+			element.addEventListener('error', fail);
+		});
+	}
+	function awaitAssetElement(element, url, assetType) {
+		const settlement = watchAssetElement(element, url, assetType, true);
+		document.head.append(element);
+		return settlement;
+	}
+	function awaitForeignAssetElement(element, url, assetType) {
+		if (assetType === 'css' && element.sheet !== null) {
+			registerLoadedAsset(url, assetType);
+			return Promise.resolve();
+		}
+		return watchAssetElement(element, url, assetType, false);
+	}
+	function loadStyle(url) {
+		if (loadedAssets.has(url) || isInLegacyRegistry(url, 'css')) {
+			return Promise.resolve();
+		}
+		const existing = findAssetElement('link[rel="stylesheet"]', 'href', url);
+		if (existing !== null) {
+			return awaitForeignAssetElement(existing, url, 'css');
+		}
+		const link = document.createElement('link');
+		link.rel = 'stylesheet';
+		link.href = url;
+		return awaitAssetElement(link, url, 'css');
+	}
+	function loadScript(url) {
+		if (loadedAssets.has(url) || isInLegacyRegistry(url, 'js')) {
+			return Promise.resolve();
+		}
+		const existing = findAssetElement('script[src]', 'src', url);
+		if (existing !== null) {
+			return awaitForeignAssetElement(existing, url, 'js');
+		}
+		const script = document.createElement('script');
+		script.src = url;
+		script.async = false;
+		return awaitAssetElement(script, url, 'js');
+	}
+	const assetListCallPattern = /^BX\.set(JS|CSS)List\((\[[\s\S]*\])\);?$/;
+	function rebuildSettingsScript(source) {
+		const script = document.createElement('script');
+		script.type = settingsScriptType;
+		script.textContent = source.textContent;
+		[...source.attributes].forEach(attribute => {
+			if (attribute.name.startsWith('data-')) {
+				script.setAttribute(attribute.name, attribute.value);
+			}
+		});
+		return script;
+	}
+	function parseAssetListCall(source) {
+		const match = assetListCallPattern.exec(source.textContent?.trim() ?? '');
+		if (match === null) {
+			return null;
+		}
+		let files;
+		try {
+			files = JSON.parse(match[2]);
+		} catch {
+			return null;
+		}
+		if (!Type.isArray(files) || files.some(file => !Type.isString(file))) {
+			return null;
+		}
+		return {
+			registry: match[1] === 'JS' ? 'setJSList' : 'setCSSList',
+			files: files
+		};
+	}
+	function parseSettingsString(item) {
+		const template = document.createElement('template');
+		template.innerHTML = item;
+		const operations = [];
+		for (const node of template.content.childNodes) {
+			if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() === '') {
+				continue;
+			}
+			if (!(node instanceof HTMLScriptElement)) {
+				return null;
+			}
+			if (node.getAttribute('type') === settingsScriptType) {
+				if ([...node.childNodes].some(child => child.nodeType !== Node.TEXT_NODE)) {
+					return null;
+				}
+				operations.push({
+					insert: rebuildSettingsScript(node)
+				});
+				continue;
+			}
+			if (node.hasAttribute('type')) {
+				return null;
+			}
+			const call = parseAssetListCall(node);
+			if (call === null) {
+				return null;
+			}
+			operations.push(call);
+		}
+		return operations;
+	}
+	function applyAssetListCall(registry, files) {
+		const bx = window.BX;
+		const register = bx?.[registry];
+		if (Type.isFunction(register)) {
+			register.call(bx, files);
+		}
+	}
+	const settingsStringStates = new Map();
+	function insertSettingsStrings(strings) {
+		if (!Type.isArray(strings)) {
+			return [];
+		}
+		const pending = [];
+		const unique = new Set(strings.filter(item => Type.isStringFilled(item)));
+		unique.forEach(item => {
+			if (settingsStringStates.get(item) === 'applied') {
+				return;
+			}
+			const operations = parseSettingsString(item);
+			if (operations === null) {
+				console.error('main.core HttpClient: an inline script asset is skipped, response code is never executed.');
+				return;
+			}
+			if (!settingsStringStates.has(item)) {
+				operations.forEach(operation => {
+					if ('insert' in operation) {
+						document.head.append(operation.insert);
+					}
+				});
+				settingsStringStates.set(item, 'inserted');
+			}
+			pending.push({
+				item,
+				registryCalls: operations.filter(operation => 'registry' in operation)
+			});
+		});
+		return pending;
+	}
+	function applySettingsRegistryCalls(pending) {
+		pending.forEach(({
+			item,
+			registryCalls
+		}) => {
+			if (settingsStringStates.get(item) === 'applied') {
+				return;
+			}
+			registryCalls.forEach(({
+				registry,
+				files
+			}) => applyAssetListCall(registry, files));
+			settingsStringStates.set(item, 'applied');
+		});
+	}
+	async function processAssets(assets) {
+		if (!Type.isPlainObject(assets)) {
+			return;
+		}
+		const pendingSettings = insertSettingsStrings(assets.string);
+		await Promise.all(collectAssetUrls(assets.css).map(url => loadOnce(url, loadStyle)));
+		await Promise.all(collectAssetUrls(assets.js).map(url => loadOnce(url, loadScript)));
+		applySettingsRegistryCalls(pendingSettings);
+	}
+
+	const csrfTokenMessageId = 'bitrix_sessid';
+	const siteIdMessageId = 'SITE_ID';
+	function getMessageValue(messageId) {
+		if (!Loc.hasMessage(messageId)) {
+			return null;
+		}
+		const value = Loc.getMessage(messageId);
+		return Type.isStringFilled(value) ? value : null;
+	}
+	function getCsrfToken() {
+		return getMessageValue(csrfTokenMessageId);
+	}
+	function setCsrfToken(token) {
+		Loc.setMessage(csrfTokenMessageId, token);
+	}
+	function getSiteId() {
+		return getMessageValue(siteIdMessageId);
+	}
+
+	const envelopeStatuses = new Set(['success', 'denied', 'error']);
+	function isAjaxEnvelope(value) {
+		return Type.isPlainObject(value) && envelopeStatuses.has(value.status) && Object.hasOwn(value, 'data');
+	}
+	function parseEnvelope(response) {
+		const body = response.data;
+		if (!isAjaxEnvelope(body)) {
+			return null;
+		}
+		return {
+			status: body.status,
+			data: body.data,
+			errors: Type.isArray(body.errors) ? body.errors : []
+		};
+	}
+
+	const csrfHeaderName = 'X-Bitrix-Csrf-Token';
+	const bxAjaxHeaderName = 'Bx-ajax';
+	const siteIdHeaderName = 'X-Bitrix-Site-Id';
+	const portalHeaderNames = [csrfHeaderName, bxAjaxHeaderName, siteIdHeaderName];
+
+	const defaultControllerEndpoint = '/bitrix/services/main/ajax.php';
+	const actionNamePattern = /^(?:[a-zA-Z0-9_.-]+:)?[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/;
+	function isValidAnalytics(analytics) {
+		const requiredFields = ['event', 'tool', 'category'];
+		const invalidRequired = requiredFields.find(field => !Type.isStringFilled(analytics[field]));
+		if (!Type.isUndefined(invalidRequired)) {
+			console.error(`main.core HttpClient: the "${invalidRequired}" property in the {analytics} object must be a non-empty string.`);
+			return false;
+		}
+		const additionalFields = ['p1', 'p2', 'p3', 'p4', 'p5'];
+		const invalidAdditional = additionalFields.find(field => {
+			const value = analytics[field];
+			return !Type.isUndefined(value) && (!Type.isString(value) || value.split('_').length > 2);
+		});
+		if (!Type.isUndefined(invalidAdditional)) {
+			console.error(`main.core HttpClient: the "${invalidAdditional}" property in the {analytics} object` + ' must be a string containing at most one underscore.');
+			return false;
+		}
+		return true;
+	}
+	function buildAnalyticsParams(options) {
+		const params = {};
+		const label = options.analyticsLabel;
+		if (Type.isStringFilled(label) || Type.isPlainObject(label)) {
+			params.analyticsLabel = label;
+		}
+		if (Type.isUndefined(options.analytics)) {
+			return params;
+		}
+		if (!Type.isPlainObject(options.analytics)) {
+			console.error('main.core HttpClient: {analytics} must be an object and is skipped.');
+			return params;
+		}
+		if (!Type.isUndefined(params.analyticsLabel)) {
+			delete params.analyticsLabel;
+			console.error('main.core HttpClient: only {analytics} or {analyticsLabel} should be used.' + ' If both are present, {analyticsLabel} will be ignored.');
+		}
+		if (isValidAnalytics(options.analytics)) {
+			params.st = options.analytics;
+		} else {
+			console.error('main.core HttpClient: {analytics} is invalid and is skipped.');
+		}
+		return params;
+	}
+	function buildNavigationValue(navigation) {
+		if (!Type.isPlainObject(navigation)) {
+			return null;
+		}
+		const parts = [];
+		if (navigation.page) {
+			parts.push(`page-${navigation.page}`);
+		}
+		if (navigation.size) {
+			parts.push(`size-${navigation.size}`);
+		}
+		return parts.length > 0 ? parts.join('-') : null;
+	}
+	function spentRetriesOf(error) {
+		return error instanceof HttpClientError ? error.retryCount : 0;
+	}
+	function carryOverSpentBudget(config, csrfRetry) {
+		if (csrfRetry === null) {
+			return;
+		}
+		const internal = config;
+		internal.startedAt = csrfRetry.startedAt;
+		if (csrfRetry.spentRetries > 0) {
+			internal.spentRetries = csrfRetry.spentRetries;
+		}
+	}
+	function extractCsrfRetryToken(envelope) {
+		const csrfError = envelope.errors.find(error => error?.code === 'invalid_csrf');
+		if (Type.isUndefined(csrfError)) {
+			return null;
+		}
+		const {
+			customData
+		} = csrfError;
+		if (!Type.isPlainObject(customData) || !Type.isStringFilled(customData.csrf)) {
+			return null;
+		}
+		return customData.csrf;
+	}
+	async function loadResponseAssets(response) {
+		if (!isSameOrigin(response.raw?.url) || !response.headers.get('X-Process-Assets')) {
+			return;
+		}
+		const envelopeData = parseEnvelope(response)?.data;
+		if (Type.isPlainObject(envelopeData)) {
+			await processAssets(envelopeData.assets);
+		}
+	}
+	class ActionRunner {
+		#client;
+		#endpoint;
+		#sameOrigin;
+		constructor(client, config) {
+			this.#client = client;
+			this.#endpoint = new URL(config.controllerEndpoint ?? defaultControllerEndpoint, window.location.href).toString();
+			this.#sameOrigin = isSameOrigin(this.#endpoint);
+		}
+		run(name, options = {}) {
+			return this.#send(name, options, null);
+		}
+		async #send(name, options, csrfRetry) {
+			if (!Type.isString(name) || !actionNamePattern.test(name)) {
+				throw new TypeError(`main.core HttpClient: invalid action name: "${String(name)}".`);
+			}
+			const startedAt = csrfRetry === null ? Date.now() : csrfRetry.startedAt;
+			const config = this.#buildRequestConfig(name, options, csrfRetry);
+			let response;
+			try {
+				response = await this.#client.request(config);
+			} catch (error) {
+				const errorResponse = error instanceof HttpError ? error.response : null;
+				const errorEnvelope = errorResponse === null ? null : parseEnvelope(errorResponse);
+				if (errorResponse === null || errorEnvelope === null) {
+					throw error;
+				}
+				return this.#resolveEnvelope(errorEnvelope, errorResponse, name, options, csrfRetry, {
+					spentRetries: spentRetriesOf(error),
+					startedAt
+				});
+			}
+			const envelope = parseEnvelope(response);
+			if (envelope === null) {
+				throw withRetryCount(new ParseError({
+					url: response.raw?.url,
+					responseType: 'json'
+				}), response.retryCount);
+			}
+			return this.#resolveEnvelope(envelope, response, name, options, csrfRetry, {
+				spentRetries: response.retryCount,
+				startedAt
+			});
+		}
+		async #resolveEnvelope(envelope, response, name, options, csrfRetry, spent) {
+			const csrfRetried = csrfRetry !== null;
+			if (!csrfRetried && isSameOrigin(response.raw?.url)) {
+				const freshToken = extractCsrfRetryToken(envelope);
+				if (freshToken !== null) {
+					setCsrfToken(freshToken);
+					return this.#send(name, options, {
+						...spent,
+						token: freshToken
+					});
+				}
+			}
+			if (envelope.status !== 'success' || !response.ok) {
+				throw withRetryCount(new ControllerError({
+					envelope,
+					httpStatus: response.status
+				}), spent.spentRetries);
+			}
+			try {
+				await loadResponseAssets(response);
+			} catch (error) {
+				throw withRetryCount(error, spent.spentRetries);
+			}
+			return envelope;
+		}
+		#buildRequestConfig(name, options, csrfRetry) {
+			const query = {
+				...options.query,
+				...buildAnalyticsParams(options)
+			};
+			const navigation = buildNavigationValue(options.navigation);
+			if (navigation !== null) {
+				query.nav = navigation;
+			}
+			query.action = name;
+			const headers = new Headers(options.headers);
+			if (this.#sameOrigin) {
+				const siteId = getSiteId();
+				if (siteId !== null) {
+					headers.set(siteIdHeaderName, siteId);
+				}
+				headers.set(bxAjaxHeaderName, 'true');
+				const csrfToken = csrfRetry?.token ?? getCsrfToken();
+				if (csrfToken !== null) {
+					headers.set(csrfHeaderName, csrfToken);
+				}
+			}
+			const config = {
+				url: this.#endpoint,
+				method: options.method ?? 'POST',
+				query,
+				headers,
+				redirect: 'error'
+			};
+			if (!Type.isUndefined(options.data)) {
+				config.body = options.data;
+			}
+			if (!Type.isUndefined(options.json)) {
+				config.json = options.json;
+			}
+			if (!Type.isUndefined(options.timeout)) {
+				config.timeout = options.timeout;
+			}
+			if (!Type.isUndefined(options.signal)) {
+				config.signal = options.signal;
+			}
+			if (!Type.isUndefined(options.retry)) {
+				config.retry = options.retry;
+			}
+			if (!Type.isUndefined(options.crossTabLockKey)) {
+				config.crossTabLockKey = options.crossTabLockKey;
+			}
+			if (!Type.isUndefined(options.crossTabLockTimeout)) {
+				config.crossTabLockTimeout = options.crossTabLockTimeout;
+			}
+			carryOverSpentBudget(config, csrfRetry);
+			return config;
+		}
+	}
+
+	const transferableResponseTypes = new Set(['json', 'text', 'blob']);
+	const transferableHeaderNames = ['content-type', 'content-language', 'content-length', 'etag', 'last-modified', 'x-bitrix-composite'];
+	function isLocksApiAvailable() {
+		return !Type.isUndefined(globalThis.navigator?.locks) && Type.isFunction(globalThis.navigator.locks.request);
+	}
+	function isChannelApiAvailable() {
+		return Type.isFunction(globalThis.BroadcastChannel);
+	}
+	function isApplicable(options) {
+		return Type.isStringFilled(options.key) && transferableResponseTypes.has(options.responseType ?? 'json') && isLocksApiAvailable() && isChannelApiAvailable();
+	}
+	function snapshotHeaders(headers) {
+		if (Type.isNil(headers)) {
+			return [];
+		}
+		return transferableHeaderNames.reduce((pairs, name) => {
+			const value = headers.get(name);
+			if (!Type.isNull(value)) {
+				pairs.push([name, value]);
+			}
+			return pairs;
+		}, []);
+	}
+	function toSnapshot(response) {
+		return {
+			status: response.status,
+			ok: response.ok,
+			headers: snapshotHeaders(response.headers),
+			data: response.data
+		};
+	}
+	function fromSnapshot(snapshot) {
+		const headers = new Headers(snapshot.headers);
+		const raw = new Response(null, {
+			status: snapshot.status,
+			headers
+		});
+		return {
+			status: snapshot.status,
+			ok: snapshot.ok,
+			headers,
+			data: snapshot.data,
+			raw,
+			retryCount: 0
+		};
+	}
+	function toMessage(error) {
+		if (error instanceof HttpError) {
+			return {
+				outcome: 'error',
+				errorKind: 'http',
+				message: error.message,
+				response: toSnapshot(error.response)
+			};
+		}
+		if (error instanceof TimeoutError) {
+			return {
+				outcome: 'error',
+				errorKind: 'timeout',
+				message: error.message
+			};
+		}
+		if (error instanceof NetworkError) {
+			return {
+				outcome: 'error',
+				errorKind: 'network',
+				message: error.message
+			};
+		}
+		if (error instanceof ParseError) {
+			return {
+				outcome: 'error',
+				errorKind: 'parse',
+				message: error.message
+			};
+		}
+		return {
+			outcome: 'leaderGone'
+		};
+	}
+	function parseMessage(raw) {
+		if (!Type.isPlainObject(raw)) {
+			return null;
+		}
+		const message = raw;
+		if (message.outcome === 'leaderGone') {
+			return {
+				outcome: 'leaderGone'
+			};
+		}
+		if (message.outcome === 'response') {
+			const snapshot = parseSnapshot(message);
+			return snapshot === null ? null : {
+				outcome: 'response',
+				...snapshot
+			};
+		}
+		if (message.outcome !== 'error' || !Type.isString(message.message)) {
+			return null;
+		}
+		if (message.errorKind === 'http') {
+			const response = parseSnapshot(message.response);
+			return response === null ? null : {
+				outcome: 'error',
+				errorKind: 'http',
+				message: message.message,
+				response
+			};
+		}
+		if (message.errorKind === 'network' || message.errorKind === 'timeout' || message.errorKind === 'parse') {
+			return {
+				outcome: 'error',
+				errorKind: message.errorKind,
+				message: message.message
+			};
+		}
+		return null;
+	}
+	function parseSnapshot(raw) {
+		if (!Type.isPlainObject(raw)) {
+			return null;
+		}
+		const snapshot = raw;
+		if (!Type.isNumber(snapshot.status) || snapshot.status < 200 || snapshot.status > 599) {
+			return null;
+		}
+		if (!Type.isBoolean(snapshot.ok) || !Type.isArray(snapshot.headers)) {
+			return null;
+		}
+		const headers = [];
+		for (const pair of snapshot.headers) {
+			if (!Type.isArray(pair) || pair.length !== 2 || !Type.isString(pair[0]) || !Type.isString(pair[1])) {
+				return null;
+			}
+			if (transferableHeaderNames.includes(pair[0].toLowerCase())) {
+				headers.push([pair[0], pair[1]]);
+			}
+		}
+		return {
+			status: snapshot.status,
+			ok: snapshot.ok,
+			headers,
+			data: snapshot.data
+		};
+	}
+	function rebuildError(message) {
+		if (message.errorKind === 'http') {
+			const response = fromSnapshot(message.response);
+			return new HttpError(response.status, response);
+		}
+		if (message.errorKind === 'timeout') {
+			return new TimeoutError({
+				cause: message.message
+			});
+		}
+		if (message.errorKind === 'network') {
+			return new NetworkError({
+				cause: message.message
+			});
+		}
+		return new ParseError({
+			cause: message.message
+		});
+	}
+	function createSettled() {
+		let settled = false;
+		return {
+			get value() {
+				return settled;
+			},
+			mark: () => {
+				settled = true;
+			}
+		};
+	}
+	function abortReason(signal) {
+		return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
+	}
+	function withCrossTabLock(options, execute, signal = null) {
+		if (!isApplicable(options)) {
+			return execute();
+		}
+		return runCoordinated(options.key, options.guardTimeout ?? 0, execute, signal);
+	}
+	async function runCoordinated(key, guardTimeout, execute, signal) {
+		const channel = new BroadcastChannel(key);
+		const delivered = new Delivery();
+		const settled = new AbortController();
+		const done = createSettled();
+		channel.onmessage = ({
+			data
+		}) => {
+			if (delivered.accept(data)) {
+				done.mark();
+			}
+		};
+		const guard = createGuard(key, guardTimeout, done);
+		const abort = createAbortWatch(signal, done);
+		try {
+			const outcome = await Promise.race([lead(key, channel, execute, settled.signal, done, guard.cancel), delivered.promise, guard.promise, abort.promise]);
+			return await outcome();
+		} finally {
+			settled.abort();
+			guard.cancel();
+			abort.cancel();
+			channel.close();
+		}
+	}
+	async function lead(key, channel, execute, settled, done, stopGuard) {
+		let outcome = null;
+		try {
+			await globalThis.navigator.locks.request(key, {
+				signal: settled
+			}, async () => {
+				if (settled.aborted || done.value) {
+					return;
+				}
+				stopGuard();
+				outcome = await runAsLeader(channel, execute);
+			});
+		} catch {
+		}
+		return outcome ?? new Promise(() => {});
+	}
+	async function runAsLeader(channel, execute) {
+		let response;
+		try {
+			response = await execute();
+		} catch (error) {
+			channel.postMessage(toMessage(error));
+			await settleBroadcast();
+			return () => Promise.reject(error);
+		}
+		channel.postMessage({
+			outcome: 'response',
+			...toSnapshot(response)
+		});
+		await settleBroadcast();
+		return () => Promise.resolve(response);
+	}
+	function settleBroadcast() {
+		return new Promise(resolve => {
+			globalThis.setTimeout(resolve, 0);
+		});
+	}
+	class Delivery {
+		promise;
+		#resolve = () => {};
+		constructor() {
+			this.promise = new Promise(resolve => {
+				this.#resolve = resolve;
+			});
+		}
+		accept(raw) {
+			const message = parseMessage(raw);
+			if (message === null) {
+				return false;
+			}
+			if (message.outcome === 'response') {
+				this.#resolve(() => Promise.resolve(fromSnapshot(message)));
+				return true;
+			}
+			if (message.outcome === 'error') {
+				const error = rebuildError(message);
+				this.#resolve(() => Promise.reject(error));
+				return true;
+			}
+			return false;
+		}
+	}
+	function createGuard(key, guardTimeout, done) {
+		if (!(guardTimeout > 0)) {
+			return {
+				promise: new Promise(() => {}),
+				cancel: () => {}
+			};
+		}
+		let timer = 0;
+		const promise = new Promise(resolve => {
+			timer = globalThis.setTimeout(() => {
+				const error = new TimeoutError({
+					timeout: guardTimeout,
+					cause: `Waiting for the cross-tab lock "${key}" timed out`
+				});
+				done.mark();
+				resolve(() => Promise.reject(error));
+			}, guardTimeout);
+		});
+		return {
+			promise,
+			cancel: () => globalThis.clearTimeout(timer)
+		};
+	}
+	function createAbortWatch(signal, done) {
+		if (Type.isNull(signal)) {
+			return {
+				promise: new Promise(() => {}),
+				cancel: () => {}
+			};
+		}
+		if (signal.aborted) {
+			const reason = abortReason(signal);
+			done.mark();
+			return {
+				promise: Promise.resolve(() => Promise.reject(reason)),
+				cancel: () => {}
+			};
+		}
+		let listener = () => {};
+		const promise = new Promise(resolve => {
+			listener = () => {
+				const reason = abortReason(signal);
+				done.mark();
+				resolve(() => Promise.reject(reason));
+			};
+			signal.addEventListener('abort', listener, {
+				once: true
+			});
+		});
+		return {
+			promise,
+			cancel: () => signal.removeEventListener('abort', listener)
+		};
+	}
+
+	class InterceptorChain {
+		#handlers = [];
+		#nextId = 0;
+		use(onFulfilled, onRejected) {
+			this.#nextId += 1;
+			this.#handlers.push({
+				id: this.#nextId,
+				onFulfilled,
+				onRejected: onRejected ?? null
+			});
+			return this.#nextId;
+		}
+		eject(id) {
+			this.#handlers = this.#handlers.filter(record => record.id !== id);
+		}
+		run(initial) {
+			return this.#handlers.reduce((promise, record) => promise.then(record.onFulfilled, record.onRejected ?? undefined), Promise.resolve(initial));
+		}
+	}
+
+	const blockedKeys = new Set(['__proto__', 'constructor', 'prototype']);
+	function cloneValue(value) {
+		if (Type.isPlainObject(value)) {
+			return mergeInto(Object.create(null), value);
+		}
+		if (Type.isArray(value)) {
+			return value.map(item => cloneValue(item));
+		}
+		return value;
+	}
+	function mergeInto(target, source) {
+		Object.keys(source).forEach(key => {
+			if (blockedKeys.has(key)) {
+				return;
+			}
+			const value = source[key];
+			if (Type.isUndefined(value)) {
+				return;
+			}
+			const existing = target[key];
+			if (Type.isPlainObject(value) && Type.isPlainObject(existing)) {
+				mergeInto(existing, value);
+				return;
+			}
+			target[key] = cloneValue(value);
+		});
+		return target;
+	}
+	function mergeConfig(...sources) {
+		return sources.reduce((acc, source) => {
+			if (Type.isPlainObject(source)) {
+				mergeInto(acc, source);
+			}
+			return acc;
+		}, Object.create(null));
+	}
+
+	function serializeEntry(name, value, pairs) {
+		if (Type.isUndefined(value)) {
+			return;
+		}
+		if (Type.isNull(value)) {
+			pairs.push(`${name}=`);
+			return;
+		}
+		if (Type.isArray(value)) {
+			value.forEach((item, index) => serializeEntry(`${name}[${index}]`, item, pairs));
+			return;
+		}
+		if (Type.isDate(value)) {
+			pairs.push(`${name}=${encodeURIComponent(value.toISOString())}`);
+			return;
+		}
+		if (Type.isPlainObject(value)) {
+			Object.keys(value).forEach(key => {
+				serializeEntry(`${name}[${encodeURIComponent(key)}]`, value[key], pairs);
+			});
+			return;
+		}
+		pairs.push(`${name}=${encodeURIComponent(String(value))}`);
+	}
+	function serializeQuery(data) {
+		if (!Type.isPlainObject(data)) {
+			return '';
+		}
+		const pairs = [];
+		Object.keys(data).forEach(key => {
+			serializeEntry(encodeURIComponent(key), data[key], pairs);
+		});
+		return pairs.join('&');
+	}
+	function getBodyContentType(body, json) {
+		if (!Type.isUndefined(json)) {
+			return 'application/json';
+		}
+		if (Type.isPlainObject(body)) {
+			return 'application/x-www-form-urlencoded';
+		}
+		return null;
+	}
+	function prepareBody(body, json) {
+		const contentType = getBodyContentType(body, json);
+		if (!Type.isUndefined(json)) {
+			return {
+				body: JSON.stringify(json),
+				contentType
+			};
+		}
+		if (Type.isNil(body)) {
+			return {
+				body: null,
+				contentType
+			};
+		}
+		if (Type.isPlainObject(body)) {
+			return {
+				body: serializeQuery(body),
+				contentType
+			};
+		}
+		return {
+			body,
+			contentType
+		};
+	}
+
+	function createTimeoutSignal(timeout) {
+		if (Type.isFunction(AbortSignal.timeout)) {
+			return {
+				signal: AbortSignal.timeout(timeout),
+				cancel: () => {}
+			};
+		}
+		const controller = new AbortController();
+		const timer = window.setTimeout(() => {
+			controller.abort(new DOMException(`The operation timed out after ${timeout}ms`, 'TimeoutError'));
+		}, timeout);
+		return {
+			signal: controller.signal,
+			cancel: () => window.clearTimeout(timer)
+		};
+	}
+	function combineSignals(signals) {
+		if (signals.length === 0) {
+			return {
+				signal: null,
+				cleanup: () => {}
+			};
+		}
+		if (signals.length === 1) {
+			return {
+				signal: signals[0],
+				cleanup: () => {}
+			};
+		}
+		if (Type.isFunction(AbortSignal.any)) {
+			return {
+				signal: AbortSignal.any(signals),
+				cleanup: () => {}
+			};
+		}
+		const controller = new AbortController();
+		const subscriptions = [];
+		signals.forEach(signal => {
+			if (controller.signal.aborted) {
+				return;
+			}
+			if (signal.aborted) {
+				controller.abort(signal.reason);
+				return;
+			}
+			const listener = () => controller.abort(signal.reason);
+			signal.addEventListener('abort', listener, {
+				once: true
+			});
+			subscriptions.push(() => signal.removeEventListener('abort', listener));
+		});
+		return {
+			signal: controller.signal,
+			cleanup: () => subscriptions.forEach(unsubscribe => unsubscribe())
+		};
+	}
+	function buildUrl(url, baseUrl, query) {
+		const base = new URL(baseUrl ?? '', window.location.href);
+		const target = new URL(url, base);
+		const queryString = serializeQuery(query);
+		if (queryString !== '') {
+			target.search = target.search === '' ? queryString : `${target.search.slice(1)}&${queryString}`;
+		}
+		return target.toString();
+	}
+	function mergeHeaders(...inits) {
+		const result = new Headers();
+		inits.forEach(init => {
+			if (Type.isNil(init)) {
+				return;
+			}
+			new Headers(init).forEach((value, name) => {
+				result.set(name, value);
+			});
+		});
+		return result;
+	}
+	function dropInstanceIdempotent(config) {
+		const retry = config.retry;
+		if (!Type.isPlainObject(retry) || Type.isUndefined(retry.idempotent)) {
+			return;
+		}
+		delete retry.idempotent;
+		console.error('main.core HttpClient: {retry.idempotent} of the instance config is ignored — ' + 'the statement that a call is safe to repeat belongs to that call, ' + 'declare it in the request config or the action options.');
+	}
+	class HttpClient {
+		static #defaultInstance = null;
+		static HttpClientError = HttpClientError;
+		static HttpError = HttpError;
+		static NetworkError = NetworkError;
+		static TimeoutError = TimeoutError;
+		static ParseError = ParseError;
+		static ControllerError = ControllerError;
+		static AssetLoadError = AssetLoadError;
+		static isAjaxEnvelope = isAjaxEnvelope;
+		static parseEnvelope = parseEnvelope;
+		#config;
+		#requestInterceptors;
+		#responseInterceptors;
+		#actionRunner = null;
+		interceptors;
+		constructor(config = {}) {
+			this.#config = mergeConfig(config);
+			dropInstanceIdempotent(this.#config);
+			this.#requestInterceptors = new InterceptorChain();
+			this.#responseInterceptors = new InterceptorChain();
+			this.interceptors = {
+				request: this.#requestInterceptors,
+				response: this.#responseInterceptors
+			};
+		}
+		request(config) {
+			const response = this.#requestInterceptors.run(this.#mergeRequestConfig(config))
+			.then(finalConfig => withCrossTabLock({
+				key: finalConfig.crossTabLockKey,
+				guardTimeout: finalConfig.crossTabLockTimeout ?? finalConfig.timeout ?? 0,
+				responseType: finalConfig.responseType
+			}, () => this.#runRequest(finalConfig), finalConfig.signal ?? null));
+			return this.#responseInterceptors.run(response);
+		}
+		get(url, config = {}) {
+			return this.request({
+				...config,
+				url,
+				method: 'GET'
+			});
+		}
+		delete(url, config = {}) {
+			return this.request({
+				...config,
+				url,
+				method: 'DELETE'
+			});
+		}
+		head(url, config = {}) {
+			return this.request({
+				...config,
+				url,
+				method: 'HEAD'
+			});
+		}
+		post(url, body = null, config = {}) {
+			return this.request({
+				...config,
+				url,
+				body,
+				method: 'POST'
+			});
+		}
+		put(url, body = null, config = {}) {
+			return this.request({
+				...config,
+				url,
+				body,
+				method: 'PUT'
+			});
+		}
+		patch(url, body = null, config = {}) {
+			return this.request({
+				...config,
+				url,
+				body,
+				method: 'PATCH'
+			});
+		}
+		async action(name, options = {}) {
+			const envelope = await this.#getActionRunner().run(name, options);
+			return envelope.data;
+		}
+		async actionRaw(name, options = {}) {
+			return this.#getActionRunner().run(name, options);
+		}
+		static get interceptors() {
+			return HttpClient.#getDefaultInstance().interceptors;
+		}
+		static request(config) {
+			return HttpClient.#getDefaultInstance().request(config);
+		}
+		static get(url, config) {
+			return HttpClient.#getDefaultInstance().get(url, config);
+		}
+		static delete(url, config) {
+			return HttpClient.#getDefaultInstance().delete(url, config);
+		}
+		static head(url, config) {
+			return HttpClient.#getDefaultInstance().head(url, config);
+		}
+		static post(url, body, config) {
+			return HttpClient.#getDefaultInstance().post(url, body, config);
+		}
+		static put(url, body, config) {
+			return HttpClient.#getDefaultInstance().put(url, body, config);
+		}
+		static patch(url, body, config) {
+			return HttpClient.#getDefaultInstance().patch(url, body, config);
+		}
+		static action(name, options) {
+			return HttpClient.#getDefaultInstance().action(name, options);
+		}
+		static actionRaw(name, options) {
+			return HttpClient.#getDefaultInstance().actionRaw(name, options);
+		}
+		static #getDefaultInstance() {
+			HttpClient.#defaultInstance ??= new HttpClient();
+			return HttpClient.#defaultInstance;
+		}
+		#getActionRunner() {
+			this.#actionRunner ??= new ActionRunner(this, this.#config);
+			return this.#actionRunner;
+		}
+		#mergeRequestConfig(config) {
+			const merged = mergeConfig(this.#config, {
+				...config,
+				headers: undefined,
+				body: undefined,
+				json: undefined
+			});
+			merged.headers = mergeHeaders(this.#config.headers, config.headers);
+			if (!Type.isUndefined(config.body)) {
+				merged.body = config.body;
+			}
+			if (!Type.isUndefined(config.json)) {
+				merged.json = config.json;
+			}
+			const contentType = getBodyContentType(merged.body, merged.json);
+			if (!Type.isNull(contentType) && !merged.headers.has('Content-Type')) {
+				merged.headers.set('Content-Type', contentType);
+			}
+			return merged;
+		}
+		#runRequest(config) {
+			const retry = config.retry;
+			if (Type.isNil(retry)) {
+				return this.#execute(config);
+			}
+			const method = (config.method ?? 'GET').toUpperCase();
+			return runWithRetry({
+				policy: normalizeRetryPolicy(retry),
+				strategies: {
+					shouldRetry: retry.shouldRetry,
+					calculateDelay: retry.calculateDelay,
+					onRetry: retry.onRetry
+				},
+				method,
+				config,
+				userSignal: config.signal ?? null,
+				spentRetries: config.spentRetries,
+				startedAt: config.startedAt,
+				publishRetryCount: (result, retryCount) => {
+					result.retryCount = retryCount;
+				}
+			}, () => this.#execute(config));
+		}
+		async #execute(config) {
+			const prepared = this.#prepareRequest(config);
+			try {
+				const response = await fetch(prepared.url, prepared.init);
+				return await this.#buildResponse(response, prepared.responseType);
+			} catch (error) {
+				throw this.#mapFetchError(error, prepared);
+			} finally {
+				prepared.timeoutController?.cancel();
+				prepared.cleanupSignals();
+			}
+		}
+		#prepareRequest(merged) {
+			const method = merged.method ?? 'GET';
+			if (['GET', 'HEAD'].includes(method.toUpperCase()) && (!Type.isNil(merged.body) || !Type.isUndefined(merged.json))) {
+				throw new TypeError(`main.core HttpClient: a ${method.toUpperCase()} request cannot have a body.`);
+			}
+			const url = buildUrl(merged.url, merged.baseUrl, merged.query);
+			const headers = mergeHeaders(merged.headers);
+			if (!isSameOrigin(url)) {
+				portalHeaderNames.forEach(name => headers.delete(name));
+			}
+			const prepared = prepareBody(merged.body, merged.json);
+			const userSignal = merged.signal ?? null;
+			const timeout = merged.timeout ?? 0;
+			const signals = [];
+			if (!Type.isNull(userSignal)) {
+				signals.push(userSignal);
+			}
+			let timeoutController = null;
+			if (timeout > 0) {
+				timeoutController = createTimeoutSignal(timeout);
+				signals.push(timeoutController.signal);
+			}
+			const carriesPortalHeaders = portalHeaderNames.some(name => headers.has(name));
+			const combinedSignal = combineSignals(signals);
+			const init = {
+				method,
+				headers,
+				body: prepared.body,
+				signal: combinedSignal.signal,
+				credentials: 'same-origin',
+				redirect: carriesPortalHeaders ? 'error' : merged.redirect ?? 'follow'
+			};
+			return {
+				url,
+				init,
+				responseType: merged.responseType ?? 'json',
+				timeout,
+				timeoutController,
+				userSignal,
+				cleanupSignals: combinedSignal.cleanup
+			};
+		}
+		#mapFetchError(error, prepared) {
+			if (prepared.userSignal?.aborted) {
+				return error;
+			}
+			if (prepared.timeoutController?.signal.aborted) {
+				return new TimeoutError({
+					url: prepared.url,
+					timeout: prepared.timeout,
+					cause: error
+				});
+			}
+			if (error instanceof TypeError) {
+				return new NetworkError({
+					url: prepared.url,
+					cause: error
+				});
+			}
+			return error;
+		}
+		async #buildResponse(response, responseType) {
+			const data = await this.#parseResponse(response, responseType);
+			const result = {
+				status: response.status,
+				ok: response.ok,
+				headers: response.headers,
+				data,
+				raw: response,
+				retryCount: 0
+			};
+			if (!response.ok) {
+				throw new HttpError(response.status, result);
+			}
+			return result;
+		}
+		async #parseResponse(response, responseType) {
+			try {
+				if (responseType === 'text') {
+					return await response.text();
+				}
+				if (responseType === 'blob') {
+					return await response.blob();
+				}
+				if (responseType === 'formData') {
+					return await response.formData();
+				}
+				const text = await response.text();
+				return text === '' ? null : JSON.parse(text);
+			} catch (error) {
+				if (error instanceof DOMException && ['AbortError', 'TimeoutError'].includes(error.name)) {
+					throw error;
+				}
+				if (response.ok) {
+					throw new ParseError({
+						url: response.url,
+						responseType,
+						cause: error
+					});
+				}
+				return null;
+			}
+		}
+	}
+
 	function getElement(element) {
 		if (Type.isString(element)) {
 			return document.getElementById(element);
@@ -6203,27 +7995,23 @@ window._main_polyfill_core = true;
 		}
 	}
 
-	const {
-		getClass,
-		namespace
-	} = Reflection;
+	const getClass = Reflection.getClass;
+	const namespace = Reflection.namespace;
 	const message = message$1;
 	const easing = Easing;
 	const fx = FX;
 	const PageObject = Page;
-	const {
-		replace,
-		remove,
-		clean,
-		insertBefore,
-		insertAfter,
-		append,
-		prepend,
-		style,
-		adjust,
-		create,
-		isShown
-	} = Dom;
+	const replace = Dom.replace;
+	const remove = Dom.remove;
+	const clean = Dom.clean;
+	const insertBefore = Dom.insertBefore;
+	const insertAfter = Dom.insertAfter;
+	const append = Dom.append;
+	const prepend = Dom.prepend;
+	const style = Dom.style;
+	const adjust = Dom.adjust;
+	const create = Dom.create;
+	const isShown = Dom.isShown;
 	const addClass = function addClass() {
 		Dom.addClass(...Runtime.merge([], Array.from(arguments), [getElement(arguments[0])]));
 	};
@@ -6257,18 +8045,14 @@ window._main_polyfill_core = true;
 		}
 		Http.Cookie.set(name, value, attributes);
 	};
-	const {
-		bind,
-		unbind,
-		unbindAll,
-		bindOnce,
-		ready
-	} = Event;
-	const {
-		debugState: debugEnableFlag,
-		isDebugEnabled: debugStatus,
-		default: debug
-	} = debugNs;
+	const bind = Event.bind;
+	const unbind = Event.unbind;
+	const unbindAll = Event.unbindAll;
+	const bindOnce = Event.bindOnce;
+	const ready = Event.ready;
+	const debugEnableFlag = debugState;
+	const debugStatus = isDebugEnabled;
+	const debug = debug$1;
 	const debugEnable = value => {
 		if (value) {
 			enableDebug();
@@ -6276,13 +8060,11 @@ window._main_polyfill_core = true;
 			disableDebug();
 		}
 	};
-	const {
-		clone,
-		loadExtension: loadExt,
-		debounce,
-		throttle,
-		html
-	} = Runtime;
+	const clone = Runtime.clone;
+	const loadExt = Runtime.loadExtension;
+	const debounce = Runtime.debounce;
+	const throttle = Runtime.throttle;
+	const html = Runtime.html;
 	const type = {
 		...Object.getOwnPropertyNames(Type).filter(key => !['name', 'length', 'prototype', 'caller', 'arguments'].includes(key)).reduce((acc, key) => {
 			acc[key] = Type[key];
@@ -6483,10 +8265,13 @@ window._main_polyfill_core = true;
 		}
 	}
 
+	exports.Animation = Animation;
+	exports.AssetLoadError = AssetLoadError;
 	exports.BaseError = BaseError;
 	exports.Browser = Browser;
 	exports.Cache = Cache;
 	exports.Collections = collections;
+	exports.ControllerError = ControllerError;
 	exports.Dom = Dom;
 	exports.Easing = Easing;
 	exports.Event = Event;
@@ -6497,14 +8282,20 @@ window._main_polyfill_core = true;
 	exports.GetWindowScrollSize = GetWindowScrollSize;
 	exports.GetWindowSize = GetWindowSize;
 	exports.Http = Http;
+	exports.HttpClient = HttpClient;
+	exports.HttpClientError = HttpClientError;
+	exports.HttpError = HttpError;
 	exports.Loc = Loc;
 	exports.LocalStorage = LocalStorage;
+	exports.NetworkError = NetworkError;
 	exports.Page = Page;
 	exports.PageObject = PageObject;
+	exports.ParseError = ParseError;
 	exports.Reflection = Reflection;
 	exports.Runtime = Runtime;
 	exports.Tag = Tag;
 	exports.Text = Text;
+	exports.TimeoutError = TimeoutError;
 	exports.Type = Type;
 	exports.Uri = Uri;
 	exports.Validation = Validation;
@@ -6534,6 +8325,7 @@ window._main_polyfill_core = true;
 	exports.html = html;
 	exports.insertAfter = insertAfter;
 	exports.insertBefore = insertBefore;
+	exports.isAjaxEnvelope = isAjaxEnvelope;
 	exports.isShown = isShown;
 	exports.loadExt = loadExt;
 	exports.localStorage = localStorage$1;
@@ -6541,6 +8333,7 @@ window._main_polyfill_core = true;
 	exports.namespace = namespace;
 	exports.onCustomEvent = onCustomEvent;
 	exports.onGlobalCustomEvent = onGlobalCustomEvent;
+	exports.parseEnvelope = parseEnvelope;
 	exports.pos = pos;
 	exports.prepend = prepend;
 	exports.ready = ready;
@@ -10562,6 +12355,15 @@ window._main_polyfill_core = true;
 
 	var BX = window.BX;
 
+	/**
+	 * A custom deferred implementation written before native Promise was available.
+	 * It is not Promises/A+ compliant: then() returns a preallocated next promise
+	 * instead of a new one, and settling is done from the outside via
+	 * fulfill(), reject() and resolve().
+	 *
+	 * @deprecated
+	 * @use Promise
+	 */
 	BX.Promise = function(fn, ctx) // fn is future-reserved
 	{
 		this.state = null;
@@ -11497,13 +13299,15 @@ BX.ajax.promise = function(config)
 	{
 		result.fulfill(data);
 	};
-	config.onfailure = function(reason, httpStatus, config)
+	config.onfailure = function(reason, httpStatus, failedConfig)
 	{
+		var ajaxConfig = failedConfig || config;
+
 		result.reject({
 			reason: reason,
 			data: httpStatus,
-			ajaxConfig: config,
-			xhr: config.xhr
+			ajaxConfig: ajaxConfig,
+			xhr: ajaxConfig.xhr
 		});
 	};
 

@@ -18,6 +18,7 @@ $MESS["IM_MESSAGE_COMMENTS_PANEL_ICON_SUBSCRIBE"] = "Следить за ком�
 
 $MESS["IM_MESSAGE_BUILDER_SOURCES_BUTTON"] = "Источники";
 $MESS["IM_MESSAGE_BUILDER_SOURCES_SLIDER_TITLE"] = "Источники";
+$MESS["IM_MESSAGE_BUILDER_FORM_SUBMIT_ERROR"] = "Не удалось отправить форму. Попробуйте ещё раз";
 $MESS["IM_MESSAGE_REPLY_UNAVAILABLE"] = "Сообщение недоступно";
 $MESS["IM_MESSAGE_REPLY_GO_TO_ORIGINAL"] = "Перейти к исходному сообщению";
 $MESS["IM_MESSAGE_BUILDER_AI_ASSISTANT_SEARCH_EXPAND"] = "Развернуть";

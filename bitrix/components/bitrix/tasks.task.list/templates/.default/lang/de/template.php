@@ -134,3 +134,5 @@ $MESS["TASKS_TITLE_SUBTASKS"] = "Teilaufgaben";
 $MESS["TASKS_UF_FIELD_BOOLEAN_NO"] = "nein";
 $MESS["TASKS_UF_FIELD_BOOLEAN_YES"] = "ja";
 $MESS["TASKS_VIEW_TASK"] = "Ansicht";
+$MESS['TASKS_LIST_CRM_BIND_ERROR'] = 'CRM-Element konnte nicht angebunden werden.';
+$MESS['TASKS_LIST_CRM_BIND_RETRY'] = 'Erneut versuchen';

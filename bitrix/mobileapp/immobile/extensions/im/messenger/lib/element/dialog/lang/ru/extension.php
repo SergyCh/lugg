@@ -151,8 +151,13 @@ $MESS["IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_SIGNED_EMPLOYEE_TITLE"] = "Докуме
 $MESS["IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_SIGNED_EMPLOYEE_DESCRIPTION"] = "Вы подписали и отправили документ #DOCUMENT_NAME#. Когда компания завершит работу с документом, вы получите уведомление";
 $MESS["IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_SIGNED_EMPLOYEE_BUTTON_TEXT"] = "Открыть документ";
 
+$MESS["IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_TITLE"] = "Документ получен";
+$MESS["IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION"] = "#USER_LINK# получил(а) документ #DOCUMENT_NAME#. Когда компания завершит работу с документом, вы получите уведомление";
+$MESS["IMMOBILE_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_BUTTON_TEXT"] = "Открыть документ";
 
-
+$MESS["IMMOBILE_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_TITLE"] = "Документ подписан";
+$MESS["IMMOBILE_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION"] = "Документ #DOCUMENT_NAME# подписан и доступен в вашем профиле в разделе Мои документы. #USER_LINK# получил(а) подписанный документ.";
+$MESS["IMMOBILE_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_BUTTON_TEXT"] = "Открыть документ";
 
 $MESS["IMMOBILE_MESSAGE_SIGN_INVITE_B2B_DOCUMENT_SIGNING_TITLE"] = "Документ отправлен на подпись";
 $MESS["IMMOBILE_MESSAGE_SIGN_INVITE_B2B_DOCUMENT_SIGNING_DESCRIPTION"] = "Документ #DOCUMENT_NAME# отправлен на подпись. Когда документ подпишут все стороны, он появится в файлах коллабы";
@@ -258,6 +263,28 @@ $MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_SIGNING_ERROR_BUTTON_TEXT"] = "К проц
 $MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_REPEAT_TITLE"] = "Подпишите документ повторно";
 $MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_REPEAT_DESCRIPTION"] = "Некоторые сотрудники не смогли подписать документ #DOCUMENT_NAME#. Подпишите документ ещё раз, после этого он снова будет отправлен сотрудникам";
 $MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_REPEAT_BUTTON_TEXT"] = "Подписать повторно";
+
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_TITLE"] = "Документ аннулирован";
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_DESCRIPTION"] = "Ваше подписание документа #DOCUMENT_NAME# аннулировано пользователем #INITIATOR_LINK#.";
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_BUTTON_TEXT"] = "К процессу подписания";
+
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_0"] = "Подписание аннулировано";
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_1"] = "Подписания аннулированы";
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_2"] = "Подписания аннулированы";
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_0"] = "Пользователь #INITIATOR_LINK# аннулировал подписание сотрудника по документу #DOCUMENT_NAME#.";
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_1"] = "Пользователь #INITIATOR_LINK# аннулировал #COUNT# подписания сотрудников по документу #DOCUMENT_NAME#.";
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_2"] = "Пользователь #INITIATOR_LINK# аннулировал #COUNT# подписаний сотрудников по документу #DOCUMENT_NAME#.";
+$MESS["IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_BUTTON_TEXT"] = "К процессу подписания";
+
+$MESS["IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_TITLE"] = "Аннулирование документа отменено";
+$MESS["IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_DESCRIPTION"] = "Аннулирование вашего подписания документа #DOCUMENT_NAME# отменено пользователем #INITIATOR_LINK#. Отметка «Аннулировано» снята, статус документа снова «Подписано».";
+$MESS["IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_BUTTON_TEXT"] = "К процессу подписания";
+
+$MESS["IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_TITLE"] = "Аннулирование отменено";
+$MESS["IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_0"] = "Пользователь #INITIATOR_LINK# снял отметку «Аннулировано» с подписания сотрудника по документу #DOCUMENT_NAME#. Статус подписания снова «Подписано».";
+$MESS["IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_1"] = "Пользователь #INITIATOR_LINK# снял #COUNT# отметки «Аннулировано» по документу #DOCUMENT_NAME#. Статус подписаний снова «Подписано».";
+$MESS["IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_2"] = "Пользователь #INITIATOR_LINK# снял #COUNT# отметок «Аннулировано» по документу #DOCUMENT_NAME#. Статус подписаний снова «Подписано».";
+$MESS["IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_BUTTON_TEXT"] = "К процессу подписания";
 
 $MESS["IMMOBILE_MESSAGE_SIGN_DRAFT_SUBTITLE_PREFIX"] = "Черновик:";
 

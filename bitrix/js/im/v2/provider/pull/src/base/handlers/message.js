@@ -32,6 +32,7 @@ import {
 	type MessageBlockElementUpdateParams,
 } from '../../types/message';
 import { MessageDeleteManager } from './classes/message-delete-manager';
+import { AiPullHandler } from './ai';
 import { NewMessageManager } from '../../classes/new-message-manager';
 
 type UserId = number;
@@ -41,11 +42,13 @@ export class MessagePullHandler
 	#store: Store;
 	#messageViews: {[messageId: string]: Set<UserId>} = {};
 	#messageDeleteManager: MessageDeleteManager;
+	#aiPullHandler: AiPullHandler;
 
 	constructor()
 	{
 		this.#store = Core.getStore();
 		this.#messageDeleteManager = new MessageDeleteManager();
+		this.#aiPullHandler = new AiPullHandler();
 	}
 
 	handleMessageAdd(params: MessageAddParams)
@@ -60,6 +63,7 @@ export class MessagePullHandler
 		this.#setMessagesAutoDeleteConfig(params);
 		this.#setStickers(params);
 		this.#setBuilder(params.message);
+		this.#aiPullHandler.handleAiTaskTriggerMessage(params.chatId, params.message);
 
 		const messageWithTemplateId = this.#store.getters['messages/isInChatCollection']({
 			messageId: params.message.templateId,

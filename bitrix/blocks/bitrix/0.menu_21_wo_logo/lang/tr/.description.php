@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_0.MENU_21_LINK"] = "Menü seçeneği";
-$MESS["LANDING_BLOCK_0.MENU_21_NAME"] = "Logosuz menü";
-$MESS["LANDING_BLOCK_MENU_21--NAVBAR"] = "Menü";
-?>

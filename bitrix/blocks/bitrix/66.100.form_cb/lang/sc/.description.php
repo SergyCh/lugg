@@ -1,3 +1,0 @@
-<?php
-$MESS["LNDNGBLCK_66_100_BUTTON"] = "按钮";
-$MESS["LNDNGBLCK_66_100_NAME"] = "回拨按钮";

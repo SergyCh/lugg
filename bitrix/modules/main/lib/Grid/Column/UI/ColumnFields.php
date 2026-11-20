@@ -52,11 +52,17 @@ trait ColumnFields
 	 */
 	protected bool $preventDefault = true;
 	/**
-	 * Anchors the column on the left, when scrolling horizontally.
+	 * Anchors the column when scrolling horizontally.
 	 *
 	 * @var bool
 	 */
 	protected bool $sticked = false;
+	/**
+	 * Side the column is anchored to when sticked: `left` (default) or `right`.
+	 *
+	 * @var string
+	 */
+	protected string $stickedSide = 'left';
 	/**
 	 * Column shift.
 	 *
@@ -301,6 +307,48 @@ trait ColumnFields
 	public function setSticked(bool $sticked): self
 	{
 		$this->sticked = $sticked;
+
+		return $this;
+	}
+
+	/**
+	 * @return string `left` or `right`
+	 */
+	public function getStickedSide(): string
+	{
+		return $this->stickedSide === 'right' ? 'right' : 'left';
+	}
+
+	/**
+	 * @param string $side `left` or `right`
+	 *
+	 * @return self
+	 */
+	public function setStickedSide(string $side): self
+	{
+		$this->stickedSide = $side === 'right' ? 'right' : 'left';
+
+		return $this;
+	}
+
+	public function isStickedRight(): bool
+	{
+		return $this->sticked && $this->getStickedSide() === 'right';
+	}
+
+	/**
+	 * Anchors the column on the right edge when scrolling horizontally.
+	 *
+	 * Convenience wrapper: enables sticking and sets the side to `right` in one call.
+	 *
+	 * @param bool $value
+	 *
+	 * @return self
+	 */
+	public function setStickedRight(bool $value): self
+	{
+		$this->setSticked($value);
+		$this->setStickedSide($value ? 'right' : 'left');
 
 		return $this;
 	}

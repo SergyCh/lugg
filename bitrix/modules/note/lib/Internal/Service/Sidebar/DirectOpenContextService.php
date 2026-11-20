@@ -11,9 +11,12 @@ use Bitrix\Note\Internal\Entity\RecycleBin\RecycleBinRecord;
 use Bitrix\Note\Internal\Model\CollectionTable;
 use Bitrix\Note\Internal\Model\Document;
 use Bitrix\Note\Internal\Model\DocumentTable;
+use Bitrix\Note\Internal\Model\FavoriteTable;
 use Bitrix\Note\Internal\Repository\CollectionRepository;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
+use Bitrix\Note\Internal\Repository\FavoriteRepository;
 use Bitrix\Note\Internal\Repository\RecycleBinRepository;
+use Bitrix\Note\Internal\Service\Document\DocumentBacklinksSnapshotResolver;
 use Bitrix\Note\Internal\Service\Document\DocumentCardMetaResolver;
 use Bitrix\Note\Internal\Service\Document\DocumentLastChangeResolver;
 use Bitrix\Note\Internal\Service\Document\DocumentSubscriptionStateResolver;
@@ -30,6 +33,8 @@ class DirectOpenContextService
 	private DocumentViewsSnapshotResolver $viewsSnapshotResolver;
 	private DocumentLastChangeResolver $lastChangeResolver;
 	private DocumentSubscriptionStateResolver $subscriptionStateResolver;
+	private DocumentBacklinksSnapshotResolver $backlinksSnapshotResolver;
+	private FavoriteRepository $favoriteRepository;
 	public function __construct(
 		?DocumentRepository $documentRepository = null,
 		?CollectionRepository $collectionRepository = null,
@@ -38,6 +43,8 @@ class DirectOpenContextService
 		?DocumentViewsSnapshotResolver $viewsSnapshotResolver = null,
 		?DocumentLastChangeResolver $lastChangeResolver = null,
 		?DocumentSubscriptionStateResolver $subscriptionStateResolver = null,
+		?DocumentBacklinksSnapshotResolver $backlinksSnapshotResolver = null,
+		?FavoriteRepository $favoriteRepository = null,
 	)
 	{
 		$this->documentRepository = $documentRepository ?? new DocumentRepository();
@@ -53,6 +60,11 @@ class DirectOpenContextService
 		$this->lastChangeResolver = $lastChangeResolver ?? new DocumentLastChangeResolver();
 		// Same bundling rationale again, for the subscription bell state.
 		$this->subscriptionStateResolver = $subscriptionStateResolver ?? new DocumentSubscriptionStateResolver();
+		// [DTO-01] Same bundling once more, for the incoming-links counter. Without it the chip is
+		// absent on first paint and pops in after its own request — the direct-open path feeds the
+		// very same activity line as getAction.
+		$this->backlinksSnapshotResolver = $backlinksSnapshotResolver ?? new DocumentBacklinksSnapshotResolver();
+		$this->favoriteRepository = $favoriteRepository ?? new FavoriteRepository();
 	}
 
 	public function resolve(int $documentId): ?array
@@ -263,11 +275,16 @@ class DirectOpenContextService
 		}
 
 		$userId = $this->getCurrentUserId();
+		// The document is read through the ORM cache here (DocumentRepository::getById), so the
+		// `canEnableCollaboration` this carries is a hint; the uncached verdict rides on
+		// CollaborationSyncController::loadForCollaboration.
 		$collabMeta = (new CollaborationProvider())->buildCollaborationMeta(
 			$targetDocumentId,
 			$collectionId,
 			$userId,
 			$canEditDocument,
+			$targetDocument->getContentFormat(),
+			$targetDocument->getMaterializedUptoId(),
 		);
 
 		$targetArchivedAt = $targetDocument->getArchivedAt();
@@ -293,6 +310,8 @@ class DirectOpenContextService
 			'views' => $this->viewsSnapshotResolver->resolve($targetDocumentId),
 			'lastChange' => $this->lastChangeResolver->resolve($targetDocumentId),
 			'subscription' => $this->subscriptionStateResolver->resolve($targetDocumentId, $this->getCurrentUserId()),
+			'backlinks' => $this->backlinksSnapshotResolver->resolve($targetDocumentId),
+			'isFavorite' => $this->isFavorite($targetDocumentId),
 		];
 
 		$yjsState = $targetDocument->getYjsState();
@@ -347,11 +366,14 @@ class DirectOpenContextService
 	{
 		$canEdit = $snapshot['canEdit'];
 		$userId = $this->getCurrentUserId();
+		// Same ORM-cached read as the collection path above, so `canEnableCollaboration` is a hint here too.
 		$collabMeta = (new CollaborationProvider())->buildCollaborationMeta(
 			$documentId,
 			$collectionId,
 			$userId,
 			$canEdit,
+			$document->getContentFormat(),
+			$document->getMaterializedUptoId(),
 		);
 
 		// Breadcrumb for a shared document: the container collection is a label only (no
@@ -396,6 +418,8 @@ class DirectOpenContextService
 			'views' => $this->viewsSnapshotResolver->resolve($documentId),
 			'lastChange' => $this->lastChangeResolver->resolve($documentId),
 			'subscription' => $this->subscriptionStateResolver->resolve($documentId, $this->getCurrentUserId()),
+			'backlinks' => $this->backlinksSnapshotResolver->resolve($documentId),
+			'isFavorite' => $this->isFavorite($documentId),
 		];
 
 		$yjsState = $document->getYjsState();
@@ -498,6 +522,8 @@ class DirectOpenContextService
 			'views' => $this->viewsSnapshotResolver->resolve($documentId),
 			'lastChange' => $this->lastChangeResolver->resolve($documentId),
 			'subscription' => $this->subscriptionStateResolver->resolve($documentId, $this->getCurrentUserId()),
+			'backlinks' => $this->backlinksSnapshotResolver->resolve($documentId),
+			'isFavorite' => $this->isFavorite($documentId),
 		];
 
 		$yjsState = $document->getYjsState();
@@ -533,6 +559,19 @@ class DirectOpenContextService
 		}
 
 		return (int)$value;
+	}
+
+	/**
+	 * [TPL-01] Star state of the opened document, bundled next to the bell state for the same
+	 * reason: the header adopts it instead of asking for it on mount. Unknown means not starred.
+	 */
+	private function isFavorite(int $documentId): bool
+	{
+		return $this->favoriteRepository->findRow(
+			$this->getCurrentUserId(),
+			FavoriteTable::ENTITY_TYPE_DOCUMENT,
+			$documentId,
+		) !== null;
 	}
 
 	private function branchKey(int $collectionId, ?int $parentId): string

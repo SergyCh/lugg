@@ -47,3 +47,6 @@ $MESS['NOTE_WORKSPACE_BULK_MOVE_PLACEHOLDER'] = 'Выберите базу зн�
 $MESS['NOTE_WORKSPACE_BULK_MOVE_PRIMARY'] = 'Переместить';
 
 $MESS['NOTE_WORKSPACE_BULK_INVALID_TARGET'] = 'Нельзя переместить документы в выбранную базу знаний';
+
+$MESS['NOTE_WORKSPACE_FAVORITE_ON'] = 'Добавить в избранное';
+$MESS['NOTE_WORKSPACE_FAVORITE_OFF'] = 'Убрать из избранного';

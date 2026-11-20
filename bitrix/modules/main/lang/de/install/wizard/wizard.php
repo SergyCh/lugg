@@ -265,6 +265,7 @@ $MESS["SC_NOT_SETTED"] = "Nicht gesetzt";
 $MESS["SC_NO_FT_LIB_ER"] = "Free Type Library ist nicht im PHP installiert";
 $MESS["SC_NO_GD_LIB_ER"] = "Die GD Bibliothek ist nicht aktiviert";
 $MESS["SC_NO_HASH"] = "Hash-Funktionen werden in PHP nicht unterstützt";
+$MESS["SC_NO_TOKENIZER_LIB_ER"] = "Tokenizer ist in dieser PHP-Installation nicht verfügbar.";
 $MESS["SC_NO_MBSTRING_LIB_ER"] = "mbstring ist in dieser PHP-Installation nicht verfügbar.";
 $MESS["SC_NO_MYS_LIB_ER"] = "keine Unterstützung der MySQL Funktionen im PHP";
 $MESS["SC_NO_OPENSSL_LIB_ER"] = "OpenSSL ist in PHP nicht verfügbar.";

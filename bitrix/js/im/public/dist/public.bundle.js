@@ -37,7 +37,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	legacyMessenger.openVideoconfByUrl = function (link) {
 		console.warn("Developer: method BXIM.openVideoconfByUrl is deprecated. Use method 'Messenger.openConference' from 'im.public' or 'im.public.iframe' extension.");
 		const Utils = main_core.Reflection.getClass('BX.Messenger.v2.Lib.Utils');
-		if (Utils && main_core.Type.isStringFilled(url) && !Utils.conference.isCurrentPortal(url)) {
+		if (Utils && main_core.Type.isStringFilled(link) && !Utils.conference.isCurrentPortal(link)) {
 			return false;
 		}
 		messenger.openConference({
@@ -383,7 +383,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		async openChatCreation(chatType, params = {}) {
 			const DesktopManager = main_core.Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
-			const isRedirectAllowed = await DesktopManager?.getInstance().checkForRedirect();
+			const isRedirectAllowed = !params.onCreate && (await DesktopManager?.getInstance().checkForRedirect());
 			if (isRedirectAllowed) {
 				return DesktopManager?.getInstance().redirectToChatCreation(chatType);
 			}

@@ -226,3 +226,7 @@
 .crm-timeline__card-logo_add-icon.--icon-max > i {
 	mask-image: url('../../../images/timeline-card-icons/crm-timeline__max-icon.svg');
 }
+
+.crm-timeline__card-logo_add-icon.--icon-microphone > i {
+	mask-image: url('../../../images/common/crm_timeline__microphone.svg');
+}

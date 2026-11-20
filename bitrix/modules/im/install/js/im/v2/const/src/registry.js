@@ -1,7 +1,7 @@
 export { RestMethod } from './rest';
 export { EventType } from './events';
 export { ChatType, DialogBlockType, DialogScrollThreshold, DialogAlignment, DialogIdChatPrefix, TempAiAssistantPrefix } from './chat';
-export { CopilotRole } from './copilot';
+export { CopilotRole, CopilotGenerationStatus, AiAssistantSearchBlockName } from './copilot';
 export { FileStatus, FileType, FileIconType, FileViewerContext, AudioPlaybackRate, AudioPlaybackState, PlaylistScope } from './file';
 export {
 	MessageType,
@@ -47,9 +47,11 @@ export { DataAttribute } from './data-attributе';
 export { StickerPackType, StickerType } from './sticker';
 export { TabId } from './tab';
 export { SelectorEntity } from './entity-selector';
-export { MessageBuilderPlainColorToken, MessageBuilderBackgroundPlainToken, MessageBuilderGradientColorToken } from './message-builder';
+export { MessageBuilderPlainColorToken, MessageBuilderBackgroundPlainToken, MessageBuilderGradientColorToken, FormFieldType } from './message-builder';
 export { ParentChatScope } from './parent-chat-scope';
 export { FolderType } from './folder';
+export { AiTaskStatus, AiTaskContentType } from './ai-task';
+export type { AiTaskStatusValue, AiTaskContentTypeValue } from './ai-task';
 
 export type {
 	OnLayoutChangeEvent,
@@ -97,8 +99,12 @@ export type {
 	CardBlockType,
 	EventButtonBlockType,
 	LinkButtonBlockType,
+	RequestButtonBlockType,
 	AnyButtonBlock,
 	GalleryBlockType,
+	FormBlockType,
+	FormFieldBlockType,
+	FormFieldOption,
 	AnyBlockType,
 } from './message-builder';
 

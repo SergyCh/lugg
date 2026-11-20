@@ -18,6 +18,7 @@ use Bitrix\Crm\Integration\AI\Operation\ExtractScoringCriteria;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\FillRepeatSaleTips;
 use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
 use Bitrix\Crm\Integration\AI\Operation\ScreeningRepeatSaleItem;
 use Bitrix\Crm\Integration\AI\Operation\SummarizeCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
@@ -43,6 +44,7 @@ final readonly class StepFactory
 			SummarizeCallTranscription::class => $this->createSummarize($context),
 			FillItemFieldsFromCallTranscription::class => $this->createFillFields($context),
 			ScoreCall::class => $this->createScoreCall($context),
+			ScoreCallV2::class => $this->createScoreCallV2($context),
 			AnalyzeCommunication::class => $this->createAnalyzeCommunication($context),
 			ExtractScoringCriteria::class => $this->createExtractScoringCriteria($context),
 			FillRepeatSaleTips::class => $this->createFillRepeatSaleTips($context),
@@ -237,6 +239,54 @@ final readonly class StepFactory
 			$transcriptionResult->getJobId(),
 			$assessmentSettingsId !== null ? (int)$assessmentSettingsId : null,
 		);
+	}
+
+	/**
+	 * V2 of ScoreCall — uses setters instead of constructor args (transcription / assessmentSettingsId).
+	 * Gating: CallAssessment global setting + auto-start check + non-empty transcription + selected script.
+	 * Automatic call scoring is driven by the bizproc call-assessment activity
+	 * (AIManager::launchScoreCallV2 with the chosen script); the pipeline must not launch V2 scoring
+	 * without a script — see the assessmentSettingsId guard below.
+	 */
+	private function createScoreCallV2(StepContext $context): ?AbstractOperation
+	{
+		if (!AIManager::isEnabledInGlobalSettings(GlobalSetting::CallAssessment))
+		{
+			return null;
+		}
+
+		if (!$this->shouldAutostartScoreCall($context))
+		{
+			return null;
+		}
+
+		$transcriptionResult = $this->resultResolver->resolve(TranscribeCallRecording::class, $context);
+		$transcription = (string)($transcriptionResult?->getPayload()?->transcription ?? '');
+		if (empty($transcription))
+		{
+			return null;
+		}
+
+		// V2 scoring must run against an explicitly selected script. The automatic pipeline does not
+		// carry the chosen assessment settings id, so launching ScoreCallV2 here would build an empty
+		// `dialog_quality_scorer` payload and fail with PAYLOAD_IS_EMPTY. Skip the step when no script
+		// is provided — automatic scoring goes through AIManager::launchScoreCallV2 (bizproc activity).
+		$assessmentSettingsId = $context->getExtra('assessmentSettingsId');
+		if ($assessmentSettingsId === null || (int)$assessmentSettingsId <= 0)
+		{
+			return null;
+		}
+
+		$operation = new ScoreCallV2(
+			new ItemIdentifier(CCrmOwnerType::Activity, $context->getActivityId()),
+			$transcriptionResult->getUserId() ?? $context->getUserId(),
+			$transcriptionResult->getJobId(),
+		);
+
+		$operation->setTranscription($transcription);
+		$operation->setAssessmentSettingsId((int)$assessmentSettingsId);
+
+		return $operation;
 	}
 
 	/**

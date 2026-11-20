@@ -390,8 +390,6 @@ jn.define('tasks/layout/checklist/list', (require, exports, module) => {
 			const checklistItem = this.checklist.getItemById(item.id);
 			if (!checklistItem)
 			{
-				console.log(`no item ${item.id}`);
-
 				return null;
 			}
 
@@ -429,6 +427,7 @@ jn.define('tasks/layout/checklist/list', (require, exports, module) => {
 				updateRowByKey: this.updateRowByKey,
 				updateMenu: this.updateActionMenu,
 				onChangeAttachments: this.#handleOnChangeAttachments,
+				onSelectionStylesChange: this.handleOnSelectionStylesChange,
 				onToggleComplete: this.handleOnToggleComplete,
 				openUserSelectionManager: this.openUserSelectionManager,
 				openTariffRestrictionWidget: this.openTariffRestrictionWidget,
@@ -450,6 +449,7 @@ jn.define('tasks/layout/checklist/list', (require, exports, module) => {
 				item,
 				parentWidget: this.getParentWidget(),
 				onTabMove: this.#handleOnTabMove,
+				onTextFormat: this.handleOnTextFormat,
 				onToggleImportant: this.handleOnToggleImportant,
 				onMoveToCheckList: this.handleOnShowChecklistsMenu,
 				openUserSelectionManager: this.openUserSelectionManager,
@@ -491,6 +491,8 @@ jn.define('tasks/layout/checklist/list', (require, exports, module) => {
 				return Promise.resolve();
 			}
 
+			this.syncItemText(item.getId());
+
 			if (forceDelete)
 			{
 				return this.handleOnRemoveItem({ item });
@@ -510,6 +512,7 @@ jn.define('tasks/layout/checklist/list', (require, exports, module) => {
 			}
 
 			this.setSaveFocus(false);
+			this.handleOnSelectionStylesChange([]);
 
 			return Promise.resolve();
 		};
@@ -527,6 +530,24 @@ jn.define('tasks/layout/checklist/list', (require, exports, module) => {
 		handleOnAddFile = () => {
 			this.setSaveFocus(true);
 			this.getFocusedItemRef()?.addFile();
+		};
+
+		/**
+		 * @param {'bold' | 'italic' | 'underline' | 'strikethrough'} type
+		 * @param {CheckListFlatTreeItem | null} [item]
+		 */
+		handleOnTextFormat = (type, item = this.getFocusedItem()) => {
+			this.setSaveFocus(true);
+
+			const itemId = item?.getId?.() ?? this.focusedItemId;
+			const itemRef = this.getItemRef(itemId);
+
+			itemRef?.applyTextFormat(type);
+		};
+
+		/** @param {string[]} styles */
+		handleOnSelectionStylesChange = (styles) => {
+			this.menuRef?.highlightTextStyles(styles);
 		};
 
 		/** @param {boolean} [shouldSave] */
@@ -994,11 +1015,32 @@ jn.define('tasks/layout/checklist/list', (require, exports, module) => {
 		setFocused(focusedItemId)
 		{
 			const blurItemId = this.focusedItemId;
+			if (blurItemId && blurItemId !== focusedItemId)
+			{
+				this.syncItemText(blurItemId);
+			}
+
 			this.focusedItemId = focusedItemId;
 			this.checklist.getItemById(focusedItemId)?.focus();
 			this.checklist.getItemById(blurItemId)?.blur();
 
 			return [blurItemId, focusedItemId];
+		}
+
+		/**
+		 * @param {number | string | null} itemId
+		 * @param {boolean} [shouldSave]
+		 * @param {boolean} [force]
+		 * @return {boolean}
+		 */
+		syncItemText(itemId, shouldSave = true, force = false)
+		{
+			if (!itemId)
+			{
+				return false;
+			}
+
+			return Boolean(this.getItemRef(itemId)?.syncTitleText?.(shouldSave, force));
 		}
 
 		/** @return {void} */
@@ -1016,9 +1058,20 @@ jn.define('tasks/layout/checklist/list', (require, exports, module) => {
 
 			if (focusedItem)
 			{
+				this.syncFocusedItemText();
 				focusedItem.textInputBlur();
 			}
 		};
+
+		/**
+		 * @param {boolean} [shouldSave]
+		 * @param {boolean} [force]
+		 * @return {boolean}
+		 */
+		syncFocusedItemText(shouldSave = true, force = false)
+		{
+			return this.syncItemText(this.focusedItemId, shouldSave, force);
+		}
 
 		/** @return {void} */
 		showToastNoRights = () => {

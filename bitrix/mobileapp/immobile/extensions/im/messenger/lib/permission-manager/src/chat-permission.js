@@ -89,6 +89,14 @@ jn.define('im/messenger/lib/permission-manager/chat-permission', (require, expor
 		}
 
 		/**
+		 * @return {boolean}
+		 */
+		canHideChat()
+		{
+			return !this.isCurrentUserGuest();
+		}
+
+		/**
 		 * @desc Check is can add participants to chat
 		 * @param {DialoguesModelState|string} dialogData
 		 * @return {boolean}

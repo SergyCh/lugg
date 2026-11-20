@@ -14,6 +14,7 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 		MessageType,
 		DialogType,
 		FileType,
+		AttachFileStatus,
 	} = require('im/messenger/const');
 	const {
 		InputQuoteType,
@@ -615,6 +616,60 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 		{
 			this.attachFiles = null;
 			this.#isAttachInProcess = false;
+		}
+
+		/**
+		 * @desc Stable key of an attach file: disk id / url, name and size.
+		 * @param {DeviceFile} file
+		 * @return {string}
+		 */
+		#getAttachFileKey(file)
+		{
+			const id = file?.dataAttributes?.ID ?? file?.url ?? '';
+			const name = file?.name ?? '';
+			const size = file?.size ?? file?.dataAttributes?.SIZE ?? '';
+
+			return `${id}:${name}:${size}`;
+		}
+
+		/**
+		 * @desc Updates the client validation status of an attach file. Files without a status are
+		 * treated as valid, so non-copilot chats are unaffected.
+		 * @param {DeviceFile} file
+		 * @param {string} status — one of AttachFileStatus
+		 */
+		setAttachFileStatus(file, status)
+		{
+			if (!Type.isArrayFilled(this.attachFiles))
+			{
+				return;
+			}
+
+			const key = this.#getAttachFileKey(file);
+			const target = this.attachFiles.find((item) => this.#getAttachFileKey(item) === key);
+			if (target)
+			{
+				target.status = status;
+			}
+		}
+
+		/**
+		 * @desc True when any attach file is still being checked or has failed client validation.
+		 * Deliberate safety net: the copilot attach flow currently assigns only the valid status
+		 * (files are filtered before attaching), so this gate is a no-op until a flow sets
+		 * checking/error again.
+		 * @return {boolean}
+		 */
+		hasBlockingAttachFiles()
+		{
+			if (!Type.isArrayFilled(this.attachFiles))
+			{
+				return false;
+			}
+
+			return this.attachFiles.some(
+				(file) => file.status === AttachFileStatus.checking || file.status === AttachFileStatus.error,
+			);
 		}
 
 		/**

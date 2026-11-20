@@ -4,8 +4,8 @@ $MESS["DISK_NETWORK_DRIVE_CONNECTOR_HELP_MAPDRIVE"] = "<h3>Желілік дис
 <ul>
 <li><b>Өткізгішті</b> іске қосыңыз.</li>
 <li><i>Сервис > мәзірінде Желілік дискіні қосу тармағын таңдаңыз</i>. Желілік дискіні қосу диалогы ашылады:
-<br><a href=\"javascript:ShowImg('#TEMPLATE_FOLDER#/images/ru/network_storage.png',628,465,'Желілік дискіні қосу');\">
-<img width=\"250\" height=\"185\" border=\"0\" src=\"#TEMPLATE_FOLDER#/images/ru/network_storage_sm.png\" style=\"cursor: pointer;\" alt=\"Үлкейту үшін суретті басыңыз\" /></a></li>
+<br><a href=\"javascript:ShowImg('#TEMPLATE_FOLDER#/images/ru/network_storage.webp',628,465,'Желілік дискіні қосу');\">
+<img width=\"250\" height=\"185\" border=\"0\" src=\"#TEMPLATE_FOLDER#/images/ru/network_storage_sm.webp\" style=\"cursor: pointer;\" alt=\"Үлкейту үшін суретті басыңыз\" /></a></li>
 <li><b>Диск</b> өрісінде қосылатын бумаға әріп тағайындаңыз.</li>
 <li><b>Бума</b> өрісінде Дерекханаға дейінгі жолды енгізіңіз: <i>http://&lt;сіздің_сервер&gt;#TEMPLATE_LINK#</i>. Жүйе іске қосылған сайын көру үшін бума қосылуы қажет болса, <b>Жүйеге кірген кезде қалпына келтіру жалаушасын қойыңыз</b>.</li>
 <li><b>Дайын</b> басыңыз. Егер авторландыру үшін операциялық жүйенің диалогы ашылса, серверге авторландыру туралы мәліметтерді енгізіңіз.</li>
@@ -17,8 +17,8 @@ $MESS["DISK_NETWORK_DRIVE_HELP_OSX"] = "<h3>Mac OS, Mac OS X-дегі дерек
 <ul>
 <li>Finder Go->Connect to Server command<i>ашыңыз</i>.</li>
 <li>Server Address <b>өрісіне дерекхана мекенжайын енгізіңіз</b>:</p>
-<p><a href=\"javascript:ShowImg('#TEMPLATE_FOLDER#/images/ru/macos.png',465,550,'Mac OS X');\">
-<img width=\"235\" height=\"278\" border=\"0\" src=\"#TEMPLATE_FOLDER#/images/ru/macos_sm.png\" style=\"cursor: pointer;\" alt=\"Үлкейту үшін суретті басыңыз\" /></a></li>
+<p><a href=\"javascript:ShowImg('#TEMPLATE_FOLDER#/images/ru/macos.webp',465,550,'Mac OS X');\">
+<img width=\"235\" height=\"278\" border=\"0\" src=\"#TEMPLATE_FOLDER#/images/ru/macos_sm.webp\" srcset=\"#TEMPLATE_FOLDER#/images/ru/macos_sm.webp 1x, #TEMPLATE_FOLDER#/images/ru/macos.webp 2x\" style=\"cursor: pointer;\" alt=\"Үлкейту үшін суретті басыңыз\" /></a></li>
 </ul>";
 $MESS["DISK_NETWORK_DRIVE_MACOS_TITLE"] = "Mac OS X-ке қосыңыз";
 $MESS["DISK_NETWORK_DRIVE_REGISTERPATCH"] = "Ағымдағы сайт қауіпсіздігі баптауларында желілік дискіні қосу үшін <a href=\"#LINK#\">тізімге өзгерістер енгізу</a> қажет.";

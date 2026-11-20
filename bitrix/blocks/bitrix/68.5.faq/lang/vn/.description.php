@@ -1,7 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_5"] = "Accordion với khung";
-$MESS["LANDING_BLOCK_FAQ_5_CARD"] = "Khối";
-$MESS["LANDING_BLOCK_FAQ_5_COLUMN"] = "Cột";
-$MESS["LANDING_BLOCK_FAQ_5_ICON"] = "Biểu tượng";
-$MESS["LANDING_BLOCK_FAQ_5_TEXT"] = "Văn bản";
-$MESS["LANDING_BLOCK_FAQ_5_TITLE"] = "Tiêu đề";

@@ -1,25 +1,29 @@
 import type { DailyReport, DateFilter } from '../../api/types';
-import { LayoutWidget } from '../../../../../../../../../mobile/dev/janative/api';
+import { LayoutWidget, PageManager } from '../../../../../../../../../mobile/dev/janative/api';
+
+type SheetHostWidget = PageManager | LayoutWidget;
 
 type PrepareRequestResult = {
 	dateFilter?: DateFilter;
 	recordId?: number | null;
 };
 
-type DailyReportBoxOpenOptions = {
+type DailyReportBoxOptions = {
+	parentWidget?: SheetHostWidget;
+};
+
+type DailyReportBoxOpenOptions = DailyReportBoxOptions & {
 	prepareRequest: () => Promise<PrepareRequestResult>;
-	parentWidget?: object;
 };
 
 type WorkReportViewOptions = {
 	readOnly?: boolean;
 };
 
-type DailyReportBoxOpenReportOptions = {
+type DailyReportBoxOpenReportOptions = DailyReportBoxOptions & {
 	userId?: number;
 	dateFilter?: DateFilter | null;
 	recordId?: number | null;
-	parentWidget?: object;
 	data?: DailyReport;
 	viewOptions?: WorkReportViewOptions;
 };
@@ -42,16 +46,20 @@ type CreateReportComponentParams = {
 
 type DailyReportContainerProps = {
 	layoutWidget: LayoutWidget;
-	parentWidget: object;
+	parentWidget: SheetHostWidget;
 	data: DailyReport;
 	onSave: (args: { report: string }) => Promise<void>;
 	onReportChange?: (report: string | null) => void;
 };
 
+type DailyReportLayoutResult = {
+	component: (layoutWidget: LayoutWidget) => LayoutComponent;
+	data: DailyReport;
+};
+
 type SaveReportParams = {
 	recordId: number;
 	layoutWidget: LayoutWidget;
-	dateReport: Date;
 };
 
 type RegisterDismissSaveParams = {
@@ -59,18 +67,18 @@ type RegisterDismissSaveParams = {
 };
 
 type SaveDailyReportSilentlyParams = {
-	recordId: number;
+	recordId: number | null;
 };
 
 type OpenSheetOptions = {
-	component: (layoutWidget: LayoutWidget) => object;
+	component: (layoutWidget: LayoutWidget) => LayoutComponent;
 	height: number;
 	title?: string;
 };
 
 type StatusViewProps = {
 	layoutWidget: LayoutWidget;
-	parentWidget: object;
+	parentWidget: SheetHostWidget;
 	hasGpt: boolean;
 	hasAutoReport: boolean;
 	date?: string;
@@ -85,13 +93,16 @@ type StatusViewBannerProps = {
 
 export {
 	LayoutWidget,
+	SheetHostWidget,
 	WorkReportViewOptions,
 	PrepareRequestResult,
+	DailyReportBoxOptions,
 	DailyReportBoxOpenOptions,
 	DailyReportBoxOpenReportOptions,
 	DailyReportBoxFetchOptions,
 	CreateContainerComponentParams,
 	CreateReportComponentParams,
+	DailyReportLayoutResult,
 	DailyReportContainerProps,
 	SaveReportParams,
 	RegisterDismissSaveParams,

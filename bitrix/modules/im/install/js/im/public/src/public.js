@@ -302,7 +302,7 @@ class Messenger
 	): Promise
 	{
 		const DesktopManager = Reflection.getClass('BX.Messenger.v2.Lib.DesktopManager');
-		const isRedirectAllowed = await DesktopManager?.getInstance().checkForRedirect();
+		const isRedirectAllowed = !params.onCreate && await DesktopManager?.getInstance().checkForRedirect();
 		if (isRedirectAllowed)
 		{
 			return DesktopManager?.getInstance().redirectToChatCreation(chatType);

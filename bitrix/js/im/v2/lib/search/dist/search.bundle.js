@@ -13,12 +13,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			entityId = EntityId,
 			contextId = ContextId,
 			searchDialogId = SearchDialogId,
+			// Fields of the ui.EntitySelector entity itself (e.g. fillRecentItems) are lifted onto the
+			// entity; everything else goes to entity.options as provider options.
+			entityConfig = {},
 			...entityOptions
 		} = searchConfig;
 		const entity = {
 			id: entityId,
 			dynamicLoad: true,
 			dynamicSearch: true,
+			...entityConfig,
 			options: entityOptions
 		};
 		return {
@@ -85,25 +89,80 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		return message.date.toISOString();
 	}
 
+	const sortByDate = items => {
+		return [...items].sort((firstItem, secondItem) => {
+			// Both items have dates - compare them
+			if (firstItem.dateMessage && secondItem.dateMessage) {
+				return im_v2_lib_utils.Utils.date.cast(secondItem.dateMessage) - im_v2_lib_utils.Utils.date.cast(firstItem.dateMessage);
+			}
+
+			// Only one item has a date - item with date comes first
+			if (firstItem.dateMessage || secondItem.dateMessage) {
+				return firstItem.dateMessage ? -1 : 1;
+			}
+
+			// Case 3: Neither item has a date - non-extranet item comes first
+			const firstIsExtranet = isExtranet(firstItem.dialogId);
+			const secondIsExtranet = isExtranet(secondItem.dialogId);
+			if (firstIsExtranet !== secondIsExtranet) {
+				return firstIsExtranet ? 1 : -1;
+			}
+			return 0;
+		});
+	};
+	const isExtranet = dialogId => {
+		const dialog = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
+		if (!dialog) {
+			return false;
+		}
+		if (dialog.type === im_v2_const.ChatType.user) {
+			const user = im_v2_application_core.Core.getStore().getters['users/get'](dialogId);
+			return user && user.type === im_v2_const.UserType.extranet;
+		}
+		return dialog.extranet;
+	};
+
+	const mergeSearchItems = (originalItems, newItems) => {
+		const mergedItems = [...originalItems, ...newItems].map(item => {
+			return [item.dialogId, item];
+		});
+		const result = new Map(mergedItems);
+		return sortByDate([...result.values()]);
+	};
+
 	function getRecentListItems(params) {
 		const {
-			searchRecentSection,
+			searchAllChats,
+			searchRecentSection
+		} = params;
+		if (searchAllChats) {
+			return getAllChatsItems(params);
+		}
+		return getSectionItems(searchRecentSection ?? im_v2_const.RecentType.default, params);
+	}
+	const getSectionItems = (recentType, params) => {
+		const {
 			parentChatId,
 			onlyAttachableToCollab,
+			onlyWithManageMessagesRight,
 			withFakeUsers
 		} = params;
-		const recentType = searchRecentSection ?? im_v2_const.RecentType.default;
-		const preparedParentChatId = im_v2_lib_chat.ChatManager.prepareParentChatId(parentChatId);
 		const payload = {
 			type: recentType,
-			parentChatId: preparedParentChatId
+			parentChatId: im_v2_lib_chat.ChatManager.prepareParentChatId(parentChatId)
 		};
 		const recentItems = im_v2_application_core.Core.getStore().getters['recent/getSortedCollection'](payload);
-		const filterRecentItem = onlyAttachableToCollab ? item => isAttachableToCollab(item.dialogId, recentType) : item => isSearchableRecentItem(item, withFakeUsers);
+		const filterRecentItem = onlyAttachableToCollab ? item => isAttachableToCollab(item.dialogId, recentType) : item => isSearchableRecentItem(item, withFakeUsers) && (!onlyWithManageMessagesRight || canSendMessage(item.dialogId));
 		return recentItems.filter(item => filterRecentItem(item)).map(({
 			dialogId
 		}) => buildSearchResultItem(dialogId));
-	}
+	};
+	const getAllChatsItems = params => {
+		const SectionsForAllChatsSearch = [im_v2_const.RecentType.default, im_v2_const.RecentType.taskComments];
+		return SectionsForAllChatsSearch.reduce((items, section) => {
+			return mergeSearchItems(items, getSectionItems(section, params));
+		}, []);
+	};
 	const isAttachableToCollab = (dialogId, recentType) => {
 		const handleByRecentType = {
 			[im_v2_const.RecentType.collab]: () => im_v2_lib_permission.PermissionManager.getInstance().canManageUsersAdd(dialogId),
@@ -126,6 +185,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const canAttach = dialogId => {
 		const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
 		return permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.attachToParent, dialogId);
+	};
+	const canSendMessage = dialogId => {
+		const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
+		return permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.send, dialogId);
 	};
 
 	const collator = new Intl.Collator(undefined, {
@@ -160,8 +223,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const recentListItems = getRecentListItems({
 				withFakeUsers: true,
 				searchRecentSection: this.#searchConfig.searchRecentSection,
+				searchAllChats: this.#searchConfig.searchAllChats,
 				parentChatId: this.#searchConfig.parentId,
-				onlyAttachableToCollab: this.#searchConfig.onlyWithManageUsersAddRight || this.#searchConfig.onlyWithOwnerRight
+				onlyAttachableToCollab: this.#searchConfig.onlyWithManageUsersAddRight || this.#searchConfig.onlyWithOwnerRight,
+				onlyWithManageMessagesRight: this.#searchConfig.onlyWithManageMessagesRight
 			});
 			return recentListItems.map(item => {
 				return this.#prepareRecentItem(item.dialogId, item.dateMessage);
@@ -289,47 +354,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return chat.type === im_v2_const.ChatType.user && user.type !== im_v2_const.UserType.bot && user.id !== im_v2_application_core.Core.getUserId() && (withGuests || !im_v2_application_core.Core.getStore().getters['users/isGuest'](dialogId));
 		}).slice(0, userLimit);
 	}
-
-	const sortByDate = items => {
-		return [...items].sort((firstItem, secondItem) => {
-			// Both items have dates - compare them
-			if (firstItem.dateMessage && secondItem.dateMessage) {
-				return im_v2_lib_utils.Utils.date.cast(secondItem.dateMessage) - im_v2_lib_utils.Utils.date.cast(firstItem.dateMessage);
-			}
-
-			// Only one item has a date - item with date comes first
-			if (firstItem.dateMessage || secondItem.dateMessage) {
-				return firstItem.dateMessage ? -1 : 1;
-			}
-
-			// Case 3: Neither item has a date - non-extranet item comes first
-			const firstIsExtranet = isExtranet(firstItem.dialogId);
-			const secondIsExtranet = isExtranet(secondItem.dialogId);
-			if (firstIsExtranet !== secondIsExtranet) {
-				return firstIsExtranet ? 1 : -1;
-			}
-			return 0;
-		});
-	};
-	const isExtranet = dialogId => {
-		const dialog = im_v2_application_core.Core.getStore().getters['chats/get'](dialogId);
-		if (!dialog) {
-			return false;
-		}
-		if (dialog.type === im_v2_const.ChatType.user) {
-			const user = im_v2_application_core.Core.getStore().getters['users/get'](dialogId);
-			return user && user.type === im_v2_const.UserType.extranet;
-		}
-		return dialog.extranet;
-	};
-
-	const mergeSearchItems = (originalItems, newItems) => {
-		const mergedItems = [...originalItems, ...newItems].map(item => {
-			return [item.dialogId, item];
-		});
-		const result = new Map(mergedItems);
-		return sortByDate([...result.values()]);
-	};
 
 	exports.EntityId = EntityId;
 	exports.EntitySearch = EntitySearch;

@@ -5,17 +5,23 @@ type FileUploadPolicy = {
 	maxFilesPerMessage: number;
 };
 
-type AddFilesToPreviewParams = {
+type AddLocalFilesParams = {
 	files: File[];
 	dialogId: string;
+	autoUpload?: boolean;
 	sendAsFile?: boolean;
 };
 
-type AddFilesToPreviewResult = {
-	sessionId: string;
-	addedCount: number;
-	overLimitCount: number;
+type AddLocalFilesResult = MultiUploadingResult & {
 	errors: ResolvedValidationError[];
+};
+
+type MultiUploadingResult = {
+	uploadingId: string;
+	uploaderIds: Array<string>;
+	sourceFilesCount: number;
+	loadAllComplete: Promise<any>;
+	uploadAllComplete: Promise<any>;
 };
 
 type ResolvedValidationError = {
@@ -28,6 +34,7 @@ type ValueOf<T> = T[keyof T];
 type AddDiskFilesParams = {
 	files: DiskFileRaw[];
 	dialogId: string;
+	replyId?: number;
 };
 
 type DiskFileRaw = {
@@ -39,14 +46,6 @@ type DiskFileRaw = {
 
 type AddDiskFilesResult = MultiUploadingResult & {
 	errors: ResolvedValidationError[];
-};
-
-type MultiUploadingResult = {
-	uploadingId: string;
-	uploaderIds: Array<string>;
-	sourceFilesCount: number;
-	loadAllComplete: Promise<any>;
-	uploadAllComplete: Promise<any>;
 };
 
 type UploadParams = {
@@ -93,13 +92,7 @@ declare namespace BX.Messenger.v2.Lib {
 	class UploadManager {
 		getPolicy(dialogId: string): FileUploadPolicy | null;
 		getAcceptAttribute(dialogId: string): string | null;
-		/**
-		 * Adds files to the dialog preview session, validating them against the batch already composed.
-		 * Files over the batch limit are not taken in, so the batch never grows past it; no policy error
-		 * covers that limit, so their count goes back to the caller as overLimitCount.
-		 * Session state lives in UploadingService; this facade only validates and delegates.
-		 */
-		addFilesToPreview(params: AddFilesToPreviewParams): Promise<AddFilesToPreviewResult>;
+		addLocalFiles(params: AddLocalFilesParams): Promise<AddLocalFilesResult>;
 		addDiskFiles(params: AddDiskFilesParams): Promise<AddDiskFilesResult>;
 		/**
 		 * Raw chunked upload without policy validation.

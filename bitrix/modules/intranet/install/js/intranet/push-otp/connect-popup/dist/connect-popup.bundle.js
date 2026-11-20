@@ -53,6 +53,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 		}
 	}
 
+	const MOBILE_POPUP_WIDTH = 340;
 	class BaseView extends main_core_events.EventEmitter {
 		#id;
 		#excludeFromSteps = false;
@@ -78,6 +79,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 		getStepInfo() {
 			return this.#stepper.getStepInfo();
 		}
+		getPopupWidth() {
+			return null;
+		}
 		renderStepIndicators() {
 			return this.#stepper.render();
 		}
@@ -90,6 +94,14 @@ this.BX.Intranet = this.BX.Intranet || {};
 		beforeShow(option) {}
 	}
 
+	const POPUP_MAX_WIDTH = 700;
+	const POPUP_SIDE_MARGIN = 16;
+	const getPopupWidth = (viewWidth, viewportWidth) => {
+		const popupMaxWidth = viewWidth ?? POPUP_MAX_WIDTH;
+		const availableViewportWidth = Math.max(1, viewportWidth - POPUP_SIDE_MARGIN * 2);
+		return Math.min(popupMaxWidth, availableViewportWidth);
+	};
+	const isMobilePopup = viewWidth => main_core.Type.isNumber(viewWidth);
 	class ConnectPopup extends main_core_events.EventEmitter {
 		#cache = new main_core_cache.MemoryCache();
 		#view;
@@ -219,9 +231,10 @@ this.BX.Intranet = this.BX.Intranet || {};
 			this.#getPopup().setContent(this.#renderContent());
 		}
 		#createPopup() {
+			const viewWidth = this.#view.getPopupWidth();
 			return new main_popup.Popup({
 				content: this.#renderContent(),
-				width: 700,
+				width: getPopupWidth(viewWidth, window.innerWidth),
 				closeByEsc: true,
 				contentColor: 'white',
 				autoHide: true,
@@ -229,6 +242,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 				fixed: true,
 				overlay: true,
 				disableScroll: true,
+				className: isMobilePopup(viewWidth) ? 'intranet-push-otp-connect-popup--mobile' : '',
 				events: {
 					onPopupShow: () => {
 						this.emit('onShow', {
@@ -283,6 +297,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 					className: this.#className,
 					name: `${this.#name}[]`,
 					type: 'text',
+					inputmode: 'numeric',
 					autocomplete: 'one-time-code',
 					maxlength: '1'
 				},
@@ -473,11 +488,13 @@ this.BX.Intranet = this.BX.Intranet || {};
 		#email = '';
 		#signedData = '';
 		#backButton;
+		#isMobile;
 		constructor(options) {
 			super(options);
 			this.#signedUserId = options.signedUserId || null;
 			this.#email = options.email || '';
 			this.#signedData = options.signedData || '';
+			this.#isMobile = main_core.Browser.isMobile();
 			this.#backButton = this.#createBackBtn();
 			this.#input = new CodeInput({
 				codeLength: 6,
@@ -502,6 +519,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 		}
 		render() {
 			return this.#container.remember('view', () => {
+				if (this.#isMobile) {
+					return this.#renderMobileView();
+				}
 				return main_core.Tag.render`
 				<div class="intranet-push-otp-connect-popup__view-container">
 					<div>
@@ -525,6 +545,33 @@ this.BX.Intranet = this.BX.Intranet || {};
 				</div>
 			`;
 			});
+		}
+		getPopupWidth() {
+			return this.#isMobile ? MOBILE_POPUP_WIDTH : null;
+		}
+		#renderMobileView() {
+			return main_core.Tag.render`
+			<div class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div>
+					<div class="intranet-push-otp-connect-popup__popup-title">
+						${this.#renderTitle()}
+					</div>
+					${this.renderStepIndicators()}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">
+					${this.#getDescription()}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-enter-code-container --content-center --mobile">
+					${this.#input.render()}
+					${this.#errorContainer}
+					${this.#timerContainer}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">
+					${this.#backButton.render()}
+					${this.#button.render()}
+				</div>
+			</div>
+		`;
 		}
 		beforeShow(option) {
 			this.#codeSent = main_core.Type.isStringFilled(option.signedData);
@@ -596,19 +643,20 @@ this.BX.Intranet = this.BX.Intranet || {};
 			});
 		}
 		#createConfirmCodeBtn() {
-			return new ui_buttons.Button({
+			const button = new ui_buttons.Button({
 				text: main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_CONFIRM_BTN'),
 				noCaps: true,
 				size: ui_buttons.Button.Size.MD,
 				useAirDesign: true,
-				disabled: true,
 				onclick: () => {
-					if (this.#codeSent) {
+					if (!this.#codeSent) {
 						return;
 					}
 					this.#confirmCode();
 				}
 			});
+			button.setDisabled(true);
+			return button;
 		}
 		#canSendCode() {
 			return this.#cooldown <= 0 && !this.#codeSent;
@@ -728,6 +776,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 		#confirmButton;
 		#errorContainer;
 		#titleContainer;
+		#isMobile;
 		constructor(options) {
 			super(options);
 			this.#signedUserId = options.signedUserId || null;
@@ -735,6 +784,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 			this.#signedData = '';
 			this.#changeClicked = false;
 			this.#showInput = !main_core.Type.isStringFilled(this.#email);
+			this.#isMobile = main_core.Browser.isMobile();
 			this.#skipButton = this.#createSkipButton();
 			this.#confirmButton = this.#createConfirmButton();
 			this.#titleContainer = main_core.Tag.render`
@@ -748,6 +798,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 		}
 		render() {
 			return this.#container.remember('view', () => {
+				if (this.#isMobile) {
+					return this.#renderMobileView();
+				}
 				const shouldShowInput = this.#forceChangeMode || this.#showInput;
 				const skipButton = this.isForceChangeMode() ? '' : this.#skipButton.render();
 				return main_core.Tag.render`
@@ -791,6 +844,34 @@ this.BX.Intranet = this.BX.Intranet || {};
 				</div>
 			`;
 			});
+		}
+		getPopupWidth() {
+			return this.#isMobile ? MOBILE_POPUP_WIDTH : null;
+		}
+		#renderMobileView() {
+			const shouldShowInput = this.#forceChangeMode || this.#showInput;
+			const skipButton = this.isForceChangeMode() ? '' : this.#skipButton.render();
+			return main_core.Tag.render`
+			<div class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div>
+					<div class="intranet-push-otp-connect-popup__popup-title">
+						${this.#renderTitle()}
+					</div>
+					${this.renderStepIndicators()}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">
+					${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_EMAIL_DESC')}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-email-container --mobile">
+					${shouldShowInput ? this.#renderInputEmail() : this.#renderCurrentEmail()}
+					${this.#renderGraphic()}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">
+					${skipButton}
+					${this.#confirmButton.render()}
+				</div>
+			</div>
+		`;
 		}
 		beforeShow(option) {
 			if (main_core.Type.isStringFilled(option.email)) {
@@ -1044,6 +1125,8 @@ this.BX.Intranet = this.BX.Intranet || {};
 		});
 	};
 
+	const getQrViewPopupWidth = isMobile => isMobile ? MOBILE_POPUP_WIDTH : null;
+	const canOpenDeepLink = deeplink => main_core.Type.isStringFilled(deeplink);
 	class QrView extends BaseView {
 		#signedUserId;
 		#pullConfig;
@@ -1052,6 +1135,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 		#repeatingRequest;
 		#qrContainer;
 		#loader;
+		#openAppButton;
+		#deeplink = '';
+		#isMobile;
 		#isAppSuccessConnected = false;
 		#onAppConnected;
 		#unsubscribePull = null;
@@ -1064,19 +1150,27 @@ this.BX.Intranet = this.BX.Intranet || {};
 			} : {};
 			this.#callback = main_core.Type.isFunction(options.callback) ? options.callback : () => {};
 			this.#linkProvider = main_core.Type.isFunction(options.linkProvider) ? options.linkProvider : () => new Promise();
+			this.#isMobile = main_core.Browser.isMobile();
 			this.#qrContainer = main_core.Tag.render`<div class="intranet-push-otp-connect-popup__qr-container"></div>`;
 			this.#loader = new main_loader.Loader({
 				target: this.#qrContainer,
 				mode: 'inline',
 				size: 120
 			});
+			this.#openAppButton = this.#createOpenAppButton();
 			this.#onAppConnected = main_core.Type.isFunction(options.onAppConnected) ? options.onAppConnected : () => {};
 		}
 		#renderTitle() {
-			return main_core.Tag.render`<span>${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_TITLE')}</span>`;
+			return main_core.Tag.render`<span>${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_TITLE_MSGVER_1')}</span>`;
+		}
+		getPopupWidth() {
+			return getQrViewPopupWidth(this.#isMobile);
 		}
 		render() {
 			this.#subscribeToScanQr();
+			if (this.#isMobile) {
+				return this.#renderMobileView();
+			}
 			return main_core.Tag.render`
 			<div class="intranet-push-otp-connect-popup__view-container">
 				<div>
@@ -1086,7 +1180,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 					${this.renderStepIndicators()}
 				</div>
 				<div class="intranet-push-otp-connect-popup__view-description-text">
-					${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_QR_DESCRIPTION')}
+					${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_QR_DESCRIPTION_MSGVER_1')}
 				</div>
 				<div class="intranet-push-otp-connect-popup__view-connect-container">
 					<div>${this.#qrContainer}</div>
@@ -1099,8 +1193,8 @@ this.BX.Intranet = this.BX.Intranet || {};
 		})}
 							</li>
 							<li class="intranet-push-otp-connect-popup-ol-list-item --marker-2">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_LIST_2')}</li>
-							<li class="intranet-push-otp-connect-popup-ol-list-item --marker-3">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_LIST_3')}</li>
-							<li class="intranet-push-otp-connect-popup-ol-list-item --marker-4">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_LIST_4')}</li>
+							<li class="intranet-push-otp-connect-popup-ol-list-item --marker-3">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_LIST_3_MSGVER_1')}</li>
+							<li class="intranet-push-otp-connect-popup-ol-list-item --marker-4">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_LIST_4_MSGVER_1')}</li>
 						</ol>
 						<div class="intranet-push-otp-connect-popup-alert">
 							<div class="ui-icon-set --o-alert"></div>
@@ -1112,6 +1206,57 @@ this.BX.Intranet = this.BX.Intranet || {};
 				</div>
 			</div>
 		`;
+		}
+		#renderMobileView() {
+			return main_core.Tag.render`
+			<div data-testid="bx-intranet-push-otp-connect-popup-qr-mobile" class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div>
+					<div class="intranet-push-otp-connect-popup__popup-title">
+						${this.#renderTitle()}
+					</div>
+					${this.renderStepIndicators()}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">
+					${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_MOBILE_DESCRIPTION')}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-connect-container --mobile">
+					<div class="intranet-push-otp-connect-popup__mobile-phone"></div>
+					<ol class="intranet-push-otp-connect-popup__mobile-guide">
+						<li>${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_MOBILE_STEP_1')}</li>
+						<li>${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_MOBILE_STEP_2')}</li>
+					</ol>
+					${this.#renderOpenAppButton()}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container"></div>
+			</div>
+		`;
+		}
+		#renderOpenAppButton() {
+			return main_core.Tag.render`
+			<div class="intranet-push-otp-connect-popup__open-app-button-container">
+				${this.#openAppButton.render()}
+			</div>
+		`;
+		}
+		#createOpenAppButton() {
+			const button = new ui_buttons.Button({
+				text: main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_OPEN_APP_BTN'),
+				className: 'intranet-push-otp-connect-popup__open-app-button',
+				noCaps: true,
+				size: ui_buttons.Button.Size.MD,
+				useAirDesign: true,
+				props: {
+					'data-testid': 'bx-intranet-push-otp-connect-popup-open-app-button'
+				},
+				onclick: () => {
+					if (!canOpenDeepLink(this.#deeplink)) {
+						return;
+					}
+					window.open(this.#deeplink, '_blank');
+				}
+			});
+			button.setDisabled(true);
+			return button;
 		}
 		#showQrCode(deeplink) {
 			makeQrCodeTo(this.#qrContainer, deeplink);
@@ -1129,13 +1274,24 @@ this.BX.Intranet = this.BX.Intranet || {};
 		}
 		#fetchQrCode() {
 			this.#showLoader();
+			if (this.#isMobile) {
+				this.#deeplink = '';
+				this.#openAppButton.setDisabled(true);
+			}
 			return this.#linkProvider().then(response => {
 				const link = response.data?.link;
-				if (link) {
-					this.#showQrCode(link);
+				this.#deeplink = main_core.Type.isStringFilled(link) ? link : '';
+				if (this.#isMobile) {
+					this.#openAppButton.setDisabled(!canOpenDeepLink(this.#deeplink));
+				} else if (canOpenDeepLink(this.#deeplink)) {
+					this.#showQrCode(this.#deeplink);
 				}
 				this.#loader.hide();
-			}).catch(() => {});
+			}).catch(() => {
+				this.#deeplink = '';
+				this.#openAppButton.setDisabled(true);
+				this.#loader.hide();
+			});
 		}
 		#subscribeToScanQr() {
 			const pull = new pull_client.PullClient();
@@ -1161,6 +1317,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 			pull.start(this.#pullConfig);
 		}
 		#showLoader() {
+			if (this.#isMobile) {
+				return;
+			}
 			main_core.Dom.clean(this.#qrContainer);
 			this.#loader.show();
 		}
@@ -1180,12 +1339,14 @@ this.BX.Intranet = this.BX.Intranet || {};
 		#skipButton;
 		#titleContainer;
 		#errorContainer;
+		#isMobile;
 		constructor(options) {
 			super(options);
 			this.#signedUserId = options.signedUserId || null;
 			this.#phoneNumber = main_core.Type.isString(options.phoneNumber) ? ui_type.PhoneFormatter.formatValue(options.phoneNumber) : '';
 			this.#isPhoneNumberConfirmed = options.isPhoneNumberConfirmed === true;
 			this.#changeClicked = false;
+			this.#isMobile = main_core.Browser.isMobile();
 			this.#sendButton = this.#createSendBtn();
 			this.#skipButton = SendNumberView.createSkipAddPhoneNumberButton(this);
 			this.#titleContainer = main_core.Tag.render`
@@ -1269,6 +1430,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 		}
 		render() {
 			return this.#container.remember('view', () => {
+				if (this.#isMobile) {
+					return this.#renderMobileView();
+				}
 				const shouldShowInput = this.#forceChangeMode || !main_core.Type.isStringFilled(this.#phoneNumber);
 				return main_core.Tag.render`
 				<div class="intranet-push-otp-connect-popup__view-container">
@@ -1290,6 +1454,23 @@ this.BX.Intranet = this.BX.Intranet || {};
 				</div>
 			`;
 			});
+		}
+		getPopupWidth() {
+			return this.#isMobile ? MOBILE_POPUP_WIDTH : null;
+		}
+		#renderMobileView() {
+			const shouldShowInput = this.#forceChangeMode || !main_core.Type.isStringFilled(this.#phoneNumber);
+			return main_core.Tag.render`
+			<div class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div><div class="intranet-push-otp-connect-popup__popup-title">${this.#renderTitle()}</div>${this.renderStepIndicators()}</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_NUMBER_DESC')}</div>
+				<div class="intranet-push-otp-connect-popup__view-connect-container --mobile --phone">
+					${shouldShowInput ? this.#renderInputPhoneNumber() : this.#renderCurrentPhoneNumber()}
+					<div class="intranet-push-otp-connect-popup__view-phone-number-phone"></div>
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">${this.#skipButton.render()}${this.#sendButton.render()}</div>
+			</div>
+		`;
 		}
 		#createSendBtn() {
 			return new ui_buttons.Button({
@@ -1395,11 +1576,13 @@ this.BX.Intranet = this.BX.Intranet || {};
 		#phoneLabel;
 		#phoneOs;
 		#isProcessing = false;
+		#isMobile;
 		constructor(options) {
 			super(options);
 			this.#button = this.#createContinueBtn();
 			this.#phoneLabel = main_core.Type.isStringFilled(options.phoneLabel) ? options.phoneLabel : '';
 			this.#phoneOs = main_core.Type.isStringFilled(options.phoneOs) ? options.phoneOs : '';
+			this.#isMobile = main_core.Browser.isMobile();
 		}
 		#renderTitle() {
 			return main_core.Tag.render`<span>${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECTED_TITLE')}</span>`;
@@ -1413,6 +1596,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 			Analytics.sendEvent(Analytics.SHOW_INSTALL_APP_SUCCESS);
 		}
 		render() {
+			if (this.#isMobile) {
+				return this.#renderMobileView();
+			}
 			return main_core.Tag.render`
 			<div class="intranet-push-otp-connect-popup__view-container">
 				<div>
@@ -1423,12 +1609,39 @@ this.BX.Intranet = this.BX.Intranet || {};
 				</div>
 				<div class="intranet-push-otp-connect-popup__view-description-text">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_DESC')}</div>
 				<div class="intranet-push-otp-connect-popup__view-connect-container">
-					<div>
+					<div class="intranet-push-otp-connect-popup__view-connect-device">
 						<div class="intranet-push-otp-connect-popup__view-connect-logo ${this.#phoneOs === 'ios' ? '' : '--android'}"></div>
 						<div class="intranet-push-otp-connect-popup__view-connect-logo-text">${main_core.Text.encode(this.#phoneLabel)}</div>
 					</div>
 				</div>
 				<div class="intranet-push-otp-connect-popup__view-button-container">
+					${this.#button.render()}
+				</div>
+			</div>
+		`;
+		}
+		getPopupWidth() {
+			return this.#isMobile ? MOBILE_POPUP_WIDTH : null;
+		}
+		#renderMobileView() {
+			return main_core.Tag.render`
+			<div class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div>
+					<div class="intranet-push-otp-connect-popup__popup-title">
+						${this.#renderTitle()}
+					</div>
+					${this.renderStepIndicators()}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">
+					${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_DESC')}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-connect-container --mobile --device">
+					<div class="intranet-push-otp-connect-popup__view-connect-device">
+						<div class="intranet-push-otp-connect-popup__view-connect-logo ${this.#phoneOs === 'ios' ? '' : '--android'}"></div>
+						<div class="intranet-push-otp-connect-popup__view-connect-logo-text">${main_core.Text.encode(this.#phoneLabel)}</div>
+					</div>
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">
 					${this.#button.render()}
 				</div>
 			</div>
@@ -1473,10 +1686,12 @@ this.BX.Intranet = this.BX.Intranet || {};
 		#isFirstView = false;
 		#skipButton;
 		#forceChangeMode = false;
+		#isMobile;
 		constructor(options) {
 			super(options);
 			this.#signedUserId = options.signedUserId || null;
 			this.#phoneNumber = options.phoneNumber || '';
+			this.#isMobile = main_core.Browser.isMobile();
 			this.#backButton = this.#createBackBtn();
 			this.#skipButton = intranet_pushOtp_connectPopup.SendNumberView.createSkipAddPhoneNumberButton(this);
 			this.#input = new CodeInput({
@@ -1508,6 +1723,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 			return this.#container.remember('view', () => {
 				const stepInfo = this.getStepInfo();
 				this.#isFirstView = stepInfo.current === 1;
+				if (this.#isMobile) {
+					return this.#renderMobileView();
+				}
 				return main_core.Tag.render`
 				<div class="intranet-push-otp-connect-popup__view-container">
 					<div>
@@ -1535,20 +1753,44 @@ this.BX.Intranet = this.BX.Intranet || {};
 			`;
 			});
 		}
+		getPopupWidth() {
+			return this.#isMobile ? MOBILE_POPUP_WIDTH : null;
+		}
+		#renderMobileView() {
+			return main_core.Tag.render`
+			<div class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div><div class="intranet-push-otp-connect-popup__popup-title">${this.#renderTitle()}</div>${this.renderStepIndicators()}</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">
+					${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_ENTER_CODE_DESCRIPTION', {
+			'#PHONE_NUMBER#': `<strong>${this.#phoneNumber}</strong>`
+		})}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-enter-code-container --content-center --mobile">
+					${this.#input.render()}${this.#errorContainer}${this.#timerContainer}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">
+					${this.#skipButton.render()}
+					${this.#isFirstView ? '' : this.#backButton.render()}
+					${this.#button.render()}
+				</div>
+			</div>
+		`;
+		}
 		#createConfirmCodeBtn() {
-			return new ui_buttons.Button({
+			const button = new ui_buttons.Button({
 				text: main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_CONFIRM_BTN'),
 				noCaps: true,
 				size: ui_buttons.Button.Size.MD,
 				useAirDesign: true,
-				disabled: true,
 				onclick: () => {
-					if (this.#codeSent) {
+					if (!this.#codeSent) {
 						return;
 					}
 					this.#confirmCode();
 				}
 			});
+			button.setDisabled(true);
+			return button;
 		}
 		sendCode() {
 			if (!this.#canSendCode()) {
@@ -1717,12 +1959,17 @@ this.BX.Intranet = this.BX.Intranet || {};
 		render() {
 			// eslint-disable-next-line no-undef
 			return main_core.Tag.render`
-			<div class="intranet-push-otp-connect-popup-success-box">
-				<div class="intranet-push-otp-connect-popup-success-logo"></div>
+			<div class="intranet-push-otp-connect-popup-success-box ${main_core.Browser.isMobile() ? '--mobile' : ''}">
+				<div class="intranet-push-otp-connect-popup-success-graphic">
+					<div class="intranet-push-otp-connect-popup-success-logo"></div>
+				</div>
 				<div class="intranet-push-otp-connect-popup-success-title">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_SUCCESS_TITLE')}</div>
 				<div class="intranet-push-otp-connect-popup-success-subtitle">${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_SUCCESS_SUBTITLE')}</div>
 			</div>
 		`;
+		}
+		getPopupWidth() {
+			return main_core.Browser.isMobile() ? MOBILE_POPUP_WIDTH : null;
 		}
 		afterShow(option) {
 			Analytics.sendEvent(Analytics.ADD_PHONE_SUCCESS);
@@ -1798,6 +2045,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 		});
 	};
 
+	const getReconnectQrViewPopupWidth = isMobile => isMobile ? MOBILE_POPUP_WIDTH : null;
 	class ReconnectQrView extends BaseView {
 		#signedUserId;
 		#pullConfig;
@@ -1807,6 +2055,9 @@ this.BX.Intranet = this.BX.Intranet || {};
 		#devicePlatform;
 		#qrContainer;
 		#loader;
+		#openAppButton;
+		#deeplink = '';
+		#isMobile;
 		#isQrRevealed = false;
 		#pull = null;
 		#unsubscribePull = null;
@@ -1820,6 +2071,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 			this.#intent = options.intent || '';
 			this.#deviceName = options.deviceName || '';
 			this.#devicePlatform = options.devicePlatform || '';
+			this.#isMobile = main_core.Browser.isMobile();
 			this.#qrContainer = main_core.Tag.render`<div class="intranet-push-otp-connect-popup__qr-container"></div>`;
 			this.#repeatingRequest = new RepeatingRequest(this.#defaultTtl * 1000);
 			this.#loader = new main_loader.Loader({
@@ -1827,8 +2079,12 @@ this.BX.Intranet = this.BX.Intranet || {};
 				mode: 'inline',
 				size: 120
 			});
+			this.#openAppButton = this.#createOpenAppButton();
 		}
 		render() {
+			if (this.#isMobile) {
+				return this.#renderMobileView();
+			}
 			this.#renderQRPlaceholder();
 			const deviceIconClass = this.#devicePlatform.toLowerCase() === 'ios' ? 'intranet-push-otp-connect-popup__reconnect-device-icon' : 'intranet-push-otp-connect-popup__reconnect-device-icon --android';
 			return main_core.Tag.render`
@@ -1871,6 +2127,51 @@ this.BX.Intranet = this.BX.Intranet || {};
 			</div>
 		`;
 		}
+		getPopupWidth() {
+			return getReconnectQrViewPopupWidth(this.#isMobile);
+		}
+		#renderMobileView() {
+			return main_core.Tag.render`
+			<div data-testid="bx-intranet-push-otp-connect-popup-reconnect-mobile" class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div class="intranet-push-otp-connect-popup__popup-title">
+					${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_RECONNECT_TITLE')}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">
+					${main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_RECONNECT_MOBILE_DESC')}
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-connect-container --mobile">
+					<div class="intranet-push-otp-connect-popup__mobile-phone"></div>
+					<div class="intranet-push-otp-connect-popup__open-app-button-container">
+						${this.#openAppButton.render()}
+					</div>
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --center">
+					${this.#createRemindLaterButton().render()}
+				</div>
+			</div>
+		`;
+		}
+		#createOpenAppButton() {
+			const button = new ui_buttons.Button({
+				text: main_core.Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_OPEN_APP_BTN'),
+				className: 'intranet-push-otp-connect-popup__open-app-button',
+				noCaps: true,
+				size: ui_buttons.Button.Size.MD,
+				useAirDesign: true,
+				props: {
+					'data-testid': 'bx-intranet-push-otp-connect-popup-reconnect-open-app-button'
+				},
+				onclick: () => {
+					if (!main_core.Type.isStringFilled(this.#deeplink)) {
+						return;
+					}
+					Analytics.sendEventWithCSection(Analytics.RECONNECT_CLICK, 'app');
+					window.open(this.#deeplink, '_blank');
+				}
+			});
+			button.setDisabled(true);
+			return button;
+		}
 		#renderQRPlaceholder() {
 			const placeholder = main_core.Tag.render`<i class="intranet-push-otp-connect-popup__reconnect-qr-placeholder-image">`;
 			const showButton = new ui_buttons.Button({
@@ -1898,15 +2199,25 @@ this.BX.Intranet = this.BX.Intranet || {};
 			this.#repeatingRequest.start(this.#fetchQrCode.bind(this));
 		}
 		#fetchQrCode() {
-			main_core.Dom.clean(this.#qrContainer);
-			this.#loader.show();
+			if (this.#isMobile) {
+				this.#deeplink = '';
+				this.#openAppButton.setDisabled(true);
+			} else {
+				main_core.Dom.clean(this.#qrContainer);
+				this.#loader.show();
+			}
 			return deeplinkRequest(this.#intent, this.#defaultTtl).then(response => {
 				const link = response.data?.link;
-				if (link) {
+				if (this.#isMobile) {
+					this.#deeplink = main_core.Type.isStringFilled(link) ? link : '';
+					this.#openAppButton.setDisabled(!main_core.Type.isStringFilled(this.#deeplink));
+				} else if (link) {
 					makeQrCodeTo(this.#qrContainer, link);
 				}
 				this.#loader.hide();
 			}).catch(() => {
+				this.#deeplink = '';
+				this.#openAppButton.setDisabled(true);
 				this.#loader.hide();
 			});
 		}
@@ -1943,6 +2254,10 @@ this.BX.Intranet = this.BX.Intranet || {};
 		afterShow(option) {
 			Analytics.sendEvent(Analytics.SHOW_RECONNECT_DEVICE);
 			BX.userOptions.save('intranet', 'push_otp_device_lost', null, 'N');
+			if (this.#isMobile) {
+				this.#subscribeToScanQr();
+				this.#repeatingRequest.start(this.#fetchQrCode.bind(this));
+			}
 		}
 		beforeDismiss(option) {
 			this.#repeatingRequest.stop();
@@ -1950,6 +2265,8 @@ this.BX.Intranet = this.BX.Intranet || {};
 				this.#unsubscribePull();
 				this.#unsubscribePull = null;
 			}
+			this.#pull?.stop();
+			this.#pull = null;
 		}
 	}
 
@@ -2168,5 +2485,5 @@ this.BX.Intranet = this.BX.Intranet || {};
 	exports.pauseOtpRequest = pauseOtpRequest;
 	exports.resumeOtpRequest = resumeOtpRequest;
 
-})(this.BX.Intranet.PushOtp = this.BX.Intranet.PushOtp || {}, BX, BX.Cache, BX.Event, BX.Main, BX.UI, BX.UI.Analytics, BX, BX, BX, BX, BX, window, BX.Ui, BX, BX.SidePanel, BX.Intranet.PushOtp, BX.UI);
+})(this.BX.Intranet.PushOtp = this.BX.Intranet.PushOtp || {}, BX, BX.Cache, BX.Event, BX.Main, BX.UI, BX.UI.Analytics, BX, window, BX, BX, BX, window, BX.Ui, BX, BX.SidePanel, BX.Intranet.PushOtp, BX.UI);
 //# sourceMappingURL=connect-popup.bundle.js.map

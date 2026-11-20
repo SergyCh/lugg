@@ -431,8 +431,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		inject: {
 			task: {},
-			taskId: {},
-			isEdit: {}
+			taskId: {}
 		},
 		setup() {
 			return {
@@ -441,7 +440,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		data() {
 			return {
-				isMenuShown: false
+				isMenuShown: false,
+				isStageLoading: false
 			};
 		},
 		computed: {
@@ -493,11 +493,11 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		watch: {
 			groupId() {
-				void this.loadStagesForCreation();
+				void this.ensureStage();
 			}
 		},
 		created() {
-			void this.loadStagesForCreation();
+			void this.ensureStage();
 		},
 		methods: {
 			getStageSvg(color) {
@@ -536,11 +536,38 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					void scrumManager?.handleParentState();
 				}
 			},
-			async loadStagesForCreation() {
-				if (this.isEdit || this.group.stagesIds) {
+			async ensureStage() {
+				if (!this.groupId || this.stage?.id || this.isStageLoading) {
 					return;
 				}
-				await tasks_v2_provider_service_groupService.groupService.getStages(this.groupId);
+				if (!this.group?.stagesIds || this.group.stagesIds.length === 0) {
+					this.isStageLoading = true;
+					try {
+						await tasks_v2_provider_service_groupService.groupService.getStages(this.groupId);
+					} finally {
+						this.isStageLoading = false;
+					}
+				}
+				this.applyDefaultStage();
+			},
+			applyDefaultStage() {
+				// A freshly created project has no assigned stage yet, so the server returns
+				// no stage on update; pick the system start stage (NEW), falling back to the
+				// first kanban stage by sort.
+				if (this.stage?.id) {
+					return;
+				}
+				const stages = this.$store.getters[`${tasks_v2_const.Model.Stages}/getByIds`](this.group?.stagesIds ?? []);
+				const defaultStage = stages.find(stage => stage.systemType === 'NEW') ?? [...stages].sort(({
+					sort: a
+				}, {
+					sort: b
+				}) => a - b)[0];
+				if (defaultStage?.id) {
+					tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.taskId, {
+						stageId: defaultStage.id
+					});
+				}
 			}
 		},
 		template: `
@@ -566,7 +593,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			<div class="tasks-field-group-stage-arrow print-ignore"/>
 			<BIcon v-if="!readonly" :name="Outline.CHEVRON_DOWN_S" class="print-ignore"/>
 		</div>
-		<div v-else class="tasks-field-group-stage-loader">
+		<div v-else-if="isStageLoading" class="tasks-field-group-stage-loader">
 			<BLine :width="80" :height="10"/>
 		</div>
 		<BMenu v-if="isMenuShown" :options="menuOptions()" @close="isMenuShown = false"/>

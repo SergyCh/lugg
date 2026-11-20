@@ -1,6 +1,6 @@
 <?php
 $MESS["MAIN_UI_FILTER__AFTER"] = "Кейінірек";
-$MESS["MAIN_UI_FILTER__AND"] = "және";
+$MESS["MAIN_UI_FILTER__AND_MORE"] = "және тағы #N#";
 $MESS["MAIN_UI_FILTER__BEFORE"] = "Ертерек";
 $MESS["MAIN_UI_FILTER__CONFIRM_APPLY_FOR_ALL"] = "Барлығы үшін сақтау";
 $MESS["MAIN_UI_FILTER__CONFIRM_MESSAGE_FOR_ALL"] = "Бұл әрекет барлық пайдаланушылар үшін сүзгі баптауларын сақтайды. <br>Сақталған сүзгілер мен өрістер жиынтығы өзгертіледі.";
@@ -17,7 +17,6 @@ $MESS["MAIN_UI_FILTER__FILTER_ID_NOT_SET"] = "FILTER_ID міндетті пар�
 $MESS["MAIN_UI_FILTER__IS_SET_AS_DEFAULT_PRESET"] = "Әдепкі сүзгі ретінде тағайындалған";
 $MESS["MAIN_UI_FILTER__LAST_MONTH"] = "Өткен ай";
 $MESS["MAIN_UI_FILTER__LAST_WEEK"] = "Өткен апта";
-$MESS["MAIN_UI_FILTER__MORE"] = "тағы";
 $MESS["MAIN_UI_FILTER__NO"] = "Жоқ";
 $MESS["MAIN_UI_FILTER__NONE"] = "Кез келген күн";
 $MESS["MAIN_UI_FILTER__NOT_SET"] = "Көрсетілмеген";

@@ -1,6 +1,0 @@
-<?php
-$MESS["LANDING_BLOCK_FAQ_3_NAME"] = "Akordian dengan ikon";
-$MESS["LANDING_BLOCK_FAQ_3_NAME_CARD"] = "Blok";
-$MESS["LANDING_BLOCK_FAQ_3_NAME_ELEMENTS"] = "Pengumpulan item";
-$MESS["LANDING_BLOCK_FAQ_3_NAME_TEXT"] = "Teks";
-$MESS["LANDING_BLOCK_FAQ_3_NAME_TITLE"] = "Tajuk";

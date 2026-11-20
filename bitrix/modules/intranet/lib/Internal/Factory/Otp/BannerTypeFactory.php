@@ -145,17 +145,14 @@ class BannerTypeFactory
 		}
 
 		$lastShow = \CUserOptions::GetOption('intranet', 'push_otp_popup_last_show', null);
-
-		if (empty($lastShow) || !is_string($lastShow))
-		{
-			return true;
-		}
+		$hasLastShow = !empty($lastShow) && is_string($lastShow);
 
 		$lastShowType = \CUserOptions::GetOption('intranet', 'push_otp_popup_last_show_type', null);
 		$lastShowType = $lastShowType && is_int($lastShowType) ? OtpBannerType::tryFrom($lastShowType) : null;
 
 		if (
-			$lastShowType === $type
+			$hasLastShow
+			&& $lastShowType === $type
 			&& $this->pushOtp->getPromoteMode() !== PromoteMode::High
 			&& in_array($type, [
 				OtpBannerType::ONLY_ADMIN_ENABLED_NEW_2FA,
@@ -166,27 +163,26 @@ class BannerTypeFactory
 			return false;
 		}
 
-		$lastShowDate = new Date($lastShow, 'd.m.Y');
-		$today = new Date();
-		$interval = $today->getDiff($lastShowDate);
-		$daysSinceLastShow = $interval->days;
-
 		if ($this->pushOtp->isGracePeriodEnded() && !$this->getPersonalOtp()?->canSkipMandatory())
 		{
 			return true;
 		}
+
+		$today = new Date();
+		$daysSinceLastShow = $hasLastShow
+			? $today->getDiff(new Date($lastShow, 'd.m.Y'))->days
+			: null
+		;
 
 		if ($this->pushOtp->gracePeriodEnabled())
 		{
 			$gracePeriodStartDate = $this->pushOtp->getGracePeriodStart();
 			$daysSinceGraceStart = $today->getDiff($gracePeriodStartDate)->days;
 
-			$requiredDaysBetweenShows = $this->pushOtp->getShowFrequencyForDay($daysSinceGraceStart);
-
-			return $daysSinceLastShow >= $requiredDaysBetweenShows;
+			return $this->pushOtp->canShowByGracePeriodSchedule($daysSinceGraceStart, $daysSinceLastShow);
 		}
 
-		return $daysSinceLastShow > 0;
+		return $daysSinceLastShow === null || $daysSinceLastShow > 0;
 	}
 
 	private function getPersonalOtp(): ?PersonalOtp

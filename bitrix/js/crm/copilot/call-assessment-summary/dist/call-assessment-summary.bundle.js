@@ -74,7 +74,7 @@ this.BX.Crm = this.BX.Crm || {};
 	}]);
 
 	class ApiClient {
-		async saveSettings(settings) {
+		saveSettings(settings) {
 			return main_core.ajax.runAction(SAVE_AJAX_ACTION, {
 				data: {
 					settings

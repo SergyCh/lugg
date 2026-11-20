@@ -69,6 +69,10 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/handlers/counter', (r
 		}
 
 		/**
+		 * Returns both chatId and parentChatId (when present) so the mutation
+		 * reaches both representations: a top-level recent item that aggregates
+		 * its children (e.g. chats / collab tabs) and a nested recent item that
+		 * is rendered standalone (e.g. task comments in the tasks tab).
 		 * @param {Array<CounterModelState>} counterStateList
 		 * @return {Array<number>}
 		 */
@@ -80,13 +84,13 @@ jn.define('im/messenger/controller/recent/service/vuex/lib/handlers/counter', (r
 			}
 
 			const rawChatIdList = counterStateList
-				.map((counterState) => {
+				.flatMap((counterState) => {
 					if (counterState.parentChatId > 0)
 					{
-						return counterState.parentChatId;
+						return [counterState.chatId, counterState.parentChatId];
 					}
 
-					return counterState.chatId;
+					return [counterState.chatId];
 				})
 				.filter(Boolean)
 			;

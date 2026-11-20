@@ -6,16 +6,18 @@ import 'ui.icon-set.main';
 import 'ui.icon-set.outline';
 import { NotificationPanel } from 'ui.notification-panel';
 import { TextLg } from 'ui.system.typography.vue';
-import { defineComponent, markRaw } from 'ui.vue3';
+import { defineComponent, inject, markRaw } from 'ui.vue3';
 import { hint } from 'ui.vue3.directives.hint';
 import { mapState } from 'ui.vue3.pinia';
 
 import { HeaderElement } from '../../const/element';
+import { NameAsPageHeadingInjectionKey } from '../../const/injection';
 import { HeaderTestId } from '../../const/testid';
 import { RenameRefusal, renameObject, type RenameResult } from '../../feature/rename-object/rename-object';
 import { ButtonSpinner } from '../../lib/button-spinner/button-spinner';
 import { type DeferredInput, loadInput } from '../../lib/deferred-ui/deferred-ui';
 import { toEditableName } from '../../lib/editable-name/editable-name';
+import { hideHint, showHint } from '../../lib/hint-keyboard/hint-keyboard';
 import { useCompositionStore } from '../../model/composition/composition';
 
 import './object-name.css';
@@ -23,6 +25,15 @@ import './object-name.css';
 type HintBinding = {
 	text: string,
 	popupOptions: Object,
+};
+
+type ObjectNameContext = {
+	shouldRenderNameAsPageHeading: boolean,
+	HeaderTestId: typeof HeaderTestId,
+	CheckIcon: string,
+	CheckSize: number,
+	PencilIcon: string,
+	PencilSize: number,
 };
 
 type ObjectNameState = {
@@ -65,12 +76,13 @@ export const ObjectName = defineComponent({
 	props: {
 		documentSessionHash: {
 			type: String,
-			required: true,
+			default: '',
 		},
 	},
-	setup(): Object
+	setup(): ObjectNameContext
 	{
 		return {
+			shouldRenderNameAsPageHeading: inject(NameAsPageHeadingInjectionKey, false),
 			HeaderTestId,
 			CheckIcon: Outline.CHECK_L,
 			CheckSize,
@@ -103,6 +115,20 @@ export const ObjectName = defineComponent({
 		canRename(): boolean
 		{
 			return this.hasElement(HeaderElement.Rename);
+		},
+		/**
+		 * A header standing on a page of its own gives that page the only heading it has - the name of
+		 * what is open. In a shell of an editor the page is not the header's to name, and the name is
+		 * text like the rest of the strip.
+		 */
+		nameTag(): string
+		{
+			return this.shouldRenderNameAsPageHeading ? 'h1' : 'span';
+		},
+		/** A heading is flow content, so what holds it cannot stay a span. */
+		triggerTag(): string
+		{
+			return this.shouldRenderNameAsPageHeading ? 'div' : 'span';
 		},
 		extension(): string
 		{
@@ -381,15 +407,8 @@ export const ObjectName = defineComponent({
 			this.spinner?.destroy();
 			this.spinner = null;
 		},
-		// the hint directive listens to the mouse only; a keyboard has to reach it the same way
-		showHint(event: FocusEvent | KeyboardEvent): void
-		{
-			dispatchHintEvent(event.currentTarget, 'mouseenter');
-		},
-		hideHint(event: FocusEvent | KeyboardEvent): void
-		{
-			dispatchHintEvent(event.currentTarget, 'mouseleave');
-		},
+		showHint,
+		hideHint,
 	},
 	template: `
 		<div
@@ -436,7 +455,8 @@ export const ObjectName = defineComponent({
 					color="var(--ui-color-accent-main-primary)"
 				/>
 			</button>
-			<span
+			<component
+				:is="triggerTag"
 				v-else
 				ref="trigger"
 				v-hint="hintParams"
@@ -453,14 +473,19 @@ export const ObjectName = defineComponent({
 				@focus="showHint"
 				@blur="hideHint"
 			>
-				<TextLg ref="text" class="disk-document-header-object-name__text" wrap="truncate">{{ displayName }}</TextLg>
+				<TextLg
+					ref="text"
+					:tag="nameTag"
+					class="disk-document-header-object-name__text"
+					wrap="truncate"
+				>{{ displayName }}</TextLg>
 				<BIcon
 					v-if="canRename"
 					class="disk-document-header-object-name__pencil"
 					:name="PencilIcon"
 					:size="PencilSize"
 				/>
-			</span>
+			</component>
 		</div>
 	`,
 });
@@ -486,14 +511,6 @@ function messageNode(field: HTMLElement, message: string): HTMLElement | null
 	;
 
 	return drawn instanceof HTMLElement ? drawn : null;
-}
-
-function dispatchHintEvent(target: EventTarget | null, eventName: string): void
-{
-	if (target instanceof HTMLElement)
-	{
-		target.dispatchEvent(new MouseEvent(eventName));
-	}
 }
 
 /** A refusal of the attempt itself belongs away from the field - the entered value is not its cause. */

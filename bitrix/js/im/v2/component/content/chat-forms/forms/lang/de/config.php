@@ -12,6 +12,7 @@ $MESS["IM_CREATE_CHAT_TITLE_PLACEHOLDER"] = "Chatnamen eingeben";
 $MESS["IM_CREATE_COLLAB_BANNER_TEXT_1"] = "Erstellen Sie ein Collab für perfekte Ergebnisse. Alles, was Sie brauchen: Chat, Anrufe, Dateien, Aufgaben und Kalender. Die gesamte Kommunikations-History wird im Bitrix24 Ihres Unternehmens gespeichert.";
 $MESS["IM_CREATE_COLLAB_BANNER_TEXT_2"] = "Sobald Sie Ihr Collab erstellen, können Sie andere Nutzer sowie Gäste einladen. [learn-more]Mehr[/learn-more]";
 $MESS["IM_CREATE_COLLAB_BANNER_TITLE"] = "[learn-more]Collab[/learn-more] ist ein Co-Working-Space zur Zusammenarbeit mit externen Gästen und Kunden";
+$MESS["IM_CREATE_COLLAB_CHAT_BANNER_CLOSE_ARIA"] = "Schließen";
 $MESS["IM_CREATE_COLLAB_CHAT_BANNER_TEXT_MSGVER_1"] = "Nur die Nutzer, die zum Projektchat hinzugefügt wurden, können den Chat sehen und darauf zugreifen.#BR#Wird ein Nutzer zu diesem Chat hinzugefügt, wird er auch zum Projekt hinzugefügt.";
 $MESS["IM_CREATE_COLLAB_CHAT_BANNER_TITLE"] = "Projektchats";
 $MESS["IM_CREATE_COLLAB_CONFIRM"] = "Collab erstellen";

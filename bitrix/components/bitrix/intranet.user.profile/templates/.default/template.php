@@ -40,6 +40,8 @@ $isRenamedIntegrator = \Bitrix\Intranet\Public\Service\IntegratorService::create
 	'intranet.transfer-to-intranet',
 	'intranet.push-otp.menu',
 	'intranet.fire-employee-wizard',
+	'intranet.user.department-popup',
+	'intranet.fire-system-user-wizard',
 ]);
 
 CJSCore::Init("loader");
@@ -977,6 +979,7 @@ if ($arResult["adminRightsRestricted"])
 		isSessionAdmin: "<?=($arResult["User"]["IS_SESSION_ADMIN"] ?? null) ? "Y" : "N"?>",
 		showSonetAdmin: "<?=$arResult["User"]["SHOW_SONET_ADMIN"] ? "Y" : "N"?>",
 		isExtranetUser: "<?=$arResult["User"]["IS_EXTRANET"] ? "Y" : "N"?>",
+		isVisitor: '<?= ($arResult['User']['IS_VISITOR'] ?? null) ? 'Y' : 'N' ?>',
 		isCurrentUserIntegrator: "<?=$arResult["IS_CURRENT_USER_INTEGRATOR"] ? "Y" : "N"?>",
 		languageId: "<?=LANGUAGE_ID?>",
 		siteId: "<?=SITE_ID?>",

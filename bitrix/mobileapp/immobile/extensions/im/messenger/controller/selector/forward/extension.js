@@ -8,6 +8,7 @@ jn.define('im/messenger/controller/selector/forward', (require, exports, module)
 	const { Loc } = require('im/messenger/loc');
 	const { DialogHelper, UserHelper } = require('im/messenger/lib/helper');
 	const { Notification, ToastType } = require('im/messenger/lib/ui/notification');
+	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 
 	const REPLY_MANAGER_KEY = 'reply-manager';
 	const MESSAGE_SENDER_KEY = 'message-sender';
@@ -49,6 +50,7 @@ jn.define('im/messenger/controller/selector/forward', (require, exports, module)
 
 			return openSelector({
 				title: Loc.getMessage('IMMOBILE_MESSENGER_FORWARD_SELECTOR_TITLE'),
+				fromDialogId: this.props.fromDialogId,
 				providerOptions,
 				onItemSelected: this.#onDialogSelected,
 				closeOnSelect: this.props.closeOnSelect ?? true,
@@ -66,10 +68,14 @@ jn.define('im/messenger/controller/selector/forward', (require, exports, module)
 		}
 
 		/**
-		 * @param {Object} item
-		 * @param {string} item.id
+		 * @param {{
+		 *     item: { id: string },
+		 *     text: string,
+		 *     scope: ?{ id: string },
+		 *     widgetEntity: EntitySelectorWidget,
+		 * }} params
 		 */
-		#onDialogSelected = async ({ item }) => {
+		#onDialogSelected = async ({ item, text, scope, widgetEntity }) => {
 			const {
 				onDialogSelected,
 				messageIds,
@@ -79,6 +85,16 @@ jn.define('im/messenger/controller/selector/forward', (require, exports, module)
 
 			const dialogId = item.id;
 			const dialogHelper = DialogHelper.createByDialogId(dialogId);
+
+			// The picker without tabs (old app builds, guests) has neither scopes nor
+			// item positions, so the analytics service falls back to the legacy source.
+			AnalyticsService.getInstance().forwardAnalytics.sendSelectRecipient({
+				fromDialogId,
+				recipientDialogId: dialogId,
+				tab: scope?.id,
+				isSearchResult: Boolean(text) && text.trim().length > 0,
+				position: widgetEntity?.getProvider()?.getItemPosition?.(dialogId) ?? 0,
+			});
 
 			if (onDialogSelected)
 			{

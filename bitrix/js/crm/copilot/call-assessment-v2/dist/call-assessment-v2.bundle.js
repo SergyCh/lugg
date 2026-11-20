@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Crm = this.BX.Crm || {};
-(function (exports, main_core, ui_vue3, ui_vue3_mixins_locMixin, crm_integration_analytics, main_core_events, ui_analytics, ui_notification, ui_vue3_components_button, ui_system_typography_vue, ui_entitySelector, ui_iconSet_api_vue, ui_system_input_vue, crm_ai_nameService, ui_switcher, ui_vue3_directives_hint, ui_vue3_components_switcher, ui_draganddrop_draggable, ui_vue3_components_hint, main_date, ui_vue3_components_richLoc) {
+(function (exports, main_core, ui_vue3, ui_vue3_mixins_locMixin, main_core_events, ui_notification, ui_vue3_components_button, ui_system_typography_vue, ui_entitySelector, ui_iconSet_api_vue, ui_system_input_vue, crm_ai_nameService, ui_switcher, ui_vue3_directives_hint, ui_vue3_components_switcher, ui_draganddrop_draggable, ui_vue3_components_hint, main_date, ui_vue3_components_richLoc) {
 	'use strict';
 
 	const ActionBar = ui_vue3.defineComponent({
@@ -1253,8 +1253,6 @@ this.BX.Crm = this.BX.Crm || {};
 	});
 
 	const MIN_USER_TEXT_LENGTH = 100;
-	const originalCloseHandler = Symbol('originalCloseHandler');
-	const closeHandlerOwner = Symbol('closeHandlerOwner');
 	const App = ui_vue3.defineComponent({
 		name: 'CrmCopilotCallAssessmentV2App',
 		components: {
@@ -1297,9 +1295,7 @@ this.BX.Crm = this.BX.Crm || {};
 				snapshot: this.cloneData(data),
 				userText: '',
 				isGenerating: this.settings.isPendingGeneration,
-				isSaving: false,
-				criteriaGeneratedByAi: this.settings.isCopy === true && this.initialData.isGeneratedByCopilot === true,
-				slider: null
+				isSaving: false
 			};
 		},
 		computed: {
@@ -1335,22 +1331,16 @@ this.BX.Crm = this.BX.Crm || {};
 			if (this.settings.isNewScript || this.settings.isPendingGeneration) {
 				main_core_events.EventEmitter.subscribe('onPullEvent-crm', this.handlePullEvent);
 			}
-			const slider = top?.BX?.SidePanel?.Instance?.getSliderByWindow?.(window) ?? null;
-			this.slider = slider ? ui_vue3.markRaw(slider) : null;
-			if (this.slider) {
-				this.wrapSliderCloseHandler();
-			}
 		},
 		beforeUnmount() {
 			main_core_events.EventEmitter.unsubscribe('onPullEvent-crm', this.handlePullEvent);
-			this.restoreSliderCloseHandler();
 		},
 		methods: {
 			cloneData(source) {
 				return JSON.parse(JSON.stringify(source));
 			},
 			handlePullEvent(event) {
-				const data = event.getData();
+				const data = event?.data;
 				if (!Array.isArray(data) || data.length < 2) {
 					return;
 				}
@@ -1393,7 +1383,6 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			},
 			handleEnterEdit() {
-				ui_analytics.sendData(crm_integration_analytics.Builder.CallAssessment.GridActionsEvent.createDefault(crm_integration_analytics.Dictionary.ELEMENT_EDIT_BUTTON).setCallAssessmentId(this.data.id || null).buildData());
 				this.snapshot = this.cloneData(this.data);
 				this.mode = 'edit';
 			},
@@ -1422,8 +1411,6 @@ this.BX.Crm = this.BX.Crm || {};
 				}
 				const payload = {
 					id: this.data.id,
-					criteriaGeneratedByAi: this.criteriaGeneratedByAi,
-					aiGeneratedCriteriaCount: this.criteriaGeneratedByAi ? nonEmptyCriteria.filter(criterion => criterion.id !== null && criterion.id > 0).length : 0,
 					data: {
 						title: this.data.title,
 						description: this.data.description,
@@ -1440,10 +1427,8 @@ this.BX.Crm = this.BX.Crm || {};
 				};
 				this.isSaving = true;
 				main_core.ajax.runAction('crm.copilot.callassessment.save', {
-					data: payload,
-					analytics: crm_integration_analytics.Builder.CallAssessment.GridActionsEvent.createDefault(crm_integration_analytics.Dictionary.ELEMENT_SAVE_BUTTON).setCallAssessmentId(this.data.id || null).buildData()
+					data: payload
 				}).then(response => {
-					this.criteriaGeneratedByAi = false;
 					const next = response?.data?.data;
 					if (next) {
 						this.data = this.cloneData(next);
@@ -1463,7 +1448,6 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			},
 			handleCancel() {
-				ui_analytics.sendData(crm_integration_analytics.Builder.CallAssessment.GridActionsEvent.createDefault(crm_integration_analytics.Dictionary.ELEMENT_CANCEL_BUTTON).setCallAssessmentId(this.data.id || null).buildData());
 				this.data = this.cloneData(this.snapshot);
 				this.mode = 'view';
 				this.events.onCancel?.();
@@ -1479,8 +1463,7 @@ this.BX.Crm = this.BX.Crm || {};
 					data: {
 						id: this.data.id,
 						isEnabled: value ? 1 : 0
-					},
-					analytics: crm_integration_analytics.Builder.CallAssessment.AutoUpdateEvent.createDefault(value).setCallAssessmentId(this.data.id).buildData()
+					}
 				}).catch(() => {
 					this.data.isAiImprovementEnabled = previous;
 					this.snapshot.isAiImprovementEnabled = previous;
@@ -1491,38 +1474,8 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			},
 			handleClose() {
-				this.slider?.close();
-			},
-			wrapSliderCloseHandler() {
-				if (!this.slider) {
-					return;
-				}
-				const slider = this.slider;
-				const label = slider.getLabel();
-				const currentHandler = label.getOnclick();
-				const originalHandler = currentHandler?.[closeHandlerOwner] ? currentHandler[originalCloseHandler] : currentHandler;
-				const sendCloseButtonAnalytics = () => this.sendCloseButtonAnalytics();
-				const wrappedHandler = function (...args) {
-					const wasOpen = slider.isOpen();
-					const result = originalHandler?.apply(this, args);
-					if (wasOpen && !slider.isOpen()) {
-						sendCloseButtonAnalytics();
-					}
-					return result;
-				};
-				wrappedHandler[originalCloseHandler] = originalHandler;
-				wrappedHandler[closeHandlerOwner] = this;
-				label.setOnclick(wrappedHandler);
-			},
-			restoreSliderCloseHandler() {
-				const label = this.slider?.getLabel();
-				const handler = label?.getOnclick();
-				if (handler?.[closeHandlerOwner] === this) {
-					label?.setOnclick(handler[originalCloseHandler]);
-				}
-			},
-			sendCloseButtonAnalytics() {
-				ui_analytics.sendData(crm_integration_analytics.Builder.CallAssessment.GridActionsEvent.createDefault(crm_integration_analytics.Dictionary.ELEMENT_CLOSE_BUTTON).setCallAssessmentId(this.data.id || null).buildData());
+				const sidePanel = top?.BX?.SidePanel?.Instance;
+				sidePanel?.close();
 			},
 			handleGenerate() {
 				if (this.isGenerating) {
@@ -1670,5 +1623,5 @@ this.BX.Crm = this.BX.Crm || {};
 	exports.CallAssessmentV2 = CallAssessmentV2;
 	exports.ScenarioStepView = ScenarioStepView;
 
-})(this.BX.Crm.Copilot = this.BX.Crm.Copilot || {}, BX, BX.Vue3, BX.Vue3.Mixins, BX.Crm.Integration.Analytics, BX.Event, BX.UI.Analytics, BX.UI.Notification, BX.Vue3.Components, BX.UI.System.Typography.Vue, BX.UI.EntitySelector, BX.UI.IconSet, BX.UI.System.Input.Vue, BX.Crm.AI, BX.UI, BX.Vue3.Directives, BX.UI.Vue3.Components, BX.UI.DragAndDrop, BX.Vue3.Components, BX.Main, BX.UI.Vue3.Components);
+})(this.BX.Crm.Copilot = this.BX.Crm.Copilot || {}, BX, BX.Vue3, BX.Vue3.Mixins, BX.Event, BX.UI.Notification, BX.Vue3.Components, BX.UI.System.Typography.Vue, BX.UI.EntitySelector, BX.UI.IconSet, BX.UI.System.Input.Vue, BX.Crm.AI, BX.UI, BX.Vue3.Directives, BX.UI.Vue3.Components, BX.UI.DragAndDrop, BX.Vue3.Components, BX.Main, BX.UI.Vue3.Components);
 //# sourceMappingURL=call-assessment-v2.bundle.js.map

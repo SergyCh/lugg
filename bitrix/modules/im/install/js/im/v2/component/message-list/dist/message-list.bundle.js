@@ -31825,22 +31825,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const InputActions = {
 		name: 'InputActions',
 		props: {
-			dialogId: {
-				required: true,
-				type: String
-			},
 			enterAnimationFinished: {
 				required: true,
 				type: Boolean
+			},
+			inputActions: {
+				required: true,
+				type: Array
 			}
 		},
 		computed: {
-			chatInputActions() {
-				return this.$store.getters['chats/inputActions/getByDialogId'](this.dialogId);
-			},
 			uniqueUserRecords() {
 				const uniqueUserRecords = {};
-				this.chatInputActions.forEach(userRecord => {
+				this.inputActions.forEach(userRecord => {
 					uniqueUserRecords[userRecord.userId] = userRecord.userName;
 				});
 				return Object.entries(uniqueUserRecords).map(([userId, userName]) => {
@@ -31851,7 +31848,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				});
 			},
 			isSingleUserActive() {
-				const userIds = this.chatInputActions.map(element => element.userId);
+				const userIds = this.inputActions.map(element => element.userId);
 				const uniqueUsers = new Set(userIds);
 				return uniqueUsers.size === 1;
 			},
@@ -31880,7 +31877,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			animationName() {
 				if (this.isSingleUserActive) {
-					const [firstUserRecord] = this.chatInputActions;
+					const [firstUserRecord] = this.inputActions;
 					const {
 						type
 					} = firstUserRecord;
@@ -31912,7 +31909,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		methods: {
 			getActionTextForSingleUser() {
-				const [firstUserRecord] = this.chatInputActions;
+				const [firstUserRecord] = this.inputActions;
 				const {
 					type,
 					userName,
@@ -32246,11 +32243,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			chatInputActions() {
 				return this.$store.getters['chats/inputActions/getByDialogId'](this.dialogId);
 			},
+			visibleInputActions() {
+				return (this.chatInputActions ?? []).filter(userRecord => {
+					return !this.getCopilotManager().isCopilotBot(userRecord.userId);
+				});
+			},
 			showInputStatus() {
-				return this.dialog.inited && this.chatInputActions;
+				return this.dialog.inited && this.visibleInputActions.length > 0;
 			},
 			showReadStatus() {
 				return this.dialog.inited && this.dialog.lastMessageViews.countOfViewers > 0;
+			}
+		},
+		methods: {
+			getCopilotManager() {
+				this.copilotManager ??= new im_v2_lib_copilot.CopilotManager();
+				return this.copilotManager;
 			}
 		},
 		template: `
@@ -32261,7 +32269,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				@before-enter="enterAnimationFinished = false"
 				@enter="enterAnimationFinished = true"
 			>
-				<InputActions v-if="showInputStatus" :dialogId="dialogId" :enterAnimationFinished="enterAnimationFinished" />
+				<InputActions v-if="showInputStatus" :inputActions="visibleInputActions" :enterAnimationFinished="enterAnimationFinished" />
 				<ReadStatus v-else-if="showReadStatus" :dialogId="dialogId" />
 			</Transition>
 		</div>

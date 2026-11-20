@@ -5,6 +5,7 @@ namespace Bitrix\Im\V2\Application;
 use Bitrix\Call\Recent;
 use Bitrix\Im\V2\Anchor\DI\AnchorContainer;
 use Bitrix\Im\V2\Application\Config\PreloadedEntities;
+use Bitrix\Im\V2\Chat\CopilotChat;
 use Bitrix\Im\V2\Common\ContextCustomer;
 use Bitrix\Im\V2\Entity\User\User;
 use Bitrix\Im\V2\Folder\FolderLimits;
@@ -249,6 +250,7 @@ class Config implements \JsonSerializable
 			'botName' => CopilotNameResolver::getInstance()->getName(),
 			'suggests' => SuggestProvider::getList(),
 			'agentName' => CopilotNameResolver::getInstance()->getAgentName(),
+			'fileUploadPolicy' => CopilotChat::getFileUploadPolicyPublicData(),
 		];
 	}
 

@@ -1,6 +1,5 @@
 import { Loc } from 'main.core';
 
-import { Messenger } from 'im.public';
 import { ErrorCode } from 'im.v2.const';
 import { type CallBatchError } from 'im.v2.lib.rest';
 
@@ -22,7 +21,7 @@ export const MessageNotifier = {
 		showNotification(Loc.getMessage('IM_NOTIFIER_MESSAGE_FAVORITE_ADD_COMPLETE'));
 	},
 
-	onForwardComplete(messagesIds: number[], dialogId: string): void
+	onForwardComplete(messagesIds: number[], openChat: () => void): void
 	{
 		const text = messagesIds.length > 1
 			? Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_SEVERAL_MESSAGES_COMPLETE')
@@ -31,7 +30,7 @@ export const MessageNotifier = {
 		const openChatAction: NotificationAction = {
 			title: Loc.getMessage('IM_NOTIFIER_MESSAGE_FORWARD_NOTES_OPEN_COMPLETE'),
 			events: {
-				click: () => Messenger.openChat(dialogId),
+				click: openChat,
 			},
 		};
 
@@ -56,5 +55,10 @@ export const MessageNotifier = {
 	onSelectLimitError(): void
 	{
 		showNotification(Loc.getMessage('IM_NOTIFIER_MESSAGE_SELECT_LIMIT_ERROR'));
+	},
+
+	onAiTaskCreateError(): void
+	{
+		showNotification(Loc.getMessage('IM_NOTIFIER_MESSAGE_AI_TASK_CREATE_ERROR'));
 	},
 };

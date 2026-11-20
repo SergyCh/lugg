@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, main_core_events, ui_iconSet_api_vue, ui_iconSet_outline, ui_uploader_core, im_v2_application_core, im_v2_component_elements_sendButton, im_v2_const, im_v2_lib_analytics, im_v2_lib_draft, im_v2_lib_escManager, im_v2_lib_feature, im_v2_lib_hotkey, im_v2_lib_inputAction, im_v2_lib_localStorage, im_v2_lib_logger, im_v2_lib_message, im_v2_lib_parser, im_v2_lib_soundNotification, im_v2_lib_textarea, im_v2_lib_utils, im_v2_provider_service_message, im_v2_provider_service_sending, im_v2_provider_service_uploading, im_v2_lib_rest, im_v2_lib_notifier, im_v2_lib_desktopApi, im_v2_component_elements_autoDelete, im_v2_provider_service_chat, im_v2_lib_autoDelete, ui_system_chip_vue, im_v2_component_elements_popup, im_v2_lib_smileManager, main_popup, im_v2_lib_sticker, im_v2_component_sticker, im_v2_provider_service_sticker, im_v2_component_elements_loader, main_polyfill_intersectionobserver, im_v2_lib_menu, im_v2_lib_permission, im_v2_lib_directives, im_v2_lib_quote, ui_system_input_vue, im_v2_lib_copilot, im_v2_lib_channel, im_v2_lib_search, im_v2_lib_collab, im_v2_lib_user, im_v2_component_elements_scrollWithGradient, im_v2_component_elements_avatar, im_v2_component_elements_chatTitle, im_v2_lib_textHighlighter, ui_iconSet_api_core, im_v2_lib_access, im_v2_provider_service_collabInvitation, im_public, ui_vue3_components_richLoc, im_v2_lib_market, calendar_sharing_interface, vote_application, im_v2_component_elements_menu, im_v2_lib_entityCreator, file_dialog, im_v2_component_elements_mediaGallery) {
+(function (exports, main_core, main_core_events, ui_iconSet_api_vue, ui_iconSet_outline, ui_uploader_core, im_v2_application_core, im_v2_component_elements_sendButton, im_v2_const, im_v2_lib_analytics, im_v2_lib_copilot, im_v2_lib_draft, im_v2_lib_escManager, im_v2_lib_feature, im_v2_lib_hotkey, im_v2_lib_inputAction, im_v2_lib_localStorage, im_v2_lib_logger, im_v2_lib_message, im_v2_lib_notifier, im_v2_lib_parser, im_v2_lib_soundNotification, im_v2_lib_textarea, im_v2_lib_uploading, im_v2_lib_utils, im_v2_provider_service_message, im_v2_provider_service_sending, im_v2_provider_service_uploading, im_v2_lib_rest, im_v2_lib_desktopApi, im_v2_component_elements_autoDelete, im_v2_provider_service_chat, im_v2_lib_autoDelete, ui_system_chip_vue, im_v2_component_elements_popup, im_v2_lib_smileManager, main_popup, im_v2_lib_sticker, im_v2_component_sticker, im_v2_provider_service_sticker, im_v2_component_elements_loader, main_polyfill_intersectionobserver, im_v2_lib_menu, im_v2_lib_permission, im_v2_lib_directives, im_v2_lib_quote, ui_system_input_vue, im_v2_lib_channel, im_v2_lib_search, im_v2_lib_collab, im_v2_lib_user, im_v2_component_elements_scrollWithGradient, im_v2_component_elements_avatar, im_v2_component_elements_chatTitle, im_v2_lib_textHighlighter, ui_iconSet_api_core, im_v2_lib_access, im_v2_provider_service_collabInvitation, im_public, ui_vue3_components_richLoc, im_v2_lib_market, ui_vue3_directives_hint, calendar_sharing_interface, vote_application, im_v2_component_elements_menu, im_v2_lib_entityCreator, file_dialog, im_v2_component_elements_mediaGallery) {
 	'use strict';
 
 	const EVENT_NAMESPACE$1 = 'BX.Messenger.v2.Textarea.FormatToolbarManager';
@@ -471,6 +471,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			dialogId: {
 				type: String,
 				required: true
+			},
+			isDisabled: {
+				default: false,
+				type: Boolean
 			}
 		},
 		emits: ['inputStart', 'inputResult'],
@@ -498,6 +502,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		methods: {
 			onClick() {
+				if (this.isDisabled) {
+					return;
+				}
 				if (this.audioMode) {
 					this.audioMode = false;
 					return;
@@ -562,9 +569,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		template: `
 		<div
 			v-if="isAudioModeAvailable()"
+			:class="{
+				'--active': audioMode,
+				'--disabled': isDisabled,
+			}"
+			:aria-disabled="isDisabled ? 'true' : undefined"
 			@click="onClick"
 			class="bx-im-copilot-audio-input__container"
-			:class="{'--active': audioMode}"
 		></div>
 	`
 	};
@@ -3630,6 +3641,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		data() {
 			return {
+				excludedEmoji: new Set(),
 				recentEmoji: new Set()
 			};
 		},
@@ -3646,12 +3658,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				categoryTitles[this.frequentlyUsedLoc] = main_core.Loc.getMessage(this.frequentlyUsedLoc);
 				return categoryTitles;
 			},
+			visibleEmoji() {
+				return this.emoji.map(category => {
+					return {
+						...category,
+						emoji: category.emoji.filter(element => !this.excludedEmoji.has(element.symbol))
+					};
+				});
+			},
 			visibleRecentEmoji() {
-				const visibleEmoji = [...this.recentEmoji];
+				const visibleEmoji = [...this.recentEmoji].filter(symbol => !this.excludedEmoji.has(symbol));
 				return visibleEmoji.slice(0, this.maxRecentEmoji);
 			}
 		},
 		created() {
+			const settings = main_core.Extension.getSettings('im.v2.component.textarea');
+			const excludedEmoji = settings.get('emojiPickerExcluded');
+			if (main_core.Type.isArray(excludedEmoji) && excludedEmoji.every(symbol => main_core.Type.isString(symbol))) {
+				this.excludedEmoji = new Set(excludedEmoji);
+			}
 			const smileManager = im_v2_lib_smileManager.SmileManager.getInstance();
 			if (!smileManager.recentEmoji) {
 				return;
@@ -3664,7 +3689,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		beforeUnmount() {
 			const smileManager = im_v2_lib_smileManager.SmileManager.getInstance();
-			if (this.visibleRecentEmoji.length > smileManager.recentEmoji.size) {
+			if (this.recentEmoji.size > smileManager.recentEmoji.size) {
 				smileManager.updateRecentEmoji(new Set(this.recentEmoji));
 			}
 		},
@@ -3683,6 +3708,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.addEmojiToRecent(emojiText);
 			},
 			addEmojiToRecent(symbol) {
+				if (this.recentEmoji.size >= this.maxRecentEmoji) {
+					return;
+				}
 				this.recentEmoji.add(symbol);
 			},
 			getEmitter() {
@@ -3693,7 +3721,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		<div class="bx-im-emoji-content__scope">
 			<div class="bx-im-emoji-content__box">
 				<div
-					v-if="recentEmoji.size > 0"
+					v-if="visibleRecentEmoji.length > 0"
 					class="bx-im-emoji-content__box_category"
 					key="frequently-used"
 				>
@@ -3711,7 +3739,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					</span>
 				</div>
 				<div
-					v-for="category in emoji"
+					v-for="category in visibleEmoji"
 					:key="category.id"
 					class="bx-im-emoji-content__box_category"
 				>
@@ -6962,6 +6990,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	function getCopilotPolicy() {
+		return im_v2_application_core.Core.getApplicationData().copilot?.fileUploadPolicy ?? null;
+	}
+	function getFileUploadPolicy(chatType) {
+		switch (chatType) {
+			case im_v2_const.ChatType.copilot:
+				return getCopilotPolicy();
+			default:
+				return null;
+		}
+	}
+	function buildPolicyHint(policy) {
+		const limitsText = main_core.Loc.getMessagePlural('IM_TEXTAREA_UPLOAD_POLICY_HINT_LIMITS', policy.maxFilesPerMessage, {
+			'#COUNT#': String(policy.maxFilesPerMessage),
+			'#SIZE#': im_v2_lib_utils.Utils.file.formatFileSize(policy.maxFileSize)
+		});
+		const formatsText = main_core.Loc.getMessage('IM_TEXTAREA_UPLOAD_POLICY_HINT_FORMATS', {
+			'#FORMATS#': policy.allowedExtensions.map(extension => extension.toUpperCase()).join(', ')
+		});
+		return {
+			limitsText,
+			formatsText
+		};
+	}
+
 	const FILE_DIALOG_ID = 'im-file-dialog';
 
 	/* eslint-disable @bitrix24/bitrix24-rules/no-bx */
@@ -7034,6 +7087,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			MessengerMenu: im_v2_component_elements_menu.MessengerMenu,
 			MenuItem: im_v2_component_elements_menu.MenuItem,
 			DiskPopup
+		},
+		directives: {
+			hint: ui_vue3_directives_hint.hint
 		},
 		props: {
 			dialogId: {
@@ -7144,7 +7200,39 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			isGuest() {
 				return this.$store.getters['users/isGuest'](im_v2_application_core.Core.getUserId());
+			},
+			acceptAttribute() {
+				return this.uploadManager.getAcceptAttribute(this.dialogId);
+			},
+			attachHint() {
+				const policy = getFileUploadPolicy(this.chatType);
+				if (policy === null) {
+					return null;
+				}
+				const {
+					limitsText,
+					formatsText
+				} = buildPolicyHint(policy);
+				return {
+					html: `${main_core.Text.encode(limitsText)}<br>${main_core.Text.encode(formatsText)}`,
+					popupOptions: {
+						angle: true,
+						targetContainer: document.body,
+						bindOptions: {
+							position: 'top'
+						}
+					}
+				};
+			},
+			attachLabel() {
+				return this.loc('IM_TEXTAREA_ICON_UPLOAD_TITLE');
+			},
+			attachTitle() {
+				return this.attachHint === null ? this.attachLabel : null;
 			}
+		},
+		created() {
+			this.uploadManager = new im_v2_lib_uploading.UploadManager();
 		},
 		methods: {
 			onSelectLocalFile() {
@@ -7226,12 +7314,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<div ref="upload" class="bx-im-textarea__icon-container">
+		<div ref="upload" class="bx-im-textarea__icon-container" v-hint="attachHint">
 			<BIcon
 				:name="OutlineIcons.ATTACH"
-				:title="loc('IM_TEXTAREA_ICON_UPLOAD_TITLE')"
 				:color="iconColor"
 				:size="ICON_SIZE"
+				:title="attachTitle"
+				:aria-label="attachLabel"
 				class="bx-im-textarea__icon"
 				@click="onUploadButtonClick"
 			/>
@@ -7243,7 +7332,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				:title="item.title"
 				@click="item.clickHandler"
 			/>
-			<input type="file" @change="onFileSelect" multiple class="bx-im-file-menu__file-input" ref="fileInput">
+			<input type="file" @change="onFileSelect" multiple class="bx-im-file-menu__file-input" ref="fileInput" :accept="acceptAttribute || undefined">
 		</MessengerMenu>
 		<DiskPopup v-if="showDiskPopup" @diskFileSelect="onDiskFileSelect" @close="showDiskPopup = false"/>
 	`
@@ -7252,6 +7341,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	// @vue/component
 	const FilePreviewItem = {
 		name: 'FilePreviewItem',
+		inheritAttrs: false,
 		props: {
 			file: {
 				type: Object,
@@ -7279,17 +7369,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return {
 					backgroundImage: `url(${this.file.urlPreview})`
 				};
+			},
+			validationErrorText() {
+				return this.file.validationError ?? '';
 			}
 		},
 		template: `
-		<div class="bx-im-upload-preview-file-item__file-container">
-			<div class="bx-im-upload-preview-file-item__icon">
-				<div v-if="hasPreview" :style="imageStyles" class="bx-im-upload-preview-file-item__preview"></div>
-				<div v-else :class="fileIconClass"><i></i></div>
+		<div class="bx-im-upload-preview-file-item__content">
+			<div class="bx-im-upload-preview-file-item__file-container" v-bind="$attrs">
+				<div class="bx-im-upload-preview-file-item__icon">
+					<div v-if="hasPreview" :style="imageStyles" class="bx-im-upload-preview-file-item__preview"></div>
+					<div v-else :class="fileIconClass"><i></i></div>
+				</div>
+				<div class="bx-im-upload-preview-file-item__info">
+					<div class="bx-im-upload-preview-file-item__name">{{ fileShortName }}</div>
+					<div class="bx-im-upload-preview-file-item__size">{{ fileSize }}</div>
+				</div>
 			</div>
-			<div class="bx-im-upload-preview-file-item__info">
-				<div class="bx-im-upload-preview-file-item__name">{{ fileShortName }}</div>
-				<div class="bx-im-upload-preview-file-item__size">{{ fileSize }}</div>
+			<div v-if="validationErrorText" class="bx-im-upload-preview-file-item__validation-error">
+				{{ validationErrorText }}
 			</div>
 		</div>
 	`
@@ -7342,6 +7440,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		computed: {
 			hasError() {
 				return this.file.status === im_v2_const.FileStatus.error;
+			},
+			hasValidationError() {
+				return Boolean(this.file.validationError);
 			},
 			previewComponentName() {
 				if (this.hasError) {
@@ -7429,9 +7530,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<div 
+		<div
 			class="bx-im-upload-preview-file-item__scope"
-			:class="this.draggableClasses"
+			:class="[this.draggableClasses, { '--has-validation-error': hasValidationError, '--has-upload-error': hasError }]"
 			@dragstart="onDragStart"
 			@dragend="onDragEnd"
 			@dragover="onDragOver"
@@ -7439,7 +7540,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			@drop="onDrop"
 			ref="dragElement"
 		>
-			<div 
+			<div
 				class="bx-im-upload-preview-file-item__drag"
 				@mousedown="onMouseDown"
 			>
@@ -7450,13 +7551,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				:file="file"
 				v-bind="viewerAttributes"
 			/>
-			<div v-if="removable" class="bx-im-upload-preview-file-item__remove" @click="onRemoveClick">
+			<div
+				v-if="removable || hasValidationError"
+				class="bx-im-upload-preview-file-item__remove"
+				@click="onRemoveClick"
+			>
 				<div class="bx-im-upload-preview-file-item__remove-icon"></div>
 			</div>
 		</div>
 	`
 	};
 
+	const ERROR_STATUSES = new Set([ui_uploader_core.FileStatus.LOAD_FAILED, ui_uploader_core.FileStatus.UPLOAD_FAILED]);
 	const MAX_FILES_COUNT = 100;
 	const BUTTONS_CONTAINER_HEIGHT = 74;
 	const TEXT_LIMIT_COUNTER_SHOW_RANGE = 200;
@@ -7542,7 +7648,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			isOverMaxFilesLimit() {
 				return this.sourceFilesCount > MAX_FILES_COUNT;
 			},
+			hasValidationErrors() {
+				return this.files.some(file => {
+					return Boolean(file.validationError);
+				});
+			},
 			isMediaOnly() {
+				if (this.hasValidationErrors) {
+					return false;
+				}
 				return this.files.every(file => {
 					return file.type === im_v2_const.FileType.image || file.type === im_v2_const.FileType.video;
 				});
@@ -7565,6 +7679,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.$Bitrix.Loc.getMessage('IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_COMPUTED_TITLE', {
 					'#COUNT#': filesCount
 				});
+			},
+			hasFailedFiles() {
+				return this.uploaderFiles.some(file => {
+					return file && ERROR_STATUSES.has(file.getStatus());
+				});
+			},
+			isSendDisabled() {
+				return this.hasFailedFiles || this.hasValidationErrors || this.files.length === 0;
+			},
+			isStopGenerationState() {
+				return this.copilotManager.isStopGenerationAvailable(this.dialogId);
 			}
 		},
 		watch: {
@@ -7584,6 +7709,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		created() {
+			this.copilotManager = new im_v2_lib_copilot.CopilotManager();
 			this.initResizeManager();
 			this.uploaderIds.forEach(uploaderId => {
 				const files = [];
@@ -7635,7 +7761,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					text: this.text
 				});
 			},
+			onStopGeneration() {
+				im_v2_lib_analytics.Analytics.getInstance().copilot.onClickStopGeneration(this.dialogId);
+				void this.copilotManager.stopGeneration(this.dialogId);
+			},
 			onSend() {
+				if (this.isStopGenerationState || this.isSendDisabled) {
+					return;
+				}
 				const sendAsFile = this.sendAsFile || !this.isMediaOnly;
 				if (sendAsFile) {
 					this.uploaderFiles.forEach(file => {
@@ -7708,7 +7841,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const files = this.chunks.flat().filter(file => {
 					return file.id !== event.file.id;
 				});
-				this.chunks = im_v2_provider_service_uploading.MultiUploadingService.makeChunks({
+				this.chunks = im_v2_lib_uploading.makeChunks({
 					files
 				});
 				if (this.chunks.length === 0) {
@@ -7743,7 +7876,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				})();
 				files.splice(currentFileIndex, 1);
 				files.splice(targetIndex + 1, 0, this.draggedFile);
-				this.chunks = im_v2_provider_service_uploading.MultiUploadingService.makeChunks({
+				this.chunks = im_v2_lib_uploading.makeChunks({
 					files
 				});
 				this.draggedFile = null;
@@ -7841,7 +7974,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						</div>
 						<div @mousedown="onResizeStart" class="bx-im-upload-preview__message-text__drag-handle"></div>
 					</div>
-					<SendButton :dialogId="dialogId" @click="onSend" />
+					<SendButton
+						:dialogId="dialogId"
+						:isDisabled="isSendDisabled"
+						:isStopGenerationState="isStopGenerationState"
+						@click="onSend"
+						@stop="onStopGeneration"
+					/>
 				</div>
 			</div>
 		</div>
@@ -7979,7 +8118,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	const BeforeSendMessageAction = {
-		cancel: 'cancel'
+		proceed: 'proceed',
+		cancel: 'cancel',
+		cancelKeepText: 'cancelKeepText'
 	};
 	const MESSAGE_ACTION_PANELS = new Set([im_v2_const.TextareaPanelType.edit, im_v2_const.TextareaPanelType.reply, im_v2_const.TextareaPanelType.forward]);
 	const TextareaHeight = {
@@ -8020,7 +8161,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				default: true
 			},
 			withDraft: {
-				type: Boolean,
+				/** @type boolean | { draftDialogId: string } */
+				type: [Boolean, Object],
 				default: true
 			},
 			withUploadMenu: {
@@ -8050,13 +8192,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			deferredDialogPromise: {
 				type: Object,
 				default: null
+			},
+			heightConfig: {
+				/** @type {{ storageKey?: string, minHeight?: number }} */
+				type: Object,
+				default: () => ({})
 			}
 		},
 		emits: ['mounted'],
 		data() {
 			return {
 				text: '',
-				textareaHeight: TextareaHeight.min,
+				textareaHeight: this.heightConfig.minHeight ?? TextareaHeight.min,
 				showMention: false,
 				mentionQuery: '',
 				showUploadPreviewPopup: false,
@@ -8075,6 +8222,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		computed: {
 			OutlineIcons: () => ui_iconSet_api_vue.Outline,
 			ICON_SIZE: () => ICON_SIZE,
+			heightStorageKey() {
+				return this.heightConfig.storageKey ?? im_v2_const.LocalStorageKey.textareaHeight;
+			},
+			minHeight() {
+				return this.heightConfig.minHeight ?? TextareaHeight.min;
+			},
+			draftKey() {
+				if (main_core.Type.isPlainObject(this.withDraft)) {
+					return this.withDraft.draftDialogId || this.dialogId;
+				}
+				return this.dialogId;
+			},
 			isMarkdownInputAvailable() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isMarkdownAvailable);
 			},
@@ -8108,6 +8267,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					return true;
 				}
 				return this.text.trim() === '' && !this.editMode && !this.forwardMode;
+			},
+			isAudioInputDisabled() {
+				if (!this.dialogReady) {
+					return true;
+				}
+				if (im_v2_lib_utils.Utils.dialog.isTempAiAssistantDialogId(this.dialogId)) {
+					return true;
+				}
+				return false;
+			},
+			isStopGenerationState() {
+				return !this.editMode && this.copilotManager.isStopGenerationAvailable(this.dialogId);
 			},
 			baseTextareaPlaceholder() {
 				if (im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.copilotActive)) {
@@ -8164,7 +8335,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					return;
 				}
 				if (this.withDraft) {
-					this.getDraftManager().setDraftText(this.dialogId, newValue);
+					this.getDraftManager().setDraftText(this.draftKey, newValue);
 				}
 				if (main_core.Type.isStringFilled(newValue)) {
 					this.getInputActionService().startAction(im_v2_lib_inputAction.InputAction.writing);
@@ -8172,6 +8343,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		created() {
+			this.copilotManager = new im_v2_lib_copilot.CopilotManager();
 			this.initResizeManager();
 			this.restoreTextareaHeight();
 			this.initSendingService();
@@ -8194,6 +8366,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.focus();
 			}
 			this.$emit('mounted');
+			if (main_core.Type.isPlainObject(this.withDraft)) {
+				void this.restoreOwnDraft();
+			}
 			await this.getDialogReadyPromise();
 		},
 		beforeUnmount() {
@@ -8215,6 +8390,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.getEmitter().unsubscribe(im_v2_const.EventType.key.onBeforeEscape, this.onBeforeEscape);
 		},
 		methods: {
+			stopGeneration() {
+				im_v2_lib_analytics.Analytics.getInstance().copilot.onClickStopGeneration(this.dialogId);
+				void this.copilotManager.stopGeneration(this.dialogId);
+			},
 			onGetText(event) {
 				const {
 					dialogId
@@ -8229,10 +8408,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (this.isDisabled || !this.dialogInited) {
 					return;
 				}
+
+				// the send button acts as a stop button while BitrixGPT is generating: sending is unavailable
+				if (this.isStopGenerationState) {
+					return;
+				}
 				await this.getDialogReadyPromise();
-				const eventResult = main_core_events.EventEmitter.emit(im_v2_const.EventType.textarea.onBeforeSendMessage);
+				const sentText = this.text;
+				const eventResult = await main_core_events.EventEmitter.emitAsync(im_v2_const.EventType.textarea.onBeforeSendMessage, {
+					dialogId: this.dialogId,
+					text: sentText
+				});
 				if (eventResult.includes(BeforeSendMessageAction.cancel)) {
-					this.resetTextarea();
+					if (this.text === sentText) {
+						this.resetTextarea();
+					}
+					return;
+				}
+				if (eventResult.includes(BeforeSendMessageAction.cancelKeepText)) {
 					return;
 				}
 				const text = this.mentionManager ? this.mentionManager.replaceMentions(this.text) : this.text;
@@ -8252,7 +8445,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			resetTextarea() {
 				this.getInputActionService().stopAction(im_v2_lib_inputAction.InputAction.writing);
 				this.clear();
-				this.getDraftManager().clearDraft(this.dialogId);
+				this.getDraftManager().clearDraft(this.draftKey);
 				this.focus();
 			},
 			handlePanelAction(text) {
@@ -8302,7 +8495,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.panelContext = {
 					messageId: 0
 				};
-				this.getDraftManager().setDraftPanel(this.dialogId, this.panelType, this.panelContext);
+				this.getDraftManager().setDraftPanel(this.draftKey, this.panelType, this.panelContext);
 			},
 			openEditPanel(messageId) {
 				if (!this.withEdit) {
@@ -8318,9 +8511,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.mentionManager.setMentionReplacements(mentions);
 				this.text = im_v2_lib_parser.Parser.prepareEdit(message);
 				this.focus();
-				this.getDraftManager().setDraftText(this.dialogId, this.text);
-				this.getDraftManager().setDraftPanel(this.dialogId, this.panelType, this.panelContext);
-				this.getDraftManager().setDraftMentions(this.dialogId, mentions);
+				this.getDraftManager().setDraftText(this.draftKey, this.text);
+				this.getDraftManager().setDraftPanel(this.draftKey, this.panelType, this.panelContext);
+				this.getDraftManager().setDraftMentions(this.draftKey, mentions);
 			},
 			openReplyPanel(messageId) {
 				if (this.editMode) {
@@ -8329,7 +8522,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.panelType = im_v2_const.TextareaPanelType.reply;
 				this.panelContext.messageId = messageId;
 				this.focus();
-				this.getDraftManager().setDraftPanel(this.dialogId, this.panelType, this.panelContext);
+				this.getDraftManager().setDraftPanel(this.draftKey, this.panelType, this.panelContext);
 			},
 			openForwardPanel(messagesIds) {
 				this.panelType = im_v2_const.TextareaPanelType.forward;
@@ -8337,7 +8530,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.panelContext.messagesIds = messagesIds;
 				this.clear();
 				this.focus();
-				this.getDraftManager().setDraftPanel(this.dialogId, this.panelType, this.panelContext);
+				this.getDraftManager().setDraftPanel(this.draftKey, this.panelType, this.panelContext);
 			},
 			toggleMarketPanel() {
 				if (this.marketMode) {
@@ -8355,23 +8548,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					this.textareaHeight = Math.max(newMaxPoint, this.resizedTextareaHeight);
 					return;
 				}
-				this.textareaHeight = Math.max(newMaxPoint, TextareaHeight.min);
+				this.textareaHeight = Math.max(newMaxPoint, this.minHeight);
 			},
 			saveTextareaHeight() {
 				const WRITE_TO_STORAGE_TIMEOUT = 200;
 				clearTimeout(this.saveTextareaTimeout);
 				this.saveTextareaTimeout = setTimeout(() => {
-					im_v2_lib_localStorage.LocalStorageManager.getInstance().set(im_v2_const.LocalStorageKey.textareaHeight, this.resizedTextareaHeight);
+					im_v2_lib_localStorage.LocalStorageManager.getInstance().set(this.heightStorageKey, this.resizedTextareaHeight);
 				}, WRITE_TO_STORAGE_TIMEOUT);
 			},
 			restoreTextareaHeight() {
-				const rawSavedHeight = im_v2_lib_localStorage.LocalStorageManager.getInstance().get(im_v2_const.LocalStorageKey.textareaHeight);
+				const rawSavedHeight = im_v2_lib_localStorage.LocalStorageManager.getInstance().get(this.heightStorageKey);
 				const savedHeight = Number.parseInt(rawSavedHeight, 10);
 				if (!savedHeight) {
 					return;
 				}
-				this.resizedTextareaHeight = savedHeight;
-				this.textareaHeight = savedHeight;
+				const clampedHeight = Math.max(savedHeight, this.minHeight);
+				this.resizedTextareaHeight = clampedHeight;
+				this.textareaHeight = clampedHeight;
 			},
 			checkMessageExists(messageId) {
 				return this.$store.getters['messages/isExists'](messageId);
@@ -8389,7 +8583,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					panelContext = {
 						messageId: 0
 					}
-				} = await this.getDraftManager().getDraft(this.dialogId);
+				} = await this.getDraftManager().getDraft(this.draftKey);
 				const noPanel = this.panelType === im_v2_const.TextareaPanelType.none;
 				if (!noPanel && !this.verifyPanelContext(panelContext)) {
 					return;
@@ -8488,26 +8682,48 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				event,
 				sendAsFile
 			}) {
-				const multiUploadingService = this.getMultiUploadingService();
-				const multiUploadingResult = await multiUploadingService.upload({
+				const multiUploadingResult = await this.getUploadManager().addLocalFiles({
 					files: Object.values(event.target.files),
 					sendAsFile,
 					dialogId: this.dialogId,
 					autoUpload: false
 				});
+				this.notifyValidationErrors(multiUploadingResult.errors);
+				if (!main_core.Type.isArrayFilled(multiUploadingResult.uploaderIds)) {
+					return;
+				}
 				this.showUploadPreviewPopup = true;
 				this.previewPopupUploaderIds = multiUploadingResult.uploaderIds;
 				this.previewPopupUploadingId = multiUploadingResult.uploadingId;
 				this.previewPopupSourceFilesCount = multiUploadingResult.sourceFilesCount;
 			},
-			onDiskFileSelect({
+			async onDiskFileSelect({
 				files
 			}) {
 				const replyId = this.replyIdForContent;
-				this.getUploadingService().uploadFileFromDisk(files, this.dialogId, replyId);
+				const multiUploadingResult = await this.getUploadManager().addDiskFiles({
+					files,
+					dialogId: this.dialogId,
+					replyId
+				});
+				this.notifyValidationErrors(multiUploadingResult.errors);
+				if (main_core.Type.isArrayFilled(multiUploadingResult.uploaderIds)) {
+					this.showUploadPreviewPopup = true;
+					this.previewPopupUploaderIds = multiUploadingResult.uploaderIds;
+					this.previewPopupUploadingId = multiUploadingResult.uploadingId;
+					this.previewPopupSourceFilesCount = multiUploadingResult.sourceFilesCount;
+					return;
+				}
+
+				// no policy: files are sent instantly inside addDiskFiles
 				if (replyId > 0) {
 					this.closePanel();
 				}
+			},
+			notifyValidationErrors(errors) {
+				errors.forEach(error => {
+					im_v2_lib_notifier.Notifier.file.showValidationError(error.text);
+				});
 			},
 			onInsertMention(event) {
 				const {
@@ -8523,7 +8739,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					return;
 				}
 				const mentions = this.mentionManager.addMentionReplacement(mentionText, mentionReplacement);
-				this.getDraftManager().setDraftMentions(this.dialogId, mentions);
+				this.getDraftManager().setDraftMentions(this.draftKey, mentions);
 				const mentionSymbol = isMentionSymbol ? this.mentionManager.getMentionSymbol() : '';
 				textToReplace = `${mentionSymbol}${textToReplace}`;
 				this.text = im_v2_lib_textarea.Textarea.insertMention(this.$refs.textarea, {
@@ -8589,12 +8805,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					return;
 				}
 				event.preventDefault();
-				const multiUploadingService = this.getMultiUploadingService();
-				const multiUploadingResult = await multiUploadingService.upload({
+				const multiUploadingResult = await this.getUploadManager().addLocalFiles({
 					files: await ui_uploader_core.getFilesFromDataTransfer(event.clipboardData),
 					dialogId: this.dialogId,
 					autoUpload: false
 				});
+				this.notifyValidationErrors(multiUploadingResult.errors);
 				if (!main_core.Type.isArrayFilled(multiUploadingResult.uploaderIds)) {
 					return;
 				}
@@ -8643,7 +8859,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.resizeManager = new ResizeManager({
 					direction: ResizeDirection.up,
 					maxHeight: TextareaHeight.max,
-					minHeight: TextareaHeight.min
+					minHeight: this.minHeight
 				});
 				this.resizeManager.subscribe(ResizeManager.events.onHeightChange, ({
 					data: {
@@ -8681,7 +8897,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					// wait for parent to finish flushing prop updates (withMention/dialogId)
 					await this.$nextTick();
 				}
-				if (this.text === '' && this.withDraft) {
+
+				// the object form of withDraft owns its restore in restoreOwnDraft()
+				if (this.text === '' && this.withDraft && !main_core.Type.isPlainObject(this.withDraft)) {
 					void this.restorePanel();
 				}
 				if (this.withMention) {
@@ -8689,10 +8907,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 				this.dialogReady = true;
 			},
+			async restoreOwnDraft() {
+				// re-read storage first so a draft sent in another tab does not resurface (AC-013)
+				await this.getDraftManager().reloadDraftFromStorage(this.draftKey);
+				if (this.text === '') {
+					void this.restorePanel();
+				}
+			},
 			async initMentionManager() {
 				const {
 					mentions = {}
-				} = await this.getDraftManager().getDraft(this.dialogId);
+				} = await this.getDraftManager().getDraft(this.draftKey);
 				this.mentionManager = new MentionManager({
 					textareaElement: this.$refs.textarea,
 					context: {
@@ -8769,11 +8994,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.uploadingService.unsubscribe(im_v2_provider_service_uploading.UploadingService.event.uploadCancel, this.stopFileUploadAction);
 				this.uploadingService.unsubscribe(im_v2_provider_service_uploading.UploadingService.event.uploadError, this.stopFileUploadAction);
 			},
-			getMultiUploadingService() {
-				if (!this.multiUploadingService) {
-					this.multiUploadingService = new im_v2_provider_service_uploading.MultiUploadingService();
+			getUploadManager() {
+				if (!this.uploadManager) {
+					this.uploadManager = new im_v2_lib_uploading.UploadManager();
 				}
-				return this.multiUploadingService;
+				return this.uploadManager;
 			},
 			async onSendFilesFromPreviewPopup(event) {
 				const replyId = this.replyIdForContent;
@@ -8784,21 +9009,38 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					sendAsFile
 				} = event;
 				const textWithMentions = this.mentionManager.replaceMentions(text);
-				const multiUploadingResult = await this.getMultiUploadingService().upload({
-					files,
-					dialogId: this.dialogId,
-					autoUpload: false,
-					sendAsFile
-				});
-				await multiUploadingResult.loadAllComplete;
-				multiUploadingResult.uploaderIds.forEach((uploaderId, index) => {
-					this.getUploadingService().sendMessageWithFiles({
-						uploaderId,
-						text: index === 0 ? textWithMentions : '',
-						replyId
+				const diskFiles = files.filter(file => file.getOrigin() === ui_uploader_core.FileOrigin.SERVER);
+				const localFiles = files.filter(file => file.getOrigin() !== ui_uploader_core.FileOrigin.SERVER);
+				let sentSomething = false;
+				if (main_core.Type.isArrayFilled(diskFiles)) {
+					this.getUploadingService().sendDiskFilesFromPreview({
+						files: diskFiles,
+						dialogId: this.dialogId,
+						text: textWithMentions,
+						replyId,
+						sendAsFile
 					});
-				});
-				if (main_core.Type.isArrayFilled(multiUploadingResult.uploaderIds)) {
+					sentSomething = true;
+				}
+				if (main_core.Type.isArrayFilled(localFiles)) {
+					const multiUploadingResult = await this.getUploadManager().upload({
+						files: localFiles,
+						dialogId: this.dialogId,
+						autoUpload: false,
+						sendAsFile,
+						maxFilesCount: this.getUploadManager().getPolicy(this.dialogId)?.maxFilesPerMessage
+					});
+					await multiUploadingResult.loadAllComplete;
+					multiUploadingResult.uploaderIds.forEach((uploaderId, index) => {
+						this.getUploadingService().sendMessageWithFiles({
+							uploaderId,
+							text: index === 0 && diskFiles.length === 0 ? textWithMentions : '',
+							replyId
+						});
+					});
+					sentSomething = sentSomething || main_core.Type.isArrayFilled(multiUploadingResult.uploaderIds);
+				}
+				if (sentSomething) {
 					this.closePanel();
 				}
 				this.focus();
@@ -8871,6 +9113,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							class="bx-im-textarea__element"
 							ref="textarea"
 							rows="1"
+							data-testid="im-textarea-input"
 						></textarea>
 					</div>
 					<div class="bx-im-textarea__bottom">
@@ -8893,8 +9136,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							:dialogId="dialogId"
 						/>
 						<AudioInput
-							v-if="dialogReady"
 							:dialogId="dialogId"
+							:isDisabled="isAudioInputDisabled"
 							@inputStart="onAudioInputStart"
 							@inputResult="onAudioInputResult"
 						/>
@@ -8902,7 +9145,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							:dialogId="dialogId"
 							:editMode="editMode"
 							:isDisabled="isDisabled"
+							:isStopGenerationState="isStopGenerationState"
+							:data-testid="isStopGenerationState ? 'copilot-generation-stop-btn' : 'im-textarea-send-btn'"
 							@click="sendMessage"
+							@stop="stopGeneration"
 						/>
 					</div>
 				</div>
@@ -8941,5 +9187,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.BeforeSendMessageAction = BeforeSendMessageAction;
 	exports.ChatTextarea = ChatTextarea;
-})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX??{}, BX?.Event??{}, BX?.UI?.IconSet??{}, window??{}, BX?.UI?.Uploader??{}, BX?.Messenger?.v2?.Application??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.System?.Chip?.Vue??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Main??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component??{}, BX?.Messenger?.v2?.Provider?.Service??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.System?.Input?.Vue??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.IconSet??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.Vue3?.Components??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Calendar?.Sharing??{}, BX?.Vote??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Component?.Elements??{});;
+})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX??{}, BX?.Event??{}, BX?.UI?.IconSet??{}, window??{}, BX?.UI?.Uploader??{}, BX?.Messenger?.v2?.Application??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.System?.Chip?.Vue??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Main??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component??{}, BX?.Messenger?.v2?.Provider?.Service??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.System?.Input?.Vue??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.IconSet??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI?.Vue3?.Components??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Vue3?.Directives??{}, BX?.Calendar?.Sharing??{}, BX?.Vote??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Component?.Elements??{});;
 //# sourceMappingURL=textarea.bundle.js.map

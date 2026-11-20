@@ -53,8 +53,10 @@ export class LocalSearch
 		const recentListItems = getRecentListItems({
 			withFakeUsers: true,
 			searchRecentSection: this.#searchConfig.searchRecentSection,
+			searchAllChats: this.#searchConfig.searchAllChats,
 			parentChatId: this.#searchConfig.parentId,
 			onlyAttachableToCollab: this.#searchConfig.onlyWithManageUsersAddRight || this.#searchConfig.onlyWithOwnerRight,
+			onlyWithManageMessagesRight: this.#searchConfig.onlyWithManageMessagesRight,
 		});
 
 		return recentListItems.map((item) => {

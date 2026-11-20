@@ -1,6 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_32_12-IMG"] = "Imej";
-$MESS["LANDING_BLOCK_32_12-NAME"] = "Dua imej panorama";
-$MESS["LANDING_BLOCK_32_12-ROW"] = "Rentetan";
-$MESS["LANDING_BLOCK_32_12-TITLE"] = "Nama";
-?>

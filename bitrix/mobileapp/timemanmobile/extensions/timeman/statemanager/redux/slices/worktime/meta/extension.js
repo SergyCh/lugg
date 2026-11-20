@@ -19,21 +19,28 @@ jn.define('timeman/statemanager/redux/slices/worktime/meta', (require, exports, 
 		ERROR: 'error',
 	});
 
+	const ActionStatus = Object.freeze({
+		IDLE: 'idle',
+		PENDING: 'pending',
+		ERROR: 'error',
+	});
+
 	const defaultState = {
 		record: null,
-		state: {
-			status: RecordStatus.UNKNOWN,
-			actions: {
-				canStart: false,
-				canPause: false,
-				canStop: false,
-				canContinue: false,
-				canReopen: false,
-			},
+		status: RecordStatus.UNKNOWN,
+		actions: {
+			canStart: false,
+			canPause: false,
+			canStop: false,
+			canContinue: false,
+			canReopen: false,
+			canEdit: false,
 		},
 		shift: null,
 		schedule: null,
 		fetchStatus: FetchStatus.IDLE,
+		actionStatus: ActionStatus.IDLE,
+		recommendedCloseTimestamp: null,
 	};
 
 	module.exports = {
@@ -41,5 +48,6 @@ jn.define('timeman/statemanager/redux/slices/worktime/meta', (require, exports, 
 		initialState: defaultState,
 		RecordStatus,
 		FetchStatus,
+		ActionStatus,
 	};
 });

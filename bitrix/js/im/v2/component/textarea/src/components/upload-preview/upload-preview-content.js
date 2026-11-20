@@ -1,11 +1,15 @@
 import { Extension } from 'main.core';
 import { PopupManager } from 'main.popup';
+import { FileStatus } from 'ui.uploader.core';
 
 import { EventType, FileType } from 'im.v2.const';
+import { Analytics } from 'im.v2.lib.analytics';
+import { CopilotManager } from 'im.v2.lib.copilot';
 import { DraftManager } from 'im.v2.lib.draft';
 import { isNewLineCombination, isSendMessageCombination } from 'im.v2.lib.hotkey';
 import { Textarea } from 'im.v2.lib.textarea';
-import { UploadingService, MultiUploadingService } from 'im.v2.provider.service.uploading';
+import { makeChunks } from 'im.v2.lib.uploading';
+import { UploadingService } from 'im.v2.provider.service.uploading';
 import { MediaGallery } from 'im.v2.component.elements.media-gallery';
 import { SendButton } from 'im.v2.component.elements.send-button';
 
@@ -18,6 +22,11 @@ import type { JsonObject } from 'main.core';
 import type { EventEmitter } from 'main.core.events';
 import type { UploaderFile } from 'ui.uploader.core';
 import type { ImModelFile } from 'im.v2.model';
+
+const ERROR_STATUSES = new Set([
+	FileStatus.LOAD_FAILED,
+	FileStatus.UPLOAD_FAILED,
+]);
 
 const MAX_FILES_COUNT = 100;
 const BUTTONS_CONTAINER_HEIGHT = 74;
@@ -107,8 +116,19 @@ export const UploadPreviewContent = {
 		{
 			return this.sourceFilesCount > MAX_FILES_COUNT;
 		},
+		hasValidationErrors(): boolean
+		{
+			return this.files.some((file: ImModelFile) => {
+				return Boolean(file.validationError);
+			});
+		},
 		isMediaOnly(): boolean
 		{
+			if (this.hasValidationErrors)
+			{
+				return false;
+			}
+
 			return this.files.every((file: ImModelFile) => {
 				return (file.type === FileType.image || file.type === FileType.video);
 			});
@@ -140,6 +160,20 @@ export const UploadPreviewContent = {
 				{ '#COUNT#': filesCount },
 			);
 		},
+		hasFailedFiles(): boolean
+		{
+			return this.uploaderFiles.some((file: UploaderFile) => {
+				return file && ERROR_STATUSES.has(file.getStatus());
+			});
+		},
+		isSendDisabled(): boolean
+		{
+			return this.hasFailedFiles || this.hasValidationErrors || this.files.length === 0;
+		},
+		isStopGenerationState(): boolean
+		{
+			return this.copilotManager.isStopGenerationAvailable(this.dialogId);
+		},
 	},
 	watch:
 	{
@@ -164,6 +198,7 @@ export const UploadPreviewContent = {
 	},
 	created()
 	{
+		this.copilotManager = new CopilotManager();
 		this.initResizeManager();
 
 		this.uploaderIds.forEach((uploaderId) => {
@@ -232,8 +267,18 @@ export const UploadPreviewContent = {
 		{
 			this.$emit('close', { text: this.text });
 		},
+		onStopGeneration()
+		{
+			Analytics.getInstance().copilot.onClickStopGeneration(this.dialogId);
+			void this.copilotManager.stopGeneration(this.dialogId);
+		},
 		onSend()
 		{
+			if (this.isStopGenerationState || this.isSendDisabled)
+			{
+				return;
+			}
+
 			const sendAsFile = this.sendAsFile || !this.isMediaOnly;
 			if (sendAsFile)
 			{
@@ -318,7 +363,7 @@ export const UploadPreviewContent = {
 				return file.id !== event.file.id;
 			});
 
-			this.chunks = MultiUploadingService.makeChunks({ files });
+			this.chunks = makeChunks({ files });
 
 			if (this.chunks.length === 0)
 			{
@@ -362,7 +407,7 @@ export const UploadPreviewContent = {
 			files.splice(currentFileIndex, 1);
 			files.splice(targetIndex + 1, 0, this.draggedFile);
 
-			this.chunks = MultiUploadingService.makeChunks({ files });
+			this.chunks = makeChunks({ files });
 			this.draggedFile = null;
 		},
 		onItemDragOver(event)
@@ -481,7 +526,13 @@ export const UploadPreviewContent = {
 						</div>
 						<div @mousedown="onResizeStart" class="bx-im-upload-preview__message-text__drag-handle"></div>
 					</div>
-					<SendButton :dialogId="dialogId" @click="onSend" />
+					<SendButton
+						:dialogId="dialogId"
+						:isDisabled="isSendDisabled"
+						:isStopGenerationState="isStopGenerationState"
+						@click="onSend"
+						@stop="onStopGeneration"
+					/>
 				</div>
 			</div>
 		</div>

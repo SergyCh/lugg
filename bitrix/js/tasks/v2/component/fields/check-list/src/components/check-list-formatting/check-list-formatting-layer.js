@@ -1,11 +1,9 @@
-import { Text, Type } from 'main.core';
-import { hint, type HintParams } from 'ui.vue3.directives.hint';
-
 import { GrowingTextArea } from 'tasks.v2.component.elements.growing-text-area';
+
 import {
-	CheckListBbCode,
 	ChecklistFormattingAction,
-} from 'tasks.v2.lib.check-list-bb-code';
+} from '../../lib/bb-code/const';
+import { CheckListBbCode } from '../../lib/bb-code/check-list-bb-code';
 
 import './check-list-formatting-layer.css';
 
@@ -24,18 +22,10 @@ function getTextarea(growingTextArea: ?Object): ?HTMLTextAreaElement
 // @vue/component
 export const CheckListFormattingLayer = {
 	name: 'CheckListFormattingLayer',
-	directives: { hint },
 	components: {
 		GrowingTextArea,
 	},
-	inject: {
-		checkListKeyboardRouter: { default: null },
-	},
 	props: {
-		itemId: {
-			type: [Number, String],
-			default: 0,
-		},
 		modelValue: {
 			type: String,
 			default: '',
@@ -64,17 +54,9 @@ export const CheckListFormattingLayer = {
 			type: Number,
 			default: 29,
 		},
-		maxLines: {
-			type: Number,
-			default: 3,
-		},
 		readonly: {
 			type: Boolean,
 			default: false,
-		},
-		keyboardInstructions: {
-			type: String,
-			default: '',
 		},
 	},
 	emits: [
@@ -89,25 +71,7 @@ export const CheckListFormattingLayer = {
 		'click',
 		'selectionChange',
 	],
-	data(): Object
-	{
-		return {
-			readonlyOverflowing: false,
-			readonlyResizeObserver: null,
-			keyboardInstructionsId: `tasks-check-list-item-keyboard-instructions-${Text.getRandom()}`,
-			suppressEscapeKeyUp: false,
-		};
-	},
 	computed: {
-		editorDescribedby(): ?string
-		{
-			if (this.readonly || !Type.isStringFilled(this.keyboardInstructions))
-			{
-				return null;
-			}
-
-			return this.keyboardInstructionsId;
-		},
 		hasTitle(): boolean
 		{
 			return this.modelValue.trim() !== '';
@@ -123,123 +87,15 @@ export const CheckListFormattingLayer = {
 		displayStyle(): Object
 		{
 			return {
-				maxHeight: `${this.lineHeight * this.maxLines}px`,
+				maxHeight: `${this.lineHeight * 3}px`,
 				lineHeight: `${this.lineHeight}px`,
 				color: this.fontColor,
 				fontSize: `${this.fontSize}px`,
 				fontWeight: this.fontWeight,
-				'-webkit-line-clamp': this.maxLines,
 			};
-		},
-		readonlyTooltip(): ?Function
-		{
-			if (!this.readonlyOverflowing)
-			{
-				return null;
-			}
-
-			return (): HintParams => ({
-				html: this.safeDisplayHtml,
-				interactivity: true,
-				popupOptions: {
-					className: 'b24-growing-text-area-popup',
-					bindElement: this.$refs.readonlyDisplay,
-					offsetLeft: 40,
-					maxWidth: 440,
-					maxHeight: 360,
-					angle: {
-						offset: 40,
-					},
-					darkMode: false,
-					targetContainer: this.$refs.readonlyDisplay.closest('.tasks-full-card-content') ?? document.body,
-				},
-			});
-		},
-	},
-	mounted(): void
-	{
-		requestAnimationFrame(() => {
-			this.updateReadonlyOverflowing();
-		});
-
-		this.observeReadonlyOverflow();
-	},
-	unmounted(): void
-	{
-		this.unobserveReadonlyOverflow();
-	},
-	watch: {
-		isReadonlyRender(): void
-		{
-			this.scheduleReadonlyOverflowCheck();
-
-			void this.$nextTick(() => {
-				this.observeReadonlyOverflow();
-			});
-		},
-		modelValue(): void
-		{
-			if (this.isReadonlyRender)
-			{
-				this.scheduleReadonlyOverflowCheck();
-			}
-		},
-		maxLines(): void
-		{
-			if (this.isReadonlyRender)
-			{
-				this.scheduleReadonlyOverflowCheck();
-			}
 		},
 	},
 	methods: {
-		updateReadonlyOverflowing(): void
-		{
-			if (!this.isReadonlyRender)
-			{
-				this.readonlyOverflowing = false;
-
-				return;
-			}
-
-			const display = this.$refs.readonlyDisplay;
-			if (!display)
-			{
-				this.readonlyOverflowing = false;
-
-				return;
-			}
-
-			this.readonlyOverflowing = display.scrollHeight > this.lineHeight * this.maxLines;
-		},
-		scheduleReadonlyOverflowCheck(): void
-		{
-			void this.$nextTick(() => {
-				requestAnimationFrame(() => {
-					this.updateReadonlyOverflowing();
-				});
-			});
-		},
-		observeReadonlyOverflow(): void
-		{
-			this.unobserveReadonlyOverflow();
-
-			const display = this.$refs.readonlyDisplay;
-			if (!this.isReadonlyRender || !display)
-			{
-				return;
-			}
-
-			this.readonlyResizeObserver = new ResizeObserver(() => {
-				this.updateReadonlyOverflowing();
-			});
-			this.readonlyResizeObserver.observe(display);
-		},
-		unobserveReadonlyOverflow(): void
-		{
-			this.readonlyResizeObserver?.disconnect();
-			this.readonlyResizeObserver = null;
-		},
 		focusTextarea(): void
 		{
 			this.$refs.growingTextArea?.focusTextarea();
@@ -263,23 +119,6 @@ export const CheckListFormattingLayer = {
 		getSelectedFormattingActions(): string[]
 		{
 			return this.getActiveFormattingActions();
-		},
-		getTextareaSelectionRange(): ?{ start: number, end: number }
-		{
-			const textarea = getTextarea(this.$refs.growingTextArea);
-			if (!textarea)
-			{
-				return null;
-			}
-
-			return {
-				start: textarea.selectionStart,
-				end: textarea.selectionEnd,
-			};
-		},
-		setTextareaSelectionRange(start: number, end: number): void
-		{
-			getTextarea(this.$refs.growingTextArea)?.setSelectionRange(start, end);
 		},
 		applyFormatting(action: string, url: string = ''): void
 		{
@@ -359,11 +198,6 @@ export const CheckListFormattingLayer = {
 		},
 		handleKeyDown(event: KeyboardEvent): void
 		{
-			if (event.key === 'Tab' && this.routeKeyboardEvent('routeTab', event))
-			{
-				return;
-			}
-
 			const action = this.getFormattingShortcutAction(event);
 			if (!action)
 			{
@@ -374,50 +208,6 @@ export const CheckListFormattingLayer = {
 			event.stopPropagation();
 
 			this.applyFormatting(action);
-		},
-		handleTextareaEscapeCapture(event: KeyboardEvent): void
-		{
-			if (event.target !== getTextarea(this.$refs.growingTextArea))
-			{
-				return;
-			}
-
-			if (event.isComposing)
-			{
-				event.stopPropagation();
-
-				return;
-			}
-
-			if (this.routeKeyboardEvent('routeEscape', event))
-			{
-				this.suppressEscapeKeyUp = true;
-			}
-		},
-		handleEscapeKeyUp(event: KeyboardEvent): void
-		{
-			if (!this.suppressEscapeKeyUp)
-			{
-				return;
-			}
-
-			this.suppressEscapeKeyUp = false;
-			event.preventDefault();
-			event.stopPropagation();
-		},
-		routeKeyboardEvent(method: 'routeTab' | 'routeEscape', event: KeyboardEvent): boolean
-		{
-			const route = this.checkListKeyboardRouter?.[method];
-			const handled = Type.isFunction(route)
-				&& route.call(this.checkListKeyboardRouter, this.itemId, event) === true
-			;
-			if (handled)
-			{
-				event.preventDefault();
-				event.stopPropagation();
-			}
-
-			return handled;
 		},
 		getFormattingShortcutAction(event: KeyboardEvent): ?string
 		{
@@ -447,21 +237,13 @@ export const CheckListFormattingLayer = {
 			:class="{ '--readonly': isReadonlyRender }"
 			data-testid="tasks-check-list-formatting-layer"
 			@click="handleLayerClick"
-			@keydown.esc.capture="handleTextareaEscapeCapture"
 			@keydown="handleKeyDown"
-			@keyup.esc="handleEscapeKeyUp"
 			@keyup="emitSelectionChange"
 			@mouseup="emitSelectionChange"
 		>
-			<span v-if="editorDescribedby" :id="editorDescribedby" hidden>
-				{{ keyboardInstructions }}
-			</span>
 			<div
 				v-if="isReadonlyRender"
-				ref="readonlyDisplay"
-				v-hint="readonlyTooltip"
 				class="tasks-check-list-formatting-layer-display print-display-block"
-				data-testid="tasks-check-list-formatting-layer-display"
 				:style="displayStyle"
 				v-html="safeDisplayHtml"
 			></div>
@@ -471,13 +253,11 @@ export const CheckListFormattingLayer = {
 				:modelValue="modelValue"
 				:placeholder
 				:readonly
-				:ariaDescribedby="editorDescribedby"
 				:fontColor
 				:linkColor
 				:fontSize
 				:fontWeight
 				:lineHeight
-				:maxLines
 				@update:modelValue="handleUpdateModelValue"
 				@input="handleInput"
 				@focus="handleFocus"

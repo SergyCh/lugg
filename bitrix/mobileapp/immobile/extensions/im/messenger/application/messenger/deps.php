@@ -48,5 +48,6 @@ return [
 		'im:messenger/provider/services/sending',
 		'im:messenger/provider/services/sync',
 		'debug/prism',
+		'new-projects-promo/trigger',
 	],
 ];

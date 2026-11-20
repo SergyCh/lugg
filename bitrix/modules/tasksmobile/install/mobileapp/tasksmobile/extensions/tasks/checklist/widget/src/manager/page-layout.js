@@ -44,7 +44,7 @@ jn.define('tasks/checklist/widget/src/manager/page-layout', (require, exports, m
 				{
 					type: 'back',
 					callback: () => {
-						this.handleOnClose();
+						void this.handleOnClose();
 					},
 				},
 			]);

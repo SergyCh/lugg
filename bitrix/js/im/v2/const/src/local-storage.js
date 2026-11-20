@@ -4,6 +4,8 @@ export const LocalStorageKey = Object.freeze({
 	taskCommentsSidebarOpened: 'taskCommentsSidebarOpened',
 	textareaMarketOpened: 'textareaMarketOpened',
 	textareaHeight: 'textareaHeight',
+	textareaHeightAiAssistantWidget: 'textareaHeightAiAssistantWidget',
+	textareaHeightAiAssistantEmptyState: 'textareaHeightAiAssistantEmptyState',
 	lastCallType: 'lastCallType',
 	lastNotificationId: 'lastNotificationId',
 	layoutConfig: 'layoutConfig',

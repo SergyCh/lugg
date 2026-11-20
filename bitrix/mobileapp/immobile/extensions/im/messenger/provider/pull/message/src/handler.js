@@ -29,8 +29,13 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 	const { BasePullHandler } = require('im/messenger/provider/pull/base');
 	const { NewMessageManager } = require('im/messenger/provider/pull/lib/new-message-manager');
 	const { InputActionListener } = require('im/messenger/provider/pull/lib/input-action-listener');
+	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 
 	const AUTO_TASK_STATUS_NOT_FOUND_CLEAR_DELAY = 3000;
+
+	// autoTaskStatus pull `type` that drives the chat-level panel track (text messages,
+	// single or multiselect). Voice/video notes use the per-bubble visual state instead.
+	const AUTO_TASK_TYPE_MESSAGE = 'message';
 
 	/**
 	 * @class MessagePullHandler
@@ -525,6 +530,18 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				return;
 			}
 
+			// Voice/video notes go to the chat-level panel track only when both the native panel
+			// support and the server feature of AI tasks from messages are enabled; with the feature
+			// disabled the legacy per-bubble visual state below keeps working. Text messages always
+			// use the panel track: they only originate from the new feature-gated entry points.
+			const isPanelTrackEnabled = Feature.isAiTaskPanelSupported && Feature.isAiTaskCreationFromMessagesAvailable;
+			if (isPanelTrackEnabled || params.type === AUTO_TASK_TYPE_MESSAGE)
+			{
+				this.#handleAutoTaskPanelStatus(params);
+
+				return;
+			}
+
 			try
 			{
 				const payloadParams = {
@@ -559,6 +576,33 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 
 				await this.store.dispatch('messagesModel/updateVisualState', payloadParams);
 			}
+		}
+
+		/**
+		 * @desc Chat-level panel track for text-message AI tasks (single and multiselect).
+		 * Delegates the status transition to the AiTaskPanelManager of the currently open dialog.
+		 * The manager gates the transition by the operation anchor (params.messageId).
+		 * @param {MessagePullHandleAutoTaskStatus} params
+		 */
+		#handleAutoTaskPanelStatus(params)
+		{
+			const dialog = serviceLocator.get('dialog-manager')?.getLastOpenDialog();
+			if (!dialog || dialog.getChatId() !== params.chatId)
+			{
+				this.logger.log('#handleAutoTaskPanelStatus: no matching open dialog', params);
+
+				return;
+			}
+
+			const aiTaskPanelManager = dialog.locator?.get('ai-task-panel-manager');
+			if (!aiTaskPanelManager)
+			{
+				this.logger.log('#handleAutoTaskPanelStatus: ai-task-panel-manager is not available', params);
+
+				return;
+			}
+
+			aiTaskPanelManager.applyStatus(params.status, params.messageId);
 		}
 
 		/**
@@ -1781,10 +1825,12 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				return;
 			}
 
+			// The param is set only in auto-task info messages (TaskService::fillParams), so its presence
+			// is a sufficient trigger. The message is no longer system: since 2026-05 the backend sends it
+			// on behalf of the source message author, so checking message.system === 'Y' would never match.
 			const autoTaskTriggerMessageId = Number(message.params.AI_TASK_TRIGGER_MESSAGE_ID);
 			if (
-				message.system === 'Y'
-				&& Type.isNumber(autoTaskTriggerMessageId)
+				Type.isNumber(autoTaskTriggerMessageId)
 				&& !Number.isNaN(autoTaskTriggerMessageId)
 			)
 			{

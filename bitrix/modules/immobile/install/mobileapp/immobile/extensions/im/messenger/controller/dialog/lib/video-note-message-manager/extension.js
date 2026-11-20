@@ -61,6 +61,14 @@ jn.define('im/messenger/controller/dialog/lib/video-note-message-manager', (requ
 			return this.dialogLocator.get('input-action-manager');
 		}
 
+		/**
+		 * @return {AudioPanel | AudioMessagePlayer | undefined}
+		 */
+		get audioPlayer()
+		{
+			return this.dialogLocator.get('audio-player');
+		}
+
 		subscribeViewEvents()
 		{
 			this.view.on(EventType.dialog.videoNoteTap, this.tapHandler);
@@ -86,6 +94,7 @@ jn.define('im/messenger/controller/dialog/lib/video-note-message-manager', (requ
 		 */
 		recordStartHandler = () => {
 			this.#videoNoteMessagePlayer?.stop();
+			this.audioPlayer?.stopPlayback();
 			this.inputActionManager.startRecordVideoNote();
 		};
 
@@ -140,6 +149,8 @@ jn.define('im/messenger/controller/dialog/lib/video-note-message-manager', (requ
 				this.#videoNoteMessagePlayer?.stop();
 			}
 
+			this.audioPlayer?.stopPlayback();
+
 			AnalyticsService.getInstance().sendTapToPlayVideoNote(this.dialogId);
 			this.#videoNoteMessagePlayer?.play(messageId, playingTime);
 		}
@@ -189,7 +200,10 @@ jn.define('im/messenger/controller/dialog/lib/video-note-message-manager', (requ
 			this.view.scrollToMessageById(
 				nextMessageToPlay.id,
 				true,
-				() => this.#videoNoteMessagePlayer?.playNext(nextMessageToPlay),
+				() => {
+					this.audioPlayer?.stopPlayback();
+					this.#videoNoteMessagePlayer?.playNext(nextMessageToPlay);
+				},
 				AfterScrollMessagePosition.center,
 			);
 		};

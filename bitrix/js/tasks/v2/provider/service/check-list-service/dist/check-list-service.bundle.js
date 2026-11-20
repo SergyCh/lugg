@@ -161,6 +161,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			await this.#getPromises[toId];
 		}
 		async save(taskId, checklists, skipNotification = false) {
+			// eslint-disable-next-line no-param-reassign
 			checklists = this.#excludeDeletingItems(checklists);
 
 			// eslint-disable-next-line no-async-promise-executor

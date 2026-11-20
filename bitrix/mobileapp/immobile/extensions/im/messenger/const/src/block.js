@@ -16,6 +16,7 @@ jn.define('im/messenger/const/block', (require, exports, module) => {
 		table: 'table',
 		card: 'card',
 		aiAssistantSearch: 'aiAssistantSearch',
+		form: 'form',
 	});
 
 	const BlockButtonType = Object.freeze({

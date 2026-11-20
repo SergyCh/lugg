@@ -24,7 +24,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 		'timeman/work-reports/review/list/src/item-factory',
 	);
 	const { WorkReportListSkeleton } = require('timeman/work-reports/ui/skeleton');
-	const { ApproveStatusEnum } = require('timeman/work-reports/enum');
+	const { MarkEnum } = require('timeman/work-reports/enum');
 	const { normalizeUserIds } = require('timeman/work-reports/utils');
 	const { getReportBannerFlags } = require('timeman/work-reports/presentation');
 	const { isEqual } = require('utils/object');
@@ -590,7 +590,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 				return;
 			}
 
-			const wasApproved = ApproveStatusEnum.isApproved(prev.report.approve);
+			const wasApproved = MarkEnum.isLiked(prev.report.mark);
 			const nextApproved = !wasApproved;
 
 			this.#applyApprove(rowId, nextApproved);
@@ -635,7 +635,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 				...prev,
 				report: {
 					...prev.report,
-					approve: ApproveStatusEnum.toValue(isApproved),
+					mark: MarkEnum.toLikeValue(isApproved),
 				},
 			};
 

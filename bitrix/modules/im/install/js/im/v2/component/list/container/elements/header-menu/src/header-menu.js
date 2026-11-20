@@ -65,6 +65,10 @@ export const HeaderMenu = {
 		this.contextMenuManager.destroy();
 	},
 	methods: {
+		loc(phraseCode: string): string
+		{
+			return this.$Bitrix.Loc.getMessage(phraseCode);
+		},
 		onToggleUnreadMode()
 		{
 			this.$emit('toggleUnreadMode');
@@ -107,6 +111,7 @@ export const HeaderMenu = {
 		<button
 			class="bx-im-list-container-header-menu__container"
 			:class="{'--active': unreadMode, '--menu-opened': showMenu }" 
+			:aria-label="loc('IM_LIST_CONTAINER_HEADER_MENU_FILTER_ARIA')"
 			:aria-pressed="unreadMode"
 			@click="onClick"
 		>

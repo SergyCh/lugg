@@ -70,16 +70,17 @@ class CheckListService
 			throw new InvalidIdentifierException();
 		}
 
-		if (!$this->accessService->canUpdate($userId, $dto->getId()))
-		{
-			throw new AccessDeniedException();
-		}
-
 		$item = new CheckListItem(
 			id: $dto->getId(),
 			title: $dto->title,
+			isComplete: $dto->isComplete,
 			sortIndex: $dto->sortIndex,
 		);
+
+		if (!$this->accessService->canSave($userId, $item))
+		{
+			throw new AccessDeniedException();
+		}
 
 		$this->checkListService->updateItem($item, $userId);
 	}

@@ -58,6 +58,7 @@ export const SidebarButton = {
 			class="bx-im-chat-header__icon --ds-icon"
 			:title="loc('IM_CONTENT_CHAT_HEADER_OPEN_SIDEBAR')"
 			:class="{'--active': isSidebarOpened}"
+			data-testid="im-chat-header-sidebar-btn"
 			@click="toggleRightPanel"
 		>
 			<BIcon :name="Outline.COLUMNS_SIDEBAR_PENDING" :size="ICON_SIZE" />

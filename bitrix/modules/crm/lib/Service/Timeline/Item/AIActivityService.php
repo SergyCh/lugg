@@ -10,6 +10,7 @@ use Bitrix\Crm\Integration\AI\JobRepository;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\FillRepeatSaleTips;
 use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
+use Bitrix\Crm\Integration\AI\Operation\ScoreCallV2;
 use Bitrix\Crm\Integration\AI\Operation\SummarizeCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
 use Bitrix\Crm\Integration\AI\Result;
@@ -65,7 +66,7 @@ final class AIActivityService
 			TranscribeCallRecording::TYPE_ID => $repo->getTranscribeCallRecordingResultByActivity($this->activityId),
 			SummarizeCallTranscription::TYPE_ID => $repo->getSummarizeCallTranscriptionResultByActivity($this->activityId, $jobId),
 			FillItemFieldsFromCallTranscription::TYPE_ID => $repo->getFillItemFieldsFromCallTranscriptionResult($this->context->getIdentifier(), $this->activityId),
-			ScoreCall::TYPE_ID => $repo->getCallScoringResult($this->activityId, $jobId),
+			ScoreCall::TYPE_ID, ScoreCallV2::TYPE_ID => $repo->getCallScoringResult($this->activityId, $jobId),
 			FillRepeatSaleTips::TYPE_ID => $repo->getFillRepeatSaleTipsByActivity($this->activityId),
 			default => null,
 		};

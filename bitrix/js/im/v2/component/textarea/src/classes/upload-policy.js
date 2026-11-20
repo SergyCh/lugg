@@ -10,6 +10,11 @@ export type FileUploadPolicy = {
 	maxFilesPerMessage: number,
 };
 
+type PolicyHint = {
+	limitsText: string,
+	formatsText: string,
+};
+
 function getCopilotPolicy(): FileUploadPolicy | null
 {
 	return Core.getApplicationData().copilot?.fileUploadPolicy ?? null;
@@ -26,10 +31,16 @@ export function getFileUploadPolicy(chatType: ChatTypeItem | null): FileUploadPo
 	}
 }
 
-export function buildPolicyNote(policy: FileUploadPolicy): string
+export function buildPolicyHint(policy: FileUploadPolicy): PolicyHint
 {
-	return Loc.getMessagePlural('IM_TEXTAREA_UPLOAD_POLICY_HINT_LIMITS', policy.maxFilesPerMessage, {
+	const limitsText = Loc.getMessagePlural('IM_TEXTAREA_UPLOAD_POLICY_HINT_LIMITS', policy.maxFilesPerMessage, {
 		'#COUNT#': String(policy.maxFilesPerMessage),
 		'#SIZE#': Utils.file.formatFileSize(policy.maxFileSize),
 	});
+
+	const formatsText = Loc.getMessage('IM_TEXTAREA_UPLOAD_POLICY_HINT_FORMATS', {
+		'#FORMATS#': policy.allowedExtensions.map((extension) => extension.toUpperCase()).join(', '),
+	});
+
+	return { limitsText, formatsText };
 }

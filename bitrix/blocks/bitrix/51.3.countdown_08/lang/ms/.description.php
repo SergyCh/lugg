@@ -1,8 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--DATW"] = "Tarikh tamat";
-$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--IMG"] = "Imej latar belakang";
-$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NAME"] = "Pemasa dengan rangka di imej latar belakang yang malap";
-$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NUMBER_NUMBER"] = "Nombor";
-$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NUMBER_TEXT"] = "Teks";
-$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--TITLE"] = "Tajuk";
-?>

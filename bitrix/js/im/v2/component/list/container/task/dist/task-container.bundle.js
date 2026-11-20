@@ -95,7 +95,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-list-container-task__container" ref="task-container">
+		<div class="bx-im-list-container-task__container" data-testid="im-list-task" ref="task-container">
 			<div class="bx-im-list-container-task__header_container">
 				<HeaderMenu
 					:unreadMode="unreadMode"
@@ -107,6 +107,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
 						:placeholder="loc('IM_LIST_CONTAINER_TASK_SEARCH_INPUT_PLACEHOLDER')"
+						:activateOnEnter="true"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseRecentSearch"
 						@updateSearch="onUpdateSearch"

@@ -31,6 +31,7 @@ $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_MONTH"] = "#COPILOT_NAME#-assisted monthl
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_MONTH_ROBOT"] = "Monthly report";
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_WEEK"] = "#COPILOT_NAME#-assisted weekly report";
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_TITLE_WEEK_ROBOT"] = "Weekly report";
+$MESS["M_TIMEMAN_WORK_REPORTS_APPROVE_SELF_TOAST"] = "Only the employee's supervisor can rate the report.";
 $MESS["M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION"] = "#BBCODE_START##COPILOT_NAME##BBCODE_END# creates daily reports for accurate assessment of employee achievements.";
 $MESS["M_TIMEMAN_WORK_REPORTS_BANNER_DESCRIPTION_ROBOT"] = "Reports are automated for the sake of objectivity and accuracy.";
 $MESS["M_TIMEMAN_WORK_REPORTS_DETAIL_DISCUSS"] = "Discuss";

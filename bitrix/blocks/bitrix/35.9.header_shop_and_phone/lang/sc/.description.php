@@ -1,4 +1,0 @@
-<?php
-$MESS["LNDNG_BLCK_35_9_HEADER_NAME"] = "页眉的左侧为公司名称，右侧为电话号码";
-$MESS["LNDNG_BLCK_35_9_HEADER_PHONE"] = "电话";
-$MESS["LNDNG_BLCK_35_9_HEADER_TITLE"] = "名称";

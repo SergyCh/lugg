@@ -26,6 +26,10 @@ type PopoverVueExtension = {
 	BPopover: DeferredComponent,
 };
 
+type AvatarExtension = {
+	Avatar: DeferredComponent,
+};
+
 type InputExtension = {
 	BInput: DeferredComponent,
 	InputDesign: Record<string, string>,
@@ -102,6 +106,24 @@ export async function loadInfoHelper(): Promise<InfoHelper | null>
 		const extension = await Runtime.loadExtension('ui.info-helper') as unknown as InfoHelperExtension;
 
 		return extension.InfoHelper ?? null;
+	}
+	catch
+	{
+		return null;
+	}
+}
+
+/**
+ * The face of a participant weighs about 64 KB with the extension under it and belongs to the
+ * roster alone, so an opening which draws no roster does not carry it.
+ */
+export async function loadAvatar(): Promise<DeferredComponent | null>
+{
+	try
+	{
+		const extension = await Runtime.loadExtension('ui.vue3.components.avatar') as unknown as AvatarExtension;
+
+		return extension.Avatar ?? null;
 	}
 	catch
 	{

@@ -402,6 +402,8 @@ if (!empty($arParams['INTERNAL_FILTER']) || $isInGadgetMode)
 
 $arResult['INTERNAL'] = $bInternal;
 
+$arResult['ENABLE_GROUP_ACTIONS'] = (($arParams['ENABLE_GROUP_ACTIONS'] ?? 'N') === 'Y');
+
 if (!empty($arParams['INTERNAL_FILTER']) && is_array($arParams['INTERNAL_FILTER']))
 {
 	if (empty($arParams['GRID_ID_SUFFIX']))

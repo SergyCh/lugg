@@ -25,6 +25,14 @@ export type DocumentViewsSnapshot = {
 	viewers: Array<DocumentViewer>,
 };
 
+// [DTO-01] Backlinks counter bundled with the document bootstrap payload (see
+// DocumentBacklinksSnapshotResolver) — BacklinksWidgetComponent adopts it instead of reading the
+// count itself. `isCapped` means the server stopped counting at its cap.
+export type DocumentBacklinksSnapshot = {
+	count: number,
+	isCapped: boolean,
+};
+
 export type DocumentChangeAuthor = {
 	id: number,
 	name: string,
@@ -61,5 +69,6 @@ export type DocumentData = {
 	sharedAccess?: boolean,
 	collaboration: CollaborationContext,
 	views?: DocumentViewsSnapshot | null,
+	backlinks?: DocumentBacklinksSnapshot | null,
 	lastChange?: DocumentLastChange | null,
 };

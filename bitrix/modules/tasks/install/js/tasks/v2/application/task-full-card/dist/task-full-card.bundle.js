@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
-(function (exports, main_core, main_core_events, main_sidepanel, ui_vue3, ui_vue3_mixins_locMixin, tasks_v2_application_taskCard, tasks_v2_core, tasks_v2_const, tasks_v2_lib_idUtils, tasks_v2_provider_service_taskService, ui_notificationManager, ui_system_skeleton, ui_system_skeleton_vue, ui_vue3_vuex, tasks_v2_lib_analytics, tasks_v2_lib_ahaMoments, tasks_v2_component_elements_fieldList, tasks_v2_component_elements_contentResizer, tasks_v2_component_dropZone, tasks_v2_component_entityText, tasks_v2_component_userFieldsSlider, tasks_v2_component_fields_description, tasks_v2_component_fields_creator, tasks_v2_component_fields_responsible, tasks_v2_component_fields_deadline, tasks_v2_component_fields_status, tasks_v2_component_fields_files, tasks_v2_component_fields_checkList, tasks_v2_component_fields_group, tasks_v2_component_fields_flow, tasks_v2_component_fields_accomplices, tasks_v2_component_fields_auditors, tasks_v2_component_fields_tags, tasks_v2_component_fields_crm, tasks_v2_component_fields_datePlan, tasks_v2_component_fields_timeTracking, tasks_v2_component_fields_subTasks, tasks_v2_component_fields_parentTask, tasks_v2_component_fields_relatedTasks, tasks_v2_component_fields_gantt, tasks_v2_component_fields_results, tasks_v2_component_fields_reminders, tasks_v2_component_fields_replication, tasks_v2_component_fields_email, tasks_v2_component_fields_userFields, tasks_v2_component_fields_placements, tasks_v2_component_fields_createdDate, tasks_v2_provider_service_fileService, tasks_v2_provider_service_templateService, tasks_v2_provider_service_deadlineService, tasks_v2_provider_service_timeTrackingService, tasks_v2_provider_service_viewersService, tasks_v2_component_fields_title, tasks_v2_component_fields_importance, ui_iconSet_api_vue, ui_iconSet_outline, ui_vue3_components_popup, tasks_v2_component_tasksControlPanel, tasks_v2_component_tasksEntityPicker, tasks_v2_lib_showLimit, tasks_v2_component_elements_hint, tasks_v2_lib_highlighter, tasks_v2_provider_service_resultService, ui_system_typography_vue, ui_vue3_components_button, ui_system_chip_vue, tasks_v2_component_addTaskButton, tasks_v2_component_tasksUserActionsDemonstrator, tasks_v2_component_elements_hoverPill, tasks_v2_component_markTaskButton, tasks_v2_provider_service_statusService, ui_system_menu_vue, tasks_v2_lib_userSelectorDialog, ui_vue3_directives_hint, ui_dialogs_messagebox) {
+(function (exports, main_core, main_core_events, main_sidepanel, ui_vue3, ui_vue3_mixins_locMixin, tasks_v2_application_taskCard, tasks_v2_core, tasks_v2_const, tasks_v2_lib_idUtils, ui_notificationManager, ui_system_skeleton, ui_system_skeleton_vue, ui_vue3_vuex, tasks_v2_lib_analytics, tasks_v2_lib_ahaMoments, tasks_v2_component_elements_fieldList, tasks_v2_component_elements_contentResizer, tasks_v2_component_dropZone, tasks_v2_component_entityText, tasks_v2_component_userFieldsSlider, tasks_v2_component_fields_description, tasks_v2_component_fields_creator, tasks_v2_component_fields_responsible, tasks_v2_component_fields_deadline, tasks_v2_component_fields_status, tasks_v2_component_fields_files, tasks_v2_component_fields_checkList, tasks_v2_component_fields_group, tasks_v2_component_fields_flow, tasks_v2_component_fields_accomplices, tasks_v2_component_fields_auditors, tasks_v2_component_fields_tags, tasks_v2_component_fields_crm, tasks_v2_component_fields_datePlan, tasks_v2_component_fields_timeTracking, tasks_v2_component_fields_subTasks, tasks_v2_component_fields_parentTask, tasks_v2_component_fields_relatedTasks, tasks_v2_component_fields_gantt, tasks_v2_component_fields_results, tasks_v2_component_fields_reminders, tasks_v2_component_fields_replication, tasks_v2_component_fields_email, tasks_v2_component_fields_userFields, tasks_v2_component_fields_placements, tasks_v2_component_fields_createdDate, tasks_v2_provider_service_fileService, tasks_v2_provider_service_taskService, tasks_v2_provider_service_templateService, tasks_v2_provider_service_deadlineService, tasks_v2_provider_service_timeTrackingService, tasks_v2_provider_service_viewersService, tasks_v2_component_fields_title, tasks_v2_component_fields_importance, ui_iconSet_api_vue, ui_iconSet_outline, ui_vue3_components_popup, tasks_v2_component_tasksControlPanel, tasks_v2_component_tasksEntityPicker, tasks_v2_lib_showLimit, tasks_v2_component_elements_hint, tasks_v2_lib_highlighter, ui_system_typography_vue, ui_vue3_components_button, tasks_v2_provider_service_resultService, ui_system_chip_vue, tasks_v2_component_addTaskButton, tasks_v2_component_tasksUserActionsDemonstrator, tasks_v2_component_elements_hoverPill, tasks_v2_component_markTaskButton, tasks_v2_provider_service_statusService, ui_system_menu_vue, tasks_v2_lib_userSelectorDialog, ui_vue3_directives_hint, ui_dialogs_messagebox) {
 	'use strict';
 
 	// @vue/component
@@ -623,93 +623,6 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	`
 	};
 
-	// eslint-disable-next-line no-unused-vars
-
-	/**
-	 * @param {typeof TaskCommentsMessageMenu} baseMenu
-	 * @returns {typeof TaskCommentsMessageMenu}
-	 */
-	// eslint-disable-next-line max-lines-per-function
-	const TaskFullCardMessageMenu = baseMenu => class extends baseMenu {
-		getAddResultItem() {
-			if (this.isDeletedMessage() || this.#isSystemMessage() || !this.#shouldShowAddResult()) {
-				return null;
-			}
-			return {
-				title: main_core.Loc.getMessage('TASKS_V2_TASK_FULL_CARD_MESSAGE_ADD_RESULT'),
-				icon: ui_iconSet_api_vue.Outline.FLAG,
-				onClick: () => {
-					main_core_events.EventEmitter.emit(tasks_v2_const.EventName.AddResultFromChat, {
-						taskId: this.getTaskId(),
-						messageId: this.context.id,
-						text: this.context.text,
-						authorId: this.#getUserId()
-					});
-					this.close();
-				}
-			};
-		}
-		getRemoveResultItem() {
-			if (this.isDeletedMessage() || this.#isSystemMessage() || !this.#shouldShowRemoveResult()) {
-				return null;
-			}
-			return {
-				title: main_core.Loc.getMessage('TASKS_V2_TASK_FULL_CARD_MESSAGE_DELETE_RESULT'),
-				icon: ui_iconSet_api_vue.Outline.FLAG_WITH_CROSS,
-				onClick: () => {
-					main_core_events.EventEmitter.emit(tasks_v2_const.EventName.DeleteResultFromChat, {
-						taskId: this.getTaskId(),
-						resultId: this.#getMessageResultIdForCurrentUser()
-					});
-					this.close();
-				}
-			};
-		}
-		getTaskId() {
-			return 0; // reinitialize in the calling class
-		}
-		#shouldShowAddResult() {
-			const task = this.#getTask();
-			if (!task) {
-				return false;
-			}
-			return this.#getMessageResultIdForCurrentUser() === 0;
-		}
-		#isSystemMessage() {
-			return this.context.authorId === 0;
-		}
-		#shouldShowRemoveResult() {
-			const task = this.#getTask();
-			if (!task) {
-				return false;
-			}
-			return this.#getMessageResultIdForCurrentUser() > 0;
-		}
-		#getMessageResultIdForCurrentUser() {
-			const task = this.#getTask();
-			if (!task) {
-				return 0;
-			}
-			const map = task?.resultsMessageMap || {};
-			const messageId = this.context.id;
-			for (const [resultId, boundMessageId] of Object.entries(map)) {
-				if (boundMessageId !== null && Number(boundMessageId) === Number(messageId)) {
-					const messageResult = tasks_v2_provider_service_resultService.resultService.getStoreResult(Number(resultId));
-					if (messageResult !== null && messageResult.author.id === this.#getUserId()) {
-						return messageResult.id;
-					}
-				}
-			}
-			return 0;
-		}
-		#getTask() {
-			return tasks_v2_provider_service_taskService.taskService.getStoreTask(this.getTaskId());
-		}
-		#getUserId() {
-			return tasks_v2_core.Core.getParams().currentUser.id;
-		}
-	};
-
 	// @vue/component
 	const ChatAha = {
 		components: {
@@ -827,6 +740,75 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	`
 	};
 
+	const fullCardStateController = {
+		getStatus() {
+			// a StateStatus value import would make the lazily loaded extension a static dependency
+			return 'loaded';
+		},
+		getMessageResultId(taskId, messageId) {
+			const task = getTask(taskId);
+			if (!task) {
+				return 0;
+			}
+			const normalizedMessageId = main_core.Text.toInteger(messageId);
+			const map = task.resultsMessageMap || {};
+			for (const [resultId, boundMessageId] of Object.entries(map)) {
+				if (main_core.Text.toInteger(boundMessageId) !== normalizedMessageId) {
+					continue;
+				}
+				const messageResult = tasks_v2_provider_service_resultService.resultService.getStoreResult(main_core.Text.toInteger(resultId));
+				if (messageResult && main_core.Text.toInteger(messageResult.author?.id) === getCurrentUserId()) {
+					return main_core.Text.toInteger(messageResult.id);
+				}
+			}
+			return 0;
+		}
+	};
+	const TaskFullCardMessageMenu = (baseMenu, dependencies) => {
+		const menuClass = dependencies.ResultMessageMenu(baseMenu, {
+			getTaskId: dependencies.getTaskId,
+			getAnalytics: dependencies.getAnalytics,
+			stateController: fullCardStateController,
+			executor: createFullCardExecutor(dependencies.executor)
+		});
+		return class extends menuClass {
+			getSelectItem() {
+				return null;
+			}
+			getAddResultItem() {
+				if (!getTask(dependencies.getTaskId())) {
+					return null;
+				}
+				return super.getAddResultItem();
+			}
+			getRemoveResultItem() {
+				if (!getTask(dependencies.getTaskId())) {
+					return null;
+				}
+				return super.getRemoveResultItem();
+			}
+		};
+	};
+	function createFullCardExecutor(executor) {
+		return {
+			addFromMessage(taskId, messageContext, analytics) {
+				return executor.addFromMessage(taskId, {
+					...messageContext,
+					authorId: getCurrentUserId()
+				}, analytics);
+			},
+			removeFromMessage(taskId, messageId, resultId, analytics) {
+				return executor.removeFromMessage(taskId, messageId, resultId, analytics);
+			}
+		};
+	}
+	function getTask(taskId) {
+		return tasks_v2_provider_service_taskService.taskService.getStoreTask(main_core.Text.toInteger(taskId));
+	}
+	function getCurrentUserId() {
+		return main_core.Text.toInteger(tasks_v2_core.Core.getParams().currentUser.id);
+	}
+
 	// @vue/component
 	const Chat = {
 		name: 'TaskFullCardChat',
@@ -837,12 +819,15 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		inject: {
 			task: {},
 			taskId: {},
-			isEdit: {}
+			isEdit: {},
+			analytics: {},
+			cardType: {}
 		},
 		setup() {
 			return {
-				/** @type MessageMenuContext */
-				messageMenuManager: null
+				messageMenuManager: null,
+				messageMenuRegistration: null,
+				messageMenuConnectionToken: 0
 			};
 		},
 		data() {
@@ -867,6 +852,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		},
 		watch: {
 			async taskId() {
+				this.unregisterMessageMenu();
 				await this.openChat();
 				void this.registerMessageMenu();
 			}
@@ -917,24 +903,52 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				if (!tasks_v2_core.Core.getParams().features.im) {
 					return;
 				}
-				const {
-					TaskCommentsMessageMenu,
-					MessageMenuManager
-				} = await main_core.Runtime.loadExtension('im.v2.lib.menu');
-				this.messageMenuManager = MessageMenuManager;
-				const taskId = this.taskId;
-				const taskFullCardMessageMenu = class extends TaskFullCardMessageMenu(TaskCommentsMessageMenu) {
-					getTaskId() {
-						return taskId;
+				const token = ++this.messageMenuConnectionToken;
+				try {
+					const [{
+						MessageMenuManager
+					}, {
+						resultMessageMenu,
+						RegistrationPriority,
+						ResultMessageMenu,
+						storeExecutor
+					}] = await Promise.all([main_core.Runtime.loadExtension('im.v2.lib.menu'), main_core.Runtime.loadExtension('tasks.v2.lib.result-message-menu')]);
+					if (token !== this.messageMenuConnectionToken) {
+						return;
 					}
-				};
-				this.messageMenuManager.getInstance().registerMenuByCallback(this.isCurrentChat, taskFullCardMessageMenu);
+					this.messageMenuManager = MessageMenuManager;
+					const chatId = this.task.chatId;
+					const registration = await resultMessageMenu.register({
+						taskId: this.taskId,
+						chatId,
+						priority: RegistrationPriority.High,
+						stateController: fullCardStateController,
+						createMenuClass: (baseMenu, defaults) => TaskFullCardMessageMenu(baseMenu, {
+							ResultMessageMenu,
+							executor: storeExecutor,
+							getTaskId: defaults.getTaskId,
+							getAnalytics: () => ({
+								context: this.analytics?.context,
+								additionalContext: this.analytics?.additionalContext,
+								cardType: this.cardType
+							})
+						})
+					});
+					if (token !== this.messageMenuConnectionToken) {
+						registration.teardown();
+						return;
+					}
+					this.messageMenuRegistration = registration;
+				} catch (error) {
+					console.error('TaskFullCardChat: failed to register result message menu', error);
+				}
 			},
 			unregisterMessageMenu() {
-				this.messageMenuManager?.getInstance().unregisterMenuByCallback(this.isCurrentChat);
-			},
-			isCurrentChat(messageContext) {
-				return messageContext.chatId === this.task.chatId;
+				this.messageMenuConnectionToken++;
+				this.messageMenuManager?.getInstance().destroyMenuInstance();
+				this.messageMenuManager = null;
+				this.messageMenuRegistration?.teardown();
+				this.messageMenuRegistration = null;
 			},
 			tryShowAha() {
 				if (this.taskChatAhaBindElement && tasks_v2_lib_ahaMoments.ahaMoments.shouldShow(tasks_v2_const.Option.AhaTaskChatPopup)) {
@@ -1906,6 +1920,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	var notFoundUrl = "/bitrix/js/tasks/v2/application/task-full-card/dist/assets/marshmallow_confused_pink_with_blue_magnifier.png";
 
 	const UserOptions = main_core.Reflection.namespace('BX.userOptions');
+	const TEMPLATE_UNAVAILABLE_ERROR_CODE = 'access_denied';
 
 	// @vue/component
 	const App = {
@@ -2687,6 +2702,13 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				const view = true;
 				const [id, error] = await tasks_v2_provider_service_templateService.templateService.addTask(this.task.templateId, this.task, withSubTasks, view);
 				if (!id) {
+					if (error?.code === TEMPLATE_UNAVAILABLE_ERROR_CODE) {
+						tasks_v2_provider_service_taskService.taskService.updateStoreTask(this.taskId, {
+							templateId: 0
+						});
+						await this.addTask();
+						return;
+					}
 					this.handleCreationError(error);
 					this.sendAddTaskFromTemplateAnalytics(false);
 					return;
@@ -2925,6 +2947,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 									<Results
 										v-model:isSheetShown="isResultEditorSheetShown"
 										v-model:isListSheetShown="isResultListSheetShown"
+										:isAnySheetShown="isBottomSheetShown"
 										:sheetBindProps
 									/>
 								</div>
@@ -3109,6 +3132,21 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		}
 	}
 
+	const uriEncodedSliderParamNames = new Set(['TITLE', 'MAIL_SUBJECT', 'MAIL_FROM']);
+	function mapSliderParamsToModel(queryParams, requestParams) {
+		const sliderParams = {
+			...(queryParams ?? {}),
+			...encodeUriSliderParams(requestParams)
+		};
+		return tasks_v2_provider_service_taskService.TaskMappers.mapSliderDataToModel(sliderParams);
+	}
+	function encodeUriSliderParams(params) {
+		return Object.fromEntries(Object.entries(params ?? {}).map(([name, value]) => [name, shouldEncodeUriSliderParam(name, value) ? encodeURIComponent(value) : value]));
+	}
+	function shouldEncodeUriSliderParam(name, value) {
+		return uriEncodedSliderParamNames.has(name) && main_core.Type.isStringFilled(value);
+	}
+
 	const openedCards = new Set();
 	class TaskFullCard {
 		#params;
@@ -3133,11 +3171,9 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				return;
 			}
 			const queryParams = new main_core.Uri(this.#params.link?.url ?? this.#params.url).getQueryParams();
+			const requestParams = slider.getRequestParams();
 			this.#params = {
-				...tasks_v2_provider_service_taskService.TaskMappers.mapSliderDataToModel({
-					...queryParams,
-					...slider.getRequestParams()
-				}),
+				...mapSliderParamsToModel(queryParams, requestParams),
 				...this.#params,
 				...(['tasks_planning', 'tasks_kanban_sprint'].includes(queryParams.SCOPE) ? {
 					deadlineTs: 0
@@ -3402,5 +3438,5 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 
 	exports.TaskFullCard = TaskFullCard;
 
-})(this.BX.Tasks.V2.Application = this.BX.Tasks.V2.Application || {}, BX, BX.Event, BX.SidePanel, BX.Vue3, BX.Vue3.Mixins, BX.Tasks.V2.Application, BX.Tasks.V2, BX.Tasks.V2.Const, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.UI.NotificationManager, BX.UI.System, BX.UI.System.Skeleton.Vue, BX.Vue3.Vuex, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component, BX.Tasks.V2.Component, BX.Tasks.V2.Component, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.UI.IconSet, window, BX.UI.Vue3.Components, BX.Tasks.V2.Component, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.UI.System.Typography.Vue, BX.Vue3.Components, BX.UI.System.Chip.Vue, BX.Tasks.V2.Component, BX.Tasks.V2.Component, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component, BX.Tasks.V2.Provider.Service, BX.UI.System.Menu, BX.Tasks.V2.Lib, BX.Vue3.Directives, BX.UI.Dialogs);
+})(this.BX.Tasks.V2.Application = this.BX.Tasks.V2.Application || {}, BX, BX.Event, BX.SidePanel, BX.Vue3, BX.Vue3.Mixins, BX.Tasks.V2.Application, BX.Tasks.V2, BX.Tasks.V2.Const, BX.Tasks.V2.Lib, BX.UI.NotificationManager, BX.UI.System, BX.UI.System.Skeleton.Vue, BX.Vue3.Vuex, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component, BX.Tasks.V2.Component, BX.Tasks.V2.Component, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Component.Fields, BX.Tasks.V2.Component.Fields, BX.UI.IconSet, window, BX.UI.Vue3.Components, BX.Tasks.V2.Component, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Lib, BX.UI.System.Typography.Vue, BX.Vue3.Components, BX.Tasks.V2.Provider.Service, BX.UI.System.Chip.Vue, BX.Tasks.V2.Component, BX.Tasks.V2.Component, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component, BX.Tasks.V2.Provider.Service, BX.UI.System.Menu, BX.Tasks.V2.Lib, BX.Vue3.Directives, BX.UI.Dialogs);
 //# sourceMappingURL=task-full-card.bundle.js.map

@@ -1,7 +1,7 @@
-import { Dom, Loc, Reflection, Tag, Type, Text } from 'main.core';
+import { Browser, Dom, Loc, Reflection, Tag, Type, Text } from 'main.core';
 import { BaseCache, MemoryCache } from 'main.core.cache';
 import { AirButtonStyle, BaseButton, Button } from 'ui.buttons';
-import { BaseView } from './base-view';
+import { BaseView, MOBILE_POPUP_WIDTH } from './base-view';
 import { PhoneFormatter } from 'ui.type';
 import './css/send-number.css';
 import 'main.phonenumber';
@@ -19,6 +19,7 @@ export class SendNumberView extends BaseView
 	#skipButton: Button;
 	#titleContainer: HTMLElement;
 	#errorContainer: HTMLElement;
+	#isMobile: boolean;
 
 	constructor(options)
 	{
@@ -27,6 +28,7 @@ export class SendNumberView extends BaseView
 		this.#phoneNumber = Type.isString(options.phoneNumber) ? PhoneFormatter.formatValue(options.phoneNumber) : '';
 		this.#isPhoneNumberConfirmed = options.isPhoneNumberConfirmed === true;
 		this.#changeClicked = false;
+		this.#isMobile = Browser.isMobile();
 		this.#sendButton = this.#createSendBtn();
 		this.#skipButton = SendNumberView.createSkipAddPhoneNumberButton(this);
 		this.#titleContainer = Tag.render`
@@ -126,6 +128,11 @@ export class SendNumberView extends BaseView
 	render(): HTMLElement
 	{
 		return this.#container.remember('view', () => {
+			if (this.#isMobile)
+			{
+				return this.#renderMobileView();
+			}
+
 			const shouldShowInput = this.#forceChangeMode || !Type.isStringFilled(this.#phoneNumber);
 
 			return Tag.render`
@@ -148,6 +155,28 @@ export class SendNumberView extends BaseView
 				</div>
 			`;
 		});
+	}
+
+	getPopupWidth(): ?number
+	{
+		return this.#isMobile ? MOBILE_POPUP_WIDTH : null;
+	}
+
+	#renderMobileView(): HTMLElement
+	{
+		const shouldShowInput = this.#forceChangeMode || !Type.isStringFilled(this.#phoneNumber);
+
+		return Tag.render`
+			<div class="intranet-push-otp-connect-popup__view-container --mobile">
+				<div><div class="intranet-push-otp-connect-popup__popup-title">${this.#renderTitle()}</div>${this.renderStepIndicators()}</div>
+				<div class="intranet-push-otp-connect-popup__view-description-text">${Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_NUMBER_DESC')}</div>
+				<div class="intranet-push-otp-connect-popup__view-connect-container --mobile --phone">
+					${shouldShowInput ? this.#renderInputPhoneNumber() : this.#renderCurrentPhoneNumber()}
+					<div class="intranet-push-otp-connect-popup__view-phone-number-phone"></div>
+				</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">${this.#skipButton.render()}${this.#sendButton.render()}</div>
+			</div>
+		`;
 	}
 
 	#createSendBtn(): BaseButton

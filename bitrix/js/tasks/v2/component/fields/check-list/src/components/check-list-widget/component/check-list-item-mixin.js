@@ -36,6 +36,7 @@ export const CheckListItemMixin = {
 		'emptyBlur',
 		'show',
 		'hide',
+		'formattingSelectionChange',
 	],
 	setup(): { task: TaskModel } {},
 	data(): Object
@@ -130,6 +131,18 @@ export const CheckListItemMixin = {
 		{
 			return this.item.auditors;
 		},
+		accomplicesLabel(): string
+		{
+			return this.loc('TASKS_V2_CHECK_LIST_ITEM_PRINT_ACCOMPLICES', {
+				'#USERS#': this.getUserNames(this.accomplices),
+			});
+		},
+		auditorsLabel(): string
+		{
+			return this.loc('TASKS_V2_CHECK_LIST_ITEM_PRINT_AUDITORS', {
+				'#USERS#': this.getUserNames(this.auditors),
+			});
+		},
 		files(): ?[]
 		{
 			return this.item.attachments;
@@ -216,6 +229,14 @@ export const CheckListItemMixin = {
 		{
 			event.stopPropagation();
 		},
+		handleFormattingSelectionChange(actions: string[]): void
+		{
+			this.$emit('formattingSelectionChange', this.id, actions);
+		},
+		getUserNames(users: ?UserModel[]): string
+		{
+			return (users ?? []).map((user: UserModel) => user.name).join(', ');
+		},
 		updateCheckList(id: number | string, fields: Partial<CheckListModel>): Promise<void>
 		{
 			this.$emit('update', this.id);
@@ -236,6 +257,15 @@ export const CheckListItemMixin = {
 			});
 
 			this.$emit('update', this.id);
+		},
+		applyFormatting(action: string, node: ?HTMLElement = null, url: string = ''): void
+		{
+			if (this.textReadOnly)
+			{
+				return;
+			}
+
+			this.$refs.growingTextArea?.applyFormatting(action, url);
 		},
 		addItem(sort: ?number): void
 		{

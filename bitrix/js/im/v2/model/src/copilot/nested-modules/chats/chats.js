@@ -3,9 +3,14 @@ import { BuilderModel, type GetterTree, type ActionTree, type MutationTree, type
 
 import { Core } from 'im.v2.application.core';
 import { Utils } from 'im.v2.lib.utils';
-import { ChatType } from 'im.v2.const';
+import { ChatType, CopilotGenerationStatus } from 'im.v2.const';
 
-import { type ImModelCopilotAIModel, type ImModelCopilotRole, type ImModelCopilotMcpAuth } from '../../../registry';
+import {
+	type ImModelCopilotAIModel,
+	type ImModelCopilotRole,
+	type ImModelCopilotMcpAuth,
+	type ImModelCopilotGenerationState,
+} from '../../../registry';
 import { formatFieldsWithConfig } from '../../../utils/validate';
 import { chatFieldsConfig } from './field-config';
 
@@ -23,6 +28,7 @@ type CopilotChat = {
 	forceSearchEnabled: boolean,
 	agentModeEnabled: boolean,
 	mcpAuth: ?ImModelCopilotMcpAuth,
+	generationState: ?ImModelCopilotGenerationState,
 }
 
 const AI_MODEL_DEFAULT_NAME = 'none';
@@ -49,6 +55,7 @@ export class ChatsModel extends BuilderModel
 			forceSearchEnabled: false,
 			agentModeEnabled: false,
 			mcpAuth: null,
+			generationState: null,
 		};
 	}
 
@@ -128,6 +135,10 @@ export class ChatsModel extends BuilderModel
 				}
 
 				return state.collection[dialogId].agentModeEnabled;
+			},
+			/** @function copilot/chats/getGenerationState */
+			getGenerationState: (state: ChatsState) => (dialogId: string): ?ImModelCopilotGenerationState => {
+				return state.collection[dialogId]?.generationState ?? null;
 			},
 			/** @function copilot/chats/getMcpAuth */
 			getMcpAuth: (state: ChatsState) => (dialogId: string): ?ImModelCopilotMcpAuth => {
@@ -236,6 +247,51 @@ export class ChatsModel extends BuilderModel
 				}
 
 				store.commit('toggleAgentMode', dialogId);
+			},
+			/** @function copilot/chats/setGenerationState */
+			setGenerationState: (store: Store, payload: { dialogId: string, generationState: ?ImModelCopilotGenerationState }) => {
+				const { dialogId, generationState } = payload ?? {};
+				if (!Type.isStringFilled(dialogId))
+				{
+					return;
+				}
+
+				// only the active generation is kept; any terminal status clears the state
+				if (generationState?.status !== CopilotGenerationStatus.generating)
+				{
+					if (store.state.collection[dialogId])
+					{
+						store.commit('setGenerationState', { dialogId, generationState: null });
+					}
+
+					return;
+				}
+
+				const preparedState = {
+					status: CopilotGenerationStatus.generating,
+					initiatorId: Number(generationState.initiatorId) || 0,
+				};
+
+				if (store.state.collection[dialogId])
+				{
+					store.commit('setGenerationState', { dialogId, generationState: preparedState });
+
+					return;
+				}
+
+				store.commit('add', {
+					dialogId,
+					fields: { ...this.getElementState(), dialogId, generationState: preparedState },
+				});
+			},
+			/** @function copilot/chats/clearGenerationState */
+			clearGenerationState: (store: Store, dialogId: string) => {
+				if (!store.state.collection[dialogId])
+				{
+					return;
+				}
+
+				store.commit('setGenerationState', { dialogId, generationState: null });
 			},
 			/** @function copilot/chats/setMcpAuth */
 			setMcpAuth: (store: Store, payload: { dialogId: string, mcpAuth: ImModelCopilotMcpAuth }) => {
@@ -379,6 +435,9 @@ export class ChatsModel extends BuilderModel
 			},
 			toggleAgentMode: (state: ChatsState, dialogId: string) => {
 				state.collection[dialogId].agentModeEnabled = !state.collection[dialogId].agentModeEnabled;
+			},
+			setGenerationState: (state: ChatsState, payload: { dialogId: string, generationState: ?ImModelCopilotGenerationState }) => {
+				state.collection[payload.dialogId].generationState = payload.generationState;
 			},
 			setMcpAuth: (state: ChatsState, payload: { dialogId: string, mcpAuth: ImModelCopilotMcpAuth }) => {
 				state.collection[payload.dialogId].mcpAuth = payload.mcpAuth;

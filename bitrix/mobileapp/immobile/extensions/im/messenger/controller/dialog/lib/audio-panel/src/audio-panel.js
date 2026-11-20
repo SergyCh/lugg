@@ -237,6 +237,21 @@ jn.define('im/messenger/controller/dialog/lib/audio-panel/src/audio-panel', (req
 		}
 
 		/**
+		 * Stops current audio playback: mutes the sound and resets the store playing state.
+		 * Does not send pause analytics. Idempotent: safe when nothing is playing.
+		 */
+		stopPlayback()
+		{
+			const messageId = this.getPlayingMessageId();
+
+			this.#player.pause();
+			if (messageId)
+			{
+				this.stop({ messageId });
+			}
+		}
+
+		/**
 		 * @return {Promise}
 		 */
 		changeRate()

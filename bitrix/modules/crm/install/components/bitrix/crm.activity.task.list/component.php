@@ -1,5 +1,13 @@
 <?php
+
+use Bitrix\Main\Web\Uri;
+
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED!==true)die();
+
+/**
+ * @global CMain $APPLICATION
+ * @var array $arParams
+ */
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -176,25 +184,24 @@ if ($_SERVER['REQUEST_METHOD'] == 'GET'
 			}
 			else
 			{
-				$arResult['PATH_TO_TASK_DELETE'] =  CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate(COption::GetOptionString('tasks', 'paths_task_user_entry', ''),
+				$path = CComponentEngine::MakePathFromTemplate(
+					COption::GetOptionString('tasks', 'paths_task_user_entry', ''),
 					array(
 						'task_id' => $_GET['ID'],
 						'user_id' => $_GET['RESPONSIBLE_ID']
-					)),
-					array(
-						'sessid' => bitrix_sessid(),
-						'ACTION' => 'delete',
-						'back_url' => urlencode(CHTTP::urlAddParams(
-							CHTTP::urlDeleteParams(
-								$APPLICATION->GetCurUri(),
-								array('ID', 'REL_ID', 'RESPONSIBLE_ID', 'sessid', 'action_CRM_ACTIVITY_TASK_LIST',  'action_CRM_ACTIVITY_TASK_LIST_')
-							),
-							array(
-								$arParams['FORM_ID'].'_active_tab' => $arResult['TAB_ID']
-							)
-						))
 					)
 				);
+				$backUrl = (string)(new Uri($APPLICATION->GetCurUri()))
+					->deleteParams(['ID', 'REL_ID', 'RESPONSIBLE_ID', 'sessid', 'action_CRM_ACTIVITY_TASK_LIST',  'action_CRM_ACTIVITY_TASK_LIST_'])
+					->addParams([$arParams['FORM_ID'].'_active_tab' => $arResult['TAB_ID']])
+				;
+				$arResult['PATH_TO_TASK_DELETE'] = (string)(new Uri($path))
+					->addParams([
+						'sessid' => bitrix_sessid(),
+						'ACTION' => 'delete',
+						'back_url' => $backUrl,
+					])
+				;
 
 				if (!isset($_GET['AJAX_CALL']))
 					LocalRedirect($arResult['PATH_TO_TASK_DELETE']);

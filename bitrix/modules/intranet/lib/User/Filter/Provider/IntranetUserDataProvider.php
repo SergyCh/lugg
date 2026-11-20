@@ -2,6 +2,7 @@
 
 namespace Bitrix\Intranet\User\Filter\Provider;
 
+use Bitrix\Intranet\Entity;
 use Bitrix\Intranet\Internal\Integration\Humanresources\UserQueryModifier;
 use Bitrix\Intranet\Internal\Enum\Otp\PromoteMode;
 use Bitrix\Intranet\Internal\Enum\Otp\UserOtpStatus;
@@ -151,6 +152,7 @@ class IntranetUserDataProvider extends EntityDataProvider
 		$this->checkWaitConfirmationField($filterValue);
 		$this->checkAppField($filterValue);
 		$this->checkOtpStatusField($filterValue);
+		$this->checkSystemUserField($filterValue);
 
 		return $filterValue;
 	}
@@ -351,6 +353,18 @@ class IntranetUserDataProvider extends EntityDataProvider
 					$filterValue['!=GROUPS.GROUP_ID'] = $integratorGroupId;
 				}
 			}
+		}
+	}
+
+	private function checkSystemUserField(array &$filterValue): void
+	{
+		if (
+			!empty($filterValue[IntranetUserSettings::SYSTEM_USER_FIELD])
+			&& $filterValue[IntranetUserSettings::SYSTEM_USER_FIELD] === 'Y'
+			&& $this->getSettings()->isFilterAvailable(IntranetUserSettings::SYSTEM_USER_FIELD)
+		)
+		{
+			$filterValue['=EXTERNAL_AUTH_ID'] = Entity\User::EXTERNAL_AUTH_ID_SYSTEM;
 		}
 	}
 

@@ -7,6 +7,7 @@ $MESS["IM_CHAT_AVATAR_CHANGE_F"] = "#USER_NAME# чат белгішесін өз
 $MESS["IM_CHAT_AVATAR_CHANGE_M"] = "#USER_NAME# чат белгішесін өзгертті";
 $MESS["IM_CHAT_CAN_POST_ALL_MSGVER_1"] = "Барлық қатысушы";
 $MESS["IM_CHAT_CAN_POST_MANAGERS_MSGVER_1"] = "Иесі және әкімшілер";
+$MESS["IM_CHAT_CAN_POST_MANAGERS_MSGVER_2"] = "Иесі және модераторлары";
 $MESS["IM_CHAT_CAN_POST_NONE"] = "Ешкім";
 $MESS["IM_CHAT_CAN_POST_OWNER_MSGVER_1"] = "Иесі";
 $MESS["IM_CHAT_JOIN_F"] = "#USER_1_NAME# #USER_2_NAME# чатқа шақырды ";

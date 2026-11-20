@@ -1,5 +1,0 @@
-<?php
-$MESS["LANDING_ICON_PANEL_BUTTON_CANCEL"] = "取消";
-$MESS["LANDING_ICON_PANEL_BUTTON_CHOOSE"] = "选择";
-$MESS["LANDING_ICON_PANEL_NOT_FOUND_EN"] = "搜索不支持此语言。请尝试用英语搜索。";
-$MESS["LANDING_ICON_PANEL_NOT_FOUND_OTHER"] = "我们在这种语言中未找到任何结果。请尝试用英语搜索。";

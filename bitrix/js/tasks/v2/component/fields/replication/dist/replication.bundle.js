@@ -2263,7 +2263,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				void tasks_v2_provider_service_replicationService.replicationService.update(this.task, payload);
 			},
 			showHelpDesk() {
-				top.BX.Helper.show('redirect=detail&code=18127718');
+				top.BX.Helper.show('redirect=detail&code=26946040');
 			},
 			showSaveConfirmDialog() {
 				ui_dialogs_messagebox.MessageBox.show({

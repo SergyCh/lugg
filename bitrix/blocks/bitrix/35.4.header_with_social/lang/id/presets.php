@@ -1,4 +1,0 @@
-<?
-$MESS["LANDING_BLOCK_35.4.HEADER_PRESET__LINK"] = "Tautan kontak";
-$MESS["LANDING_BLOCK_35.4.HEADER_PRESET__TEXT"] = "Teks kontak";
-?>

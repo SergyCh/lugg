@@ -1,7 +1,7 @@
 import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
-import { BaseRecentItem, BaseRecentList } from 'im.v2.component.list.items.base';
+import { BaseRecentItem, BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
 import { RecentEmptyState } from 'im.v2.component.list.items.elements.empty-state';
 import { EventType, ParentChatScope, RecentType } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
@@ -15,6 +15,7 @@ import { TaskRecentMenu } from '../../classes/context-menu-manager';
 export const TaskUnreadList = {
 	name: 'TaskUnreadList',
 	components: { BaseRecentList, BaseRecentItem, RecentEmptyState },
+	mixins: [ItemContextMenuMixin],
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -131,6 +132,7 @@ export const TaskUnreadList = {
 			:showBottomLoader="isLoadingNextPage"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
+			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 			data-test-id="im_container-recent__unread-list"

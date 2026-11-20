@@ -2,13 +2,17 @@ import { Dom, Loc } from 'main.core';
 import { FocusNavigator } from 'ui.a11y';
 import { TextSm, TextXs } from 'ui.system.typography.vue';
 import { defineComponent, markRaw } from 'ui.vue3';
-import { Avatar } from 'ui.vue3.components.avatar';
 import { mapState } from 'ui.vue3.pinia';
 
 import { HeaderElement } from '../../const/element';
 import { HeaderTestId } from '../../const/testid';
 import { ButtonSpinner } from '../../lib/button-spinner/button-spinner';
-import { type DeferredPopover, loadPopover } from '../../lib/deferred-ui/deferred-ui';
+import {
+	type DeferredComponent,
+	type DeferredPopover,
+	loadAvatar,
+	loadPopover,
+} from '../../lib/deferred-ui/deferred-ui';
 import { useCompositionStore } from '../../model/composition/composition';
 import { usePresenceStore } from '../../model/presence/presence';
 import { type PresenceParticipant } from '../../model/presence/types';
@@ -28,6 +32,11 @@ const ListSelector = '.disk-document-header-presence-list';
  * is a case of its own and not a reason to watch forever.
  */
 const ListFocusFrames = 60;
+/**
+ * A roster which keeps arriving is what asks for the faces again after a refusal, and this is the
+ * ceiling of such asks: a load which refuses beat after beat must not be answered forever.
+ */
+const AvatarAttempts = 3;
 
 type AvatarOptions = {
 	size: number,
@@ -52,6 +61,11 @@ type PresenceStackState = {
 	/** The bubble of the design system arrives on the first opening and stays for the next ones. */
 	popover: DeferredPopover | null,
 	isPopoverLoading: boolean,
+	/** The faces arrive with the first roster to draw; until they do, the block holds their place. */
+	avatar: DeferredComponent | null,
+	isAvatarLoading: boolean,
+	/** Asks made for the faces, counted so a refusal which repeats stops being answered. */
+	avatarAttempts: number,
 	spinner: ButtonSpinner | null,
 };
 
@@ -64,7 +78,6 @@ type PresenceStackState = {
 export const PresenceStack = defineComponent({
 	name: 'DiskDocumentHeaderPresenceStack',
 	components: {
-		Avatar,
 		TextSm,
 		TextXs,
 	},
@@ -84,18 +97,31 @@ export const PresenceStack = defineComponent({
 			closedAt: 0,
 			popover: null,
 			isPopoverLoading: false,
+			avatar: null,
+			isAvatarLoading: false,
+			avatarAttempts: 0,
 			spinner: null,
 		};
 	},
 	computed: {
 		...mapState(useCompositionStore, ['hasElement']),
 		...mapState(usePresenceStore, ['isAvailable', 'participants']),
-		isPresent(): boolean
+		/** A roster worth drawing; the faces of it are asked for only once there is one. */
+		hasRoster(): boolean
 		{
 			return this.hasElement(HeaderElement.Presence)
 				&& this.isAvailable
 				&& this.participants.length > 0
 			;
+		},
+		isPresent(): boolean
+		{
+			return this.hasRoster && this.avatar !== null;
+		},
+		/** The row holds the place of the faces while an ask for them is still left to make. */
+		isAwaited(): boolean
+		{
+			return this.hasRoster && this.avatar === null && this.avatarAttempts < AvatarAttempts;
 		},
 		visibleParticipants(): PresenceParticipant[]
 		{
@@ -112,6 +138,11 @@ export const PresenceStack = defineComponent({
 		listLabel(): string
 		{
 			return Loc.getMessage('DISK_DOCUMENT_HEADER_PRESENCE_LIST') ?? '';
+		},
+		/** The faces take their size as an option, and the row is drawn to the very same size. */
+		stackSizeStyle(): Record<string, string>
+		{
+			return { '--disk-document-header-presence-stack-avatar-size': `${StackAvatarSize}px` };
 		},
 		popoverOptions(): PopoverBinding | null
 		{
@@ -130,6 +161,22 @@ export const PresenceStack = defineComponent({
 			};
 		},
 	},
+	watch: {
+		hasRoster: {
+			immediate: true,
+			handler(): void
+			{
+				void this.loadFaces();
+			},
+		},
+		/** A roster which arrived anew is the second chance of the faces a refusal left undrawn. */
+		participants: {
+			handler(): void
+			{
+				void this.loadFaces();
+			},
+		},
+	},
 	beforeUnmount(): void
 	{
 		// the block is going away, and with it the list the frames were being watched for
@@ -137,6 +184,28 @@ export const PresenceStack = defineComponent({
 		this.destroySpinner();
 	},
 	methods: {
+		/**
+		 * A refusal leaves the block undrawn, and the next roster asks for the faces again - up to the
+		 * ceiling of the asks, after which the page draws no roster until it is opened anew.
+		 */
+		async loadFaces(): Promise<void>
+		{
+			if (!this.hasRoster || this.avatar !== null || this.isAvatarLoading)
+			{
+				return;
+			}
+
+			if (this.avatarAttempts >= AvatarAttempts)
+			{
+				return;
+			}
+
+			this.isAvatarLoading = true;
+			const avatar = await loadAvatar();
+			this.isAvatarLoading = false;
+			this.avatarAttempts += 1;
+			this.avatar = avatar === null ? null : markRaw(avatar);
+		},
 		avatarOptions(participant: PresenceParticipant, size: number): AvatarOptions
 		{
 			return {
@@ -283,7 +352,12 @@ export const PresenceStack = defineComponent({
 		},
 	},
 	template: `
-		<div v-if="isPresent" class="disk-document-header-presence-stack" :data-testid="HeaderTestId.Presence">
+		<div
+			v-if="isPresent"
+			class="disk-document-header-presence-stack"
+			:style="stackSizeStyle"
+			:data-testid="HeaderTestId.Presence"
+		>
 			<button
 				ref="trigger"
 				type="button"
@@ -294,7 +368,8 @@ export const PresenceStack = defineComponent({
 				:aria-label="triggerLabel"
 				@click="toggleList"
 			>
-				<Avatar
+				<component
+					:is="avatar"
 					v-for="participant in visibleParticipants"
 					:key="participant.id"
 					class="disk-document-header-presence-stack__avatar"
@@ -323,10 +398,25 @@ export const PresenceStack = defineComponent({
 					class="disk-document-header-presence-list__row"
 					:data-testid="HeaderTestId.PresenceItem + '-' + participant.id"
 				>
-					<Avatar :options="avatarOptions(participant, ListAvatarSize)"/>
+					<component :is="avatar" :options="avatarOptions(participant, ListAvatarSize)"/>
 					<TextSm class="disk-document-header-presence-list__name">{{ participant.name }}</TextSm>
 				</div>
 			</component>
+		</div>
+		<div
+			v-else-if="isAwaited"
+			class="disk-document-header-presence-stack disk-document-header-presence-stack--awaited"
+			:style="stackSizeStyle"
+			aria-hidden="true"
+		>
+			<span
+				v-for="participant in visibleParticipants"
+				:key="participant.id"
+				class="disk-document-header-presence-stack__avatar"
+			></span>
+			<TextXs v-if="hiddenCount > 0" class="disk-document-header-presence-stack__counter" accent>
+				+{{ hiddenCount }}
+			</TextXs>
 		</div>
 	`,
 });

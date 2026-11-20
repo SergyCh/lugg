@@ -62,6 +62,11 @@
 	animation: imRotate360 .8s linear infinite;
 }
 
+.bx-im-list-container-recent__create-chat_icon-air {
+	--ui-icon-set__icon-size: 24px;
+	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
+}
+
 .bx-im-list-container-recent__elements_container {
 	flex: 1 0 auto;
 	position: relative;

@@ -1,5 +1,0 @@
-<?
-$MESS["LANDING_MENU_APPLY_BUTTON_LABEL"] = "Guna";
-$MESS["LANDING_MENU_CLOSE_BUTTON_LABEL"] = "Sembunyikan medan";
-$MESS["LANDING_MENU_CREATE_NEW_PAGE"] = "Halaman Baru";
-?>

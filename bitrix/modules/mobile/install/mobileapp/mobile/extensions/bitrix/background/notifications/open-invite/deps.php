@@ -3,7 +3,8 @@
 return [
 	'extensions' => [
 		'analytics',
-		'push/listener',
+		'background/notifications/base',
 		'navigator/more-tab/meta',
+		'push/listener',
 	],
 ];

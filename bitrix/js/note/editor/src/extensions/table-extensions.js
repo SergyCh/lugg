@@ -1,10 +1,16 @@
-import { TableKit, TableCell, TableHeader, Table } from '@tiptap/extension-table';
+import {
+	renderTableToMarkdown,
+	TableKit,
+	TableCell,
+	TableHeader,
+	Table,
+} from '@tiptap/extension-table';
 import { columnResizing, tableEditing } from 'prosemirror-tables';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
-import { parseEnrichedAssetCell } from './attachments';
-import { parseAllEnrichedAssets, parseAttrs, ASSET_TYPE_TO_NODE } from './attachments/enriched-asset-parser';
-import { INLINE_ASSET_NODE_TYPES } from './attachments/note-asset-parser';
+import { escapeInlineText, sharedMarked } from './shared-marked';
+import { findValidEnrichedAssetMatches, parseAllEnrichedAssets } from './attachments/enriched-asset-parser';
+import { findNoteAssetMatches, isEscapedAt } from './attachments/note-asset-parser';
 
 // prosemirror-tables sizes a table to the sum of its column widths ONLY when every
 // column carries an explicit width (its `fixedWidth` path). Otherwise the table
@@ -322,85 +328,507 @@ function createTableTouchResizePlugin()
 		},
 	});
 }
-// A table cell holds block content, so an inline asset node (image) must be wrapped in a paragraph.
-function wrapAssetForCell(node)
+
+type AssetRange = {
+	start: number,
+	end: number,
+};
+
+const TABLE_CELL_ASSET_MARKER_GRAMMAR: string = String.raw`\uE000noteTableAsset(\d+)\uE001`;
+const TABLE_CELL_LINE_SEPARATOR = '\u001F';
+
+function rangesOverlap(left: AssetRange, right: AssetRange): boolean
 {
-	return INLINE_ASSET_NODE_TYPES.has(node?.type) ? { type: 'paragraph', content: [node] } : node;
+	return left.start < right.end && right.start < left.end;
 }
 
-function buildCellChildren(cell, h, cellNodeType)
+function findCanonicalAssetRanges(rawText: string): AssetRange[]
 {
-	// Defensive access: fall back gracefully if marked internal API changes
-	const rawText = (cell && typeof cell === 'object' && 'text' in cell) ? cell.text : '';
-	const tokens = (cell && typeof cell === 'object' && 'tokens' in cell) ? cell.tokens : [];
+	return findNoteAssetMatches(rawText).map(({ start, end }) => ({
+		start,
+		end,
+	}));
+}
 
-	// Fast path: entire cell is a single enriched asset (most common case)
-	const singleAsset = parseEnrichedAssetCell(rawText);
-	if (singleAsset)
-	{
-		return [wrapAssetForCell(singleAsset)];
-	}
+function findEscapedCanonicalAssetRanges(rawText: string): AssetRange[]
+{
+	return findNoteAssetMatches(rawText, true)
+		.filter(({ start }) => isEscapedAt(rawText, start))
+		.map(({ start, end }) => ({ start: start - 1, end }))
+	;
+}
 
-	// Mixed content: scan for enriched assets within the cell text
-	const assets = parseAllEnrichedAssets(rawText);
-	if (assets.length === 0)
-	{
-		// No enriched assets: use standard inline token parsing
-		return [{ type: 'paragraph', content: h.parseInline(tokens) }];
-	}
+function findEnrichedAssetRanges(rawText: string): AssetRange[]
+{
+	return findValidEnrichedAssetMatches(rawText)
+		.map(({ start, end }) => ({
+			start,
+			end,
+		}))
+	;
+}
 
-	// Build children array: interleave text segments with asset nodes.
-	// NOTE: text segments are inserted as plain text without inline parsing
-	// (bold/italic/links). We don't have marked tokens for individual text
-	// fragments between assets, and re-lexing substrings is unreliable.
-	// TODO: if mixed content with formatting becomes a real use case, switch
-	// to full re-lex via sharedMarked.lexer() or remark preprocessor.
-	const children = [];
-	let lastEnd = 0;
+function findEscapedEnrichedAssetRanges(rawText: string): AssetRange[]
+{
+	return parseAllEnrichedAssets(rawText)
+		.filter(({ start }) => isEscapedAt(rawText, start))
+		.map(({ start, end }) => ({ start: start - 1, end }))
+	;
+}
 
-	for (const { match, start, end } of assets)
-	{
-		if (start > lastEnd)
+function excludeContainedRanges(ranges: AssetRange[], containers: AssetRange[]): AssetRange[]
+{
+	let containerIndex = 0;
+	let furthestContainerEnd = -1;
+
+	return ranges.filter((range) => {
+		while (
+			containerIndex < containers.length
+			&& containers[containerIndex].start <= range.start
+		)
 		{
-			const textBefore = rawText.slice(lastEnd, start).trim();
-			if (textBefore.length > 0)
+			furthestContainerEnd = Math.max(
+				furthestContainerEnd,
+				containers[containerIndex].end,
+			);
+			containerIndex++;
+		}
+
+		return furthestContainerEnd < range.end;
+	});
+}
+
+function mergeAssetRanges(rawText: string, referenceLinks): AssetRange[]
+{
+	const escapedAssetRanges = [
+		...findEscapedCanonicalAssetRanges(rawText),
+		...findEscapedEnrichedAssetRanges(rawText),
+	].sort((left, right) => left.start - right.start);
+	const canonicalRanges = excludeContainedRanges(
+		findCanonicalAssetRanges(rawText),
+		escapedAssetRanges,
+	)
+	;
+	const enrichedRanges = excludeContainedRanges(
+		findEnrichedAssetRanges(rawText),
+		escapedAssetRanges,
+	)
+	;
+	const assetRanges: AssetRange[] = [];
+	let canonicalIndex = 0;
+	let enrichedIndex = 0;
+
+	while (canonicalIndex < canonicalRanges.length && enrichedIndex < enrichedRanges.length)
+	{
+		const canonicalRange = canonicalRanges[canonicalIndex];
+		const enrichedRange = enrichedRanges[enrichedIndex];
+
+		if (rangesOverlap(canonicalRange, enrichedRange))
+		{
+			assetRanges.push(enrichedRange);
+			enrichedIndex++;
+			while (
+				canonicalIndex < canonicalRanges.length
+				&& rangesOverlap(enrichedRange, canonicalRanges[canonicalIndex])
+			)
 			{
-				children.push({ type: 'paragraph', content: [{ type: 'text', text: textBefore }] });
+				canonicalIndex++;
 			}
 		}
-
-		const attrs = {
-			...parseAttrs(match.attrsRaw),
-			label: match.label,
-			url: match.url,
-			isImage: match.isImage,
-		};
-		const nodeType = ASSET_TYPE_TO_NODE[attrs.type];
-		if (nodeType)
+		else if (canonicalRange.start < enrichedRange.start)
 		{
-			children.push(wrapAssetForCell({
-				type: nodeType,
-				attrs: {
-					fileId: Number(attrs.fileId),
-					documentId: Number(attrs.documentId),
-					name: attrs.name ?? attrs.label,
-					size: attrs.size ? Number(attrs.size) : null,
-					mimeType: attrs.mimeType ?? null,
-				},
-			}));
+			assetRanges.push(canonicalRange);
+			canonicalIndex++;
+		}
+		else
+		{
+			assetRanges.push(enrichedRange);
+			enrichedIndex++;
+		}
+	}
+
+	const mergedRanges = [
+		...assetRanges,
+		...canonicalRanges.slice(canonicalIndex),
+		...enrichedRanges.slice(enrichedIndex),
+	];
+	const markedCell = replaceTableCellAssetsWithMarkers(rawText, mergedRanges);
+	const visibleMarkers: Set<string> = new Set();
+	const lexer = new sharedMarked.Lexer();
+	lexer.tokens.links = referenceLinks;
+	findVisibleAssetMarkers(
+		lexer.inlineTokens(markedCell.markdown),
+		markedCell.assetByMarker,
+		visibleMarkers,
+	);
+	const markers = Array.from(markedCell.assetByMarker.keys());
+
+	return mergedRanges.filter((range, index) => (
+		visibleMarkers.has(markers[index])
+	));
+}
+
+function replaceTableCellAssetsWithMarkers(
+	rawText: string,
+	assetRanges: AssetRange[],
+): { markdown: string, assetByMarker: Map<string, string> }
+{
+	const usedMarkerIds: Set<string> = new Set();
+	const markerRe = new RegExp(TABLE_CELL_ASSET_MARKER_GRAMMAR, 'g');
+	let markerMatch = markerRe.exec(rawText);
+	while (markerMatch)
+	{
+		usedMarkerIds.add(markerMatch[1]);
+		markerMatch = markerRe.exec(rawText);
+	}
+
+	let markdown = '';
+	let lastEnd = 0;
+	let nextMarkerId = 0;
+	const assetByMarker: Map<string, string> = new Map();
+	for (const { start, end } of assetRanges)
+	{
+		while (usedMarkerIds.has(String(nextMarkerId)))
+		{
+			nextMarkerId++;
 		}
 
+		const marker = `\uE000noteTableAsset${nextMarkerId}\uE001`;
+		markdown += rawText.slice(lastEnd, start) + marker;
+		assetByMarker.set(marker, rawText.slice(start, end));
+		usedMarkerIds.add(String(nextMarkerId));
+		nextMarkerId++;
 		lastEnd = end;
 	}
 
-	if (lastEnd < rawText.length)
+	return {
+		markdown: markdown + rawText.slice(lastEnd),
+		assetByMarker,
+	};
+}
+
+function parseTableCellAsset(assetMarkdown: string, h): Object[]
+{
+	const tokens = sharedMarked.lexer(`${assetMarkdown}\n`)
+		.filter((token) => token.type !== 'space')
+	;
+
+	return h.parseChildren(tokens);
+}
+
+function findInlineHtmlTagRanges(text: string): AssetRange[]
+{
+	const ranges = [];
+	for (let index = 0; index < text.length; index++)
 	{
-		const textAfter = rawText.slice(lastEnd).trim();
-		if (textAfter.length > 0)
+		if (text[index] !== '<' || !/^(?:[A-Za-z!?]|\/[A-Za-z])/.test(text.slice(index + 1, index + 3)))
 		{
-			children.push({ type: 'paragraph', content: [{ type: 'text', text: textAfter }] });
+			continue;
+		}
+
+		let quote = null;
+		let closed = false;
+		for (let end = index + 1; end < text.length; end++)
+		{
+			const character = text[end];
+			if (quote !== null)
+			{
+				if (character === quote)
+				{
+					quote = null;
+				}
+				continue;
+			}
+
+			if (character === '"' || character === "'")
+			{
+				quote = character;
+			}
+			else if (character === '>')
+			{
+				ranges.push({ start: index, end: end + 1 });
+				index = end;
+				closed = true;
+				break;
+			}
+		}
+
+		if (!closed)
+		{
+			break;
 		}
 	}
+
+	return ranges;
+}
+
+function findVisibleAssetMarkers(tokens, assetByMarker: Map<string, string>, markers: Set<string>): void
+{
+	const markerRe = new RegExp(TABLE_CELL_ASSET_MARKER_GRAMMAR, 'g');
+	for (const token of tokens)
+	{
+		if (token?.type === 'codespan' || token?.type === 'image')
+		{
+			continue;
+		}
+
+		if (Array.isArray(token?.tokens))
+		{
+			findVisibleAssetMarkers(token.tokens, assetByMarker, markers);
+			continue;
+		}
+
+		if (typeof token?.text !== 'string')
+		{
+			continue;
+		}
+
+		const htmlTagRanges = findInlineHtmlTagRanges(token.text);
+		let htmlTagIndex = 0;
+		let markerMatch = markerRe.exec(token.text);
+		while (markerMatch)
+		{
+			while (
+				htmlTagIndex < htmlTagRanges.length
+				&& htmlTagRanges[htmlTagIndex].end <= markerMatch.index
+			)
+			{
+				htmlTagIndex++;
+			}
+
+			const htmlTagRange = htmlTagRanges[htmlTagIndex];
+			const isInsideHtmlTag = htmlTagRange
+				&& htmlTagRange.start <= markerMatch.index
+				&& markerMatch.index < htmlTagRange.end
+			;
+			if (
+				!isInsideHtmlTag
+				&& assetByMarker.has(markerMatch[0])
+			)
+			{
+				markers.add(markerMatch[0]);
+			}
+			markerMatch = markerRe.exec(token.text);
+		}
+	}
+}
+
+function findKnownAssetMarkers(value, assetByMarker: Map<string, string>, markers: Set<string>): void
+{
+	if (typeof value === 'string')
+	{
+		const markerRe = new RegExp(TABLE_CELL_ASSET_MARKER_GRAMMAR, 'g');
+		let markerMatch = markerRe.exec(value);
+		while (markerMatch)
+		{
+			if (assetByMarker.has(markerMatch[0]))
+			{
+				markers.add(markerMatch[0]);
+			}
+			markerMatch = markerRe.exec(value);
+		}
+
+		return;
+	}
+
+	if (Array.isArray(value))
+	{
+		for (const item of value)
+		{
+			findKnownAssetMarkers(item, assetByMarker, markers);
+		}
+
+		return;
+	}
+
+	if (value && typeof value === 'object')
+	{
+		for (const nestedValue of Object.values(value))
+		{
+			findKnownAssetMarkers(nestedValue, assetByMarker, markers);
+		}
+	}
+}
+
+function getReferenceLabel(token): string | null
+{
+	if (!['link', 'image'].includes(token?.type) || typeof token?.raw !== 'string')
+	{
+		return null;
+	}
+
+	const raw = token.raw.trimEnd();
+	if (!raw.endsWith(']'))
+	{
+		return null;
+	}
+
+	let openingBracket = raw.length - 2;
+	while (openingBracket >= 0 && (raw[openingBracket] !== '[' || isEscapedAt(raw, openingBracket)))
+	{
+		openingBracket--;
+	}
+	if (openingBracket < 0)
+	{
+		return null;
+	}
+
+	const prefix = raw.slice(0, openingBracket).trimEnd();
+	let label;
+	if (prefix.endsWith(']') && !isEscapedAt(prefix, prefix.length - 1))
+	{
+		label = raw.slice(openingBracket + 1, -1) || token.text || '';
+	}
+	else if (openingBracket === (raw.startsWith('!') ? 1 : 0))
+	{
+		label = raw.slice(openingBracket + 1, -1);
+	}
+	else
+	{
+		return null;
+	}
+
+	return label.replace(/\s+/g, ' ').toLowerCase();
+}
+
+function collectReferenceLinks(tokens, links = Object.create(null))
+{
+	for (const token of tokens)
+	{
+		const label = getReferenceLabel(token);
+		if (label && typeof token?.href === 'string')
+		{
+			links[label] = {
+				href: token.href,
+				title: token.title ?? undefined,
+			};
+		}
+
+		if (Array.isArray(token?.tokens))
+		{
+			collectReferenceLinks(token.tokens, links);
+		}
+	}
+
+	return links;
+}
+
+function splitInlineContentAtAssets(inlineContent, assetByMarker: Map<string, string>, h): Object[]
+{
+	const blocks = [];
+	let paragraphContent = [];
+	const flushParagraph = () => {
+		const hasContent = paragraphContent.some((node) => (
+			node?.type !== 'text'
+			|| (typeof node.text === 'string' && node.text.trim().length > 0)
+		));
+		if (hasContent)
+		{
+			blocks.push({ type: 'paragraph', content: paragraphContent });
+		}
+		paragraphContent = [];
+	};
+	const markerRe = new RegExp(TABLE_CELL_ASSET_MARKER_GRAMMAR, 'g');
+
+	for (const node of inlineContent)
+	{
+		if (node?.type !== 'text' || typeof node.text !== 'string')
+		{
+			const nestedMarkers: Set<string> = new Set();
+			findKnownAssetMarkers(node, assetByMarker, nestedMarkers);
+			if (nestedMarkers.size > 0)
+			{
+				flushParagraph();
+				for (const marker of nestedMarkers)
+				{
+					const assetMarkdown = assetByMarker.get(marker);
+					if (assetMarkdown)
+					{
+						blocks.push(...parseTableCellAsset(assetMarkdown, h));
+					}
+				}
+				continue;
+			}
+
+			paragraphContent.push(node);
+			continue;
+		}
+
+		let lastEnd = 0;
+		let markerMatch = markerRe.exec(node.text);
+		while (markerMatch)
+		{
+			const marker = markerMatch[0];
+			const assetMarkdown = assetByMarker.get(marker);
+			if (!assetMarkdown)
+			{
+				markerMatch = markerRe.exec(node.text);
+				continue;
+			}
+
+			const textBefore = node.text.slice(lastEnd, markerMatch.index);
+			if (textBefore.length > 0)
+			{
+				paragraphContent.push({ ...node, text: textBefore });
+			}
+			flushParagraph();
+			blocks.push(...parseTableCellAsset(assetMarkdown, h));
+			lastEnd = markerMatch.index + marker.length;
+			markerMatch = markerRe.exec(node.text);
+		}
+
+		const textAfter = node.text.slice(lastEnd);
+		if (textAfter.length > 0)
+		{
+			paragraphContent.push({ ...node, text: textAfter });
+		}
+	}
+
+	flushParagraph();
+
+	return blocks;
+}
+
+function buildCellChildren(cell, h)
+{
+	// Defensive access: fall back gracefully if marked internal API changes
+	const cellText = (cell && typeof cell === 'object' && 'text' in cell) ? cell.text : '';
+	const rawText = cellText.replaceAll(TABLE_CELL_LINE_SEPARATOR, ' ');
+	const tokens = (cell && typeof cell === 'object' && 'tokens' in cell) ? cell.tokens : [];
+	if (!rawText.includes('fileId='))
+	{
+		if (!rawText.includes('\\') && cellText === rawText)
+		{
+			return [{ type: 'paragraph', content: h.parseInline(tokens) }];
+		}
+
+		const lexer = new sharedMarked.Lexer();
+		lexer.tokens.links = collectReferenceLinks(tokens);
+
+		return [{
+			type: 'paragraph',
+			content: h.parseInline(lexer.inlineTokens(rawText)),
+		}];
+	}
+
+	const referenceLinks = collectReferenceLinks(tokens);
+	const assetRanges = mergeAssetRanges(rawText, referenceLinks);
+	if (assetRanges.length === 0)
+	{
+		const lexer = new sharedMarked.Lexer();
+		lexer.tokens.links = referenceLinks;
+
+		return [{
+			type: 'paragraph',
+			content: h.parseInline(lexer.inlineTokens(rawText)),
+		}];
+	}
+
+	const lexer = new sharedMarked.Lexer();
+	lexer.tokens.links = referenceLinks;
+	const markedCell = replaceTableCellAssetsWithMarkers(rawText, assetRanges);
+	const inlineContent = h.parseInline(lexer.inlineTokens(markedCell.markdown));
+	const children = splitInlineContentAtAssets(inlineContent, markedCell.assetByMarker, h);
 
 	return children.length > 0 ? children : [{ type: 'paragraph', content: [] }];
 }
@@ -446,7 +874,7 @@ const CustomTable = Table.extend({
 		{
 			const headerCells = [];
 			token.header.forEach((cell) => {
-				headerCells.push(h.createNode('tableHeader', {}, buildCellChildren(cell, h, 'tableHeader')));
+				headerCells.push(h.createNode('tableHeader', {}, buildCellChildren(cell, h)));
 			});
 			rows.push(h.createNode('tableRow', {}, headerCells));
 		}
@@ -456,13 +884,21 @@ const CustomTable = Table.extend({
 			token.rows.forEach((row) => {
 				const bodyCells = [];
 				row.forEach((cell) => {
-					bodyCells.push(h.createNode('tableCell', {}, buildCellChildren(cell, h, 'tableCell')));
+					bodyCells.push(h.createNode('tableCell', {}, buildCellChildren(cell, h)));
 				});
 				rows.push(h.createNode('tableRow', {}, bodyCells));
 			});
 		}
 
 		return h.createNode('table', undefined, rows);
+	},
+	renderMarkdown(node, h): string
+	{
+		return renderTableToMarkdown(
+			{ ...node, content: escapeInlineText(node.content) },
+			h,
+			{ cellLineSeparator: ' ' },
+		);
 	},
 });
 

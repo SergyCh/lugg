@@ -198,7 +198,7 @@ jn.define('im/messenger/controller/chat-composer/create/group-chat', (require, e
 			{
 				const widgetName = 'layout';
 				/**
-				 * @type PageManagerProps
+				 * @type BaseWidgetSettings
 				 */
 				const widgetParams = {
 					titleParams: this.getTitleParams(),

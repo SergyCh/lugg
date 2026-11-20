@@ -2386,7 +2386,19 @@ final class CTaskItem implements CTaskItemInterface, ArrayAccess
 			{
 				if (in_array('NEW_COMMENTS_COUNT', $arSelect, true))
 				{
-					$newComments = Bitrix\Tasks\Internals\Counter::getInstance((int)$userId)->getCommentsCount($arTasksIDs);
+					if (Bitrix\Tasks\Internals\Counter\Loader::isNarrowReadAllowed((int)$userId))
+					{
+						$newComments = Container::getInstance()
+							->getCounterRepository()
+							->getCommentsCountByUserAndTasks((int)$userId, $arTasksIDs)
+						;
+					}
+					else
+					{
+						// Counters are not trustworthy yet: the full path recounts them or answers zeros
+						// when the counter state is disabled by the zero limit.
+						$newComments = Bitrix\Tasks\Internals\Counter::getInstance((int)$userId)->getCommentsCount($arTasksIDs);
+					}
 					foreach ($newComments as $taskId => $commentsCount)
 					{
 						$arItemsData[$taskId]['NEW_COMMENTS_COUNT'] = $commentsCount;

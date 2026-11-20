@@ -434,7 +434,7 @@ class Quote extends Factory
 
 	public function isNewRoutingForDetailEnabled(): bool
 	{
-		return QuoteSettings::getCurrent()->isFactoryEnabled();
+		return true;
 	}
 
 	public function getStagesEntityId(?int $categoryId = null): ?string

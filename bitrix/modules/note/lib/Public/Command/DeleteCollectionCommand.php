@@ -9,8 +9,10 @@ use Bitrix\Main\Command\AbstractCommand;
 use Bitrix\Main\Result;
 use Bitrix\Note\Public\Event\OnDocumentLifecycleEvent;
 use Bitrix\Note\Internal\Service\DomainEventPublisher;
+use Bitrix\Note\Internal\Service\Link\BacklinkLifecycleNotifier;
 use Bitrix\Note\Internal\Repository\CollectionRepository;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
+use Bitrix\Note\Internal\Repository\FavoriteRepository;
 use Bitrix\Note\Internal\Repository\RecycleBinRepository;
 use Bitrix\Note\Internal\Service\Analytics\AnalyticsDictionary;
 use Bitrix\Note\Internal\Service\Analytics\AnalyticsService;
@@ -33,6 +35,8 @@ class DeleteCollectionCommand extends AbstractCommand
 	private readonly DomainEventPublisher $eventPublisher;
 	private readonly DocumentRepository $documentRepository;
 	private readonly HardDeleteService $hardDeleteService;
+	private readonly FavoriteRepository $favoriteRepository;
+	private readonly BacklinkLifecycleNotifier $backlinkNotifier;
 	private readonly string $analyticsType;
 	// Failure is signalled via data['success']=false, so $result->isSuccess() is unreliable here.
 	private bool $succeeded = false;
@@ -49,7 +53,9 @@ class DeleteCollectionCommand extends AbstractCommand
 		?DomainEventPublisher $eventPublisher = null,
 		?DocumentRepository $documentRepository = null,
 		?HardDeleteService $hardDeleteService = null,
+		?FavoriteRepository $favoriteRepository = null,
 		string $analyticsType = AnalyticsDictionary::TYPE_BK,
+		?BacklinkLifecycleNotifier $backlinkNotifier = null,
 	)
 	{
 		$this->analyticsType = $analyticsType;
@@ -64,6 +70,8 @@ class DeleteCollectionCommand extends AbstractCommand
 		$this->eventPublisher = $eventPublisher ?? new DomainEventPublisher();
 		$this->documentRepository = $documentRepository ?? new DocumentRepository();
 		$this->hardDeleteService = $hardDeleteService ?? new HardDeleteService();
+		$this->favoriteRepository = $favoriteRepository ?? new FavoriteRepository();
+		$this->backlinkNotifier = $backlinkNotifier ?? new BacklinkLifecycleNotifier();
 	}
 
 	protected function execute(): Result
@@ -98,6 +106,14 @@ class DeleteCollectionCommand extends AbstractCommand
 			{
 				$mainDocumentCleanup = $this->hardDeleteService->deleteByDocumentIds([$mainDocumentId]);
 			}
+			// [P3.T2] Favorite rows on the knowledge base itself; the subscription on it is already
+			// cleared inside hardDeleteById(). The rows on its documents deliberately stay: those
+			// documents are not deleted here, they go to the recycle bin, where RecycleBinRepository
+			// ::listVisible() keeps showing them to their owner as orphans and they can be restored
+			// into another knowledge base. The row and its position have to survive that, exactly as
+			// for any other trashed document; the rows go with the documents themselves, when the bin
+			// is emptied or the TTL agent purges it (HardDeleteService::deleteByDocumentIds()).
+			$this->favoriteRepository->deleteByCollectionId($this->id);
 			$this->collectionRepository->hardDeleteById($this->id);
 			$connection->commitTransaction();
 		}
@@ -130,6 +146,8 @@ class DeleteCollectionCommand extends AbstractCommand
 			$this->id,
 			$trashedIds,
 		);
+		// [D1] trashing the collection changes its documents' visibility; refresh their targets.
+		$this->backlinkNotifier->sourcesChanged($trashedIds);
 
 		$this->succeeded = true;
 

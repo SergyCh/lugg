@@ -6,6 +6,8 @@ import {
 	TagSelector,
 } from 'ui.entity-selector';
 
+import 'ui.design-tokens.air';
+
 import { Core } from 'im.v2.application.core';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { SelectorEntity, type SelectorEntityItem } from 'im.v2.const';
@@ -135,6 +137,10 @@ export const ChatMembersSelector = {
 		},
 	},
 	template: `
-		<div class="bx-im-chat-forms-chat-members__container" ref="members"></div>
+		<div
+			class="bx-im-chat-forms-chat-members__container"
+			data-testid="im-chat-form-members"
+			ref="members"
+		></div>
 	`,
 };

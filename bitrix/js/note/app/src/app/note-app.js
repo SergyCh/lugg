@@ -100,6 +100,10 @@ export class NoteApp
 				workspace: ROUTE_NAME_WORKSPACE,
 			},
 			sidebarOptions,
+			// [TPL-02] First page of the favorites block, server-rendered with the collections. Handed to
+			// the feature rather than hydrated afterwards: the feature reads the first page itself the
+			// moment it is created, and a payload arriving later would come after that request.
+			initialFavorites: this.#extractInitialFavorites(this.#options.initialFavorites),
 			isMobile: Boolean(this.#options.isMobile),
 			historyEnabled: this.#features.historyEnabled,
 			notificationsEnabled: this.#features.notificationsEnabled,
@@ -156,6 +160,10 @@ export class NoteApp
 		// Same reason: the document page gates the shortcuts-help surfaces (button, `?`/`Cmd+/`
 		// listener, panel) on this flag. The editor keymap itself stays on regardless.
 		this.#app.provide('hotkeysEnabled', Boolean(this.#options.hotkeysEnabled));
+		// DTO-01. Static server values, so they go the short way like the flags above instead of
+		// into reactive state: the verdict and the region-aware product name for the phrases.
+		this.#app.provide('aiChatEnabled', Boolean(this.#options.aiChatEnabled));
+		this.#app.provide('aiChatName', String(this.#options.aiChatName ?? ''));
 		// @chef-ignore
 		this.#app.use(this.#router);
 		this.#app.mount(target);
@@ -930,6 +938,10 @@ export class NoteApp
 		return {
 			width: Math.trunc(width),
 			collapsed: Boolean(sidebarOptions.collapsed),
+			// Which blocks of the panel stand open. Passed through as they came: absent means "never set",
+			// which the sidebar answers with an open block - so a missing key must not become `false` here.
+			favoritesOpen: sidebarOptions.favoritesOpen,
+			collectionsOpen: sidebarOptions.collectionsOpen,
 		};
 	}
 
@@ -946,6 +958,16 @@ export class NoteApp
 		}
 
 		return initialCollections;
+	}
+
+	#extractInitialFavorites(initialFavorites: Object | null): Object | null
+	{
+		if (!Type.isPlainObject(initialFavorites) || !Array.isArray(initialFavorites.items))
+		{
+			return null;
+		}
+
+		return initialFavorites;
 	}
 
 	async #applyWelcomeRedirect(): Promise<void>

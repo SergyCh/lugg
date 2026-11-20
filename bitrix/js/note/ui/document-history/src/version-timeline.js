@@ -8,7 +8,7 @@ import { subscribeDocumentHistory, extendDocumentHistoryWatch } from './history-
 import { extractErrorMessage } from './error-message';
 import { showErrorToast } from './show-error-toast';
 import { formatTime } from './format-date';
-import { positionPopoverUnderTrigger } from './popover-position';
+import { positionPopoverUnderTrigger } from 'note.ui.popover-position';
 
 // [P1.T5 / P2.T4] History sidebar — the right-hand 3rd column, pushes the document content
 // (see note.editor's document-page.js `--note-history-width` custom property), never overlays it.

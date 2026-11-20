@@ -104,28 +104,26 @@
 	--menu-scroll-thumb-color: rgba(82, 92, 105, .13);
 }
 
-/* for firefox */
-@supports not selector(::-webkit-scrollbar) {
-	.menu-items-body {
-		--menu-scroll-width: 3px;
+/* for firefox: it partially supports ::-webkit-scrollbar since 153, but never applies colors from it */
+.bx-firefox .menu-items-body {
+	--menu-scroll-width: 3px;
 
-		scrollbar-color: transparent var(--menu-scrollbar-color);
-		scrollbar-width: thin;
-		min-width: auto;
-	}
+	scrollbar-color: transparent var(--menu-scrollbar-color);
+	scrollbar-width: thin;
+	min-width: auto;
+}
 
-	.bx-mac .menu-items-body {
-		--menu-scroll-width: 14px;
-	}
+.bx-firefox.bx-mac .menu-items-body {
+	--menu-scroll-width: 14px;
+}
 
-	.bx-mac .root.menu-collapsed-mode .menu-items-body,
-	.bx-mac .root.menu-animation-closing-mode .menu-items-body {
-		scrollbar-width: none;
-	}
+.bx-firefox.bx-mac .root.menu-collapsed-mode .menu-items-body,
+.bx-firefox.bx-mac .root.menu-animation-closing-mode .menu-items-body {
+	scrollbar-width: none;
+}
 
-	.menu-items-body:hover {
-		scrollbar-color: var(--menu-scroll-thumb-color) var(--menu-scrollbar-color);
-	}
+.bx-firefox .menu-items-body:hover {
+	scrollbar-color: var(--menu-scroll-thumb-color) var(--menu-scrollbar-color);
 }
 
 .root.menu-collapsed-mode:not(.menu-sliding-mode) .menu-items-body,
@@ -145,21 +143,21 @@
 	flex-direction: column;
 }
 
-/* for chrome and safari */
-.menu-items-body::-webkit-scrollbar {
+/* for chrome and safari; in firefox a non-zero width here would only force a permanent scrollbar */
+html:not(.bx-firefox) .menu-items-body::-webkit-scrollbar {
 	width: 6px;
 	background-color: rgba(0, 0, 0, 0);
 	appearance: none;
 }
 
 /* for and safari */
-.menu-items-body::-webkit-scrollbar-thumb {
+html:not(.bx-firefox) .menu-items-body::-webkit-scrollbar-thumb {
 	background: var(--menu-scroll-thumb-color);
 	background: rgba(0, 0, 0, 0);
 	border-radius: 5px;
 }
 
-.menu-items-body:hover::-webkit-scrollbar-thumb {
+html:not(.bx-firefox) .menu-items-body:hover::-webkit-scrollbar-thumb {
 	background: var(--menu-scroll-thumb-color);
 }
 
@@ -796,8 +794,8 @@ button.menu-item-link {
 }
 
 .menu-sync .menu-item-icon {
-	--menu-item-icon-default: url("data:image/svg+xml;charset=utf-8,%3Csvg width='24' height='24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M3.954 8.015a2 2 0 012-2h8.301a2 2 0 012 2v1.19l2.082-1.463c1.26-.884 2.992.016 2.992 1.555v5.401c0 1.541-1.738 2.441-2.996 1.552l-2.078-1.469v1.204a2 2 0 01-2 2h-8.3a2 2 0 01-2-2v-7.97zm2-.6h8.301a.6.6 0 01.6.6v7.97a.6.6 0 01-.6.6h-8.3a.6.6 0 01-.6-.6v-7.97a.6.6 0 01.6-.6zm10.308 5.657v-2.16l2.88-2.024a.5.5 0 01.787.409v5.401a.5.5 0 01-.788.409l-2.879-2.035z' fill='%23333'/%3E%3C/svg%3E");
-	--menu-item-icon-active: url("data:image/svg+xml;charset=utf-8,%3Csvg width='24' height='24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14.14 6.209c1.049 0 1.9.85 1.9 1.9v1.454l2.334-1.654.11-.072c1.148-.697 2.652.123 2.653 1.499v5.32c0 1.378-1.51 2.199-2.657 1.498l-.11-.073-2.33-1.662v1.475a1.9 1.9 0 01-1.9 1.899H6.068a1.9 1.9 0 01-1.899-1.9V8.109c0-1.049.85-1.899 1.9-1.899h8.07z' fill='%2315C674'/%3E%3C/svg%3E");
+	--menu-item-icon-default: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' viewBox='0 0 24 24'%3E%3Cpath fill='%23333' fill-rule='evenodd' d='M3.954 8.015a2 2 0 0 1 2-2h8.301a2 2 0 0 1 2 2v1.19l2.082-1.463c1.26-.884 2.992.016 2.992 1.555v5.401c0 1.541-1.738 2.441-2.996 1.552l-2.078-1.469v1.204a2 2 0 0 1-2 2h-8.3a2 2 0 0 1-2-2zm2-.6h8.301a.6.6 0 0 1 .6.6v7.97a.6.6 0 0 1-.6.6h-8.3a.6.6 0 0 1-.6-.6v-7.97a.6.6 0 0 1 .6-.6m10.308 5.657v-2.16l2.88-2.024a.5.5 0 0 1 .787.409v5.401a.5.5 0 0 1-.788.409z' clip-rule='evenodd'/%3E%3C/svg%3E");
+	--menu-item-icon-active: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' viewBox='0 0 24 24'%3E%3Cpath fill='%2315c674' d='M14.14 6.209a1.9 1.9 0 0 1 1.9 1.9v1.454l2.334-1.654.11-.072c1.148-.697 2.652.123 2.653 1.499v5.32c0 1.378-1.51 2.199-2.657 1.498l-.11-.073-2.33-1.662v1.475a1.9 1.9 0 0 1-1.9 1.899H6.068a1.9 1.9 0 0 1-1.899-1.9V8.109c0-1.049.85-1.899 1.9-1.899z'/%3E%3C/svg%3E");
 }
 
 .menu-all-groups .menu-item-icon {

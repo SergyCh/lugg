@@ -4,6 +4,7 @@ import { Builder } from 'ui.vue3.vuex';
 
 import 'pull.client';
 import 'rest.client';
+import 'ui.design-tokens.air';
 
 import 'im.v2.application.launch';
 
@@ -20,6 +21,7 @@ import {
 	CountersModel,
 	CopilotModel,
 	AiAssistantModel,
+	AiTaskModel,
 	StickersModel,
 } from 'im.v2.model';
 import {
@@ -236,6 +238,7 @@ class CoreApplication
 			.addModel(CopilotModel.create())
 			.addModel(StickersModel.create())
 			.addModel(AiAssistantModel.create())
+			.addModel(AiTaskModel.create())
 		;
 
 		if (OpenLinesLaunchResources)
