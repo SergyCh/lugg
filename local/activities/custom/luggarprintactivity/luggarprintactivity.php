@@ -15,7 +15,7 @@ use Bitrix\Main\Loader;
  *
  * @property-read mixed  $FileId      ID файла(ов): одно значение, массив или строка через запятую
  * @property-read string $FileSource  bfile | disk_file | disk_attached
- * @property-read string $Printer     имя очереди CUPS (lpstat -e); пусто — принтер по умолчанию CUPS
+ * @property-read string $Printer     имя очереди CUPS (lpstat -p)
  * @property-read int    $Copies
  * @property-read string $Sides       one-sided | two-sided-long-edge | two-sided-short-edge
  * @property-read string $JobTitle    заголовок задания в очереди CUPS
@@ -28,8 +28,8 @@ use Bitrix\Main\Loader;
 class CBPLuggarPrintActivity extends CBPActivity
 {
 	private const LP_BINARY = '/usr/bin/lp';
-	private const LPSTAT_BINARY = '/usr/bin/lpstat';
 	private const MAX_COPIES = 20;
+	private const DEFAULT_PRINTER = 'hp428';
 	private const SIDES = [
 		'one-sided' => 'Односторонняя',
 		'two-sided-long-edge' => 'Двусторонняя (переплёт по длинному краю)',
@@ -49,7 +49,7 @@ class CBPLuggarPrintActivity extends CBPActivity
 			'Title' => '',
 			'FileId' => null,
 			'FileSource' => 'bfile',
-			'Printer' => '',
+			'Printer' => self::DEFAULT_PRINTER,
 			'Copies' => 1,
 			'Sides' => 'one-sided',
 			'JobTitle' => '',
@@ -85,7 +85,6 @@ class CBPLuggarPrintActivity extends CBPActivity
 		try
 		{
 			$printer = $this->getPrinterName();
-			self::assertPrinterReady($printer);
 			$copies = max(1, min(self::MAX_COPIES, (int)$this->Copies));
 			$sides = array_key_exists((string)$this->Sides, self::SIDES) ? (string)$this->Sides : 'one-sided';
 			$title = trim((string)$this->JobTitle);
@@ -108,7 +107,7 @@ class CBPLuggarPrintActivity extends CBPActivity
 			$this->Printed = 'Y';
 			$this->WriteToTrackingService(sprintf(
 				'Отправлено на печать: принтер %s, копий %d, задания: %s',
-				$printer !== '' ? $printer : '(по умолчанию)', $copies, $this->JobId
+				$printer, $copies, $this->JobId
 			));
 		}
 		catch (\Throwable $e)
@@ -132,7 +131,7 @@ class CBPLuggarPrintActivity extends CBPActivity
 		$printer = trim((string)$this->Printer);
 		if ($printer === '')
 		{
-			return ''; // принтер по умолчанию CUPS
+			$printer = self::DEFAULT_PRINTER;
 		}
 		if (!preg_match('/^[A-Za-z0-9_.\-]{1,127}$/', $printer))
 		{
@@ -244,23 +243,29 @@ class CBPLuggarPrintActivity extends CBPActivity
 
 	private function sendToPrinter(string $path, string $printer, int $copies, string $sides, string $title): string
 	{
-		$cmd = [self::LP_BINARY];
-		if ($printer !== '')
-		{
-			$cmd[] = '-d';
-			$cmd[] = $printer;
-		}
-		array_push(
-			$cmd,
+		$cmd = [
+			self::LP_BINARY,
+			'-d', $printer,
 			'-n', (string)$copies,
 			'-o', 'sides=' . $sides,
 			'-o', 'media=A4',
 			'-t', mb_substr($title, 0, 100),
 			'--',
-			$path
-		);
+			$path,
+		];
 
-		[$exitCode, $stdout, $stderr] = self::runCommand($cmd);
+		// Массив вместо строки: команда запускается без shell, экранирование не нужно
+		$proc = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+		if (!is_resource($proc))
+		{
+			throw new \RuntimeException('Не удалось запустить ' . self::LP_BINARY . ' (проверьте proc_open в disable_functions и SELinux)');
+		}
+
+		$stdout = (string)stream_get_contents($pipes[1]);
+		$stderr = (string)stream_get_contents($pipes[2]);
+		fclose($pipes[1]);
+		fclose($pipes[2]);
+		$exitCode = proc_close($proc);
 
 		if ($exitCode !== 0)
 		{
@@ -277,138 +282,10 @@ class CBPLuggarPrintActivity extends CBPActivity
 		return trim($stdout);
 	}
 
-	/* ---------- работа с CUPS ---------- */
-
-	/**
-	 * Запуск команды без shell (аргументы массивом — экранирование не нужно).
-	 *
-	 * @return array{0: int, 1: string, 2: string} [код выхода, stdout, stderr]
-	 */
-	private static function runCommand(array $cmd): array
-	{
-		// Фиксируем локаль: вывод lpstat/lp на английском, описания принтеров — в UTF-8
-		$env = ['LC_ALL' => 'C.UTF-8', 'LANG' => 'C.UTF-8', 'PATH' => '/usr/bin:/bin'];
-
-		$proc = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
-		if (!is_resource($proc))
-		{
-			throw new \RuntimeException('Не удалось запустить ' . $cmd[0] . ' (проверьте proc_open в disable_functions и SELinux)');
-		}
-
-		$stdout = (string)stream_get_contents($pipes[1]);
-		$stderr = (string)stream_get_contents($pipes[2]);
-		fclose($pipes[1]);
-		fclose($pipes[2]);
-
-		return [proc_close($proc), $stdout, $stderr];
-	}
-
-	/**
-	 * Список очередей CUPS: [имя => «имя — описание (расположение)»].
-	 * Берётся из `lpstat -l -p`, описание и расположение задаются при lpadmin (-D, -L).
-	 *
-	 * @return array<string, string>
-	 */
-	public static function getPrinters(): array
-	{
-		try
-		{
-			[$exitCode, $stdout] = self::runCommand([self::LPSTAT_BINARY, '-l', '-p']);
-		}
-		catch (\Throwable $e)
-		{
-			return [];
-		}
-		if ($exitCode !== 0)
-		{
-			return [];
-		}
-
-		$printers = [];
-		$current = null;
-		foreach (preg_split('/\R/u', $stdout) as $line)
-		{
-			if (preg_match('/^printer\s+(\S+)\s+(.*)$/u', $line, $m))
-			{
-				$current = $m[1];
-				$printers[$current] = [
-					'description' => '',
-					'location' => '',
-					'disabled' => stripos($m[2], 'disabled') !== false,
-				];
-			}
-			elseif ($current !== null && preg_match('/^\s+(Description|Описание):\s*(.*)$/u', $line, $m))
-			{
-				$printers[$current]['description'] = trim($m[2]);
-			}
-			elseif ($current !== null && preg_match('/^\s+(Location|Расположение):\s*(.*)$/u', $line, $m))
-			{
-				$printers[$current]['location'] = trim($m[2]);
-			}
-		}
-
-		$options = [];
-		foreach ($printers as $name => $info)
-		{
-			$label = $name;
-			if ($info['description'] !== '' && $info['description'] !== $name)
-			{
-				$label .= ' — ' . $info['description'];
-			}
-			if ($info['location'] !== '')
-			{
-				$label .= ' (' . $info['location'] . ')';
-			}
-			if ($info['disabled'])
-			{
-				$label .= ' [отключён]';
-			}
-			$options[$name] = $label;
-		}
-
-		return $options;
-	}
-
-	/**
-	 * Проверка перед печатью: очередь существует в CUPS и не отключена.
-	 */
-	private static function assertPrinterReady(string $printer): void
-	{
-		if ($printer === '')
-		{
-			return; // принтер по умолчанию — проверит сам lp
-		}
-
-		[$exitCode, $stdout, $stderr] = self::runCommand([self::LPSTAT_BINARY, '-p', $printer]);
-		if ($exitCode !== 0)
-		{
-			$available = implode(', ', array_keys(self::getPrinters()));
-			throw new \RuntimeException(
-				'Принтер «' . $printer . '» не найден в CUPS'
-				. ($available !== '' ? '. Доступные: ' . $available : '')
-			);
-		}
-
-		if (stripos($stdout, 'disabled') !== false)
-		{
-			throw new \RuntimeException('Принтер «' . $printer . '» отключён в CUPS (cupsenable ' . $printer . ')');
-		}
-	}
-
 	/* ---------- настройки в дизайнере БП ---------- */
 
-	private static function getDialogMap(array $currentValues = []): array
+	private static function getDialogMap(): array
 	{
-		$printerOptions = ['' => '— принтер по умолчанию CUPS —'] + self::getPrinters();
-
-		// Если в шаблоне уже выбран принтер, которого больше нет в CUPS, — не теряем значение
-		$currentPrinter = $currentValues['Printer'] ?? '';
-		if (is_string($currentPrinter) && $currentPrinter !== '' && !isset($printerOptions[$currentPrinter])
-			&& !\CBPDocument::IsExpression($currentPrinter))
-		{
-			$printerOptions[$currentPrinter] = $currentPrinter . ' [не найден в CUPS]';
-		}
-
 		return [
 			'FileId' => [
 				'Name' => 'Файл для печати',
@@ -427,12 +304,11 @@ class CBPLuggarPrintActivity extends CBPActivity
 				'Required' => true,
 			],
 			'Printer' => [
-				'Name' => 'Принтер',
-				'Description' => 'Список берётся из CUPS (lpstat). Можно подставить выражение — имя очереди из поля или переменной',
+				'Name' => 'Принтер (очередь CUPS)',
 				'FieldName' => 'printer',
-				'Type' => FieldType::SELECT,
-				'Options' => $printerOptions,
-				'Default' => '',
+				'Type' => FieldType::STRING,
+				'Default' => self::DEFAULT_PRINTER,
+				'Required' => true,
 			],
 			'Copies' => [
 				'Name' => 'Количество копий',
@@ -485,13 +361,7 @@ class CBPLuggarPrintActivity extends CBPActivity
 			'formName' => $formName,
 			'siteId' => $siteId,
 		]);
-		$currentProperties = [];
-		if (!is_array($arCurrentValues))
-		{
-			$activity = CBPWorkflowTemplateLoader::FindActivityByName($arWorkflowTemplate, $activityName);
-			$currentProperties = is_array($activity['Properties'] ?? null) ? $activity['Properties'] : [];
-		}
-		$dialog->setMap(self::getDialogMap($currentProperties));
+		$dialog->setMap(self::getDialogMap());
 
 		return $dialog;
 	}
@@ -549,11 +419,10 @@ class CBPLuggarPrintActivity extends CBPActivity
 			$errors[] = ['code' => 'NotExist', 'parameter' => 'FileId', 'message' => 'Не указан файл для печати'];
 		}
 
-		$printer = $arTestProperties['Printer'] ?? '';
-		if (is_string($printer) && $printer !== '' && !\CBPDocument::IsExpression($printer)
-			&& !preg_match('/^[A-Za-z0-9_.\-]{1,127}$/', $printer))
+		$printer = (string)($arTestProperties['Printer'] ?? '');
+		if ($printer === '')
 		{
-			$errors[] = ['code' => 'ErrorValue', 'parameter' => 'Printer', 'message' => 'Недопустимое имя принтера'];
+			$errors[] = ['code' => 'NotExist', 'parameter' => 'Printer', 'message' => 'Не указан принтер'];
 		}
 
 		return array_merge($errors, parent::ValidateProperties($arTestProperties, $user));

@@ -71,26 +71,29 @@ final class PositionsParser
 				continue;
 			}
 			$sum = null;
-			if ($sumRaw !== '')
-			{
-				$sum = self::number($sumRaw);
-				if ($sum === null)
-				{
-					$result['errors'][] = "Строка $rowNo («" . mb_substr($name, 0, 40) . "»): сумма «$sumRaw» не число.";
-					continue;
-				}
-			}
+            if ($sumRaw !== '') {
+                $sum = self::number($sumRaw);
+                if ($sum === null) {
+                    $result['errors'][] = "Строка $rowNo («" . mb_substr($name, 0, 40) . "»): сумма «$sumRaw» не число.";
+                    continue;
+                }
+            }
 
-			$n++;
-			$result['items'][] = ['n' => $n, 'row' => (int)$rowNo, 'name' => $name, 'qty' => $qty, 'sum' => $sum];
-			if ($sum === null)
-			{
-				$result['missing_sum']++;
-			}
-			else
-			{
-				$result['total'] += $sum;
-			}
+            $lineTotal = ($sum === null) ? null : round($qty * $sum, 2);
+
+            $n++;
+            $result['items'][] = [
+                'n'    => $n,
+                'row'  => (int)$rowNo,
+                'name' => $name,
+                'qty'  => $qty,
+                'sum'  => $lineTotal,   // теперь это сумма по строке = qty × цена
+            ];
+            if ($lineTotal === null) {
+                $result['missing_sum']++;
+            } else {
+                $result['total'] += $lineTotal;
+            }
 		}
 
 		$result['total'] = round($result['total'], 2);

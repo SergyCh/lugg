@@ -241,6 +241,14 @@ class HlReference
         ];
     }
 
+/** Совместимость: старые регистрации в БД вызывают метод под прежним именем. */
+public static function GetUserTypeDescriptionPreset($code = ''): array
+{
+    return method_exists(static::class, 'GetPresetUserTypeDescription')
+        ? static::GetPresetUserTypeDescription($code)
+        : [];
+}
+
     /** Настройки свойства-пресета: HL_ID и поля по умолчанию берутся из пресета. */
     public static function GetPresetPrepareSettings($property): array
     {

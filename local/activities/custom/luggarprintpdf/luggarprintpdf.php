@@ -135,7 +135,7 @@ class CBPLuggarPrintPdf extends CBPActivity
 		{
 			$errors[] = ['code' => 'NotExist', 'parameter' => 'Printer', 'message' => 'Выберите принтер.'];
 		}
-		elseif (strpos($printer, '{=') === false && !\Luggar\DocGen\Printing\CupsPrinter::validName($printer))
+		elseif (strpos($printer, '{=') === false && !self::validPrinterName($printer))
 		{
 			$errors[] = ['code' => 'NotValid', 'parameter' => 'Printer', 'message' => 'Недопустимое имя принтера.'];
 		}
@@ -145,12 +145,28 @@ class CBPLuggarPrintPdf extends CBPActivity
 			$errors[] = ['code' => 'NotValid', 'parameter' => 'Copies', 'message' => 'Число копий: от 1 до 99.'];
 		}
 		$sides = trim((string)($arTestProperties['Sides'] ?? ''));
-		if ($sides !== '' && !isset(\Luggar\DocGen\Printing\CupsPrinter::SIDES[$sides]))
+		if ($sides !== '' && !isset(self::sidesList()[$sides]))
 		{
 			$errors[] = ['code' => 'NotValid', 'parameter' => 'Sides', 'message' => 'Недопустимый режим печати.'];
 		}
 
 		return array_merge($errors, parent::ValidateProperties($arTestProperties, $user));
+	}
+
+	/** Режимы сторонности. Дублирует CupsPrinter::SIDES, чтобы окно настроек работало и без файлов модуля. */
+	private static function sidesList(): array
+	{
+		return [
+			'' => 'Как настроено на принтере',
+			'one-sided' => 'Односторонняя печать',
+			'two-sided-long-edge' => 'Двусторонняя (переплёт по длинной стороне)',
+			'two-sided-short-edge' => 'Двусторонняя (переплёт по короткой стороне)',
+		];
+	}
+
+	private static function validPrinterName(string $name): bool
+	{
+		return (bool)preg_match('/^[A-Za-z0-9][A-Za-z0-9._@-]{0,126}$/', $name);
 	}
 
 	private static function propertyMap(): array
@@ -191,13 +207,17 @@ class CBPLuggarPrintPdf extends CBPActivity
 		$printersError = '';
 		try
 		{
-			if (\Bitrix\Main\Loader::includeModule('luggar.docgen'))
+			if (!\Bitrix\Main\Loader::includeModule('luggar.docgen'))
 			{
-				$printers = \Luggar\DocGen\Printing\CupsPrinter::listPrinters();
+				$printersError = 'Модуль luggar.docgen не подключается';
+			}
+			elseif (!class_exists('\\Luggar\\DocGen\\Printing\\CupsPrinter'))
+			{
+				$printersError = 'В модуле нет файла lib/printing/cupsprinter.php';
 			}
 			else
 			{
-				$printersError = 'Модуль luggar.docgen не подключается';
+				$printers = \Luggar\DocGen\Printing\CupsPrinter::listPrinters();
 			}
 		}
 		catch (\Throwable $e)
@@ -210,6 +230,7 @@ class CBPLuggarPrintPdf extends CBPActivity
 			'formName' => $formName,
 			'printers' => $printers,
 			'printersError' => $printersError,
+			'sides' => self::sidesList(),
 		]);
 	}
 
