@@ -121,7 +121,11 @@ desktop.ini
 # исключение: шаблоны модуля
 !local/modules/luggar.docgen/templates/*.doc
 !local/modules/luggar.docgen/templates/*.docx
-
+# ...но временные файлы редакторов — игнорировать
+local/modules/luggar.docgen/templates/**/~$*
+local/modules/luggar.docgen/templates/**/.~lock.*#
+local/modules/luggar.docgen/templates/**/*~
+local/modules/luggar.docgen/templates/**/*.tmp.docx
 *.pdf
 *.rtf
 *.xls
