@@ -118,6 +118,10 @@ desktop.ini
 # ==============================================
 *.doc
 *.docx
+# исключение: шаблоны модуля
+!local/modules/luggar.docgen/templates/*.doc
+!local/modules/luggar.docgen/templates/*.docx
+
 *.pdf
 *.rtf
 *.xls
