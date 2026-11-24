@@ -20,7 +20,7 @@ $current = (string)($arCurrentValues['scan_field'] ?? '');
 		<select name="scan_field">
 			<option value="">(не проверять)</option>
 			<?php foreach ($arDocumentFields as $code => $field): ?>
-				<?php if (($field['Type'] ?? '') !== 'file') { continue; } ?>
+				<?php if (!in_array($field['Type'] ?? '', ['file', 'S:DiskFile'], true)) { continue; } ?>
 				<option value="<?= htmlspecialcharsbx($code) ?>"<?= (string)$code === $current ? ' selected' : '' ?>><?= htmlspecialcharsbx(($field['Name'] ?? $code) . ' [' . $code . ']') ?></option>
 			<?php endforeach; ?>
 		</select>

@@ -15,7 +15,7 @@ $fileSelect = function (string $name, array $fields, $current, bool $allowEmpty)
 	}
 	foreach ($fields as $code => $field)
 	{
-		if (($field['Type'] ?? '') !== 'file')
+		if (!in_array($field['Type'] ?? '', ['file', 'S:DiskFile'], true))
 		{
 			continue;
 		}
@@ -37,7 +37,21 @@ $append = ($arCurrentValues['append'] ?? 'Y') !== 'N';
 	<td align="right" width="40%" valign="top"><span class="adm-required-field">Куда класть сканы:</span></td>
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('text', 'fields_map', $arCurrentValues['fields_map'] ?? '', ['rows' => 4, 'cols' => 40]) ?>
-		<small>Строки «МЕТКА=КОД_ПОЛЯ» в документе процесса, например «SZ=PROPERTY_SCAN_SZ». Метка та же, что в «Служебной записке Word». «*=PROPERTY_SCAN» — для остальных меток. Поле должно быть типа «Файл».</small>
+		<small>Строки «МЕТКА=КОД_ПОЛЯ» в документе процесса, например «SZ=PROPERTY_SCAN_SZ». Метка та же, что в «Служебной записке Word». «*=PROPERTY_SCAN» — для остальных меток. Поле типа «Файл» или «Файл (Диск)».</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Поле процесса с ID папки на Диске:</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('string', 'folder_field', $arCurrentValues['folder_field'] ?? '', ['size' => 30]) ?>
+		<small>Код поля в документе процесса (например, PROPERTY_DISK_FOLDER), где лежит ID папки. Нужно для полей «Файл (Диск)»: скан загружается в эту папку, а в поле пишется ссылка на него.</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Запасная папка на Диске (ID):</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('string', 'fallback_folder_id', $arCurrentValues['fallback_folder_id'] ?? '', ['size' => 15]) ?>
+		<small>Используется, если у процесса поле папки пустое, и для нераспознанных страниц, если их поле типа «Файл (Диск)».</small>
 	</td>
 </tr>
 <tr>
@@ -53,7 +67,7 @@ $append = ($arCurrentValues['append'] ?? 'Y') !== 'N';
 <tr>
 	<td align="right" width="40%">Поле для нераспознанных страниц:</td>
 	<td width="60%"><?= $fileSelect('manual_field', $arDocumentFields, $arCurrentValues['manual_field'] ?? '', true) ?>
-		<small>Поле типа «Файл» (лучше множественное) этого документа. Сюда попадут страницы без QR и документы, которые не удалось разложить.</small></td>
+		<small>Поле типа «Файл» или «Файл (Диск)» (лучше множественное) этого документа. Сюда попадут страницы без QR и документы, которые не удалось разложить.</small></td>
 </tr>
 <tr>
 	<td align="right" width="40%">Если в поле процесса уже есть файлы:</td>

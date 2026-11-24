@@ -19,5 +19,6 @@ $arActivityDescription = [
 	'RETURN' => [
 		'FileName' => ['NAME' => 'Имя файла скана', 'TYPE' => 'string'],
 		'Pages' => ['NAME' => 'Страниц в скане', 'TYPE' => 'int'],
+		'ObjectId' => ['NAME' => 'ID файла на Диске', 'TYPE' => 'int'],
 	],
 ];

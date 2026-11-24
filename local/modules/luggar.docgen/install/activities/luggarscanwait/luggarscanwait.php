@@ -24,10 +24,12 @@ class CBPLuggarScanWait extends CBPActivity implements IBPActivityExternalEventL
 			'ScanField' => '',  // поле со сканом; если уже заполнено, ждать не нужно
 			'FileName' => '',
 			'Pages' => 0,
+			'ObjectId' => 0,
 		];
 		$this->SetPropertiesTypes([
 			'FileName' => ['Type' => 'string'],
 			'Pages' => ['Type' => 'int'],
+			'ObjectId' => ['Type' => 'int'],
 		]);
 	}
 
@@ -60,6 +62,7 @@ class CBPLuggarScanWait extends CBPActivity implements IBPActivityExternalEventL
 
 		$this->FileName = (string)($arEventParameters['file_name'] ?? '');
 		$this->Pages = (int)($arEventParameters['pages'] ?? 0);
+		$this->ObjectId = (int)($arEventParameters['object_id'] ?? 0);
 		$this->WriteToTrackingService('Получен скан «' . $this->FileName . '», страниц: ' . $this->Pages);
 
 		$this->workflow->RemoveEventHandler(self::EVENT, $this);
@@ -93,15 +96,9 @@ class CBPLuggarScanWait extends CBPActivity implements IBPActivityExternalEventL
 			$ds = $this->workflow->GetService('DocumentService');
 			$doc = $ds->getDocument($this->GetDocumentId(), $this->GetDocumentType(), [$field]);
 			$value = $doc[$field] ?? null;
-			$ids = array_filter(array_map('intval', is_array($value) ? $value : [$value]));
-			if (!$ids)
-			{
-				return false;
-			}
-			$info = CFile::GetFileArray((int)end($ids));
-			$this->FileName = (string)($info['ORIGINAL_NAME'] ?? '');
+			$values = array_filter(is_array($value) ? $value : [$value], static fn ($v) => is_scalar($v) && trim((string)$v) !== '' && (string)$v !== '0');
 
-			return true;
+			return (bool)$values;
 		}
 		catch (\Throwable $e)
 		{
