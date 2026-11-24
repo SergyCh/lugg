@@ -133,3 +133,33 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 		</select>
 	</td>
 </tr>
+<tr>
+	<td align="right" width="40%">QR-код для разбора сканов:</td>
+	<td width="60%">
+		<?php $qrOn = ($arCurrentValues['qr_enabled'] ?? 'N') === 'Y'; ?>
+		<select name="qr_enabled">
+			<option value="N"<?= !$qrOn ? ' selected' : '' ?>>Нет</option>
+			<option value="Y"<?= $qrOn ? ' selected' : '' ?>>Да, на каждой странице</option>
+		</select>
+		<small>В колонтитул ставится QR с ID процесса. По нему активность «Разбор сканов» найдёт процесс и положит скан в нужное поле.</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Метка документа в QR:</td>
+	<td width="60%">
+		<?= CBPDocument::ShowParameterField('string', 'qr_tag', ($arCurrentValues['qr_tag'] ?? '') !== '' ? $arCurrentValues['qr_tag'] : 'SZ', ['size' => 10]) ?>
+		<small>Латиница и цифры. По метке «Разбор сканов» выбирает поле для файла (СЗ, приказ и т.д.).</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Угол для QR:</td>
+	<td width="60%">
+		<?php $qrCorner = (string)($arCurrentValues['qr_corner'] ?? 'tr'); ?>
+		<select name="qr_corner">
+			<?php foreach (\Luggar\DocGen\Document\DocxQrStamp::CORNERS as $code => $title): ?>
+				<option value="<?= $code ?>"<?= $qrCorner === $code ? ' selected' : '' ?>><?= htmlspecialcharsbx($title) ?></option>
+			<?php endforeach; ?>
+		</select>
+		<small>Угол, где нет подписей и печатей. QR около 16 мм, 8 мм от края листа.</small>
+	</td>
+</tr>

@@ -17,13 +17,14 @@ final class SzBuilder
 	 * @param array{
 	 *   template_path?:string, labels_text?:string, items?:array, total?:float, missing_sum?:int,
 	 *   log_json?:string, approvers?:int[], roles?:string, initiator_id?:int, doc_date?:string,
-	 *   folder_id?:int, file_name?:string, created_by?:int
+	 *   folder_id?:int, file_name?:string, created_by?:int,
+	 *   qr?:array{payload:string,corner?:string,size_mm?:float,margin_mm?:float}
 	 * } $in
 	 * @return array{ObjectId:int,FileName:string,RowsCount:int,Unknown:string,ErrorText:string}
 	 */
 	public static function build(array $in): array
 	{
-		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => ''];
+		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => '', 'QrCode' => ''];
 		$tmp = '';
 
 		try
@@ -47,6 +48,22 @@ final class SzBuilder
 				throw new \RuntimeException('Не удалось создать временный файл');
 			}
 			$fill = TemplateFiller::fill($template, $tmp, $data['labels'], $data['tables']);
+
+			// QR-код с идентификатором процесса в колонтитул каждой страницы (для автоматического разбора сканов)
+			$qrWarning = '';
+			$qr = (array)($in['qr'] ?? []);
+			if (($qr['payload'] ?? '') !== '')
+			{
+				try
+				{
+					DocxQrStamp::stamp($tmp, (string)$qr['payload'], $qr);
+					$result['QrCode'] = (string)$qr['payload'];
+				}
+				catch (\Throwable $e)
+				{
+					$qrWarning = 'QR-код не поставлен: ' . $e->getMessage();
+				}
+			}
 
 			$name = SheetBuilder::fileName((string)($in['file_name'] ?? '') ?: 'Служебная записка', '');
 			$userId = (int)($in['created_by'] ?? 0);

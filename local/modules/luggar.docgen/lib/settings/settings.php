@@ -27,6 +27,8 @@ class Settings
             'DYNAMIC_APPROVE_IBLOCK_IDS' => ['Согласование (динамический состав): ID списков', 'Необязательно. ID списков (инфоблоков) через запятую, изменения в которых передаются активности «Согласование (динамический состав)». Пусто: обработчик отключён'],
             'DYNAMIC_APPROVE_ROUTE_PROP' => ['Согласование (динамический состав): код свойства «адрес»', 'Код текстового свойства списка (без PROPERTY_), выбранного в активности как служебное поле адреса'],
             'SOFFICE_PATH' => ['Путь к LibreOffice (soffice)', 'Необязательно. Для формирования PDF. Пусто: поиск в /usr/bin, /usr/lib*/libreoffice, /opt/libreoffice*'],
+            'ZBARIMG_PATH' => ['Путь к zbarimg (чтение QR на сканах)', 'Необязательно. Пакет zbar-tools. Пусто: поиск в /usr/bin, /usr/local/bin'],
+            'POPPLER_PATH' => ['Папка с pdftoppm, pdfseparate, pdfunite', 'Необязательно. Пакет poppler-utils. Пусто: поиск в /usr/bin, /usr/local/bin'],
             'APPROVER_NAME' => ['Подпись в реестре Word', 'Необязательно. Подставляется в плейсхолдер {Approver}'],
         ];
     }

@@ -73,6 +73,8 @@ class luggar_docgen extends CModule
         DeleteDirFilesEx('/local/activities/custom/luggarpositionsxlsx');
         DeleteDirFilesEx('/local/activities/custom/luggarsznword');
         DeleteDirFilesEx('/local/activities/custom/luggarfindmanager');
+        DeleteDirFilesEx('/local/activities/custom/luggarscansplit');
+        DeleteDirFilesEx('/local/activities/custom/luggarscanwait');
         return true;
     }
 
