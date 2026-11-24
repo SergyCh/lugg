@@ -50,6 +50,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'SignOnly' => 'N',           // Y: только «Подписать», без кнопки доработки и галочки перезапуска
 			'Sequential' => 'N',         // Y: задания выдаются по очереди в порядке поля, следующему после решения предыдущего
 			'TailUsers' => '',           // «хвост» очереди: эти пользователи (если они в составе) идут в конце в заданном порядке
+			'ExcludeUsers' => '',        // эти пользователи никогда не получают задание, даже если есть в поле состава
 			'ReminderDays' => 0,         // >0: одно напоминание согласующему через N рабочих дней после выдачи задания
 			'DelegationType' => 0,
 			'PendingField' => '',        // поле «Ожидает у»
@@ -593,8 +594,31 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		}
 		$users = CBPHelper::extractUsers($value, $documentId, false);
 		$users = array_values(array_unique(array_map('intval', $users)));
+		$users = $this->applyExclude($users);
 
 		return $this->applyTail($users);
+	}
+
+	/**
+	 * Убирает из состава пользователей из ExcludeUsers (например, генерального директора).
+	 * @param int[] $users
+	 * @return int[]
+	 */
+	private function applyExclude(array $users): array
+	{
+		$raw = $this->isPropertyExists('ExcludeUsers') ? $this->ExcludeUsers : '';
+		if (CBPHelper::isEmptyValue($raw))
+		{
+			return $users;
+		}
+		$raw = is_array($raw) ? $raw : preg_split('/[\s,;]+/', (string)$raw, -1, PREG_SPLIT_NO_EMPTY);
+		$exclude = array_map('intval', CBPHelper::extractUsers($raw, $this->GetDocumentId(), false));
+		if (!$exclude)
+		{
+			return $users;
+		}
+
+		return array_values(array_diff($users, $exclude));
 	}
 
 	/**
@@ -1067,6 +1091,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			'sign_only' => 'SignOnly',
 			'sequential' => 'Sequential',
 			'tail_users' => 'TailUsers',
+			'exclude_users' => 'ExcludeUsers',
 			'reminder_days' => 'ReminderDays',
 			'delegation_type' => 'DelegationType',
 			'pending_field' => 'PendingField',
