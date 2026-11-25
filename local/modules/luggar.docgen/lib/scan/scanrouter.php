@@ -138,9 +138,7 @@ final class ScanRouter
 		}
 		if ($folderId <= 0)
 		{
-			throw new \RuntimeException('не задана папка на Диске: поле '
-				. (($disk['folder_field'] ?? '') !== '' ? $disk['folder_field'] . ' в процессе пустое' : 'с папкой не выбрано')
-				. ', запасная папка не указана');
+			throw new \RuntimeException('поле ' . $field . ' типа «Файл (Диск)», а ID папки на Диске в настройке «Разбора сканов» не указан');
 		}
 		if (!\Bitrix\Main\Loader::includeModule('disk'))
 		{

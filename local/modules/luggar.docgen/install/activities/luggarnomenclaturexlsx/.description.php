@@ -11,8 +11,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarNomenclatureXlsx',
 	'JSTYPE' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'document',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'Count' => ['NAME' => 'Позиций', 'TYPE' => 'int'],
 		'ItemsJson' => ['NAME' => 'Позиции (JSON)', 'TYPE' => 'text'],

@@ -11,8 +11,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarMeetingDeadline',
 	'JSCLASS' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'other',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'Hours' => [
 			'NAME' => 'Часов до срока (целое, с округлением вверх)',

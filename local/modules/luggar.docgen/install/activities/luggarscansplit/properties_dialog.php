@@ -41,17 +41,10 @@ $append = ($arCurrentValues['append'] ?? 'Y') !== 'N';
 	</td>
 </tr>
 <tr>
-	<td align="right" width="40%">Поле процесса с ID папки на Диске:</td>
+	<td align="right" width="40%">ID папки на Диске:</td>
 	<td width="60%">
-		<?= CBPDocument::ShowParameterField('string', 'folder_field', $arCurrentValues['folder_field'] ?? '', ['size' => 30]) ?>
-		<small>Код поля в документе процесса (например, PROPERTY_DISK_FOLDER), где лежит ID папки. Нужно для полей «Файл (Диск)»: скан загружается в эту папку, а в поле пишется ссылка на него.</small>
-	</td>
-</tr>
-<tr>
-	<td align="right" width="40%">Запасная папка на Диске (ID):</td>
-	<td width="60%">
-		<?= CBPDocument::ShowParameterField('string', 'fallback_folder_id', $arCurrentValues['fallback_folder_id'] ?? '', ['size' => 15]) ?>
-		<small>Используется, если у процесса поле папки пустое, и для нераспознанных страниц, если их поле типа «Файл (Диск)».</small>
+		<?= CBPDocument::ShowParameterField('string', 'disk_folder_id', $arCurrentValues['disk_folder_id'] ?? '', ['size' => 15]) ?>
+		<small>Нужна для полей типа «Файл (Диск)»: скан загружается в эту папку, в поле процесса пишется ссылка на файл. Сюда же попадают нераспознанные страницы, если их поле типа «Файл (Диск)». Для обычных полей «Файл» не используется.</small>
 	</td>
 </tr>
 <tr>

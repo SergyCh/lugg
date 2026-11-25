@@ -22,8 +22,7 @@ class CBPLuggarScanSplit extends CBPActivity
 			'Unreadable' => 'manual', // manual | previous
 			'ManualField' => '',    // поле текущего документа для нераспознанных страниц
 			'Append' => 'Y',        // множественное поле: добавлять к уже загруженным файлам
-			'FolderField' => '',    // код поля в документе процесса с ID папки на Диске (для полей «Файл (Диск)»)
-			'FallbackFolderId' => '', // папка Диска, если у процесса поле папки пустое, и для нераспознанных
+			'DiskFolderId' => '',   // папка Диска для сканов (поля «Файл (Диск)»), в том числе для нераспознанных
 			'DoneCount' => 0,
 			'ManualPages' => 0,
 			'Report' => '',
@@ -85,11 +84,8 @@ class CBPLuggarScanSplit extends CBPActivity
 				? \Luggar\DocGen\Scan\ScanReader::UNREADABLE_PREVIOUS
 				: \Luggar\DocGen\Scan\ScanReader::UNREADABLE_MANUAL;
 			$append = (string)$this->Append !== 'N';
-			$fallbackRaw = $this->FallbackFolderId;
-			$disk = [
-				'folder_field' => trim((string)$this->FolderField),
-				'fallback_folder' => (int)trim(is_array($fallbackRaw) ? (string)reset($fallbackRaw) : (string)$fallbackRaw),
-			];
+			$folderRaw = $this->DiskFolderId;
+			$disk = ['fallback_folder' => (int)trim(is_array($folderRaw) ? (string)reset($folderRaw) : (string)$folderRaw)];
 
 			foreach ($fileIds as $fileId)
 			{
@@ -214,6 +210,11 @@ class CBPLuggarScanSplit extends CBPActivity
 		{
 			$errors[] = ['code' => 'NotExist', 'parameter' => 'FieldsMap', 'message' => 'Укажите поля для сканов: строки «МЕТКА=КОД_ПОЛЯ».'];
 		}
+		$folder = trim((string)($arTestProperties['DiskFolderId'] ?? ''));
+		if ($folder !== '' && strpos($folder, '{=') === false && !ctype_digit($folder))
+		{
+			$errors[] = ['code' => 'NotValid', 'parameter' => 'DiskFolderId', 'message' => 'ID папки на Диске должен быть числом.'];
+		}
 
 		return array_merge($errors, parent::ValidateProperties($arTestProperties, $user));
 	}
@@ -226,8 +227,7 @@ class CBPLuggarScanSplit extends CBPActivity
 			'unreadable' => 'Unreadable',
 			'manual_field' => 'ManualField',
 			'append' => 'Append',
-			'folder_field' => 'FolderField',
-			'fallback_folder_id' => 'FallbackFolderId',
+			'disk_folder_id' => 'DiskFolderId',
 		];
 	}
 
