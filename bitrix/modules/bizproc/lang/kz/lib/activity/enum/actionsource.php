@@ -1,0 +1,8 @@
+<?php
+$MESS["BIZPROC_ACTION_SOURCE_CURRENT_OBJECT"] = "Ағымдағы нысан";
+$MESS["BIZPROC_ACTION_SOURCE_FILTER_RESULT"] = "Сүзгі нәтижесі";
+$MESS["BIZPROC_ACTION_SOURCE_GROUP_RESULT"] = "Топ нәтижесі";
+$MESS["BIZPROC_ACTION_SOURCE_MANUAL"] = "Қолмен таңдалған";
+$MESS["BIZPROC_ACTION_SOURCE_PREVIOUS_BLOCK_RESULT"] = "Алдыңғы блоктың нәтижесі";
+$MESS["BIZPROC_ACTION_SOURCE_PROCESS_PARAMETER"] = "Процесс параметрі";
+$MESS["BIZPROC_ACTION_SOURCE_VARIABLE"] = "Процесс айнымалысы";

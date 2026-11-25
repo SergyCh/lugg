@@ -1,0 +1,79 @@
+/* region Editor */
+
+.disk-fe-office-editor-box {
+	height: 100vh;
+}
+
+/* endregion */
+
+/* region Reduced header of the error screens */
+
+.disk-fe-office-header,
+.disk-fe-office-header-left,
+.disk-fe-office-header-mode {
+	display: flex;
+	align-items: center;
+}
+
+.disk-fe-office-header {
+	padding: 18px 20px 18px 23px;
+	width: 100%;
+	max-height: 57px;
+	background-color: #fff;
+	box-sizing: border-box;
+}
+
+.disk-fe-office-header-mode-text {
+	display: inline-block;
+	margin-right: 14px;
+	font: 12px var(--ui-font-family-secondary, var(--ui-font-family-open-sans));
+	font-weight: var(--ui-font-weight-regular, 400);
+	color: #525c69;
+	opacity: .5;
+}
+
+/* endregion */
+
+.disk-fe-vo-not-found,
+.disk-fe-vo-cloud-error,
+.disk-fe-vo-limit-exceeded,
+.disk-fe-vo-saving {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	text-align: center;
+	box-sizing: border-box;
+	padding: 0 22px;
+}
+
+.disk-fe-vo-not-found-title,
+.disk-fe-vo-cloud-error-title,
+.disk-fe-vo-limit-exceeded-title,
+.disk-fe-vo-saving-title {
+	margin-bottom: 10px;
+	max-width: 340px;
+	font-size: 21px;
+	line-height: 29px;
+	font-weight: var(--ui-font-weight-medium, 500);
+	color: #333;
+}
+
+.disk-fe-vo-saving-title {
+	margin: 0 0 10px;
+}
+
+.disk-fe-vo-not-found-desc,
+.disk-fe-vo-cloud-error-desc,
+.disk-fe-vo-limit-exceeded-desc,
+.disk-fe-vo-saving-desc {
+	max-width: 340px;
+	font-size: 17px;
+	line-height: 23px;
+	color: #828b95;
+}
+
+.disk-fe-vo-saving-retry {
+	margin-top: 20px;
+}

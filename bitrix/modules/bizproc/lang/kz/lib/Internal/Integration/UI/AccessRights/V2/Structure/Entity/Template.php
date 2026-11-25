@@ -1,0 +1,3 @@
+<?php
+$MESS["BIZPROC_ACCESS_ENTITY_TEMPLATE_ALL_SELECTED_TITLE"] = "Барлық үлгілер";
+$MESS["BIZPROC_ACCESS_ENTITY_TEMPLATE_TITLE"] = "Бизнес-процесстер үлгілері";

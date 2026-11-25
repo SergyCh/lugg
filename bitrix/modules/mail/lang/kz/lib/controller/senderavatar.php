@@ -1,0 +1,25 @@
+<?php
+$MESS['MAIL_AVATAR_ACCESS_DENIED'] = 'Жіберуші фотосын өзгерту құқығы жеткіліксіз';
+$MESS['MAIL_AVATAR_FORMAT_INVALID'] = 'JPEG немесе PNG форматындағы фотоны таңдаңыз';
+$MESS['MAIL_AVATAR_IMAGE_INVALID'] = 'Суретті өңдеу мүмкін болмады, басқасын таңдаңыз';
+$MESS['MAIL_AVATAR_LIMIT_EXCEEDED'] = 'Фото тым үлкен, басқасын таңдаңыз';
+$MESS['MAIL_AVATAR_NOT_SUPPORTED'] = 'Сыртқы жіберушілердің ортақ суреті қолжетімді емес';
+$MESS['MAIL_AVATAR_SAVE_FAILED'] = 'Өзгерістерді сақтау мүмкін болмады. Қайталап көріңіз';
+$MESS['MAIL_AVATAR_UPLOAD_INVALID'] = 'Таңдалған фото енді қолжетімсіз, оны қайта таңдаңыз';
+$MESS['MAIL_MESSAGE_ACCESS_DENIED'] = 'Хат табылмады немесе оны қарауға құқық жеткіліксіз';
+$MESS['MAIL_SENDER_AVATAR_INVALID_CHANGE'] = 'Жіберушінің фотосын өзгерту мүмкін болмады';
+$MESS['MAIL_SENDER_AVATAR_INVALID_SENDER'] = 'Бұл жіберушінің фотосын өзгерту мүмкін емес';
+$MESS['MAIL_SENDER_AVATAR_LABEL_CANCEL'] = 'Бас тарту';
+$MESS['MAIL_SENDER_AVATAR_LABEL_CONFIRM'] = 'Сақтау';
+$MESS['MAIL_SENDER_AVATAR_LABEL_DELETE'] = 'Фотоны жою';
+$MESS['MAIL_SENDER_AVATAR_LABEL_DELETE_PENDING'] = 'Жою сақталмады';
+$MESS['MAIL_SENDER_AVATAR_LABEL_LOADING'] = 'Жүктелуде';
+$MESS['MAIL_SENDER_AVATAR_LABEL_OPEN'] = 'Жіберушінің суретін өзгерту';
+$MESS['MAIL_SENDER_AVATAR_LABEL_REPLACE'] = 'Фотоны ауыстыру';
+$MESS['MAIL_SENDER_AVATAR_LABEL_REPLACE_PENDING'] = 'Жаңа сурет сақталмады';
+$MESS['MAIL_SENDER_AVATAR_LABEL_RETRY'] = 'Қайталап көру';
+$MESS['MAIL_SENDER_AVATAR_LABEL_SAVING'] = 'Сақталуда';
+$MESS['MAIL_SENDER_AVATAR_LABEL_SELECT'] = 'Фотоны таңдау';
+$MESS['MAIL_SENDER_AVATAR_LABEL_TITLE'] = 'Жіберуші фотосы';
+$MESS['MAIL_SENDER_AVATAR_LABEL_UPLOADER_ERROR'] = 'Әрекетті орындау мүмкін болмады, сурет өзгермеді';
+$MESS['MAIL_SENDER_AVATAR_VERSION_CONFLICT'] = 'Сурет әлдеқашан өзгертілген, оны тексеріп, қайта сақтаңыз';

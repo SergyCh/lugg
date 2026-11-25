@@ -1,0 +1,23 @@
+<?php
+$MESS["SIGN_V2_GRID_SAFE_CREATE_FOLDER_FAIL"] = "Буманы жасау мүмкін болмады.";
+$MESS["SIGN_V2_GRID_SAFE_CREATE_FOLDER_SUCCESS"] = "Бума жасалды.";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_CANCEL"] = "Бас тарту";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_CONFIRM"] = "Бума жойылсын ба?";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_CONFIRM_TITLE"] = "Буманы жою";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_FAIL"] = "Буманы жою мүмкін болмады.";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_MOVE_POPUP_CANCEL"] = "Бас тарту";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_MOVE_POPUP_OK"] = "Жылжытып, бос буманы жою";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_MOVE_POPUP_TITLE"] = "Бумадағы құжаттарды қайда жылжыту керек?";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_OK"] = "Жою";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_SUCCESS"] = "Бума жойылды.";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_SUCCESS_NAMED"] = "«#TITLE#» бумасы жойылды.";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_DISABLED_HINT"] = "Жылжыту үшін құжаттарды таңдаңыз.";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_FAIL"] = "Құжаттарды жылжыту мүмкін болмады.";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_PARTIAL"] = "Жылжытылған құжаттар: #MOVED#. Сәтсіз: #ERRORS#.";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_POPUP_CANCEL"] = "Бас тарту";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_POPUP_OK"] = "Жылжыту";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_POPUP_TITLE"] = "Бумаға жылжыту";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_ROOT_ITEM"] = "Бумасыз";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_SUCCESS"] = "Құжаттар жылжытылды.";
+$MESS["SIGN_V2_GRID_SAFE_RENAME_FOLDER_FAIL"] = "Буманың атын өзгерту мүмкін болмады.";
+$MESS["SIGN_V2_GRID_SAFE_RENAME_FOLDER_SUCCESS"] = "Бума атауы өзгертілді.";

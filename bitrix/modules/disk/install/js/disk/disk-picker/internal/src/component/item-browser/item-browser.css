@@ -1,0 +1,201 @@
+.disk-picker-item-browser {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	height: 100%;
+	/* The list keeps the header's own side inset, so the rows stand under the disk name and
+	   the group labels under it. Vertical stays as it was. */
+	padding: var(--ui-space-inset-sm) var(--ui-space-inset-lg) 0;
+	/* Vertical only: the list never scrolls sideways, and clipping that axis is what lets the
+	   rows travel horizontally when a folder opens without the travel becoming something to
+	   scroll. */
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+/* The table opens with its column names, and they need no air above them: the rule under the
+   header is what separates them from it. The list keeps its own, where the first thing is a
+   group label. */
+.disk-picker-item-browser.--table {
+	padding-top: 0;
+}
+
+/* A change of disk, of folder or of view replaces everything on screen at once, and the swap
+   is what the eye follows: the rows arrive one after another, each growing the last fraction
+   into its place. The travel is on the rows and never on the box around them — that box is the
+   scrolling container with the sticky table head, and moving it fought the scroll reset and
+   read as a twitch.
+
+   The rows grow rather than rise: a row shifted down reaches past the bottom of the scrolling
+   box and gives it something to scroll, so a scrollbar flashed for the length of the animation
+   on lists that have none. A row scaled below its own size stays inside its box, and the
+   scrollable height never changes.
+
+   The stagger is short and capped: eight steps of 30ms, after which every remaining row uses
+   the last delay. A list of forty rows must not take a second to settle, and beyond the first
+   screenful the delay would only be waiting. */
+@keyframes disk-picker-content-in {
+	from {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+.disk-picker-item-browser.--switching > *:not(.disk-picker-item-browser__status) {
+	animation: disk-picker-content-in var(--disk-picker-duration-swap) var(--disk-picker-ease) both;
+}
+
+/* The table is a single child of the box, so the stagger has to reach inside it and take the
+   rows themselves; the list has its rows as children already. Both are driven by the same
+   keyframes and the same delays below.
+
+   The delays count positions among siblings, and the table puts a spacer row before the first
+   visible one once the list has been scrolled. That spacer never exists while this animation
+   runs — a swap resets the list to its top — so the count is the one the eye sees. */
+.disk-picker-item-browser.--switching .disk-picker-item-table__row {
+	animation: disk-picker-content-in var(--disk-picker-duration-swap) var(--disk-picker-ease) both;
+}
+
+.disk-picker-item-browser.--switching > *:nth-child(2),
+.disk-picker-item-browser.--switching .disk-picker-item-table__row:nth-child(1) { animation-delay: 0ms; }
+.disk-picker-item-browser.--switching > *:nth-child(3),
+.disk-picker-item-browser.--switching .disk-picker-item-table__row:nth-child(2) { animation-delay: 30ms; }
+.disk-picker-item-browser.--switching > *:nth-child(4),
+.disk-picker-item-browser.--switching .disk-picker-item-table__row:nth-child(3) { animation-delay: 60ms; }
+.disk-picker-item-browser.--switching > *:nth-child(5),
+.disk-picker-item-browser.--switching .disk-picker-item-table__row:nth-child(4) { animation-delay: 90ms; }
+.disk-picker-item-browser.--switching > *:nth-child(6),
+.disk-picker-item-browser.--switching .disk-picker-item-table__row:nth-child(5) { animation-delay: 120ms; }
+.disk-picker-item-browser.--switching > *:nth-child(7),
+.disk-picker-item-browser.--switching .disk-picker-item-table__row:nth-child(6) { animation-delay: 150ms; }
+.disk-picker-item-browser.--switching > *:nth-child(8),
+.disk-picker-item-browser.--switching .disk-picker-item-table__row:nth-child(7) { animation-delay: 180ms; }
+.disk-picker-item-browser.--switching > *:nth-child(n + 9),
+.disk-picker-item-browser.--switching .disk-picker-item-table__row:nth-child(n + 8) { animation-delay: 210ms; }
+
+/* A step along the path has a direction, and the rows come from the side it points to: into a
+   folder they arrive from the right, back out of it from the left. It is the same beat as the
+   plain swap, only the shape of the entrance differs — a change of disk or of view has no
+   direction and keeps the growing one above. */
+@keyframes disk-picker-content-in-forward {
+	from {
+		opacity: 0;
+		transform: translateX(24px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
+}
+
+@keyframes disk-picker-content-in-back {
+	from {
+		opacity: 0;
+		transform: translateX(-24px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
+}
+
+.disk-picker-item-browser.--switch-forward > *:not(.disk-picker-item-browser__status),
+.disk-picker-item-browser.--switch-forward .disk-picker-item-table__row {
+	animation-name: disk-picker-content-in-forward;
+}
+
+.disk-picker-item-browser.--switch-back > *:not(.disk-picker-item-browser__status),
+.disk-picker-item-browser.--switch-back .disk-picker-item-table__row {
+	animation-name: disk-picker-content-in-back;
+}
+
+/* The swap still happens, it simply arrives without the motion. */
+@media (prefers-reduced-motion: reduce) {
+	.disk-picker-item-browser.--switching > *,
+	.disk-picker-item-browser.--switching .disk-picker-item-table__row {
+		animation: none;
+	}
+}
+
+.disk-picker-item-browser.--navigation-blocked > :not(.disk-picker-item-browser__status, .disk-picker-item-browser__loading-overlay) {
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+.disk-picker-item-browser__loading-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	align-items: stretch;
+	justify-content: stretch;
+	cursor: wait;
+}
+
+.disk-picker-item-browser__status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.disk-picker-item-browser__group-title {
+	display: flex;
+	align-items: center;
+	flex: 0 0 28px;
+	height: 28px;
+	padding: var(--ui-space-inset-2xs) 0;
+	color: var(--ui-color-base-3);
+}
+
+/* The placeholder rows stand exactly where the real ones will: the list's own inset is on the
+   scrolling box, so this column only has to be a column. */
+.disk-picker-item-browser__skeleton {
+	display: flex;
+	flex-direction: column;
+}
+
+.disk-picker-item-browser__spacer {
+	flex: 0 0 auto;
+	width: 100%;
+	pointer-events: none;
+}
+
+.disk-picker-item-browser__sentinel {
+	flex: 0 0 1px;
+	width: 100%;
+	height: 1px;
+}
+
+.disk-picker-item-browser__more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--ui-space-inset-sm);
+}
+
+.disk-picker-item-browser__retry {
+	padding: var(--ui-space-inset-2xs) var(--ui-space-inset-sm);
+	border: none;
+	background: none;
+	cursor: pointer;
+	color: var(--ui-color-accent-main-link);
+	transition: color 200ms ease;
+}
+
+.disk-picker-item-browser__retry:hover {
+	color: var(--ui-color-accent-main-primary);
+}

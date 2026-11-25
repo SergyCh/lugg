@@ -1,0 +1,16 @@
+/* The same box the loaded row has: 10 of inset around a 32 icon makes the 52 of height, and
+   the gap below is the row advance the virtual scroll counts. Keeping them equal is what stops
+   the list from shifting when the rows it stands for take its place. */
+.disk-picker-item-row-skeleton {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+	flex-shrink: 0;
+	width: 100%;
+	margin-bottom: var(--ui-space-stack-xs);
+	padding: var(--ui-space-inset-xs2);
+	border-radius: var(--ui-border-radius-xl);
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 48%, transparent);
+}

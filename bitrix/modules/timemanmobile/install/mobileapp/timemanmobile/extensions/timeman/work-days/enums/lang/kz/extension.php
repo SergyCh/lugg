@@ -1,0 +1,6 @@
+<?php
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_DAY_OFF"] = "Демалыс";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_SICK_LEAVE"] = "Сырқаттану демалысы";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_TIME_OFF"] = "Қосымша демалыс";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_VACATION"] = "Еңбек демалысы";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_WORK"] = "Жұмыста";

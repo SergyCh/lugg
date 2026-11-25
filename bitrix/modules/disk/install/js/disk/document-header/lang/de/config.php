@@ -1,0 +1,26 @@
+<?php
+$MESS["DISK_DOCUMENT_HEADER_ACCESS_ACTION"] = "Freigeben";
+$MESS["DISK_DOCUMENT_HEADER_CONTENT_WARNING"] = "Das Dokument wird derzeit von einem anderen Nutzer verwendet. Geben Sie keine Passwörter, Bestätigungscodes oder andere persönliche oder vertrauliche Informationen ein.";
+$MESS["DISK_DOCUMENT_HEADER_COPY_LINK_ACTION"] = "Link kopieren";
+$MESS["DISK_DOCUMENT_HEADER_COPY_LINK_ERROR"] = "Link konnte nicht kopiert werden.";
+$MESS["DISK_DOCUMENT_HEADER_DOWNLOAD_ACTION"] = "Herunterladen";
+$MESS["DISK_DOCUMENT_HEADER_EDIT_ACTION"] = "Bearbeiten";
+$MESS["DISK_DOCUMENT_HEADER_EDIT_MENU_ACTION"] = "Öffnen mit";
+$MESS["DISK_DOCUMENT_HEADER_LINK_COPIED"] = "Link wurde kopiert.";
+$MESS["DISK_DOCUMENT_HEADER_LOGO_LABEL"] = "Bitrix24";
+$MESS["DISK_DOCUMENT_HEADER_NAME_FIELD_LABEL"] = "Name";
+$MESS["DISK_DOCUMENT_HEADER_PRESENCE_ACTION"] = "Jetzt angezeigt von";
+$MESS["DISK_DOCUMENT_HEADER_PRESENCE_LIST"] = "Jetzt angezeigt von";
+$MESS["DISK_DOCUMENT_HEADER_PRESENTATION_ACTION"] = "Präsentationsmodus aktivieren";
+$MESS["DISK_DOCUMENT_HEADER_PRESENTATION_ENTERED"] = "Präsentationsmodus aktiviert";
+$MESS["DISK_DOCUMENT_HEADER_PRESENTATION_EXITED"] = "Präsentationsmodus deaktiviert";
+$MESS["DISK_DOCUMENT_HEADER_PRESENTATION_EXIT_ACTION"] = "Präsentationsmodus deaktivieren";
+$MESS["DISK_DOCUMENT_HEADER_RENAME_ACTION"] = "\"#NAME#\" umbenennen";
+$MESS["DISK_DOCUMENT_HEADER_RENAME_EMPTY_NAME_ERROR"] = "Name ist nicht angegeben.";
+$MESS["DISK_DOCUMENT_HEADER_RENAME_ERROR"] = "Element konnte nicht umbenannt werden. Bitte versuchen Sie es erneut.";
+$MESS["DISK_DOCUMENT_HEADER_RENAME_SUBMIT"] = "Namen speichern";
+$MESS["DISK_DOCUMENT_HEADER_RETRY_BUTTON"] = "Erneut versuchen";
+$MESS["DISK_DOCUMENT_HEADER_SAVE_STATUS_AUTOSAVE"] = "Automatisches Speichern";
+$MESS["DISK_DOCUMENT_HEADER_SAVE_STATUS_FAILED"] = "Nicht gespeichert.";
+$MESS["DISK_DOCUMENT_HEADER_SAVE_STATUS_SAVED"] = "Gespeichert.";
+$MESS["DISK_DOCUMENT_HEADER_SAVE_STATUS_SAVING"] = "Wird gespeichert…";

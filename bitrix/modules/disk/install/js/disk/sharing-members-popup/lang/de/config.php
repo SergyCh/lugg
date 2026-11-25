@@ -1,0 +1,23 @@
+<?php
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ACCESS_LEVEL"] = "Zugriffsrechte";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ANNOUNCE_MEMBER_ADDED"] = "Zugriff für #NAME# hinzugefügt";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ANNOUNCE_MEMBER_REMOVED"] = "Zugriff für #NAME# entfernt";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ANNOUNCE_RIGHT_CHANGED"] = "Zugriffsrecht für #NAME#: #LEVEL#";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_BUTTON_CLOSE"] = "Schließen";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_BUTTON_SAVE"] = "Speichern";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_EMPLOYEES_BUTTON"] = "Auswählen";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_EMPLOYEES_LABEL"] = "Wählen Sie Mitarbeiter und/oder Abteilungen aus, denen Sie spezielle Berechtigungen zuweisen möchten.";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ERROR_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um die Freigabeeinstellungen zu bearbeiten.";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ERROR_LOAD"] = "Freigabeeinstellungen konnten nicht geladen werden. Bitte versuchen Sie es erneut.";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ERROR_SAVE"] = "Die Änderungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_LABEL_OWNER"] = "Besitzer";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_MEMBER_ACCESS_LEVEL"] = "#LEVEL#, Zugriffsrecht für #NAME#";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_RIGHT_ADD"] = "Hinzufügen";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_RIGHT_EDIT"] = "Bearbeiten";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_RIGHT_FULL"] = "Voller Zugriff";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_RIGHT_READ"] = "Lesen";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_SUCCESS"] = "Erfolgreich";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_SUCCESS_BOARD"] = "Zugriffsrechte für das Board \"#FILE#\" wurden geändert.";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_SUCCESS_FILE"] = "Zugriffsrechte für die Datei \"#FILE#\" wurden geändert.";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_TITLE"] = "Freigeben";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_USERS_NAME"] = "Nutzer";

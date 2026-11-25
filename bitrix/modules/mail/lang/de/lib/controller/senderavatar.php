@@ -1,0 +1,25 @@
+<?php
+$MESS['MAIL_AVATAR_ACCESS_DENIED'] = 'Sie haben nicht genügend Rechte, um das Foto des Absenders zu ändern.';
+$MESS['MAIL_AVATAR_FORMAT_INVALID'] = 'Wählen Sie ein Foto im JPEG- oder PNG-Format aus.';
+$MESS['MAIL_AVATAR_IMAGE_INVALID'] = 'Das Foto konnte nicht verarbeitet werden. Bitte wählen Sie ein anderes aus.';
+$MESS['MAIL_AVATAR_LIMIT_EXCEEDED'] = 'Das Foto ist zu groß. Bitte wählen Sie ein anderes aus.';
+$MESS['MAIL_AVATAR_NOT_SUPPORTED'] = 'Gemeinsame Fotos externer Absender sind nicht verfügbar.';
+$MESS['MAIL_AVATAR_SAVE_FAILED'] = 'Die Änderungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.';
+$MESS['MAIL_AVATAR_UPLOAD_INVALID'] = 'Das ausgewählte Foto ist nicht mehr verfügbar. Bitte wählen Sie es erneut aus.';
+$MESS['MAIL_MESSAGE_ACCESS_DENIED'] = 'Die E-Mail wurde nicht gefunden oder Sie haben nicht genügend Rechte, um sie anzuzeigen.';
+$MESS['MAIL_SENDER_AVATAR_INVALID_CHANGE'] = 'Das Absenderfoto konnte nicht geändert werden.';
+$MESS['MAIL_SENDER_AVATAR_INVALID_SENDER'] = 'Das Foto dieses Absenders kann nicht geändert werden.';
+$MESS['MAIL_SENDER_AVATAR_LABEL_CANCEL'] = 'Abbrechen';
+$MESS['MAIL_SENDER_AVATAR_LABEL_CONFIRM'] = 'Speichern';
+$MESS['MAIL_SENDER_AVATAR_LABEL_DELETE'] = 'Foto löschen';
+$MESS['MAIL_SENDER_AVATAR_LABEL_DELETE_PENDING'] = 'Löschen nicht gespeichert';
+$MESS['MAIL_SENDER_AVATAR_LABEL_LOADING'] = 'Wird geladen...';
+$MESS['MAIL_SENDER_AVATAR_LABEL_OPEN'] = 'Absenderfoto ändern';
+$MESS['MAIL_SENDER_AVATAR_LABEL_REPLACE'] = 'Foto ersetzen';
+$MESS['MAIL_SENDER_AVATAR_LABEL_REPLACE_PENDING'] = 'Neues Foto nicht gespeichert';
+$MESS['MAIL_SENDER_AVATAR_LABEL_RETRY'] = 'Erneut versuchen';
+$MESS['MAIL_SENDER_AVATAR_LABEL_SAVING'] = 'Wird gespeichert...';
+$MESS['MAIL_SENDER_AVATAR_LABEL_SELECT'] = 'Foto auswählen';
+$MESS['MAIL_SENDER_AVATAR_LABEL_TITLE'] = 'Foto des Absenders';
+$MESS['MAIL_SENDER_AVATAR_LABEL_UPLOADER_ERROR'] = 'Die Aktion konnte nicht ausgeführt werden. Das Foto wurde nicht geändert.';
+$MESS['MAIL_SENDER_AVATAR_VERSION_CONFLICT'] = 'Das Foto wurde bereits geändert. Überprüfen Sie es und speichern Sie es erneut.';

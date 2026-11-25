@@ -1,0 +1,3 @@
+<?php
+$MESS["TIMEMAN_REPORT_PERIOD_PHRASE_RANGE"] = "Bericht vom #FROM# bis zum #TO#";
+$MESS["TIMEMAN_REPORT_PERIOD_PHRASE_SINGLE"] = "Bericht für #DATE#";

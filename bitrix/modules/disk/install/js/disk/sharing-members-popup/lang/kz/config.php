@@ -1,0 +1,23 @@
+<?php
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ACCESS_LEVEL"] = "Қолжетімділік деңгейі";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ANNOUNCE_MEMBER_ADDED"] = "Қолжетімділік қосылды: «#NAME#»";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ANNOUNCE_MEMBER_REMOVED"] = "Қолжетімділік алынып тасталды: «#NAME#»";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ANNOUNCE_RIGHT_CHANGED"] = "«#NAME#» үшін қолжетімділік деңгейі: #LEVEL#";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_BUTTON_CLOSE"] = "Жабу";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_BUTTON_SAVE"] = "Сақтау";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_EMPLOYEES_BUTTON"] = "Таңдау";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_EMPLOYEES_LABEL"] = "Қолжетімділікті кеңейткіңіз келетін қызметкерлер мен бөлімдерді қосыңыз";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ERROR_ACCESS_DENIED"] = "Ортақ қолжетімділікті баптауға құқықтар жеткіліксіз";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ERROR_LOAD"] = "Ортақ қолжетімділік баптауларын жүктеу мүмкін болмады, қайталап көріңіз";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_ERROR_SAVE"] = "Өзгерістерді сақтау мүмкін болмады, қайталап көріңіз";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_LABEL_OWNER"] = "Иесі";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_MEMBER_ACCESS_LEVEL"] = "#LEVEL#, «#NAME#» үшін қолжетімділік деңгейі";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_RIGHT_ADD"] = "Қосу";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_RIGHT_EDIT"] = "Редакциялау";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_RIGHT_FULL"] = "Толық қолжетімділік";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_RIGHT_READ"] = "Оқу";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_SUCCESS"] = "Сәтті";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_SUCCESS_BOARD"] = "«#FILE#» тақтасына қолжетімділік өзгертілді";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_SUCCESS_FILE"] = "«#FILE#» файлына ортақ қолжетімділік өзгертілді";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_TITLE"] = "Ортақ қолжетімділік";
+$MESS["JS_DISK_SHARING_MEMBERS_POPUP_USERS_NAME"] = "Пайдаланушы";

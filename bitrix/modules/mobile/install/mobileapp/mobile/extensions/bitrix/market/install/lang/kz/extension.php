@@ -1,0 +1,28 @@
+<?php
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ADD_EMPLOYEES"] = "Қызметкерлерді қосу";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ALL"] = "Барлық қызметкерлерге қолжетімділік";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_EMPLOYEES_TITLE"] = "Қызметкерлер";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_HEADER_TITLE"] = "Қызметкерлерге қолжетімділік";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_PROMO_TEXT"] = "Қолжетімділік баптауларын орнатқаннан кейін қосымша бетінде өзгертуге болады.";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_INSTALL"] = "Орнату";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_ACCESS"] = "Жалғастыру";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_PERMISSIONS"] = "Рұқсат етіу және жалғастыру";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_EMPTY"] = "Растау үшін қосымша келісімдер жоқ.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_HEADER_TITLE"] = "Келісімдер";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_PROMO_TEXT"] = "Қосымшаны пайдалану ережелерімен танысыңыз және келісіңіз";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_EULA"] = "Лицензиялық Келісіммен";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_PRIVACY"] = "Құпиялылық Саясаты";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TEMPLATE"] = "Мен [COLOR=#LINK_COLOR#]#LINK#[/COLOR] танысып, келісемін";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TERMS_OF_SERVICE"] = "Шешімдер каталогын пайдалану ережелері";
+$MESS["MOBILE_MARKET_INSTALL_APP_PERMISSIONS_EMPTY"] = "Қосымша қолжетімділік қажет емес.";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_SEND_BUTTON"] = "Таңдау";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_TITLE"] = "Қызметкерлерді таңдау";
+$MESS["MOBILE_MARKET_INSTALL_ERROR"] = "Қосымшаны орнату мүмкін болмады.";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_HEADER_TITLE"] = "Қосымшаға қолжетімділік";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_PROMO_TEXT"] = "Қолжетімділік баптауларын орнатқаннан кейін қосымша бетінде өзгертуге болады.";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_SECTION_TITLE"] = "Қосымшаға қолжетімділіктер";
+$MESS["MOBILE_MARKET_INSTALL_RETRY"] = "Қайталау";
+$MESS["MOBILE_MARKET_INSTALL_RIGHTS_ERROR"] = "Қосымша орнатылды, бірақ қызметкерлерге қолжетімділікті сақтау мүмкін болмады.";
+$MESS["MOBILE_MARKET_INSTALL_TITLE"] = "Қосымшаны орнату";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_DESCRIPTION"] = "Орнату үшін қосымша деректерін алу мүмкін болмады.";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_TITLE"] = "Орнату қолжетімсіз";

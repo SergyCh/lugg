@@ -1,0 +1,6 @@
+<?php
+$MESS["VIBECODECONNECTOR_MENU_DEVELOPER_KEYS"] = "Әзірлеуші кілттері";
+$MESS["VIBECODECONNECTOR_MENU_DIAGNOSTIC"] = "Диагностика";
+$MESS["VIBECODECONNECTOR_MENU_IM_BUTTON_TEST"] = "Каталогтың IM-батырмасын тексеру";
+$MESS["VIBECODECONNECTOR_MENU_SETTINGS"] = "Баптаулар";
+$MESS["VIBECODECONNECTOR_MENU_TITLE"] = "Битрикс24 Вайбкодпен интеграция";

@@ -1,0 +1,17 @@
+<?php
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_CUSTOM_DATETIME_PLACEHOLDER"] = "Zum Beispiel: MM/DD/YYYY hh:mm:ss";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_CUSTOM_DATE_PLACEHOLDER"] = "Zum Beispiel: MM/DD/YYYY";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_CUSTOM_FORMAT"] = "Benutzerdefiniertes Format";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_CUSTOM_FORMAT_ERROR"] = "Benutzerdefiniertes Format der Zeile ist erforderlich.";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_DATETIME_HINT"] = "Jahr: YYYY; Monat: MM; Tag: DD; Stunde: hh; Minute: mm; Sekunde: ss.";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_DATETIME_LABEL"] = "Datum und Uhrzeit";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_DATE_HINT"] = "Jahr: YYYY; Monat: MM; Tag: DD.";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_DATE_LABEL"] = "Datum";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_DOUBLE_HINT"] = "Dezimaltrennzeichen";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_DOUBLE_LABEL"] = "Zahl";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_HINT"] = "Stellen Sie sicher, dass die Datenformate, die Sie hier angeben, mit denen in der importierten Datei übereinstimmen. [link]Mehr[/link]";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_HINT_MORE"] = "Mehr";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_MONEY_HINT"] = "Dezimaltrennzeichen";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_MONEY_LABEL"] = "Geld";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_TIMEZONE_HINT"] = "Kann die Neuberechnung von Datums- und Uhrzeitdaten beeinflussen.";
+$MESS["DATASET_IMPORT_V2_DATA_FORMATS_TIMEZONE_LABEL"] = "Zeitzone";

@@ -1,0 +1,761 @@
+/*
+ * Styles ported 1:1 from the interactive HTML mockup (BizprocDesign sandbox, /sandbox/?ID=88):
+ * concrete values below (fonts, colors, radii, paddings) are computed styles captured from it.
+ */
+.bizproc-dataview-panel,
+.bizproc-dataview-modal {
+	--bpdv-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+	--bpdv-text: #0b1220;
+	--bpdv-text-secondary: #6b7688;
+	--bpdv-text-muted: #9aa3b2;
+	--bpdv-accent: #2067b0;
+	--bpdv-accent-soft: #eaf2fb;
+	--bpdv-bg-subtle: #f4f6f9;
+	--bpdv-border-field: #dbe0e6;
+	--bpdv-border-table: #e6eaef;
+	--bpdv-border-line: #e6e7e9;
+	--bpdv-danger: #f0576f;
+}
+
+.bizproc-dataview-panel,
+.bizproc-dataview-panel *,
+.bizproc-dataview-modal,
+.bizproc-dataview-modal * {
+	box-sizing: border-box;
+}
+
+/*
+ * Fills the app-layout settings-table-settings host section, which owns the geometry (same size and
+ * position as the data-inspector panel, left of the node settings) plus the white background, shadow
+ * and left rounded corners. This root only lays out the header and the scrollable form inside it.
+ */
+.bizproc-dataview-panel {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	border-top-left-radius: 8px;
+	border-bottom-left-radius: 8px;
+	overflow: hidden;
+	font-family: var(--bpdv-font);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--bpdv-text);
+	-webkit-font-smoothing: antialiased;
+}
+
+/* Header — like the native node-data-inspector-layout__header. */
+.bizproc-dataview-panel__header {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 16px;
+	min-height: 36px;
+	border-bottom: 1px solid var(--bpdv-border-line);
+}
+
+.bizproc-dataview-panel__title {
+	flex: 1;
+	font-size: 15px;
+	font-weight: 500;
+	color: #333;
+}
+
+/* Form: fills the panel below the header, its body scrolls, footer stays pinned. */
+.bizproc-dataview-window {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.bizproc-dataview-window__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 4px 18px 8px;
+	overflow-y: auto;
+}
+
+.bizproc-dataview-window__footer {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 18px;
+	border-top: 1px solid var(--bpdv-border-line);
+}
+
+/* Buttons — the mockup mimics the native node-settings footer (air accent + link-gray cancel). */
+.bizproc-dataview-btn {
+	border: 1px solid transparent;
+	border-radius: 9px;
+	padding: 8px 15px;
+	font-family: inherit;
+	font-size: 13.5px;
+	font-weight: 500;
+	line-height: normal;
+	background: transparent;
+	color: var(--bpdv-text);
+	cursor: pointer;
+	transition: background 0.14s, border-color 0.14s, color 0.14s;
+	white-space: nowrap;
+}
+
+.bizproc-dataview-btn.--primary {
+	background: #0075ff;
+	color: #fff;
+}
+
+.bizproc-dataview-btn.--primary:hover {
+	background: #0069e6;
+}
+
+.bizproc-dataview-btn.--primary:disabled {
+	background: #a6ccff;
+	color: #f0f6ff;
+	cursor: not-allowed;
+}
+
+.bizproc-dataview-btn.--ghost {
+	color: #525c69;
+}
+
+.bizproc-dataview-btn.--ghost:hover {
+	background: var(--bpdv-bg-subtle);
+}
+
+/* Intro/helper text */
+.bizproc-dataview__intro {
+	margin: 6px 0 14px;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--ui-color-base-3);
+}
+
+.bizproc-dataview-window__body.--load-error {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	text-align: center;
+}
+
+.bizproc-dataview__load-error-text {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--bpdv-danger);
+}
+
+.bizproc-dataview__field-error {
+	margin: 6px 0 0;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--bpdv-danger);
+}
+
+/* Form fields */
+.bizproc-dataview__field {
+	margin-bottom: 14px;
+}
+
+.bizproc-dataview__field-label {
+	display: block;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--ui-color-palette-gray-70);
+	margin-bottom: 6px;
+}
+
+.bizproc-dataview__field-label-opt {
+	color: var(--bpdv-text-muted);
+	font-weight: 400;
+}
+
+.bizproc-dataview__input,
+.bizproc-dataview__textarea,
+.bizproc-dataview__select {
+	width: 100%;
+	border: 1px solid var(--bpdv-border-field);
+	border-radius: 9px;
+	padding: 9px 11px;
+	font-family: inherit;
+	font-size: 13.5px;
+	color: var(--bpdv-text);
+	background-color: #fff;
+	transition: border-color 0.14s, box-shadow 0.14s;
+	box-sizing: border-box;
+}
+
+.bizproc-dataview__input,
+.bizproc-dataview__textarea {
+	color: var(--ui-color-palette-black-base);
+}
+
+.bizproc-dataview__input::placeholder,
+.bizproc-dataview__textarea::placeholder {
+	color: var(--bpdv-text-muted);
+}
+
+.bizproc-dataview__input:focus,
+.bizproc-dataview__textarea:focus,
+.bizproc-dataview__select:focus {
+	outline: none;
+	border-color: var(--bpdv-accent);
+	box-shadow: 0 0 0 3px var(--bpdv-accent-soft);
+}
+
+.bizproc-dataview__input--picker {
+	cursor: pointer;
+}
+
+.bizproc-dataview__textarea {
+	resize: vertical;
+	min-height: 74px;
+}
+
+.bizproc-dataview__select {
+	appearance: none;
+	-webkit-appearance: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%239aa3b2' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 11px center;
+	padding-right: 30px;
+	cursor: pointer;
+}
+
+.bizproc-dataview__select:disabled {
+	background-color: var(--bpdv-bg-subtle);
+	color: var(--bpdv-text-muted);
+	cursor: not-allowed;
+}
+
+.bizproc-dataview-grid {
+	border: 1px solid var(--ui-color-divider-vibrant-accent, rgba(0, 0, 0, 0.08));
+	border-radius: 8px;
+	overflow: hidden;
+	margin-bottom: 6px;
+}
+
+.bizproc-dataview-grid__scroll {
+	overflow-x: auto;
+}
+
+.bizproc-dataview-grid__table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+}
+
+.bizproc-dataview-grid__head th {
+	text-align: left;
+	padding: 14px 14px 14px 18px;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 14px;
+	color: var(--ui-color-gray-70);
+	background: rgba(250, 251, 252, 0.92);
+	border-right: 1px solid rgba(0, 0, 0, 0.05);
+	white-space: nowrap;
+	vertical-align: middle;
+}
+
+.bizproc-dataview-grid__head th:last-child {
+	border-right: none;
+}
+
+.bizproc-dataview-grid__id-cell {
+	width: 78px;
+}
+
+.bizproc-dataview-grid__cell {
+	padding: 14px 0 14px 18px;
+	border-top: 1px solid #f2f2f2;
+	color: var(--ui-color-black-base);
+	line-height: 19px;
+	white-space: nowrap;
+	text-align: left;
+}
+
+.bizproc-dataview-grid__state {
+	padding: 14px 18px;
+	text-align: center;
+	font-size: 13px;
+	white-space: normal;
+}
+
+.bizproc-dataview-grid__state.--error {
+	color: var(--bpdv-danger);
+}
+
+.bizproc-dataview-grid__loader {
+	display: inline-flex;
+	justify-content: center;
+	line-height: 0;
+}
+
+/* Column chip in the header */
+.bizproc-dataview-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: var(--bpdv-accent-soft);
+	color: var(--bpdv-accent);
+	border-radius: 7px;
+	padding: 3px 4px 3px 9px;
+	font-size: 12px;
+	font-weight: 600;
+	max-width: 220px;
+}
+
+.bizproc-dataview-chip__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Column-description hint icon (native ui-icon-set --o-info-circle mask, chip-colored). */
+.bizproc-dataview-chip__info {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	padding: 0;
+	border: none;
+	cursor: default;
+	background-color: currentColor;
+}
+
+.bizproc-dataview-chip__source {
+	color: #6f97c4;
+	font-weight: 500;
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.bizproc-dataview-chip__remove {
+	border: none;
+	background: transparent;
+	color: #7aa0c9;
+	width: 17px;
+	height: 17px;
+	border-radius: 5px;
+	display: grid;
+	place-items: center;
+	padding: 0;
+	font-size: 12px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.bizproc-dataview-chip__remove:hover {
+	background: #cfe0f2;
+	color: var(--bpdv-accent);
+}
+
+.bizproc-dataview-grid__add {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: none;
+	color: var(--bpdv-accent);
+	background: #fff;
+	border-radius: 8px;
+	padding: 6px 12px;
+	font-family: inherit;
+	font-size: 12.5px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.bizproc-dataview-grid__add:hover {
+	background: var(--bpdv-accent-soft);
+}
+
+.bizproc-dataview-grid__add:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+/* Overlay and the "Add parameter" dialog (teleported to body, dims the whole editor). */
+.bizproc-dataview-modal {
+	position: fixed;
+	inset: 0;
+	background: rgba(15, 27, 45, 0.32);
+	display: grid;
+	place-items: center;
+	animation: bizproc-dataview-fade 0.16s ease;
+	font-family: var(--bpdv-font);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--bpdv-text);
+	-webkit-font-smoothing: antialiased;
+}
+
+@keyframes bizproc-dataview-fade {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+
+.bizproc-dataview-modal__window {
+	background: #fff;
+	border-radius: 16px;
+	box-shadow: 0 18px 50px rgba(19, 41, 71, 0.24), 0 4px 12px rgba(19, 41, 71, 0.12);
+	width: 440px;
+	max-width: calc(100vw - 40px);
+	max-height: calc(100vh - 60px);
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	animation: bizproc-dataview-dialog-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.bizproc-dataview-modal__window.--wide {
+	width: 640px;
+}
+
+@keyframes bizproc-dataview-dialog-in {
+	from { opacity: 0; transform: translateY(10px) scale(0.985); }
+	to { opacity: 1; transform: none; }
+}
+
+.bizproc-dataview-modal__header {
+	display: flex;
+	align-items: center;
+	padding: 16px 18px 12px;
+}
+
+.bizproc-dataview-modal__title {
+	flex: 1;
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--bpdv-text);
+}
+
+.bizproc-dataview-modal__close {
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	border: none;
+	padding: 0;
+	background: transparent;
+	color: var(--bpdv-text-muted);
+	font-size: 18px;
+	display: grid;
+	place-items: center;
+	cursor: pointer;
+}
+
+.bizproc-dataview-modal__close:hover {
+	background: var(--bpdv-bg-subtle);
+	color: var(--bpdv-text-secondary);
+}
+
+.bizproc-dataview-modal__body {
+	padding: 4px 18px 6px;
+	overflow-y: auto;
+}
+
+.bizproc-dataview-modal__body .bizproc-dataview__intro.--tight {
+	margin-top: 2px;
+}
+
+.bizproc-dataview-modal__footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	padding: 14px 18px;
+	border-top: 1px solid #edf0f3;
+}
+
+/* Join builder (the "merge" parameter kind): two field lists with a manual key pick */
+.bizproc-dataview-builder {
+	display: flex;
+	gap: 0;
+	align-items: stretch;
+}
+
+.bizproc-dataview-builder__col {
+	flex: 1;
+	min-width: 0;
+	border: 1px solid var(--bpdv-border-table);
+	border-radius: 12px;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.bizproc-dataview-builder__colhead {
+	padding: 8px;
+	background: #f6f8fa;
+	border-bottom: 1px solid var(--bpdv-border-table);
+}
+
+.bizproc-dataview-builder__colname {
+	display: block;
+	padding: 7px 2px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--bpdv-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bizproc-dataview-builder__list {
+	padding: 6px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	max-height: 260px;
+	overflow-y: auto;
+}
+
+.bizproc-dataview-builder__mid {
+	width: 46px;
+}
+
+.bizproc-dataview-builder__row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 8px;
+	border-radius: 8px;
+	cursor: pointer;
+	border: 1px solid transparent;
+	font-size: 13px;
+}
+
+.bizproc-dataview-builder__row:hover {
+	background: var(--bpdv-bg-subtle);
+}
+
+.bizproc-dataview-builder__row.--key {
+	background: var(--bpdv-accent-soft);
+	border-color: #cfe0f2;
+	font-weight: 600;
+	cursor: default;
+}
+
+.bizproc-dataview-builder__row.--checked {
+	background: #f0f6fd;
+}
+
+.bizproc-dataview-builder__row-control {
+	display: contents;
+	cursor: pointer;
+}
+
+.bizproc-dataview-builder__row input[type="checkbox"] {
+	width: 15px;
+	height: 15px;
+	accent-color: var(--bpdv-accent);
+}
+
+.bizproc-dataview-builder__row-name {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bizproc-dataview-builder__row-type {
+	font-size: 11px;
+	color: var(--bpdv-text-muted);
+}
+
+.bizproc-dataview-builder__key-tag {
+	font-size: 10px;
+	font-weight: 700;
+	color: var(--bpdv-accent);
+	background: #d7e7f7;
+	border-radius: 5px;
+	padding: 1px 6px;
+}
+
+.bizproc-dataview-builder__keysel {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin: 12px 0 2px;
+	font-size: 12.5px;
+}
+
+.bizproc-dataview-builder__keysel-label {
+	color: var(--bpdv-text-secondary);
+}
+
+.bizproc-dataview-builder__keysel .bizproc-dataview__select {
+	padding: 5px 24px 5px 9px;
+	font-size: 12.5px;
+}
+
+.bizproc-dataview-builder__keysel-eq {
+	color: var(--bpdv-text-muted);
+	font-weight: 700;
+}
+
+.bizproc-dataview-builder__selected {
+	margin-top: 12px;
+	font-size: 12.5px;
+	color: var(--bpdv-text-secondary);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.bizproc-dataview-builder__selected-count {
+	font-weight: 700;
+	color: var(--bpdv-accent);
+}
+
+.bizproc-dataview-btn:focus-visible,
+.bizproc-dataview-modal__close:focus-visible,
+.bizproc-dataview-chip__info:focus-visible,
+.bizproc-dataview-chip__remove:focus-visible,
+.bizproc-dataview-grid__add:focus-visible {
+	outline: 2px solid var(--bpdv-accent);
+	outline-offset: 2px;
+}
+
+/* Sources: one row per alias, picked from the source catalog (ui.entity-selector). */
+.bizproc-dataview-sources {
+	margin-bottom: 14px;
+}
+
+.bizproc-dataview-sources__row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.bizproc-dataview-sources__alias {
+	flex: 0 0 auto;
+	font-size: 12.5px;
+	color: var(--bpdv-text-secondary);
+	min-width: 92px;
+}
+
+.bizproc-dataview-sources__pick {
+	flex: 1 1 auto;
+	text-align: left;
+	border: 1px solid var(--bpdv-border-field);
+	border-radius: 6px;
+	background: #fff;
+	padding: 7px 10px;
+	font-family: var(--bpdv-font);
+	font-size: 13px;
+	color: var(--bpdv-text);
+	cursor: pointer;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bizproc-dataview-sources__pick:hover {
+	border-color: var(--bpdv-accent);
+}
+
+.bizproc-dataview-sources__pick.--unavailable {
+	border-color: var(--bpdv-danger);
+}
+
+.bizproc-dataview-sources__placeholder {
+	color: var(--bpdv-text-muted);
+}
+
+.bizproc-dataview-sources__unavailable {
+	flex: 0 0 auto;
+	font-size: 12px;
+	color: var(--bpdv-danger);
+}
+
+.bizproc-dataview-sources__remove {
+	flex: 0 0 auto;
+	border: 0;
+	background: transparent;
+	color: var(--bpdv-text-muted);
+	font-size: 16px;
+	line-height: 1;
+	padding: 4px 6px;
+	cursor: pointer;
+	border-radius: 4px;
+}
+
+.bizproc-dataview-sources__remove:hover {
+	color: var(--bpdv-danger);
+}
+
+.bizproc-dataview-sources__suggestion {
+	margin: 6px 0 0;
+	padding: 7px 10px;
+	border-radius: 6px;
+	background: var(--bpdv-accent-soft);
+	color: var(--bpdv-accent);
+	font-size: 12.5px;
+	line-height: 1.45;
+}
+
+/* Aggregate */
+.bizproc-dataview-aggregate__group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+}
+
+.bizproc-dataview-aggregate__group-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	color: var(--bpdv-text);
+	cursor: pointer;
+}
+
+.bizproc-dataview-aggregate__group-item.--checked {
+	color: var(--bpdv-accent);
+	font-weight: 500;
+}
+
+.bizproc-dataview-aggregate__fn {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.bizproc-dataview-aggregate__fn-remove {
+	flex: 0 0 auto;
+	border: 0;
+	background: transparent;
+	color: var(--bpdv-text-muted);
+	font-size: 16px;
+	line-height: 1;
+	padding: 4px 6px;
+	cursor: pointer;
+	border-radius: 4px;
+}
+
+.bizproc-dataview-aggregate__fn-remove:hover {
+	color: var(--bpdv-danger);
+}
+
+.bizproc-dataview__error {
+	margin: 6px 0 0;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--bpdv-danger);
+}
+
+.bizproc-dataview__retry {
+	margin-bottom: 10px;
+}
+
+.bizproc-dataview-sources__pick:focus-visible,
+.bizproc-dataview-sources__remove:focus-visible,
+.bizproc-dataview-aggregate__fn-remove:focus-visible {
+	outline: 2px solid var(--bpdv-accent);
+	outline-offset: 2px;
+}

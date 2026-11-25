@@ -1,0 +1,7 @@
+<?php
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_ACCESS_DENIED"] = "Zugriff auf Dokument wurde verweigert.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_INVALID_NAME"] = "Ungültiger Dateiname.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_OBJECT_NOT_FOUND"] = "Dokument wurde nicht gefunden.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_PRESENCE_NOT_AVAILABLE"] = "Liste nicht verfügbar.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_RENAME_FAILED"] = "Das Dokument konnte nicht umbenannt werden.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_SESSION_NOT_FOUND"] = "Dokumentensitzung wurde nicht gefunden.";

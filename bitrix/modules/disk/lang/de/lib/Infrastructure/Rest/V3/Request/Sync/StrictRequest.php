@@ -1,0 +1,19 @@
+<?php
+$MESS['DISK_SYNC_REQUEST_CHECK_MODE_AMBIGUOUS'] = 'In der Anfrage sind sowohl "objectIds" als auch "scopeRootId" angegeben. Behalten Sie einen Abgleichsmodus bei: die Liste der Objekt-IDs "objectIds" oder den Bereichsstamm "scopeRootId".';
+$MESS['DISK_SYNC_REQUEST_CHECK_MODE_MISSING'] = 'In der Anfrage ist kein Abgleichsmodus angegeben. Übergeben Sie einen Parameter: die Liste der Objekt-IDs "objectIds" oder den Bereichsstamm "scopeRootId".';
+$MESS['DISK_SYNC_REQUEST_CHECK_TOKEN_OTHER_SCOPE'] = 'Das Abgleichstoken wurde für einen anderen Bereich ausgestellt.';
+$MESS['DISK_SYNC_REQUEST_DOWNLOAD_ID_REQUIRED'] = 'Die Download-ID wurde nicht übergeben. Übergeben Sie sie unverändert aus der Objektkarte.';
+$MESS['DISK_SYNC_REQUEST_HISTORY_DEPTH_INVALID'] = 'Die Verlaufstiefe ist ungültig. Geben Sie eine ganze Zahl von Tagen größer als null an.';
+$MESS['DISK_SYNC_REQUEST_LIMIT_INVALID'] = 'Die Seitengröße ist ungültig. Geben Sie eine ganze Zahl größer als null an.';
+$MESS['DISK_SYNC_REQUEST_LIMIT_NOT_APPLICABLE'] = 'Die Seitengröße gilt nur beim Abgleich nach Bereich.';
+$MESS['DISK_SYNC_REQUEST_LIMIT_TOO_LARGE'] = 'Die Seitengröße überschreitet #MAX#. Geben Sie einen Wert von höchstens #MAX# an.';
+$MESS['DISK_SYNC_REQUEST_OBJECT_IDS_INVALID'] = 'Übergeben Sie eine nicht leere Liste positiver Objekt-IDs.';
+$MESS['DISK_SYNC_REQUEST_OBJECT_IDS_TOO_MANY'] = 'Übergeben Sie höchstens #MAX# IDs pro Anfrage.';
+$MESS['DISK_SYNC_REQUEST_PAGINATION_INVALID'] = 'Die Seitenparameter wurden nicht als Objekt übergeben. Übergeben Sie sie als Objekt.';
+$MESS['DISK_SYNC_REQUEST_PARAMETER_REQUIRED'] = 'Der erforderliche Parameter "#PARAMETER#" wurde nicht übergeben. Fügen Sie ihn der Anfrage hinzu.';
+$MESS['DISK_SYNC_REQUEST_POLL_INTERVAL_OUT_OF_BOUNDS'] = 'Das geplante Abfrageintervall liegt außerhalb des Bereichs von #MIN# bis #MAX# Sekunden. Geben Sie einen Wert innerhalb der Grenzwerte an, die disk.sync.capabilities.get zurückgibt.';
+$MESS['DISK_SYNC_REQUEST_SCOPE_ROOT_INVALID'] = 'Geben Sie eine positive ID des Bereichsstamms an.';
+$MESS['DISK_SYNC_REQUEST_SECTIONS_INVALID'] = 'Die Abschnittsliste ist leer oder hat ein ungültiges Format. Übergeben Sie eine nicht leere Liste von Abschnittsnamen.';
+$MESS['DISK_SYNC_REQUEST_SECTION_UNAVAILABLE'] = 'Der Abschnitt "#SECTION#" ist im Schema deklariert, aber in diesem Bitrix24 nicht verfügbar. Die Liste der verfügbaren Abschnitte gibt disk.sync.capabilities.get zurück.';
+$MESS['DISK_SYNC_REQUEST_SECTION_UNKNOWN'] = 'Der Abschnitt "#SECTION#" ist im Schema nicht deklariert. Prüfen Sie den Namen.';
+$MESS['DISK_SYNC_REQUEST_UNKNOWN_PARAMETER'] = 'Der Parameter "#PARAMETER#" wird nicht unterstützt. Prüfen Sie den Namen oder entfernen Sie ihn aus der Anfrage.';

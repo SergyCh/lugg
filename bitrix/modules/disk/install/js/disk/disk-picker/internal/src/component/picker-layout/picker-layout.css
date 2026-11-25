@@ -1,0 +1,330 @@
+/* The popup shell is created by the outer disk.disk-picker extension, which builds no
+   CSS of its own, so its glass lives here: this bundle is always loaded before the
+   popup is shown. Two values have no token yet — the 1.4px ring (between thin 1px and
+   medium 1.5px) and the 60px blur (--ui-bg-blur-accent-more caps at 48px) — so they
+   wait here as locals. */
+.disk-picker-popup {
+	/* main.popup owns the shell's fill, shadow, border and radius through these
+	   variables, and its own rules would override plain declarations here — so the glass
+	   is set through the variables it reads. The transparent border only reserves the
+	   ring's strip; the gradient below paints it. */
+	--popup-window-background-color: transparent;
+	--popup-window-box-shadow: none;
+	--popup-window-border: none;
+	--popup-window-border-radius: var(--ui-border-radius-3xl);
+	--disk-picker-popup-blur: blur(60px);
+
+	box-sizing: border-box;
+	position: relative;
+	/* A hint of indigo rather than a white film: neutral white left the colour of the glass
+	   entirely to whatever lay behind it, and over a bright wallpaper that came out electric.
+
+	   The tone stays a literal: the palette has no fill for glass, and the branded gradients
+	   that carry this hue belong to another product — they would recolour the dialog the day
+	   that product is restyled, with nothing to see in our own history. A literal costs
+	   nothing here: the popup is always mounted in the edge-dark context, where a token would
+	   resolve to one value anyway. Replace it once the design system ships such a token.
+
+	   The same accent the workarea carries lies over the fill, here in the top-left corner
+	   alone, as the design has it: a layer of this background rather than an overlay of its
+	   own, so nothing above the glass has to make room for it in the stacking order. The
+	   sources on the left have no fill, so the accent shows through them and the panel warms
+	   towards its top corner the way it does in the design. */
+	background:
+		radial-gradient(
+			52% 40% at 2% 0%,
+			color-mix(in srgb, #0098EA 22%, transparent) 0%,
+			color-mix(in srgb, var(--ui-color-accent-main-primary) 22%, transparent) 25%,
+			color-mix(in srgb, #3F68FF 18%, transparent) 60%,
+			transparent 100%
+		),
+		rgba(0, 25, 118, 0.5);
+	backdrop-filter: var(--disk-picker-popup-blur);
+}
+
+/* Same ring as the icon avatars: drawn over the glass rather than in the element's edge,
+   where it sank into the backdrop. The overlay carries the gradient and a mask cuts its
+   middle out, leaving the 1px circle. */
+.disk-picker-popup::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	padding: var(--ui-border-width-thin);
+	border-radius: inherit;
+	background: linear-gradient(
+		140deg,
+		color-mix(in srgb, var(--ui-color-base-8) 60%, transparent) 0%,
+		color-mix(in srgb, var(--ui-color-divider-vibrant-accent-more-alt) 60%, transparent) 50%,
+		color-mix(in srgb, var(--ui-color-base-8) 60%, transparent) 100%
+	);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	mask-composite: exclude;
+	pointer-events: none;
+}
+
+/* One curve and one beat for everything that moves in the dialog: picking a disk, opening a
+   folder, switching the view and choosing a file all settle at the same pace, which is what
+   makes the motion read as one interface rather than as several. Out fast, in slow.
+
+   Declared on the application root as well as on the layout: the relocated search field is a
+   node of the root, outside the layout, and the showcase page mounts the layout without a root
+   around it — so either one alone would leave a surface without the values. */
+.disk-picker__root,
+.disk-picker-layout {
+	--disk-picker-ease: cubic-bezier(0.25, 0.8, 0.3, 1);
+	--disk-picker-duration-press: 160ms;
+	--disk-picker-duration-state: 240ms;
+	--disk-picker-duration-swap: 300ms;
+}
+
+/* The layout no longer paints its own surface: an opaque fill would hide the glass. */
+.disk-picker-layout {
+	/* The scrollbar thumb of every scrolling surface, painted in application/app.css. It is
+	   declared here because all three surfaces sit inside the layout. White and translucent: it
+	   lies on the plate and its accents, and a dark thumb read as a bar pinned across them,
+	   while a white film lets the surface through the way the rows do. Fixed white rather than
+	   the contextual one, which is translucent already and would compound with the share. */
+	--disk-picker-scrollbar-thumb: color-mix(in srgb, var(--ui-color-base-white-fixed) 55%, transparent);
+	--disk-picker-scrollbar-thumb-hover: color-mix(in srgb, var(--ui-color-base-white-fixed) 80%, transparent);
+
+	/* Both scrolling columns end in the same fade instead of a cut edge, so the shape is
+	   declared once on their common ancestor and used by the list and the source list
+	   alike. It lives here rather than on the popup shell, so the layout also fades when
+	   it is mounted without one, as the showcase page does. */
+	--disk-picker-fade-out-bottom: linear-gradient(
+		180deg,
+		#000 0%,
+		#000 calc(100% - 32px),
+		transparent 100%
+	);
+
+	display: grid;
+	grid-template-columns: 210px minmax(0, 1fr);
+	width: 100%;
+	height: 100%;
+	border-radius: var(--ui-border-radius-2xl);
+	background: transparent;
+	overflow: hidden;
+}
+
+.disk-picker-layout__sidebar {
+	display: flex;
+	flex-direction: column;
+	padding: var(--ui-space-inset-sm);
+	border-radius: var(--ui-border-radius-3xl);
+	/* The panel keeps the popup's edge-dark context rather than nesting content-light: it is
+	   a translucent surface over the same glass, so its fill and states come from the edge
+	   scale and its text reads light like the rest of the dialog.
+
+	   The panel carries neither fill nor outline of its own: the design leaves the sources
+	   standing on the dialog's glass and gives the surface to the workarea beside them. It
+	   carries no blur either — the dialog beneath is blurred already, and blurring a blurred
+	   image a second time adds no depth. */
+	box-sizing: border-box;
+	position: relative;
+	overflow: hidden;
+}
+
+/* The whole right side is one surface: the design lifts the header, the list, the preview
+   and the footer together off the dialog's glass onto a lighter plate with an outline of its
+   own, while the sources on the left stay on the glass itself. */
+.disk-picker-layout__workarea {
+	box-sizing: border-box;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	height: 100%;
+	border-radius: var(--ui-border-radius-2xl);
+	/* The pane is the tinted surface, the rows on it are plain white: without that step the
+	   cards had nothing to stand out against and the list read as one sheet. The fill is the
+	   vibrant one rather than a content step: it keeps a little of the glass behind it, so the
+	   plate belongs to the dialog instead of sitting on it as an opaque sheet.
+
+	   Over it lie the design's two accents: a cooler one off the top-left corner and a deeper
+	   one off the bottom-right, both so faint they read as light in the glass rather than as
+	   shapes. They are layers of this background rather than a blurred overlay of their own: a
+	   background layer needs no stacking order to stay under the content, and a radial stop
+	   falls off the way a blur does without the raster pass a `filter` would cost over the
+	   dialog's backdrop. Both are clipped by the plate's `overflow: hidden`, so the corners keep
+	   their radius.
+
+	   The two outer hues stay literals for the same reason as the dialog's glass: the palette
+	   carries this pair only inside another product's branded gradient, which would recolour our
+	   dialog the day that product is restyled. The middle of each sweep is ours. The design
+	   gives the accents at 22%, and a background layer has no opacity of its own, so the share
+	   is carried by the stops. */
+	background:
+		radial-gradient(
+			60% 42% at 4% 2%,
+			color-mix(in srgb, #0098EA 22%, transparent) 0%,
+			color-mix(in srgb, var(--ui-color-accent-main-primary) 12%, transparent) 45%,
+			transparent 100%
+		),
+		radial-gradient(
+			55% 38% at 96% 98%,
+			color-mix(in srgb, #3F68FF 22%, transparent) 0%,
+			color-mix(in srgb, var(--ui-color-accent-main-primary) 12%, transparent) 45%,
+			transparent 100%
+		),
+		var(--ui-color-bg-vibrant-default);
+	overflow: hidden;
+}
+
+/* The plate's edge is a gradient and not one flat line: it is lit from the top-left corner,
+   where it runs white, thins out towards the middle and returns as the faint accent along the
+   bottom-right, which is what grounds the plate against the glass. A flat `border` gave the
+   pane a drawn outline instead — visible in full along the bottom, where the design has almost
+   nothing.
+
+   Same construction as the popup's ring above: painted over the fill and cut hollow by a mask,
+   because a border would eat 2px of the pane and the layout is a grid of fixed tracks. */
+.disk-picker-layout__workarea::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	padding: var(--ui-border-width-thin);
+	border-radius: inherit;
+	background: linear-gradient(
+		160deg,
+		var(--ui-color-base-8) 0%,
+		color-mix(in srgb, var(--ui-color-base-8) 40%, transparent) 45%,
+		var(--ui-color-divider-vibrant-accent) 100%
+	);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	mask-composite: exclude;
+	pointer-events: none;
+}
+
+/* The two rules that separate the header and the footer from the list are gradients, not flat
+   lines: at the ends they are a trace of white, in the middle a step of the base scale, so the
+   line gathers where the content is and dissolves at the edges of the plate. A `border` takes
+   no gradient, so each is a one-pixel background on a pseudo-element pinned to the edge. */
+.disk-picker-layout__header,
+.disk-picker-layout__footer {
+	position: relative;
+}
+
+.disk-picker-layout__header::after,
+.disk-picker-layout__footer::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: var(--ui-border-width-thin);
+	background: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--ui-color-base-white-fixed) 10%, transparent) 1%,
+		var(--ui-color-base-8) 52%,
+		color-mix(in srgb, var(--ui-color-base-white-fixed) 10%, transparent) 100%
+	);
+	pointer-events: none;
+}
+
+.disk-picker-layout__header::after {
+	bottom: 0;
+}
+
+.disk-picker-layout__footer::before {
+	top: 0;
+}
+.disk-picker-layout__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: var(--ui-space-inset-sm) var(--ui-space-inset-lg);
+}
+
+/* The preview keeps its width and the list takes the slack: a fixed list made every
+   window resize land on the preview and pushed it past the dialog edge. 282px is the
+   width the preview already has at the full 980px dialog, so wide windows look the same. */
+.disk-picker-layout__body {
+	display: grid;
+	grid-template-columns: minmax(360px, 1fr) 282px;
+	flex-grow: 1;
+	min-height: 0;
+}
+
+/* The list padding lives on the scrolling item-browser so its scrollbar spans the
+   full list height, flush to the edge, with no vertical offset.
+
+   The fade sits on this wrapper rather than on the scrolling browser inside it: a mask on
+   the scroller itself would travel with the rows and the last one would never come out of
+   it. Bottom only — the top edge carries the sticky table head, which a fade would eat. */
+.disk-picker-layout__list {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+	-webkit-mask-image: var(--disk-picker-fade-out-bottom);
+	mask-image: var(--disk-picker-fade-out-bottom);
+}
+
+/* The rule left of the preview is the same gradient as the ones under the header and over the
+   footer, turned on its end: a trace of white at the ends, a step of the base scale in the
+   middle. A `border` takes no gradient, hence the one-pixel line on a pseudo-element. */
+.disk-picker-layout__preview {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.disk-picker-layout__preview::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: var(--ui-border-width-thin);
+	background: linear-gradient(
+		180deg,
+		color-mix(in srgb, var(--ui-color-base-white-fixed) 10%, transparent) 1%,
+		var(--ui-color-base-8) 52%,
+		color-mix(in srgb, var(--ui-color-base-white-fixed) 10%, transparent) 100%
+	);
+	pointer-events: none;
+	z-index: 1;
+}
+
+/* Table mode: the list spans the whole body, the preview column is removed. */
+.disk-picker-layout.--table .disk-picker-layout__body {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.disk-picker-layout.--table .disk-picker-layout__preview {
+	display: none;
+}
+
+/* On a narrow window the sidebar collapses to an icon rail so the dialog keeps fitting.
+   Padding stays as it is, so the rail leaves 56px for icons and clipped group titles. */
+@media (max-width: 999px) {
+	.disk-picker-layout {
+		grid-template-columns: 80px minmax(0, 1fr);
+	}
+}
+
+/* On a narrow window the preview yields to the list; the footer stays reachable. The
+   threshold covers the narrowest dialog that still fits rail + list minimum + preview
+   (80 + 360 + 282 = 722 plus the viewport margins), so no width is left overflowing. */
+@media (max-width: 760px) {
+	.disk-picker-layout__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.disk-picker-layout__preview {
+		display: none;
+	}
+}
+
+.disk-picker-layout__footer {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--ui-space-inline-sm);
+	padding: var(--ui-space-inset-sm) var(--ui-space-inset-lg);
+}

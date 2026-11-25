@@ -1,0 +1,213 @@
+/* The layers of the page, declared together because the product has no shared scale of them to
+   take a place in. */
+.disk-html-viewer-page {
+	--disk-html-viewer-layer-presentation-exit: 1000;
+	--disk-html-viewer-layer-warning: 1050;
+	--disk-html-viewer-layer-warning-return: 1100;
+}
+
+/* Viewport-based height like the office editor shell: the site template keeps body at height auto,
+   so the frame cannot inherit a full-height chain from the wrapper. */
+.disk-html-viewer-page__frame {
+	display: block;
+	width: 100%;
+	height: calc(100vh - var(--disk-document-header-height, 58px));
+	height: calc(100dvh - var(--disk-document-header-height, 58px));
+	border: 0;
+}
+
+/* The height is repeated here as a floor: a page whose header never arrived gets no stylesheet of
+   the extension either, and the strip still has to keep its place for the name the page drew. */
+.disk-html-viewer-page__header {
+	position: relative;
+	min-height: var(--disk-document-header-height, 58px);
+}
+
+/* Laid over the strip, so it takes no height of its own and moves nothing when it goes. */
+.disk-html-viewer-page__name {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0 var(--ui-space-inset-lg, 20px) 0 var(--ui-space-inset-lg2, 22px);
+	overflow: hidden;
+	/* The stand-in lies over the whole strip, so the header drawn under it keeps every press. */
+	pointer-events: none;
+	color: var(--ui-color-base-1, #333);
+	font-size: var(--ui-font-size-xl, 16px);
+	font-weight: var(--ui-font-weight-regular);
+	/* the strip is one line high, so the line itself is what centers the name in it */
+	line-height: var(--disk-document-header-height, 58px);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* The class marks the moment the header reached the strip. The condition is the drawing of the
+   header itself and not of one element of it: what it draws there is its own composition to decide. */
+.disk-html-viewer-page--header-mounted .disk-html-viewer-page__name {
+	display: none;
+}
+
+/* Below the strip and out of the flow, so it moves nothing when it goes; the offset is the height
+   the strip keeps as its floor. The paint is put off long enough for a header which mounts normally
+   to take the strip first, so an ordinary opening never blinks with it. */
+.disk-html-viewer-page__warning {
+	position: fixed;
+	top: var(--disk-document-header-height, 58px);
+	right: 0;
+	left: 0;
+	z-index: var(--disk-html-viewer-layer-warning);
+	/* The band stands over the top of the document, so a reader left with it still reaches the part
+	   of the document under it with pointer and wheel. */
+	pointer-events: none;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	min-height: var(--disk-document-header-height, 58px);
+	margin: 0;
+	padding: 8px 20px;
+	background-color: var(--ui-color-accent-soft-orange-2, #fff4d6);
+	color: var(--ui-color-accent-soft-element-orange, #a56300);
+	font-size: var(--ui-font-size-md, 14px);
+	line-height: 20px;
+	opacity: 0;
+	animation: disk-html-viewer-warning-appear 150ms 1s forwards;
+}
+
+@keyframes disk-html-viewer-warning-appear {
+	to {
+		opacity: 1;
+	}
+}
+
+/* The motion goes, the delay stays: the delay is what keeps an ordinary opening from blinking. */
+@media (prefers-reduced-motion: reduce) {
+	.disk-html-viewer-page__warning {
+		animation: disk-html-viewer-warning-appear 0s 1s forwards;
+	}
+}
+
+.disk-html-viewer-page--header-mounted .disk-html-viewer-page__warning {
+	display: none;
+}
+
+/* A page the server described no header for waits for nothing: the band is never taken off it, so it
+   takes its own place in the flow instead of standing over the top of the document forever, and the
+   page hands out its height rather than counting one. */
+.disk-html-viewer-page--headerless {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	height: 100dvh;
+}
+
+.disk-html-viewer-page--headerless .disk-html-viewer-page__warning {
+	position: static;
+	pointer-events: auto;
+	/* Nothing is coming to take the strip, so the delay that kept an ordinary opening from blinking
+	   would only leave this reader a second of unwarned document. */
+	opacity: 1;
+	animation: none;
+}
+
+.disk-html-viewer-page--headerless .disk-html-viewer-page__content {
+	flex: 1;
+	min-height: 0;
+}
+
+.disk-html-viewer-page--headerless .disk-html-viewer-page__frame,
+.disk-html-viewer-page--headerless .disk-html-viewer-page__unavailable {
+	height: 100%;
+}
+
+/* The frame starts with focus, so once its own tab order ends this skip link is the visible route
+   back to the strip, and from there to the warning and the actions that precede the frame. */
+.disk-html-viewer-page__warning-return {
+	position: fixed;
+	top: 8px;
+	left: 50%;
+	z-index: var(--disk-html-viewer-layer-warning-return);
+	box-sizing: border-box;
+	max-width: calc(100vw - 32px);
+	padding: 8px 12px;
+	transform: translate(-50%, calc(-100% - 16px));
+	border-radius: 6px;
+	background-color: var(--ui-color-bg-content-primary, #fff);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+	color: var(--ui-color-accent-main-link, #0154c8);
+	font-size: var(--ui-font-size-md, 14px);
+	line-height: 20px;
+	text-decoration: none;
+}
+
+.disk-html-viewer-page__warning-return:focus-visible {
+	transform: translate(-50%, 0);
+	outline: 2px solid var(--ui-color-accent-main-link, #0154c8);
+	outline-offset: 2px;
+}
+
+.disk-html-viewer-page__warning-return [aria-hidden="true"] {
+	margin-right: 6px;
+}
+
+/* Takes the place of the frame when there is no document to show, so the page keeps its shape. */
+.disk-html-viewer-page__unavailable {
+	margin: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: calc(100vh - var(--disk-document-header-height, 58px));
+	height: calc(100dvh - var(--disk-document-header-height, 58px));
+	padding: 0 20px;
+	box-sizing: border-box;
+	text-align: center;
+	font-size: var(--ui-font-size-xl, 16px);
+	line-height: 21px;
+	color: var(--ui-color-base-3, #828b95);
+}
+
+.disk-html-viewer-page--presentation .disk-html-viewer-page__header {
+	display: none;
+}
+
+.disk-html-viewer-page--presentation .disk-html-viewer-page__warning,
+.disk-html-viewer-page--presentation .disk-html-viewer-page__warning-return {
+	display: none;
+}
+
+.disk-html-viewer-page--presentation .disk-html-viewer-page__frame,
+.disk-html-viewer-page--presentation .disk-html-viewer-page__unavailable {
+	height: 100vh;
+	height: 100dvh;
+}
+
+.disk-html-viewer-page__presentation-exit {
+	display: none;
+	position: fixed;
+	top: 16px;
+	right: 16px;
+	z-index: var(--disk-html-viewer-layer-presentation-exit);
+	opacity: 0;
+	transition: opacity 150ms ease;
+}
+
+.disk-html-viewer-page--presentation .disk-html-viewer-page__presentation-exit {
+	display: block;
+}
+
+/* The focus is followed on the container: a selector by the state of the button inside is missing
+   from the oldest browsers the product supports, and an unknown selector takes the whole rule down. */
+.disk-html-viewer-page__presentation-exit--visible,
+.disk-html-viewer-page__presentation-exit:hover,
+.disk-html-viewer-page__presentation-exit:focus-within {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.disk-html-viewer-page--presentation .disk-html-viewer-page__presentation-exit {
+		opacity: 1;
+	}
+}

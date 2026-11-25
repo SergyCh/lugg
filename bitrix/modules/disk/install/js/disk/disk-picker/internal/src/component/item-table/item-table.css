@@ -1,0 +1,192 @@
+.disk-picker-item-table {
+	width: 100%;
+	table-layout: fixed;
+	/* A table row takes neither margin nor flex gap, so the air between rows is
+	   border-spacing; row height plus it is the advance TABLE_ROW_HEIGHT declares in
+	   item-browser.ts - change the two together. */
+	border-collapse: separate;
+	border-spacing: 0 var(--ui-space-stack-xs);
+	/* border-spacing also lays a gap above the first row; the table is pulled up by it. */
+	margin-top: calc(-1 * var(--ui-space-stack-xs));
+}
+
+.disk-picker-item-table col.--size {
+	width: 120px;
+}
+
+.disk-picker-item-table col.--added {
+	width: 160px;
+}
+
+/* Held by the colgroup, not by what stands in it: a row without a previewable file leaves
+   the same gap and the columns beside it never move. */
+.disk-picker-item-table col.--preview {
+	width: 48px;
+}
+
+.disk-picker-item-table__head {
+	position: sticky;
+	top: 0;
+	background: transparent;
+	z-index: 1;
+	transition: background-color var(--disk-picker-duration-state) var(--disk-picker-ease);
+}
+
+/* The head separates itself only once rows pass underneath. */
+.disk-picker-item-browser.--scrolled .disk-picker-item-table__head {
+	background: var(--ui-color-bg-content-primary);
+	backdrop-filter: blur(3px);
+}
+
+.disk-picker-item-browser.--scrolled .disk-picker-item-table__head-label {
+	color: var(--ui-color-base-1);
+}
+
+.disk-picker-item-table__head-label {
+	color: var(--ui-color-base-3);
+	transition: color var(--disk-picker-duration-state) var(--disk-picker-ease);
+}
+
+/* The row paints nothing itself, but the radius stays on it: an outline follows the radius
+   of the element it is set on, and the focus ring sits on the row. */
+.disk-picker-item-table__row {
+	border: none;
+	border-radius: var(--ui-border-radius-xl);
+	cursor: pointer;
+}
+
+/* A table row takes no border-radius, so the plate and its outer corners live on the cells.
+   Fill and corner repeat the list row so both views read alike. */
+.disk-picker-item-table__row .disk-picker-item-table__cell {
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 48%, transparent);
+	transition: background-color var(--disk-picker-duration-state) var(--disk-picker-ease);
+}
+
+.disk-picker-item-table__row .disk-picker-item-table__cell:first-child {
+	border-top-left-radius: var(--ui-border-radius-xl);
+	border-bottom-left-radius: var(--ui-border-radius-xl);
+}
+
+.disk-picker-item-table__row .disk-picker-item-table__cell:last-child {
+	border-top-right-radius: var(--ui-border-radius-xl);
+	border-bottom-right-radius: var(--ui-border-radius-xl);
+}
+
+.disk-picker-item-table__row:hover .disk-picker-item-table__cell {
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 68%, transparent);
+}
+
+/* The gradient has to run the width of the row, so it is painted on the row and the cells
+   go transparent for it. */
+.disk-picker-item-table__row.--selected {
+	background: linear-gradient(
+		90deg,
+		var(--ui-color-blue-80) 0%,
+		var(--ui-color-blue-60) 100%
+	);
+}
+
+.disk-picker-item-table__row.--selected .disk-picker-item-table__cell {
+	background: transparent;
+}
+
+/* The typography components carry their own colour, so a rule on the cell would never
+   reach the text. */
+.disk-picker-item-table__row.--selected .disk-picker-item-table__name {
+	color: var(--ui-color-design-filled-content);
+}
+
+.disk-picker-item-table__row.--selected .disk-picker-item-table__value {
+	color: var(--ui-color-design-filled-content-secondary);
+}
+
+.disk-picker-item-table__row.--active:not(.--selected) .disk-picker-item-table__cell {
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 68%, transparent);
+}
+
+.disk-picker-item-table__cell {
+	min-width: 0;
+	box-sizing: border-box;
+	/* The inset the list row uses, so a name does not shift when the views are switched. */
+	padding: var(--ui-space-inset-xs2);
+	color: var(--ui-color-base-1);
+	text-align: left;
+}
+
+.disk-picker-item-table__cell.--name {
+	width: auto;
+}
+
+.disk-picker-item-table__action {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+	width: 100%;
+	padding: 0;
+	border: none;
+	background: none;
+	text-align: left;
+	cursor: inherit;
+	transition: transform var(--disk-picker-duration-press) var(--disk-picker-ease);
+}
+
+/* On the button rather than the row: a table row takes no transform of its own. */
+.disk-picker-item-table__row:active .disk-picker-item-table__action {
+	transform: scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.disk-picker-item-table__row:active .disk-picker-item-table__action {
+		transform: none;
+	}
+}
+
+/* Focus is marked on the control, not on the row: an element carries a single outline, and a
+   ring on the row would override the fill of the selection. */
+.disk-picker-item-table__action:focus {
+	outline: none;
+}
+
+.disk-picker-item-table__action:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-2xs);
+}
+
+.disk-picker-item-table__cell.--size,
+.disk-picker-item-table__cell.--added {
+	color: var(--ui-color-base-3);
+}
+
+/* The button stands at the right edge of the row, so only the outer inset stays. */
+.disk-picker-item-table__cell.--preview {
+	padding-left: 0;
+}
+
+.disk-picker-item-table__cell.--preview .disk-picker-preview-button {
+	justify-content: flex-end;
+}
+
+/* Same rule as the list row: hidden only where a pointer can bring it back, on hover and
+   on a focus the browser itself shows. */
+@media (hover: hover) {
+	.disk-picker-item-table__row .disk-picker-preview-button {
+		opacity: 0;
+	}
+
+	.disk-picker-item-table__row:hover .disk-picker-preview-button,
+	.disk-picker-item-table__row:has(:focus-visible) .disk-picker-preview-button {
+		opacity: 1;
+	}
+}
+
+.disk-picker-item-table__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The cells stay transparent so the head's own fill, which sits on the row, shows through. */
+.disk-picker-item-table__head .disk-picker-item-table__cell {
+	background: none;
+}

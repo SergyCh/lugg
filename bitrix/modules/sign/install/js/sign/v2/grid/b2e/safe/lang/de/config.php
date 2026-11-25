@@ -1,0 +1,23 @@
+<?php
+$MESS["SIGN_V2_GRID_SAFE_CREATE_FOLDER_FAIL"] = "Der Ordner konnte nicht erstellt werden.";
+$MESS["SIGN_V2_GRID_SAFE_CREATE_FOLDER_SUCCESS"] = "Ordner erstellt.";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_CANCEL"] = "Abbrechen";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_CONFIRM"] = "Möchten Sie diesen Ordner löschen?";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_CONFIRM_TITLE"] = "Ordner löschen";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_FAIL"] = "Der Ordner konnte nicht gelöscht werden.";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_MOVE_POPUP_CANCEL"] = "Abbrechen";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_MOVE_POPUP_OK"] = "Verschieben und leeren Ordner löschen";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_MOVE_POPUP_TITLE"] = "Wählen Sie, wohin die Dokumente aus dem Ordner verschoben werden sollen";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_OK"] = "Löschen";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_SUCCESS"] = "Ordner gelöscht.";
+$MESS["SIGN_V2_GRID_SAFE_DELETE_FOLDER_SUCCESS_NAMED"] = "Der Ordner „#TITLE#“ wurde gelöscht.";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_DISABLED_HINT"] = "Wählen Sie Dokumente zum Verschieben aus.";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_FAIL"] = "Die Dokumente konnten nicht verschoben werden.";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_PARTIAL"] = "Verschobene Dokumente: #MOVED#. Fehlgeschlagen: #ERRORS#.";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_POPUP_CANCEL"] = "Abbrechen";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_POPUP_OK"] = "Verschieben";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_POPUP_TITLE"] = "In Ordner verschieben";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_ROOT_ITEM"] = "Ohne Ordner";
+$MESS["SIGN_V2_GRID_SAFE_MOVE_SUCCESS"] = "Dokumente verschoben.";
+$MESS["SIGN_V2_GRID_SAFE_RENAME_FOLDER_FAIL"] = "Der Ordner konnte nicht umbenannt werden.";
+$MESS["SIGN_V2_GRID_SAFE_RENAME_FOLDER_SUCCESS"] = "Ordner umbenannt.";

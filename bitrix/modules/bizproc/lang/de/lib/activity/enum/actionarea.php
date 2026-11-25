@@ -1,0 +1,18 @@
+<?php
+$MESS["BIZPROC_ACTION_AREA_BIZPROC"] = "Workflows";
+$MESS["BIZPROC_ACTION_AREA_CALENDAR"] = "Kalender";
+$MESS["BIZPROC_ACTION_AREA_CATALOG"] = "Katalog";
+$MESS["BIZPROC_ACTION_AREA_CRM"] = "CRM";
+$MESS["BIZPROC_ACTION_AREA_DISK"] = "Drive";
+$MESS["BIZPROC_ACTION_AREA_ECOMMERCE"] = "Onlineshop und Bestellungen";
+$MESS["BIZPROC_ACTION_AREA_EXTERNAL"] = "Externe Integrationen";
+$MESS["BIZPROC_ACTION_AREA_HR"] = "HR und Unternehmensstruktur";
+$MESS["BIZPROC_ACTION_AREA_LISTS"] = "Listen";
+$MESS["BIZPROC_ACTION_AREA_MAIL"] = "E-Mail";
+$MESS["BIZPROC_ACTION_AREA_MESSENGER"] = "Messenger und Chats";
+$MESS["BIZPROC_ACTION_AREA_OPEN_LINES"] = "Kommunikationskanäle";
+$MESS["BIZPROC_ACTION_AREA_SIGN"] = "Elektronische Unterschrift für HR";
+$MESS["BIZPROC_ACTION_AREA_SMART_PROCESS"] = "Smartprozesse";
+$MESS["BIZPROC_ACTION_AREA_TASKS"] = "Aufgaben";
+$MESS["BIZPROC_ACTION_AREA_TIMEMAN"] = "Arbeitszeit";
+$MESS["BIZPROC_ACTION_AREA_VIDEOCALLS"] = "Videoanrufe und Konferenzen";

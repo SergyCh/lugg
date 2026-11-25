@@ -1,0 +1,112 @@
+/* A button takes no button inside it: the row and the preview eye are siblings in this
+   wrapper, which carries the row states and the hover. */
+.disk-picker-item-row-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+	/* Row height plus this margin is the advance LIST_ROW_HEIGHT declares in
+	   item-browser.ts - change the two together. */
+	flex-shrink: 0;
+	margin-bottom: var(--ui-space-stack-xs);
+}
+
+/* Out of the flow, over the room the row reserves with padding-right below. */
+.disk-picker-item-row-wrap .disk-picker-preview-button {
+	position: absolute;
+	top: 50%;
+	right: var(--ui-space-inset-2xs2);
+	transform: translateY(-50%);
+}
+
+/* Hidden only where a pointer can bring it back: a screen that never hovers would keep a
+   transparent button over the row and take the tap that belongs to the row itself.
+   The focus is only the one the browser itself shows, i.e. one the keyboard brought there:
+   a preview started by the pointer must not leave the eye lit on a row nobody is over. */
+@media (hover: hover) {
+	.disk-picker-item-row-wrap .disk-picker-preview-button {
+		opacity: 0;
+	}
+
+	.disk-picker-item-row-wrap:hover .disk-picker-preview-button,
+	.disk-picker-item-row-wrap:has(:focus-visible) .disk-picker-preview-button {
+		opacity: 1;
+	}
+}
+
+.disk-picker-item-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+	width: 100%;
+	padding: var(--ui-space-inset-xs2);
+	/* Room the eye stands in. */
+	padding-right: var(--ui-space-inset-5xl);
+	border: none;
+	border-radius: var(--ui-border-radius-xl);
+	/* Mixed off the fixed white: the palette has no white at this share, and the contextual
+	   one is translucent already. The table row repeats both shares. */
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 48%, transparent);
+	cursor: pointer;
+	text-align: left;
+	user-select: none;
+	transition:
+		background-color var(--disk-picker-duration-state) var(--disk-picker-ease),
+		transform var(--disk-picker-duration-press) var(--disk-picker-ease);
+}
+
+.disk-picker-item-row-wrap:hover .disk-picker-item-row,
+.disk-picker-item-row-wrap.--active .disk-picker-item-row {
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 68%, transparent);
+}
+
+.disk-picker-item-row-wrap.--selected .disk-picker-item-row {
+	animation: disk-picker-row-pick var(--disk-picker-duration-state) var(--disk-picker-ease);
+	background: linear-gradient(
+		90deg,
+		var(--ui-color-blue-80) 0%,
+		var(--ui-color-blue-60) 100%
+	);
+}
+
+/* The filled background carries its own content colour. */
+.disk-picker-item-row-wrap.--selected .disk-picker-item-row__name {
+	color: var(--ui-color-design-filled-content);
+}
+
+.disk-picker-item-row:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: -2px;
+}
+
+.disk-picker-item-row__name {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--ui-color-base-1);
+}
+
+.disk-picker-item-row:active {
+	transform: scale(0.99);
+}
+
+@keyframes disk-picker-row-pick {
+	from {
+		transform: scale(0.985);
+	}
+
+	to {
+		transform: scale(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.disk-picker-item-row,
+	.disk-picker-item-row:active,
+	.disk-picker-item-row-wrap.--selected .disk-picker-item-row {
+		transform: none;
+		animation: none;
+		transition: background-color var(--disk-picker-duration-state) ease;
+	}
+}

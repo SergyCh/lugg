@@ -1,0 +1,19 @@
+<?php
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_CONFIRM_NO"] = "Болдырмау";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_CONFIRM_TEXT"] = "Құжаттар (#COUNT#) «Күші жойылған» мәртебесін алады және негізгі тізімде көрсетілмейтін болады. Оларды осы мәртебе бойынша сүзгі арқылы табуға болады. Бұл әрекетті кері қайтаруға болады";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_CONFIRM_TITLE"] = "Құжаттардың күшін жою керек пе?";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_CONFIRM_YES"] = "Күшін жою";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_NOTHING_TO_DO"] = "Бұл әрекет үшін қолжетімді құжаттар жоқ.";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_ONE_CONFIRM_TEXT"] = "Құжат «Күші жойылған» мәртебесін алады және негізгі тізімде көрсетілмейтін болады. Оны осы мәртебе бойынша сүзгі арқылы табуға болады. Бұл әрекетті кері қайтаруға болады";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_ONE_CONFIRM_TITLE"] = "Құжаттың күшін жою керек пе?";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_ONE_DONE"] = "Құжаттың күші жойылды.";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_ONE_UNCHANGED"] = "Құжаттың күші бұрыннан жойылған.";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_RESULT"] = "Өзгертілді: #CHANGED#, өзгеріссіз: #UNCHANGED#";
+$MESS["SIGN_DOCUMENT_LIST_ANNUL_RESULT_WITH_FORBIDDEN"] = "Өзгертілді: #CHANGED#, өзгеріссіз: #UNCHANGED#, құқық жоқ: #FORBIDDEN#";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_CONFIRM_TEXT"] = "«Күші жойылған» белгісі таңдалған құжаттардан (#COUNT#) алынып тасталады";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_CONFIRM_TITLE"] = "Күшін қайтару керек пе?";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_CONFIRM_YES"] = "Иә";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_ONE_CONFIRM_TEXT"] = "«Күші жойылған» белгісі құжаттан алынып тасталады";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_ONE_CONFIRM_TITLE"] = "Күшін қайтару керек пе?";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_ONE_DONE"] = "Күшін жою қайтарылды.";
+$MESS["SIGN_DOCUMENT_LIST_UNANNUL_ONE_UNCHANGED"] = "Күшін жою бұрыннан қайтарылған.";

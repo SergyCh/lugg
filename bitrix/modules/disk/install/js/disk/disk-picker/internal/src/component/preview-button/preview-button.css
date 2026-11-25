@@ -1,0 +1,12 @@
+/* The wrapper is what the hosts lay out and what carries the hint: the design-system
+   button renders outside the Vue tree and takes neither a class nor a title of its own.
+   It holds no size - the button inside brings its own from ButtonSize - and no fill:
+   the row or the panel under it is the surface. */
+.disk-picker-preview-button {
+	display: flex;
+	align-items: center;
+	flex: none;
+	/* The list and the table fade the button in on hover and on focus; the panel keeps it
+	   on. The duration lives with them, the travel is the same everywhere. */
+	transition: opacity var(--disk-picker-duration-state) var(--disk-picker-ease);
+}

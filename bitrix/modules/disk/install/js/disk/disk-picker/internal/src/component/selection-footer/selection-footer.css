@@ -1,0 +1,12 @@
+.disk-picker-selection-footer {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ui-space-inline-sm);
+	width: 100%;
+}
+
+.disk-picker-selection-footer__reset {
+	display: inline-flex;
+}

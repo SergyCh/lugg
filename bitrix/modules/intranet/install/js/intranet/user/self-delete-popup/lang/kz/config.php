@@ -1,0 +1,20 @@
+<?php
+$MESS["INTRANET_SELF_DELETE_POPUP_ADD_PARTICIPANT"] = "Әкімшілерді таңдаңыз";
+$MESS["INTRANET_SELF_DELETE_POPUP_BUTTON_CONTINUE"] = "Жалғастыру";
+$MESS["INTRANET_SELF_DELETE_POPUP_BUTTON_CREATE_CHAT"] = "Чат құру";
+$MESS["INTRANET_SELF_DELETE_POPUP_BUTTON_OPEN_SETTINGS"] = "Баптауларды ашу";
+$MESS["INTRANET_SELF_DELETE_POPUP_BUTTON_TRANSFER_RIGHTS"] = "Құқықтарды қалай беруге болады";
+$MESS["INTRANET_SELF_DELETE_POPUP_CANCEL"] = "Болдырмау";
+$MESS["INTRANET_SELF_DELETE_POPUP_CHAT_CARD_DESCRIPTION"] = "Жоюды келісу үшін чатқа басшыны қосуға болады";
+$MESS["INTRANET_SELF_DELETE_POPUP_CHAT_CARD_TITLE"] = "Әкімшімен чат";
+$MESS["INTRANET_SELF_DELETE_POPUP_CREATE_CHAT_ERROR"] = "Чат құру мүмкін болмады. Қайталап көріңіз";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_FREE_LICENSE_FIRST"] = "Қазір осы Битрикс24-те сіз жалғыз әкімшісіз";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_FREE_LICENSE_SECOND"] = "Профильді жою үшін әкімші құқықтарын басқа қызметкерге беріңіз немесе Битрикс24-ті толық жойыңыз. Мұны баптауларда жасауға болады";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_LAST_ADMIN"] = "Қазір осы Битрикс24-те сіз жалғыз қызметкерсіз";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_LAST_ADMIN_PORTAL_DELETE"] = "Профильмен бірге бүкіл Битрикс24 жойылады және оны қалпына келтіру мүмкін болмайды";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_PAID_LICENSE_FIRST"] = "Қазір осы Битрикс24-те сіз жалғыз әкімшісіз";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_PAID_LICENSE_SECOND"] = "Профильді жою үшін алдымен әкімші құқықтарын басқа қызметкерге беріңіз немесе [EMAIL][/EMAIL] мекенжайына хабарласыңыз";
+$MESS["INTRANET_SELF_DELETE_POPUP_MESSAGE_REQUEST_CHAT"] = "Профильді тек Битрикс24 әкімшісі жоя алады. Чат құрыңыз, сұрауыңыз туралы хабарлама автоматты түрде жіберіледі";
+$MESS["INTRANET_SELF_DELETE_POPUP_TITLE_CANNOT_DELETE"] = "Профильді жою мүмкін емес";
+$MESS["INTRANET_SELF_DELETE_POPUP_TITLE_PROFILE_DELETE"] = "Профильді жою";
+$MESS["INTRANET_SELF_DELETE_POPUP_TITLE_TRANSFER_RIGHTS"] = "Әкімші құқықтарын беріңіз";
