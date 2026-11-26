@@ -4,6 +4,7 @@ namespace Luggar\DocGen\Property;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 
+
 /**
  * Пользовательский тип свойства инфоблока / универсальных списков:
  * «Справочник (HL-блок)». Хранит значение одного из полей записи HL-блока
@@ -363,6 +364,7 @@ public static function GetUserTypeDescriptionPreset($code = ''): array
         }
         return self::$cache[$key] = $items;
     }
+
 
     public static function getNames($property, array $values)
     {
