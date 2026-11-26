@@ -11,8 +11,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarPrintPdf',
 	'JSTYPE' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'document',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'Success' => ['NAME' => 'Успешно', 'TYPE' => 'bool'],
 		'JobId' => ['NAME' => 'Номер задания CUPS', 'TYPE' => 'string'],

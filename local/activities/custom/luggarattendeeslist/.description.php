@@ -11,8 +11,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarAttendeesList',
 	'JSCLASS' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'other',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'ObjectId' => [
 			'NAME' => 'ID файла на Диске',

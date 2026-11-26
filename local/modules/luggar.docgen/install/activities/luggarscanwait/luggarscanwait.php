@@ -96,13 +96,59 @@ class CBPLuggarScanWait extends CBPActivity implements IBPActivityExternalEventL
 			$ds = $this->workflow->GetService('DocumentService');
 			$doc = $ds->getDocument($this->GetDocumentId(), $this->GetDocumentType(), [$field]);
 			$value = $doc[$field] ?? null;
-			$values = array_filter(is_array($value) ? $value : [$value], static fn ($v) => is_scalar($v) && trim((string)$v) !== '' && (string)$v !== '0');
+			$values = array_values(array_filter(is_array($value) ? $value : [$value], static fn ($v) => is_scalar($v) && trim((string)$v) !== '' && (string)$v !== '0'));
+			if (!$values)
+			{
+				return false;
+			}
+			$this->rememberDiskFile((string)end($values));
 
-			return (bool)$values;
+			return true;
 		}
 		catch (\Throwable $e)
 		{
 			return false;
+		}
+	}
+
+	/**
+	 * Скан уже лежит в поле «Файл (Диск)»: найти файл Диска, чтобы вернуть его ID и имя (для ссылки в заданиях).
+	 * Значение поля — ID прикрепления к элементу; на всякий случай принимаем и ID файла, если он прикреплён к этому элементу.
+	 */
+	private function rememberDiskFile(string $value): void
+	{
+		try
+		{
+			if (!\Bitrix\Main\Loader::includeModule('disk'))
+			{
+				return;
+			}
+			$id = (int)ltrim($value, 'nN');
+			$elementId = (int)($this->GetDocumentId()[2] ?? 0);
+			$file = null;
+			$att = \Bitrix\Disk\AttachedObject::loadById($id);
+			if ($att && (int)$att->getEntityId() === $elementId)
+			{
+				$file = $att->getFile();
+			}
+			if (!$file)
+			{
+				$row = \Bitrix\Disk\Internals\AttachedObjectTable::getList([
+					'select' => ['ID'],
+					'filter' => ['=ENTITY_ID' => $elementId, '=OBJECT_ID' => $id],
+					'limit' => 1,
+				])->fetch();
+				$file = $row ? \Bitrix\Disk\File::loadById($id) : null;
+			}
+			if ($file)
+			{
+				$this->ObjectId = (int)$file->getId();
+				$this->FileName = (string)$file->getName();
+			}
+		}
+		catch (\Throwable $e)
+		{
+			// ссылка в задании просто не появится, процесс идёт дальше
 		}
 	}
 

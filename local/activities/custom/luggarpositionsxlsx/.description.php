@@ -11,8 +11,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarPositionsXlsx',
 	'JSTYPE' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'document',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'Count' => ['NAME' => 'Позиций', 'TYPE' => 'int'],
 		'MissingSum' => ['NAME' => 'Позиций без суммы', 'TYPE' => 'int'],

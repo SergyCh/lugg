@@ -11,8 +11,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarFindManager',
 	'JSTYPE' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'document',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'Found' => ['NAME' => 'Найден (Y/N)', 'TYPE' => 'bool'],
 		'ManagerId' => ['NAME' => 'Руководитель', 'TYPE' => 'user'],

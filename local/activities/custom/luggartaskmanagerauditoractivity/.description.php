@@ -15,8 +15,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarTaskManagerAuditorActivity',
 	'JSCLASS' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'other',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'ROBOT_SETTINGS' => [
 		'TITLE' => Loc::getMessage('LUGGAR_TMA_NAME'),
 		'GROUP' => ['employeeControl'],

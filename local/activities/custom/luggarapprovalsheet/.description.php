@@ -11,8 +11,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarApprovalSheet',
 	'JSTYPE' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'document',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'ObjectId' => [
 			'NAME' => 'ID файла на Диске',

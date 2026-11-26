@@ -80,13 +80,6 @@ $fieldSelect = function (string $name, array $fields, $current, bool $onlyUsers 
 	</td>
 </tr>
 <tr>
-	<td align="right" width="40%">Не выдавать задание:</td>
-	<td width="60%">
-		<?= CBPDocument::ShowParameterField('text', 'exclude_users', $arCurrentValues['exclude_users'] ?? '', ['rows' => 2, 'cols' => 40]) ?>
-		<small>Пользователи (по одному в строке, например {=GlobalVar:...}), которые не получают задание, даже если есть в поле состава.</small>
-	</td>
-</tr>
-<tr>
 	<td align="right" width="40%">Напоминание через N рабочих дней:</td>
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('string', 'reminder_days', $arCurrentValues['reminder_days'] ?? '', ['size' => 5]) ?>

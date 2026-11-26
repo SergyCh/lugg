@@ -10,8 +10,10 @@ $arActivityDescription = [
     'CLASS' => 'LuggarRegistry',
     'JSCLASS' => 'BizProcActivity',
     'CATEGORY' => [
-        'ID' => 'other',
-    ],
+ 			'ID' => 'other',
+         	'OWN_ID' => 'luggar',
+         	'OWN_NAME' => 'Луггар',
+ 	],
     'RETURN' => [
         'FileId' => [
             'NAME' => 'ID основного файла на Диске (Excel, если создан, иначе Word)',
