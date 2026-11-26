@@ -126,6 +126,9 @@ class CBPLuggarPrintPdf extends CBPActivity
 	public static function ValidateProperties($arTestProperties = [], ?CBPWorkflowTemplateUser $user = null)
 	{
 		$errors = [];
+		// при импорте шаблона и проверке из других мест модуль может быть ещё не подключён
+		$module = \Bitrix\Main\Loader::includeModule('luggar.docgen')
+			&& class_exists(\Luggar\DocGen\Printing\CupsPrinter::class);
 		if (trim((string)($arTestProperties['File'] ?? '')) === '')
 		{
 			$errors[] = ['code' => 'NotExist', 'parameter' => 'File', 'message' => 'Укажите файл PDF.'];
@@ -135,7 +138,7 @@ class CBPLuggarPrintPdf extends CBPActivity
 		{
 			$errors[] = ['code' => 'NotExist', 'parameter' => 'Printer', 'message' => 'Выберите принтер.'];
 		}
-		elseif (strpos($printer, '{=') === false && !\Luggar\DocGen\Printing\CupsPrinter::validName($printer))
+		elseif ($module && strpos($printer, '{=') === false && !\Luggar\DocGen\Printing\CupsPrinter::validName($printer))
 		{
 			$errors[] = ['code' => 'NotValid', 'parameter' => 'Printer', 'message' => 'Недопустимое имя принтера.'];
 		}
@@ -145,7 +148,7 @@ class CBPLuggarPrintPdf extends CBPActivity
 			$errors[] = ['code' => 'NotValid', 'parameter' => 'Copies', 'message' => 'Число копий: от 1 до 99.'];
 		}
 		$sides = trim((string)($arTestProperties['Sides'] ?? ''));
-		if ($sides !== '' && !isset(\Luggar\DocGen\Printing\CupsPrinter::SIDES[$sides]))
+		if ($module && $sides !== '' && !isset(\Luggar\DocGen\Printing\CupsPrinter::SIDES[$sides]))
 		{
 			$errors[] = ['code' => 'NotValid', 'parameter' => 'Sides', 'message' => 'Недопустимый режим печати.'];
 		}
