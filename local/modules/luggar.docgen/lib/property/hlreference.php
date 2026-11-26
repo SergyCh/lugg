@@ -69,6 +69,20 @@ class HlReference
         if (!is_array($s)) {
             $s = [];
         }
+        // Тип-пресет (luggar_hl_<code>): недостающие настройки берём из пресета.
+        // Нужно для переменных БП и полей «Запроса доп. информации» — у них
+        // USER_TYPE_SETTINGS пустые, поэтому без этого HL_ID = 0 и список пуст.
+        $code = is_array($property) ? self::presetCode($property) : '';
+        if ($code !== '') {
+            $preset = static::getPresets()[$code] ?? null;
+            if (is_array($preset)) {
+                foreach (['HL_ID', 'VALUE_FIELD', 'NAME_FIELD', 'ACTIVE_FIELD', 'SORT_FIELD'] as $k) {
+                    if (empty($s[$k]) && !empty($preset[$k])) {
+                        $s[$k] = $preset[$k];
+                    }
+                }
+            }
+        }
         $clean = function ($v, $def) {
             $v = isset($v) ? trim((string)$v) : '';
             return preg_match('/^[A-Za-z0-9_]+$/', $v) ? $v : $def;
@@ -252,25 +266,8 @@ public static function GetUserTypeDescriptionPreset($code = ''): array
     /** Настройки свойства-пресета: HL_ID и поля по умолчанию берутся из пресета. */
     public static function GetPresetPrepareSettings($property): array
     {
-        $settings = static::getSettings($property);
-        $preset = static::getPresets()[self::presetCode($property)] ?? null;
-        if ($preset)
-        {
-            if ($settings['HL_ID'] <= 0)
-            {
-                $settings['HL_ID'] = (int)$preset['HL_ID'];
-            }
-            if ($settings['VALUE_FIELD'] === '')
-            {
-                $settings['VALUE_FIELD'] = (string)$preset['VALUE_FIELD'];
-            }
-            if ($settings['NAME_FIELD'] === '')
-            {
-                $settings['NAME_FIELD'] = (string)$preset['NAME_FIELD'];
-            }
-        }
-
-        return $settings;
+        // Подстановка из пресета теперь выполняется в getSettings().
+        return static::getSettings($property);
     }
 
     /** Форма настроек пресета: HL-блок зафиксирован, правятся только имена полей. */
@@ -308,6 +305,11 @@ public static function GetUserTypeDescriptionPreset($code = ''): array
     private static function presetCode(array $property): string
     {
         $userType = (string)($property['USER_TYPE'] ?? '');
+        // В бизнес-процессах (Bitrix\Iblock\BizprocType\UserTypeProperty) ключа USER_TYPE нет,
+        // описание типа приходит в PROPERTY_USER_TYPE.
+        if ($userType === '' && isset($property['PROPERTY_USER_TYPE']['USER_TYPE'])) {
+            $userType = (string)$property['PROPERTY_USER_TYPE']['USER_TYPE'];
+        }
         if (strpos($userType, self::PRESET_PREFIX) !== 0)
         {
             return '';
