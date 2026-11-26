@@ -4,7 +4,6 @@ namespace Luggar\DocGen\Property;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 
-
 /**
  * Пользовательский тип свойства инфоблока / универсальных списков:
  * «Справочник (HL-блок)». Хранит значение одного из полей записи HL-блока
@@ -234,26 +233,71 @@ class HlReference
             return [];
         }
 
+        // Бизнес-процесс передаёт в обработчики «голый» $property (только LINK_IBLOCK_ID и т.п.),
+        // без USER_TYPE и настроек. Поэтому код пресета зашиваем в имя метода:
+        // GetPublicEditHTML__<code> → __callStatic() разберёт его и подставит USER_TYPE.
+        // Методы с параметром по ссылке (&$fields) через __callStatic не пройдут — их оставляем как есть,
+        // они вызываются только из настроек/фильтров инфоблока, где USER_TYPE в $property есть.
+        $m = static function (string $method) use ($code): array {
+            return [static::class, $method . self::PRESET_SEPARATOR . $code];
+        };
+
         return [
             'PROPERTY_TYPE' => 'S',
             'USER_TYPE' => self::PRESET_PREFIX . $code,
             'DESCRIPTION' => 'Справочник (HL-блок): ' . (string)$presets[$code]['TITLE'],
             'GetSettingsHTML' => [static::class, 'GetPresetSettingsHTML'],
             'PrepareSettings' => [static::class, 'GetPresetPrepareSettings'],
-            'GetPropertyFieldHtml' => [static::class, 'GetPropertyFieldHtml'],
-            'GetPropertyFieldHtmlMulty' => [static::class, 'GetPropertyFieldHtmlMulty'],
-            'GetAdminListViewHTML' => [static::class, 'GetPublicViewHTML'],
-            'GetPublicViewHTML' => [static::class, 'GetPublicViewHTML'],
-            'GetPublicEditHTML' => [static::class, 'GetPublicEditHTML'],
-            'GetPublicEditHTMLMulty' => [static::class, 'GetPublicEditHTMLMulty'],
-            'GetAdminFilterHTML' => [static::class, 'GetAdminFilterHTML'],
-            'GetPublicFilterHTML' => [static::class, 'GetPublicFilterHTML'],
+            'GetPropertyFieldHtml' => $m('GetPropertyFieldHtml'),
+            'GetPropertyFieldHtmlMulty' => $m('GetPropertyFieldHtmlMulty'),
+            'GetAdminListViewHTML' => $m('GetPublicViewHTML'),
+            'GetPublicViewHTML' => $m('GetPublicViewHTML'),
+            'GetPublicEditHTML' => $m('GetPublicEditHTML'),
+            'GetPublicEditHTMLMulty' => $m('GetPublicEditHTMLMulty'),
+            'GetAdminFilterHTML' => $m('GetAdminFilterHTML'),
+            'GetPublicFilterHTML' => $m('GetPublicFilterHTML'),
             'GetUIFilterProperty' => [static::class, 'GetUIFilterProperty'],
-            'GetExtendedValue' => [static::class, 'GetExtendedValue'],
-            'GetSearchContent' => [static::class, 'GetSearchContent'],
+            'GetExtendedValue' => $m('GetExtendedValue'),
+            'GetSearchContent' => $m('GetSearchContent'),
             'ConvertToDB' => [static::class, 'ConvertToDB'],
             'ConvertFromDB' => [static::class, 'ConvertFromDB'],
         ];
+    }
+
+    /** Разделитель «метод__кодпресета» в именах обработчиков пресета. */
+    private const PRESET_SEPARATOR = '__';
+
+    /** Методы, которые можно вызывать с суффиксом кода пресета. */
+    private const PRESET_METHODS = [
+        'GetPropertyFieldHtml', 'GetPropertyFieldHtmlMulty', 'GetPublicViewHTML',
+        'GetPublicEditHTML', 'GetPublicEditHTMLMulty', 'GetAdminFilterHTML',
+        'GetPublicFilterHTML', 'GetExtendedValue', 'GetSearchContent',
+    ];
+
+    /**
+     * Обработчики пресетов: GetPublicEditHTML__payaccounts(...) и т.п.
+     * Подставляет USER_TYPE пресета в $property и вызывает обычный метод.
+     */
+    public static function __callStatic($name, $args)
+    {
+        $pos = strpos((string)$name, self::PRESET_SEPARATOR);
+        $method = $pos === false ? '' : substr($name, 0, $pos);
+        $code = $pos === false ? '' : strtolower(substr($name, $pos + strlen(self::PRESET_SEPARATOR)));
+
+        $allowed = array_map('strtolower', self::PRESET_METHODS);
+        if ($method === '' || $code === '' || !in_array(strtolower($method), $allowed, true))
+        {
+            throw new \BadMethodCallException(static::class . '::' . $name . ' не существует');
+        }
+
+        $property = (isset($args[0]) && is_array($args[0])) ? $args[0] : [];
+        if (empty($property['USER_TYPE']))
+        {
+            $property['USER_TYPE'] = self::PRESET_PREFIX . $code;
+        }
+        $args[0] = $property;
+
+        return static::$method(...$args);
     }
 
 /** Совместимость: старые регистрации в БД вызывают метод под прежним именем. */
@@ -364,7 +408,6 @@ public static function GetUserTypeDescriptionPreset($code = ''): array
         }
         return self::$cache[$key] = $items;
     }
-
 
     public static function getNames($property, array $values)
     {
