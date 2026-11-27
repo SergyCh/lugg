@@ -77,11 +77,11 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			$noSum = array_values(array_filter($parsed['items'], static fn ($i) => $i['sum'] === null));
 			foreach (array_slice($noSum, 0, 15) as $i)
 			{
-				$errors[] = 'Строка ' . $i['row'] . ' («' . mb_substr((string)$i['name'], 0, 40) . '»): не указана сумма.';
+				$errors[] = 'Строка ' . $i['row'] . ' («' . mb_substr((string)$i['name'], 0, 40) . '»): не указана цена за единицу.';
 			}
 			if (count($noSum) > 15)
 			{
-				$errors[] = 'И ещё позиций без суммы: ' . (count($noSum) - 15) . '.';
+				$errors[] = 'И ещё позиций без цены: ' . (count($noSum) - 15) . '.';
 			}
 			if ($errors)
 			{

@@ -43,7 +43,7 @@ final class PositionsTable
 		return Money::rubles($total, $style);
 	}
 
-	/** Пометка под таблицей: «Сумма не указана у N позиций». Пусто, если все суммы указаны. */
+	/** Пометка под таблицей: «Цена не указана у N позиций». Пусто, если все цены указаны. */
 	public static function missingNote(int $missing): string
 	{
 		if ($missing <= 0)
@@ -54,7 +54,7 @@ final class PositionsTable
 		$mod100 = $missing % 100;
 		$word = ($mod10 === 1 && $mod100 !== 11) ? 'позиции' : 'позиций';
 
-		return 'Сумма не указана у ' . $missing . ' ' . $word;
+		return 'Цена не указана у ' . $missing . ' ' . $word;
 	}
 
 	/** HTML для read-only поля карточки. */
