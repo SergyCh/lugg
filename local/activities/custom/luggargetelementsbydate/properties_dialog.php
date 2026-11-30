@@ -24,6 +24,13 @@ $sel = function ($key, $value) use ($arCurrentValues) {
     </td>
 </tr>
 <tr>
+    <td align="right" width="40%">Только эти ID (необязательно):</td>
+    <td width="60%">
+        <input type="text" name="Ids" size="40" value="<?= $v('Ids') ?>"><br>
+        <small>Например {=Variable:SelectedPayments}. Если задано, но ID не пришли — результат пустой</small>
+    </td>
+</tr>
+<tr>
     <td colspan="2" align="center"><b>Отбор по статусу бизнес-процесса</b></td>
 </tr>
 <tr>
@@ -37,7 +44,7 @@ $sel = function ($key, $value) use ($arCurrentValues) {
     <td align="right" width="40%" valign="top">Статусы (каждый с новой строки):</td>
     <td width="60%">
         <textarea name="WorkflowStates" rows="3" cols="50"><?= $v('WorkflowStates') ?></textarea><br>
-        <small>Пусто — отбор по статусу не выполняется</small>
+        <small>* — любые символы: «Формирование*», «*реестр*». Без * — точное совпадение.<br>Пусто — отбор по статусу не выполняется</small>
     </td>
 </tr>
 <tr>
