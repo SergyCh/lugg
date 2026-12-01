@@ -17,7 +17,7 @@ final class PositionsTable
 	 * @param array<int,array{n:int,name:string,qty:float,sum:?float}> $items
 	 * @return array<int,array{cells:array<string,string>,shade:bool}>
 	 */
-	public static function wordRows(array $items, string $style = Money::STYLE_PLAIN): array
+	public static function wordRows(array $items, string $style = Money::STYLE_PLAIN, string $currency = 'RUB'): array
 	{
 		$rows = [];
 		foreach ($items as $it)
@@ -28,7 +28,7 @@ final class PositionsTable
 					'№' => (string)$it['n'],
 					'Позиция' => (string)$it['name'],
 					'Кол-во' => Money::qty((float)$it['qty']),
-					'Сумма' => $hasSum ? Money::rubles((float)$it['sum'], $style) : self::DASH,
+					'Сумма' => $hasSum ? Money::amount((float)$it['sum'], $currency, $style) : self::DASH,
 				],
 				'shade' => !$hasSum,
 			];
@@ -38,9 +38,9 @@ final class PositionsTable
 	}
 
 	/** «Итого» для Word: сумма по позициям, у которых она указана. */
-	public static function totalText(float $total, string $style = Money::STYLE_PLAIN): string
+	public static function totalText(float $total, string $style = Money::STYLE_PLAIN, string $currency = 'RUB'): string
 	{
-		return Money::rubles($total, $style);
+		return Money::amount($total, $currency, $style);
 	}
 
 	/** Пометка под таблицей: «Цена не указана у N позиций». Пусто, если все цены указаны. */
@@ -58,7 +58,7 @@ final class PositionsTable
 	}
 
 	/** HTML для read-only поля карточки. */
-	public static function html(array $items, float $total, int $missing, string $style = Money::STYLE_SPACED): string
+	public static function html(array $items, float $total, int $missing, string $style = Money::STYLE_SPACED, string $currency = 'RUB'): string
 	{
 		$th = 'style="border:1px solid #bbb;padding:4px 8px;background:#f5f5f5;text-align:left"';
 		$td = 'style="border:1px solid #bbb;padding:4px 8px;vertical-align:top"';
@@ -73,10 +73,10 @@ final class PositionsTable
 				. "<td $tdr>" . (int)$it['n'] . '</td>'
 				. "<td $tdr>" . htmlspecialchars((string)$it['name'], ENT_QUOTES, 'UTF-8') . '</td>'
 				. "<td $tdr>" . Money::qty((float)$it['qty']) . '</td>'
-				. "<td $tdr>" . ($hasSum ? Money::rubles((float)$it['sum'], $style) : self::DASH) . '</td>'
+				. "<td $tdr>" . ($hasSum ? Money::amount((float)$it['sum'], $currency, $style) : self::DASH) . '</td>'
 				. '</tr>';
 		}
-		$out .= "<tr><td $td colspan=\"3\"><b>Итого</b></td><td $td><b>" . Money::rubles($total, $style) . '</b></td></tr>';
+		$out .= "<tr><td $td colspan=\"3\"><b>Итого</b></td><td $td><b>" . Money::amount($total, $currency, $style) . '</b></td></tr>';
 		$note = self::missingNote($missing);
 		if ($note !== '')
 		{
@@ -89,7 +89,7 @@ final class PositionsTable
 	/**
 	 * BB-код таблицы для описания задания. ПРОВЕРИТЬ на портале: поддержку [TABLE] в описании задания БП и отображение 70+ строк.
 	 */
-	public static function bb(array $items, float $total, int $missing, string $style = Money::STYLE_SPACED): string
+	public static function bb(array $items, float $total, int $missing, string $style = Money::STYLE_SPACED, string $currency = 'RUB'): string
 	{
 		$clean = static fn(string $s): string => str_replace(['[', ']'], ['(', ')'], $s);
 		$out = "[TABLE]\n[TR][TD][B]№[/B][/TD][TD][B]Позиция[/B][/TD][TD][B]Кол-во[/B][/TD][TD][B]Сумма[/B][/TD][/TR]\n";
@@ -98,9 +98,9 @@ final class PositionsTable
 			$hasSum = $it['sum'] !== null;
 			$out .= '[TR][TD]' . (int)$it['n'] . '[/TD][TD]' . $clean((string)$it['name']) . '[/TD][TD]'
 				. Money::qty((float)$it['qty']) . '[/TD][TD]'
-				. ($hasSum ? Money::rubles((float)$it['sum'], $style) : '[COLOR=#999999]' . self::DASH . '[/COLOR]') . "[/TD][/TR]\n";
+				. ($hasSum ? Money::amount((float)$it['sum'], $currency, $style) : '[COLOR=#999999]' . self::DASH . '[/COLOR]') . "[/TD][/TR]\n";
 		}
-		$out .= '[TR][TD][/TD][TD][B]Итого[/B][/TD][TD][/TD][TD][B]' . Money::rubles($total, $style) . "[/B][/TD][/TR]\n[/TABLE]";
+		$out .= '[TR][TD][/TD][TD][B]Итого[/B][/TD][TD][/TD][TD][B]' . Money::amount($total, $currency, $style) . "[/B][/TD][/TR]\n[/TABLE]";
 		$note = self::missingNote($missing);
 
 		return $out . ($note !== '' ? "\n" . $note : '');

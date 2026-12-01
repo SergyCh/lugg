@@ -25,6 +25,7 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			'Html' => '',
 			'Bb' => '',
 			'ErrorText' => '',
+			'Currency' => '',     // код валюты записки (из поля PROPERTY_VALYUTA), пусто/нет поля — RUB
 		];
 		$this->SetPropertiesTypes([
 			'Count' => ['Type' => 'int'],
@@ -35,6 +36,7 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			'Html' => ['Type' => 'text'],
 			'Bb' => ['Type' => 'text'],
 			'ErrorText' => ['Type' => 'text'],
+			'Currency' => ['Type' => 'string'],
 		]);
 	}
 
@@ -64,14 +66,18 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 				$this->storeToDocument((string)$alt);
 			}
 			$parsed = \Luggar\DocGen\Positions\PositionsParser::parseFile($path);
+			$currency = $this->currencyFromDocument();
+			$this->Currency = $currency;
+			$plain = \Luggar\DocGen\Positions\Money::STYLE_PLAIN;
+			$spaced = \Luggar\DocGen\Positions\Money::STYLE_SPACED;
 
 			$this->Count = (int)$parsed['count'];
 			$this->MissingSum = (int)$parsed['missing_sum'];
 			$this->Total = (float)$parsed['total'];
-			$this->TotalText = \Luggar\DocGen\Positions\PositionsTable::totalText((float)$parsed['total']);
+			$this->TotalText = \Luggar\DocGen\Positions\PositionsTable::totalText((float)$parsed['total'], $plain, $currency);
 			$this->ItemsJson = (string)json_encode($parsed['items'], JSON_UNESCAPED_UNICODE);
-			$this->Html = \Luggar\DocGen\Positions\PositionsTable::html($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum']);
-			$this->Bb = \Luggar\DocGen\Positions\PositionsTable::bb($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum']);
+			$this->Html = \Luggar\DocGen\Positions\PositionsTable::html($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum'], $spaced, $currency);
+			$this->Bb = \Luggar\DocGen\Positions\PositionsTable::bb($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum'], $spaced, $currency);
 			$errors = $parsed['errors'];
 			// позиции без суммы не пропускаем: предупреждение со списком строк, на согласование такой файл не уходит
 			$noSum = array_values(array_filter($parsed['items'], static fn ($i) => $i['sum'] === null));
@@ -104,6 +110,42 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 		);
 
 		return CBPActivityExecutionStatus::Closed;
+	}
+
+	/**
+	 * Валюта записки из поля документа PROPERTY_VALYUTA (список или строка). Поля нет или пусто — RUB.
+	 * Для поля-списка берётся название пункта, из него определяется код (USD, «Доллар США» и т.п.).
+	 */
+	private function currencyFromDocument(): string
+	{
+		$field = 'PROPERTY_VALYUTA';
+		try
+		{
+			$ds = $this->workflow->GetService('DocumentService');
+			$fields = $ds->GetDocumentFields($this->GetDocumentType());
+			if (!isset($fields[$field]))
+			{
+				return 'RUB';
+			}
+			$doc = $ds->GetDocument($this->GetDocumentId(), $this->GetDocumentType());
+			$value = $doc[$field] ?? '';
+			if (is_array($value))
+			{
+				$value = reset($value);
+			}
+			$value = (string)$value;
+			$options = $fields[$field]['Options'] ?? null;
+			if (is_array($options) && isset($options[$value]))
+			{
+				$value = (string)$options[$value] . ' ' . $value;
+			}
+
+			return \Luggar\DocGen\Positions\Money::code($value);
+		}
+		catch (\Throwable $e)
+		{
+			return 'RUB';
+		}
 	}
 
 	/** Положить исправленный файл в поле документа, чтобы он был виден в карточке (не критично, ошибки не выбрасываются). */

@@ -20,7 +20,73 @@ final class Money
 
 	public static function rubles(float $value, string $style = self::STYLE_PLAIN): string
 	{
-		return self::number($value, $style) . ' рублей';
+		return self::amount($value, 'RUB', $style);
+	}
+
+	/** Обозначение валюты после суммы. Рубли — словом, как в шаблоне СЗ. */
+	public const UNITS = [
+		'RUB' => 'рублей',
+		'USD' => 'долл. США',
+		'EUR' => 'евро',
+		'CNY' => 'юаней',
+		'KZT' => 'тенге',
+		'BYN' => 'бел. руб.',
+		'GBP' => 'фунт. стерл.',
+		'JPY' => 'иен',
+		'AED' => 'дирхамов ОАЭ',
+		'TRY' => 'тур. лир',
+	];
+
+	/** Сумма с валютой: «13990 рублей», «1500 долл. США». */
+	public static function amount(float $value, string $currency = 'RUB', string $style = self::STYLE_PLAIN): string
+	{
+		$code = self::code($currency);
+
+		return self::number($value, $style) . ' ' . (self::UNITS[$code] ?? $code);
+	}
+
+	/**
+	 * Код валюты из значения поля: «USD», «Доллар США (USD)», «евро», «€», пусто → RUB.
+	 * Незнакомое значение из трёх латинских букв возвращается как есть (в документ попадёт код).
+	 */
+	public static function code(string $text): string
+	{
+		$t = mb_strtolower(trim($text));
+		if ($t === '')
+		{
+			return 'RUB';
+		}
+		if (preg_match('/\b([a-z]{3})\b/u', $t, $m) && isset(self::UNITS[strtoupper($m[1])]))
+		{
+			return strtoupper($m[1]);
+		}
+		$words = [
+			'RUB' => ['руб', '₽'],
+			'USD' => ['доллар', 'долл', '$'],
+			'EUR' => ['евро', '€'],
+			'CNY' => ['юан', '¥'],
+			'KZT' => ['тенге', '₸'],
+			'GBP' => ['фунт', '£'],
+			'JPY' => ['иен', 'йен'],
+			'AED' => ['дирхам'],
+			'TRY' => ['лир'],
+		];
+		foreach ($words as $code => $variants)
+		{
+			foreach ($variants as $v)
+			{
+				if (mb_strpos($t, $v) !== false)
+				{
+					return $code === 'RUB' && mb_strpos($t, 'бел') !== false ? 'BYN' : $code;
+				}
+			}
+		}
+		if (preg_match('/^[a-z]{3}$/u', $t))
+		{
+			return strtoupper($t);
+		}
+
+		return 'RUB';
 	}
 
 	/** Количество: 5 -> «5», 2.5 -> «2,5». */

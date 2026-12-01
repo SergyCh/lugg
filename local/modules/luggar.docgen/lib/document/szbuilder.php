@@ -130,13 +130,24 @@ final class SzBuilder
 	public static function prepare(array $in, string $template, ?array $users = null): array
 	{
 		$known = TemplateFiller::listLabels($template);
-		$labels = self::parseLabels((string)($in['labels_text'] ?? ''), $known);
+		// «Валюта» принимается, даже если её нет в шаблоне: от неё зависит формат сумм
+		$labels = self::parseLabels((string)($in['labels_text'] ?? ''), array_merge($known, ['Валюта']));
 
 		$labels = self::normalizeLabels($labels, $users);
 
+		$currency = \Luggar\DocGen\Positions\Money::code((string)($labels['Валюта'] ?? ''));
+		if (in_array('Валюта', $known, true))
+		{
+			$labels['Валюта'] = \Luggar\DocGen\Positions\Money::UNITS[$currency] ?? $currency;
+		}
+		else
+		{
+			unset($labels['Валюта']);
+		}
+
 		$items = (array)($in['items'] ?? []);
 		$total = (float)($in['total'] ?? 0);
-		$labels['Итого'] = PositionsTable::totalText($total);
+		$labels['Итого'] = PositionsTable::totalText($total, \Luggar\DocGen\Positions\Money::STYLE_PLAIN, $currency);
 
 		$sheet = SheetBuilder::prepare([
 			'log_json' => (string)($in['log_json'] ?? ''),
@@ -189,7 +200,7 @@ final class SzBuilder
 		return [
 			'labels' => $labels,
 			'tables' => [
-				['anchor' => '№', 'rows' => PositionsTable::wordRows($items)],
+				['anchor' => '№', 'rows' => PositionsTable::wordRows($items, \Luggar\DocGen\Positions\Money::STYLE_PLAIN, $currency)],
 				!empty($in['no_sheet'])
 					? ['anchor' => 'Должность', 'rows' => [], 'remove' => true, 'heading' => 'Лист согласования']
 					: ['anchor' => 'Должность', 'rows' => $rows],
@@ -228,7 +239,8 @@ final class SzBuilder
 	}
 
 	/**
-	 * Правила для отдельных меток: «Проект» пустой -> «------»; «Срок_поставки» без времени;
+	 * Правила для отдельных меток: «Проект» пустой -> «------»; «Срок_поставки» и «Дата» без времени;
+	 * «Инициатор» вида user_12 -> «Петров П.П., должность»;
 	 * «ГД_ФИО» вида user_12 (так отдаёт БП значение пользователя) -> «Петров П.П.».
 	 *
 	 * @param array<string,string> $labels
@@ -241,9 +253,23 @@ final class SzBuilder
 		{
 			$labels['Проект'] = '------';
 		}
-		if (isset($labels['Срок_поставки']) && preg_match('/^\s*(\d{2}\.\d{2}\.\d{4})/', $labels['Срок_поставки'], $m))
+		foreach (['Срок_поставки', 'Дата'] as $dateLabel)
 		{
-			$labels['Срок_поставки'] = $m[1];
+			if (isset($labels[$dateLabel]) && preg_match('/^\s*(\d{2}\.\d{2}\.\d{4})/', $labels[$dateLabel], $m))
+			{
+				$labels[$dateLabel] = $m[1];
+			}
+		}
+		// «Инициатор=user_12» -> «Петров П.П., инженер-конструктор»
+		if (isset($labels['Инициатор']) && preg_match('/^\s*(?:user_)?(\d+)\s*$/u', $labels['Инициатор'], $m))
+		{
+			$id = (int)$m[1];
+			$list = isset($users[$id]) ? $users : self::loadUsers([$id]);
+			if (isset($list[$id]))
+			{
+				$position = trim((string)$list[$id]['position']);
+				$labels['Инициатор'] = self::lastFirst($list[$id]['name']) . ($position !== '' ? ', ' . $position : '');
+			}
 		}
 		// «user_12» -> «Петров П.П.»; «user_12:дат» -> «Петрову П.П.» (падежи: род, дат, вин, тв, пр)
 		if (isset($labels['ГД_ФИО']) && preg_match('/^\s*(?:user_)?(\d+)\s*(?::\s*(им|род|дат|вин|тв|пр))?\s*$/u', $labels['ГД_ФИО'], $m))
