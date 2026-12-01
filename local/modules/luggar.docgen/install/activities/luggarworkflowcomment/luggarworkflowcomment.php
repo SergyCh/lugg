@@ -85,9 +85,21 @@ class CBPLuggarWorkflowComment extends CBPActivity
 			{
 				continue;
 			}
-			if ($this->addComment((string)$workflowId, $authorId, $text))
+			try
 			{
-				$added++;
+				if ($this->addComment((string)$workflowId, $authorId, $text))
+				{
+					$added++;
+				}
+			}
+			catch (\Throwable $e)
+			{
+				// комментарий не должен ронять процесс реестра
+				$this->WriteToTrackingService(
+					"Процесс {$workflowId}: ошибка добавления комментария: " . $e->getMessage(),
+					0,
+					CBPTrackingType::Error
+				);
 			}
 		}
 
@@ -99,10 +111,17 @@ class CBPLuggarWorkflowComment extends CBPActivity
 
 	private function addComment(string $workflowId, int $authorId, string $text): bool
 	{
-		$forumId = (int)CBPHelper::getForumId();
+		$forumId = self::getCommentsForumId();
 		if ($forumId <= 0)
 		{
 			$this->WriteToTrackingService('Не найден форум для комментариев бизнес-процессов', 0, CBPTrackingType::Error);
+			return false;
+		}
+
+		$entityId = self::getWorkflowIntId($workflowId);
+		if ($entityId <= 0)
+		{
+			$this->WriteToTrackingService("Процесс {$workflowId}: не удалось получить числовой ID процесса для комментариев", 0, CBPTrackingType::Error);
 			return false;
 		}
 
@@ -111,7 +130,7 @@ class CBPLuggarWorkflowComment extends CBPActivity
 			$forumId,
 			[
 				'type' => 'WF',
-				'id' => CBPHelper::stringToInt($workflowId),
+				'id' => $entityId,
 				'xml_id' => 'WF_' . $workflowId,
 			],
 			$authorId
@@ -148,6 +167,32 @@ class CBPLuggarWorkflowComment extends CBPActivity
 		}
 
 		return true;
+	}
+
+	/** ID форума комментариев БП — в разных версиях bizproc API отличается. */
+	private static function getCommentsForumId(): int
+	{
+		if (method_exists('CBPHelper', 'getForumId'))
+		{
+			return (int)CBPHelper::getForumId();
+		}
+
+		return (int)\Bitrix\Main\Config\Option::get('bizproc', 'forum_id', 0);
+	}
+
+	/** Числовой ID процесса (ENTITY_ID ветки комментариев) — в разных версиях bizproc API отличается. */
+	private static function getWorkflowIntId(string $workflowId): int
+	{
+		if (method_exists('CBPStateService', 'getWorkflowIntegerId'))
+		{
+			return (int)CBPStateService::getWorkflowIntegerId($workflowId);
+		}
+		if (method_exists('CBPHelper', 'stringToInt'))
+		{
+			return (int)CBPHelper::stringToInt($workflowId);
+		}
+
+		return 0;
 	}
 
 	public static function ValidateProperties($arTestProperties = [], CBPWorkflowTemplateUser $user = null)
